@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>System architecture lab</title>
-<meta name="description" content="An interactive 3D lab for learning system architecture. Explore models of a web app, a sharded backend, video streaming, chat, ride hailing and Kubernetes microservices; tap a component to learn it, zoom inside it, push traffic, kill nodes and watch requests flow, queues fill and latency climb over time. Every component is drawn as an everyday object that works the same way: a toll plaza, a vending machine, a bank vault, a conveyor belt. Also a system design simulator or distributed systems playground.">
+<meta name="description" content="An interactive 3D lab for learning system architecture from scratch. Nine beginner lessons grow one online shop from a single server to load balancer, cache, CDN, replicas, queue, timeouts and shards: break the model, follow one request through real JavaScript line by line, change the code and watch what happens. Then explore models of a web app, a sharded backend, video streaming, chat, ride hailing and Kubernetes microservices; tap a component to learn it, zoom inside it, push traffic, kill nodes and watch requests flow, queues fill and latency climb over time. Every component is drawn as an everyday object that works the same way: a toll plaza, a vending machine, a bank vault, a conveyor belt. Also a system design simulator or distributed systems playground.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -26,12 +26,19 @@ h2,h3,p,ol{margin:0}
 <style>
 #top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--em);color:var(--dk)}
 #top h1{margin:0;font-size:clamp(18px,2.4vw,24px);font-weight:800;line-height:1.05;letter-spacing:-.01em}
-#sc{min-height:44px;border:2px solid var(--dk);border-radius:10px;background:#fff;color:var(--dk);padding:0 10px;font-size:16px;font-weight:600;max-width:100%}
+#sc,#ls{min-height:44px;border:2px solid var(--dk);border-radius:10px;background:#fff;color:var(--dk);padding:0 10px;font-size:16px;font-weight:600;max-width:100%}
 #crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-weight:600;font-size:15px}
+#mode{display:flex;border:2px solid var(--dk);border-radius:10px;overflow:hidden}
+#mode button{min-height:40px;padding:0 14px;border:0;background:transparent;color:var(--dk);font-weight:700}
+#mode button[aria-pressed=true]{background:var(--dk);color:#fff}
+body.learn #sc,body.learn #crumbs,body:not(.learn) #ls{display:none}
+@media(max-width:600px){body.learn #top{flex-wrap:nowrap}body.learn #top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ls{flex:1}}
 #crumbs button{min-height:40px;padding:0 12px;border:2px solid var(--dk);border-radius:999px;background:transparent;color:var(--dk);font-weight:700}
 </style>
 <header id="top">
  <h1>System architecture lab</h1>
+ <div id="mode" role="group" aria-label="Learn or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
+ <select id="ls" aria-label="Choose a lesson"></select>
  <select id="sc" aria-label="Choose a system">
   <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
   <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
@@ -63,6 +70,8 @@ h2,h3,p,ol{margin:0}
 #hsub{grid-column:1/-1;width:0;min-width:100%;font-size:13px;color:var(--mute);line-height:1.3}
 #log{position:absolute;left:10px;bottom:10px;display:grid;gap:6px;max-width:min(440px,calc(100% - 20px));pointer-events:none}
 #log div{background:var(--dk);color:#fff;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35;border:1px solid #ffffff30}
+#tag{position:absolute;left:0;top:0;z-index:3;pointer-events:none;max-width:calc(100% - 12px);padding:4px 10px;border-radius:8px;background:var(--em);color:var(--dk);font-size:14px;line-height:1.3;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tag.bad{background:var(--red);color:#fff}
 #msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-weight:600;color:var(--mute);margin:0}
 @media(max-width:600px){#hud{grid-template-columns:repeat(4,minmax(0,auto));gap:0 10px;padding:5px 9px;top:6px;left:6px;right:6px;max-width:none}#hud b{font-size:15px;max-width:none}#hud>div:nth-child(4){min-width:0}#spark{height:18px;margin-top:2px}#hsub{display:none}.nl{padding:2px 8px}.nl:not(.warm):not(.hot):not(.down):not(.sel) i{display:none}}
 </style>
@@ -79,6 +88,7 @@ h2,h3,p,ol{margin:0}
     <canvas id="spark" aria-hidden="true"></canvas>
     <p id="hsub">Latency line, errors in red, last 60 s</p>
    </div>
+   <div id="tag" hidden></div>
    <div id="log" aria-live="polite"></div>
    <p id="msg">Loading the 3D engine…</p>
   </div>
@@ -158,6 +168,55 @@ h2,h3,p,ol{margin:0}
 .stepper button{width:44px;height:40px;border:0;background:transparent;font-size:20px;font-weight:800;color:var(--ink)}
 .stepper output{min-width:30px;text-align:center;font-weight:800}
 .back{margin-bottom:6px}
+body.learn .r2,body.learn #spark,body.learn #hsub,body.tracing #dock,body.tracing #hud,body.tracing .nl i{display:none}
+body.learn #panel{padding-bottom:0}
+@media(min-width:900px){body.learn #app{grid-template-columns:minmax(0,1fr) 460px}}
+@media(max-width:899px){body.learn #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body.learn #panel{position:static;transform:none;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body.learn #pclose{display:none}}
+@media(max-width:899px) and (orientation:landscape){body.learn #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body.learn #panel{border-top:0;border-left:2px solid var(--line)}}
+@media(max-width:899px){body.learn #hud{display:flex;flex-wrap:nowrap;gap:12px;padding:4px 10px;top:6px;left:6px;right:auto}body.learn #hud>div{display:flex;align-items:baseline;gap:5px;white-space:nowrap}body.learn #hud>div:first-child,body.learn #h-hl{display:none}body.learn #hud b{font-size:14px}body.tracing #hud{display:none}}
+@media(max-width:600px){body.learn #panel .lvl,body.learn #pbody>h2{display:none}body.learn #panel p{font-size:15px}}
+.stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-bottom:14px}
+.stg button{min-height:44px;padding:0 2px;border:0;border-bottom:4px solid var(--soft);background:transparent;color:var(--mute);font-weight:700;font-size:15px}
+.stg button.dn{border-color:var(--ink)}
+.stg button[aria-current=step]{color:var(--ink);border-color:var(--em)}
+#pbody code{font:600 .9em/1.4 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;background:var(--soft);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+#pbody p+p{margin-top:10px}
+.code{margin:14px 0 0;padding:10px 0;border:2px solid var(--line);border-radius:12px;background:#0d0d0d;color:#fff;font:13px/1.65 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+.cl{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + var(--in));text-indent:calc(-1*var(--in))}
+.tr .cl{cursor:pointer}.tr .cl:not(.on){opacity:.55}
+.cl.on,.cl.mk{background:#0b5238}
+.cl .k{color:#ffb9c9}.cl .s{color:#8be8c1}.cl .n{color:#f6cf6b}.cl .c{color:#b3b3ab}
+.cbox{margin-top:14px;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.cbox .code{margin:0;border:0;border-radius:0}
+.knob{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:5px 12px;font-weight:700;font-size:15px}
+.code+.knob,.knob+.knob{border-top:2px solid var(--line)}
+.stepper button:disabled{opacity:.3;cursor:default}
+.knob .stepper{flex:none}.knob .stepper output{min-width:46px;padding:0 4px}
+.sw{flex:none;width:64px;height:44px;padding:0;border:0;background:transparent;display:grid;place-items:center}
+.sw i{width:56px;height:32px;border:2px solid var(--ink);border-radius:999px;background:var(--soft);position:relative;transition:background .15s}
+.sw i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.sw[aria-checked=true] i{background:var(--em)}.sw[aria-checked=true] i::after{transform:translateX(24px);background:var(--dk)}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--line)}
+.parts .knob{border:0!important;background:var(--panel);gap:6px;padding:5px 8px 5px 12px}
+.parts .stepper{border-width:0}.parts .stepper button{width:36px;height:44px}.parts .stepper output{min-width:24px;padding:0}
+.task{margin-top:14px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;scroll-margin:12px 0 90px}
+.task>p:first-child{font-weight:600}
+.task.ok{border-color:var(--em)}
+.was{margin-top:12px;font-size:15px}.was summary{cursor:pointer;min-height:28px;color:var(--mute);font-weight:600;list-style:none}.was summary::-webkit-details-marker{display:none}.was p{margin:4px 0 0 27px}
+.task svg,.was svg{width:20px;height:20px;margin:0 7px -4px 0;fill:none;stroke:var(--em);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.task.ok .btn{margin-top:10px}
+.ask{display:flex;gap:8px;margin-top:14px}
+.ask input{flex:1;height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);font-size:16px}
+.found{margin-top:10px;font-size:15px!important;font-weight:700}
+#panel .key{margin:0 -18px;padding:18px;background:var(--pink);color:var(--dk);font-size:22px;line-height:1.25;font-weight:800}
+#pbody dl{margin:6px 0 0;display:grid;gap:8px}#pbody dl div{display:block}#pbody dt{display:inline;font-weight:800}#pbody dt::after{content:': '}#pbody dd{display:inline;margin:0}
+#pbody .btn[data-full]{margin-top:16px}
+.lnav{position:sticky;bottom:0;z-index:2;margin:18px -18px 0;padding:12px 18px max(12px,env(safe-area-inset-bottom,0px));background:var(--panel);border-top:2px solid var(--line)}
+.say{min-height:146px;padding-bottom:10px}
+.say>code{display:inline-block;margin-top:8px}
+.nv{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.nv span{font-size:14px;color:var(--mute);font-weight:600}
+@media(max-width:899px){.say{min-height:0}.lnav{margin-top:12px;padding-top:10px}}
 </style>
  <aside id="panel" aria-label="Guide">
   <button id="pclose" class="btn">Close</button>
@@ -621,6 +680,369 @@ cdn:{title:'Inside the CDN',
   {t:'Shield tier off',d:'Every edge miss goes straight to origin: about 3× the origin load.',run:s=>{s.N.sh.down=true;select('org')}}]}
 };
 
+/* ---------- Lessons (the Learn path) ---------- */
+// One shop that grows. Every lesson has the same four steps:
+//   try    feel the problem in the model            (intro, try: tasks)
+//   code   follow one request through the fix       (code, steps)
+//   change edit the code and watch the model react  (say, knobs, tasks)
+//   recap  what to remember                         (recap)
+// scene(k, step) returns the model for the knob values k. Hooks read k live; a knob with re:1 rebuilds the model.
+// A task: t text, b button, run(a) what the button does, ok(s,k) when it counts as done, then what it means, fix [label, run].
+// A code step: l lines, go 'from>to' (or at 'node'), say the words on the letter, t the explanation, v values.
+// Text marks: **new word**, *stress*, `code`.
+const STEPS=[['try','Problem'],['code','Code'],['change','Change it'],['recap','Recap']];
+const EASY={
+users:{label:'Visitors',lat:0,what:'People using your shop in a browser or an app. Every tap sends a request: a message that asks for something.'},
+app:{label:'Server',cap:500,what:'A computer that runs your code. It reads each request, collects what it needs and sends an answer back.'},
+db:{label:'Database',cap:1500,what:'Keeps your data safely on disk: products, customers, orders. Reading from disk takes time, so it’s often the first part to get busy.'},
+lb:{label:'Load balancer',what:'The one address visitors connect to. It passes each request on to one of your servers.'},
+cache:{label:'Cache',what:'A small, very fast store that keeps recent answers in memory, so the database doesn’t have to work them out again.'},
+cdn:{label:'CDN',what:'Computers in hundreds of cities that keep copies of your files close to visitors.'},
+replica:{label:'Read replicas',what:'Full copies of the database. They answer reads only; every change still goes to the main one.'},
+queue:{label:'Queue',what:'A waiting line for jobs. Whoever adds a job can leave straight away.'},
+worker:{label:'Workers',cap:150,lat:20,what:'Separate programs that take jobs from the queue and do them, one after another.'},
+shard:{cap:1500,lat:10,what:'A database that holds only some of the customers.'},
+objstore:{label:'Photo storage',lat:10,what:'A place for big files such as photos.'},
+notify:{label:'Email service',k:'ext',cap:5000,lat:900,what:'Another company’s service that sends your emails. It’s slow, and you can’t change that.'},
+ext:{label:'Reviews service',lat:80,what:'Another company’s service that stores customer reviews. You can ask it things, but you can’t make it hurry.'}
+};
+const nd=(id,t,x,z,o,more)=>({id,t,x,z,o:o||[],...EASY[t],...more});
+const MUG='{ name: "Mug", price: 9 }';
+const HIT={1:.3,10:.75,60:.92,600:.98},AGE={0:0,60:.7,3600:.93,86400:.98};
+const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
+const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
+const calm=s=>s.err<.005&&s.nodes.every(n=>n.q||n.util<=1);
+
+const LESSONS=[
+{t:'One server',full:['web','Web app fundamentals'],k:{all:false},
+ scene:k=>({traffic:100,entry:[['u',1]],hook:s=>{const d=s.N.db;d.capMul=k.all?.05:1;d.latMul=k.all?12:1},
+  nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]]),nd('db','db',7.5,0)]}),
+ intro:'You’re building a small online shop. When someone opens a product page, their browser sends a **request** (a message that asks for something) to your **server**, a computer that runs your code. The server looks the product up in the **database**, where the data is kept, and sends the page back.</p><p>Each letter in the model is one request. The percentage shows how busy a part is.',
+ try:[{t:'Drag **Traffic**, under the model, to the right until the server turns red.',b:'Do it for me',run:a=>a.tr(700),ok:s=>s.N.app.util>1.02,
+  then:'One server answers about 500 requests a second here (the stats box writes 500 rps). The rest get no answer: those are the red letters. The part that fills up first is called the **bottleneck**. The database still has room.'}],
+ code:k=>`import express from 'express';
+const app = express();
+
+app.get('/products/:id', async (req, res) => {
+  const id = req.params.id;
+${k.all?`  const all = await db.findAll();
+  const product = all.find(p => p.id === id);`:`  const product = await db.find(id);`}
+  res.json(product);
+});
+
+app.listen(3000);`,
+ mark:k=>k.all?[6,7]:[6],
+ steps:[
+  {l:[1,2],at:'app',t:'This is JavaScript, running on your server. Express is a small library for writing servers, and `app` is the server you’re making.'},
+  {l:[10],at:'app',t:'The server starts here and waits for requests on port 3000. A **port** is like a numbered door into the computer.'},
+  {l:[4],go:'u>app',say:'GET /products/42',t:'A visitor opens product 42. GET means “give me something”. The address matches this line, so the code inside runs. `:id` can be any value.'},
+  {l:[5],at:'app',say:'GET /products/42',t:'Take the number out of the address.',v:'id = "42"'},
+  {l:[6],go:'app>db',say:'find product 42',t:'Ask the database. `await` means: wait here for the answer. The server can help other visitors in the meantime.'},
+  {l:[6],go:'db>app',say:MUG,t:'The answer comes back and gets a name: `product`.',v:'product = '+MUG},
+  {l:[7],go:'app>u',say:MUG,t:'Send it to the visitor as **JSON**, a simple text format for data. One request, one answer: most of the web works like this.'}],
+ say:'One line decides how hard the database has to work. Change it and watch.',
+ knobs:[{id:'all',label:'Load every product, then pick one',sw:1}],
+ tasks:[{t:'Turn the switch on and watch the database.',b:'Do it for me',run:a=>a.set('all',true),ok:(s,k)=>k.all&&s.N.db.util>1,
+   then:'Same visitors, same server, different code. The database now reads every product for each visitor, so it fills up first. Slow code can be the bottleneck too.'},
+  {t:'Switch it off again, then push Traffic up. Guess first: which part turns red this time?',b:'Show me',run:a=>{a.set('all',false);a.tr(800)},ok:(s,k)=>!k.all&&s.N.app.util>1.02,
+   then:'The server. Always look for the bottleneck first, because making any other part faster changes nothing.'}],
+ recap:{key:'A system is only as fast as its busiest part.',cost:'One server is cheap and simple, so it’s the right way to start. But it has a limit, and if it stops, so does your shop.',
+  words:[['Request','a message that asks a server for something'],['Server','a computer that runs your code and answers requests'],['Database','where the data is kept safely'],['Bottleneck','the part that fills up first'],['Latency','how long the visitor waits for an answer']],
+  real:'Node.js with Express, as here. Python with FastAPI works much the same. PostgreSQL is a common database.'}},
+
+{t:'More servers',full:['web','Web app fundamentals'],k:{n:3,health:true},
+ scene:(k,st)=>{if(st==='try')return {traffic:900,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]]),nd('db','db',7.5,0,[],{cap:5000})]};
+  const ids=['a','b','c','d'].slice(0,k.n),gap=k.n>3?4.6:5.4;
+  return {traffic:900,entry:[['u',1]],hook:s=>{s.N.lb.d.bal=k.health},nodes:[nd('u','users',-11.5,0,[['lb',1]]),nd('lb','lb',-5.5,0,ids.map(i=>[i,1/k.n]),{bal:true}),
+   ...ids.map((i,j)=>nd(i,'app',1.5,(j-(k.n-1)/2)*gap,[['db',1]],{label:'Server '+i.toUpperCase()})),nd('db','db',8.5,0,[],{cap:5000})]}},
+ intro:'The shop got popular: 900 requests a second, and one server can answer about 500. There are two ways out. Start with the obvious one.',
+ try:[{t:'Buy a bigger server.',b:'Make it 2× bigger',run:a=>{a.s.N.app.capMul=2},ok:s=>s.N.app.capMul>1&&s.N.app.util<1,
+   then:'That’s **vertical scaling**: the same server with more power. It works until the biggest machine you can buy isn’t enough.'},
+  {t:'Now see what happens when that one server breaks.',b:'Break the server',run:a=>a.down('app'),ok:s=>s.N.app.down&&s.err>.9,
+   then:'No server, no shop. A part that takes everything down with it is a **single point of failure**. Several servers would solve both problems. But then who decides which server gets each request?',fix:['Repair it',a=>a.down('app',false)]}],
+ code:k=>`const servers = [${['A','B','C','D'].slice(0,k.n).map(x=>`'${x}'`).join(', ')}];
+let turn = 0;
+
+function pickServer() {
+  const ready = ${k.health?'servers.filter(isHealthy)':'servers'};
+  const server = ready[turn % ready.length];
+  turn = turn + 1;
+  return server;
+}`,
+ mark:()=>[1,5],
+ steps:[
+  {l:[1],at:'lb',t:'Meet the **load balancer**. It stands in front of your servers and shares the requests out. First, it needs a list of them.'},
+  {l:[2],at:'lb',t:'`turn` counts requests, so it knows whose turn it is.',v:'turn = 0'},
+  {l:[4],go:'u>lb',say:'GET /products/42',t:'A request arrives. Which server should take it?'},
+  {l:[5],at:'lb',say:'GET /products/42',t:'Keep only the servers that work. The load balancer asks each one “are you OK?” every few seconds: a **health check**.',v:'ready = [A, B, C]'},
+  {l:[6],at:'lb',say:'GET /products/42',t:'`%` gives what is left after dividing. 0 divided by 3 leaves 0, and lists start counting at 0, so this is server A.',v:'0 % 3 = 0, so server A'},
+  {l:[7],at:'lb',say:'GET /products/42',t:'Count up, so the next request goes to the next server.',v:'turn = 1'},
+  {l:[8],go:'lb>a',say:'GET /products/42',t:'Server A gets the request and answers it, just like in lesson 1.'},
+  {l:[4],go:'u>lb',say:'GET /products/7',t:'The next visitor arrives.',v:'turn = 1'},
+  {l:[5,6,7,8],go:'lb>b',say:'GET /products/7',t:'1 divided by 3 leaves 1: server B. Then C, then A again. Going round in a circle like this is called **round robin**.',v:'1 % 3 = 1, so server B'}],
+ say:'The line that makes `ready` decides what happens when a server dies.',
+ knobs:[{id:'health',label:'Skip broken servers',sw:1},{id:'n',label:'Servers',vals:[2,3,4],re:1}],
+ tasks:[{t:'Break server B. Watch Success in the stats box.',b:'Break server B',run:a=>{a.set('health',true);a.down('b')},ok:(s,k)=>k.health&&s.N.b.down&&s.err<.01,
+   then:'Nobody noticed. B fell off the `ready` list, so the others share its work. Their percentages went up.'},
+  {t:'Keep B broken and turn the health check off.',b:'Do it for me',run:a=>{a.down('b');a.set('health',false)},ok:(s,k)=>!k.health&&s.N.b.down&&s.err>.15,
+   then:'The load balancer keeps sending requests to a dead server, and they all fail. One line of code is the difference between “a server broke” and “the shop is broken”.'},
+  {t:'Everything gets repaired, but 1,700 requests a second are coming. Add servers until nothing is red.',b:'Send them in',run:a=>{a.set('health',true);a.down('b',false);a.tr(1700)},ok:s=>s.traffic>1600&&calm(s),
+   then:'That’s **horizontal scaling**: more machines instead of a bigger one. You can keep going, and losing one is no drama.'}],
+ recap:{key:'Two small servers beat one big one: you can add more, and one can fail.',cost:'Every server must be able to take any request. If server A remembers who is logged in, visitors sent to B are logged out. Keep that kind of memory in the database, not on the server.',
+  words:[['Load balancer','shares requests out between servers'],['Health check','asking a server “are you OK?” every few seconds'],['Round robin','taking turns in a circle'],['Vertical scaling','a bigger machine'],['Horizontal scaling','more machines'],['Single point of failure','one part that takes everything down']],
+  real:'NGINX, HAProxy or your cloud’s load balancer do this for you. You’ll rarely write it yourself, but now you know what’s inside.'}},
+
+{t:'Stop asking twice',full:['web','Web app fundamentals'],k:{ttl:60},
+ scene:(k,st)=>st==='try'?{traffic:1100,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:8}),nd('db','db',7.5,0)]}
+  :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note=''},
+   nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['cache',1],['db',.08]],{label:'Servers',n:8}),nd('cache','cache',6,-4.6),nd('db','db',6,4.2)]},
+ intro:'You have enough servers now. But every page still asks the database, and most visitors look at the same few products.',
+ try:[{t:'Push Traffic up until something turns red. Guess first: what will it be?',b:'Do it for me',run:a=>a.tr(2300),ok:s=>s.N.db.util>1.02,
+  then:'The servers are fine, so the database is the new bottleneck. It’s answering “what is product 42?” thousands of times, and the answer is the same every time.'}],
+ code:k=>`async function getProduct(id) {
+  const saved = await cache.get(id);
+  if (saved) return saved;
+
+  const product = await db.find(id);
+  await cache.set(id, product, { ttl: ${k.ttl} });
+  return product;
+}`,
+ mark:()=>[6],
+ steps:[
+  {l:[1],go:'u>app',say:'product 42?',t:'A visitor opens product 42.',v:'id = "42"'},
+  {l:[2],go:'app>cache',say:'got 42?',t:'Before walking to the database, look in the **cache**: a small, very fast store that keeps answers in memory.'},
+  {l:[2,3],go:'cache>app',say:'nothing',t:'It’s empty, because nobody asked for 42 before. That’s a **cache miss**. `if (saved)` is false, so the code carries on.',v:'saved = null'},
+  {l:[5],go:'app>db',say:'find product 42',t:'So ask the database, like before.'},
+  {l:[5],go:'db>app',say:MUG,t:'The slow trip is done.',v:'product = '+MUG},
+  {l:[6],go:'app>cache',say:'keep this for 60 s',t:'Now the trick: put a copy in the cache. `ttl` is short for **time to live**, the number of seconds to keep it.',v:'ttl = 60'},
+  {l:[7],go:'app>u',say:MUG,t:'The first visitor gets an answer. No faster than before.'},
+  {l:[1],go:'u>app',say:'product 42?',t:'A second later, someone else opens the same page.'},
+  {l:[2],go:'app>cache',say:'got 42?',t:'Look in the cache again.'},
+  {l:[3],go:'cache>app',say:MUG,t:'This time it’s there: a **cache hit**. The function returns on this line, so the lines below never run.',v:'saved = '+MUG},
+  {l:[3],go:'app>u',say:MUG,t:'Answered without touching the database. A thousand people can open this page in the next minute, and the database is asked once.'}],
+ say:'How long should a copy live? Change `ttl` and watch the database.',
+ knobs:[{id:'ttl',label:'Keep copies for (seconds)',vals:[1,10,60,600]}],
+ tasks:[{t:'Set it to 1 second.',b:'Do it for me',run:a=>a.set('ttl',1),ok:(s,k)=>k.ttl===1&&s.N.db.util>1,
+   then:'Copies are thrown away almost at once, so most visitors go back to the database.'},
+  {t:'Set it to 60 and change the price of the mug from 9 to 12. Watch the label on the cache.',b:'Change the price',run:a=>{if(a.k.ttl<60)a.set('ttl',60);a.s.f.old=a.k.ttl},ok:s=>s.f.old>0,
+   then:'The database says 12, but the cache still says 9. Visitors see the old price until the copy runs out. A longer `ttl` means less work but older data. That’s a **trade-off**: you gain one thing and pay with another.'},
+  {t:'Break the cache. What happens to the database?',b:'Break the cache',run:a=>a.down('cache'),ok:s=>s.N.cache.down&&s.N.db.util>1,
+   then:'All the traffic lands on the database at once. The cache made you fast, and now you depend on it.',fix:['Bring it back',a=>a.down('cache',false)]}],
+ recap:{key:'Don’t work out the same answer twice. Keep a copy.',cost:'Copies go out of date. A product description can be a minute old; a bank balance can’t.',
+  words:[['Cache','a small, fast store for recent answers'],['Cache hit','the answer was there'],['Cache miss','it wasn’t, so you ask the database'],['TTL (time to live)','how long to keep a copy'],['Trade-off','you gain one thing and pay with another']],
+  real:'Redis is the usual choice. This pattern is called cache-aside, and you’ll meet it in a lot of backends.'}},
+
+{t:'Closer to the visitor',full:['streaming','Video streaming, Netflix-style'],k:{age:3600},
+ scene:(k,st)=>{const tr=st==='try',road=nd('road','int',tr?-1.5:0,tr?-1:-2,[['app',1]],{label:'The long way',obj:'truck',like:['a truck on a long road','You can buy a faster truck, but the road stays just as long.'],k:'ext',cap:1e6,lat:160,what:'The internet between your visitor and your server. If they’re on different sides of the world, a trip there and back often takes 150 ms or more.'}),
+   app=x=>nd('app','app',x,3,[['ph',1]],{label:'Servers',n:3}),ph=(x,z)=>nd('ph','objstore',x,z);
+  return tr?{traffic:400,entry:[['u',1]],nodes:[nd('u','users',-8,0,[['road',1]]),road,app(4.5),ph(10.5,1.5)]}
+   :{traffic:400,entry:[['u',1]],hook:s=>{s.N.cdn.hit=AGE[k.age]},nodes:[nd('u','users',-11.5,1,[['cdn',1]]),nd('cdn','cdn',-6,1,[['road',0,'m']],{hit:.93}),road,app(5.5),ph(11.5,1.5)]}},
+ intro:'A visitor on the other side of the world opens your shop. Every product photo has to cross an ocean, and even light needs time for that. Look at **Avg latency** in the stats box: that’s how long they wait for each photo.',
+ try:[{t:'Try to fix it by making your servers twice as fast.',b:'Make them 2× faster',run:a=>{const n=a.s.N.app;n.capMul=2;n.latMul=.5},ok:s=>s.N.app.latMul<1,
+  then:'It hardly changed. Almost all of the wait is the trip, not the work. When distance is the problem, faster servers don’t help. The files have to move closer.'}],
+ code:k=>`app.get('/photos/:name', (req, res) => {
+  res.set('Cache-Control', 'max-age=${k.age}');
+  res.sendFile(req.params.name, { root: 'photos' });
+});`,
+ mark:()=>[2],
+ steps:[
+  {l:[],go:'u>cdn',say:'GET /photos/mug.jpg',t:'The request first goes to a computer near the visitor. It belongs to a **CDN** (content delivery network): a company that keeps copies of your files all over the world.'},
+  {l:[],at:'cdn',say:'no copy yet',t:'This is the first visitor in this city, so there’s no copy yet.'},
+  {l:[1],go:'cdn>road>app',say:'GET /photos/mug.jpg',t:'The CDN fetches the photo from your server, the long way. Your code runs.'},
+  {l:[2],at:'app',say:'max-age = 3600',t:'The important line. You stick a note on the photo: “you may keep a copy for 3,600 seconds”. That’s one hour.',v:'Cache-Control: max-age=3600'},
+  {l:[3],go:'app>ph>app',say:'mug.jpg',t:'Get the photo from storage and send it off.'},
+  {l:[],go:'app>road>cdn',say:'mug.jpg + the note',t:'The CDN reads the note and keeps a copy.'},
+  {l:[],go:'cdn>u',say:'mug.jpg',t:'The first visitor waited for the whole trip, about 200 ms.'},
+  {l:[],go:'u>cdn',say:'GET /photos/mug.jpg',t:'The next visitor in this city asks for the same photo.'},
+  {l:[],go:'cdn>u',say:'mug.jpg',t:'Here it is, in about 6 ms. No ocean, and your server never even heard about it.'}],
+ say:'You control the CDN with that one note. Change the number.',
+ knobs:[{id:'age',label:'Keep copies for (seconds)',vals:[0,60,3600,86400]}],
+ tasks:[{t:'Set `max-age` to 0 and watch Avg latency.',b:'Do it for me',run:a=>a.set('age',0),ok:(s,k)=>k.age===0&&s.lat>120,
+   then:'0 means “don’t rely on your copy”. Every photo takes the long way again.'},
+  {t:'Set it to 86400, a whole day. Then think: you replace mug.jpg with a better photo. How do visitors get it before tomorrow?',b:'Show me',run:a=>a.set('age',86400),ok:(s,k)=>k.age===86400,hold:2,
+   then:'They’d see the old photo for up to a day. The trick is a new file name, such as mug-v2.jpg. Nobody has a copy of that yet, so everybody fetches the new one.'}],
+ recap:{key:'You can’t make the world smaller, so move the files closer.',cost:'It’s a cache, so copies can be old. And it only works for things that are the same for everybody: photos, videos, scripts. Not for “my orders”.',
+  words:[['CDN','computers around the world that keep copies of your files'],['Header','a short note sent along with a request or an answer'],['Origin','your own server, where the originals are']],
+  real:'Cloudflare, Fastly and Amazon CloudFront. Hosts such as Vercel and Netlify put one in front of your site automatically.'}},
+{t:'Copies of the database',full:['web','Web app fundamentals'],k:{r:1},
+ scene:(k,st)=>st==='try'?{traffic:1900,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:9}),nd('db','db',7.5,0)]}
+  :{traffic:2800,entry:[['u',1]],hook:s=>{const w=s.f.w||.1;s.N.app.split={db:w,rep:1-w};s.N.rep.n=k.r},
+   nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['rep',.9],['db',.1]],{label:'Servers',n:9}),nd('rep','replica',6,-4.6,[],{cap:1500}),nd('db','db',6,4.2,[['rep',1,'r']],{label:'Primary database'})]},
+ intro:'Visitors can now see their own orders. Everyone’s list is different, so keeping copies in a cache hardly helps, and the database is full again.',
+ try:[{t:'Make the database twice as big, then push Traffic until it’s red again.',also:['Make it 2× bigger',a=>{a.s.N.db.capMul=2}],b:'Do both for me',run:a=>{a.s.N.db.capMul=2;a.tr(3700)},ok:s=>s.N.db.capMul>1&&s.N.db.util>1.02,
+  then:'Bigger works, until there’s no bigger one. But look at what people do: 9 of 10 requests only **read** (“show my orders”). Just 1 in 10 **writes** (“buy this mug”). Reading is easy to share.'}],
+ code:()=>`function chooseDb(sql) {
+  if (sql.startsWith('SELECT')) {
+    return pickOne(replicas);
+  }
+  return primary;
+}`,
+ steps:[
+  {l:[1],go:'u>app',say:'show my orders',t:'A visitor opens “My orders”. The server writes a question in **SQL**, the language most databases speak.',v:'sql = "SELECT * FROM orders …"'},
+  {l:[2],at:'app',say:'show my orders',t:'SELECT means “read this”. Nothing changes, so any copy of the data can answer.'},
+  {l:[3],go:'app>rep',say:'SELECT …',t:'Pick one of the **replicas**. Each is a full copy of the database that only answers reads.'},
+  {l:[3],go:'rep>app>u',say:'1 order: Mug',t:'The answer goes back. The main database wasn’t involved.'},
+  {l:[1],go:'u>app',say:'buy a mug',t:'Now somebody buys a mug. INSERT means “add this”, so it’s a write.',v:'sql = "INSERT INTO orders …"'},
+  {l:[2,5],go:'app>db',say:'INSERT …',t:'It’s not a SELECT, so it goes to the **primary**: the only database that accepts changes. One place for changes keeps the data correct.'},
+  {l:[],go:'db>rep',say:'copy: new order',t:'The primary passes the change on to every replica. That usually takes a few milliseconds. This small delay is called **replication lag**.'}],
+ say:'There’s one replica, and it can’t keep up.',
+ knobs:[{id:'r',label:'Replicas',vals:[1,2,3,4,5]}],
+ tasks:[{t:'Add replicas until nothing is red.',b:'Do it for me',run:a=>a.set('r',3),ok:(s,k)=>!s.f.w&&k.r>1&&calm(s),
+   then:'Reads spread out nicely, because every copy can answer them.'},
+  {t:'A big sale starts and 6 of 10 requests are orders. Guess first: will more replicas help?',b:'Start the sale',run:a=>{a.s.f.w=.6},ok:s=>s.f.w>.5&&s.N.db.util>1,
+   then:'No. Every order is a write, and all writes go through the one primary. Add as many replicas as you like: it stays red. Lesson 8 solves this.',fix:['End the sale',a=>{a.s.f.w=.1}]},
+  {t:'You buy a mug, open “My orders” right away, and it isn’t there. Why?',b:'Show me',run:a=>{a.s.f.why=1},ok:s=>!!s.f.why,
+   then:'Your order is on the primary, but you read from a replica that didn’t have the copy yet. A common fix: for a few seconds after someone buys, read *their* orders from the primary.'}],
+ recap:{key:'Many can read at once. Only one place writes.',cost:'Replicas are a moment behind, so someone may not see their own change yet. And they don’t help with writes.',
+  words:[['Primary','the one database that accepts changes'],['Replica','a copy that answers reads'],['Replication lag','how far the copies are behind'],['SQL','the language most databases understand']],
+  real:'PostgreSQL and MySQL have this built in. Most cloud databases let you add a replica in a few clicks.'}},
+
+{t:'Do it later',full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
+ scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
+  return {traffic:200,entry:[['u',1]],hook:s=>{if(s.N.wk)s.N.wk.n=k.w},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1]],{label:'Servers',n:2}),nd('db','db',4,-5.5),
+   ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
+ intro:'When someone buys a mug, your server saves the order and then sends a “thank you” email. The email service belongs to another company, and it takes almost a second. Look at **Avg latency**: every customer waits for it.',
+ try:[{t:'It gets worse. Break the email service and watch Success.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
+  then:'Nobody can buy a mug, because an *email* can’t be sent. Saving the order is urgent. The email isn’t. They shouldn’t be tied together.',fix:['Repair it',a=>a.down('mail',false)]}],
+ code:k=>`app.post('/orders', async (req, res) => {
+  const order = await db.save(req.body);
+  ${k.later?`await emailQueue.add('thanks', order);`:`await sendEmail(order);`}
+  res.json({ ok: true });
+});
+
+// worker.js, a separate program
+new Worker('email', async (job) => {
+  await sendEmail(job.data);
+});`,
+ mark:()=>[3],
+ steps:[
+  {l:[1],go:'u>app',say:'POST /orders: 1 mug',t:'Someone buys a mug. POST means “here is something new”. What they sent is in `req.body`.'},
+  {l:[2],go:'app>db>app',say:'save: 1 mug',t:'Save the order. This has to happen now, so `await` it.',v:'order = { id: 981, item: "Mug" }'},
+  {l:[3],go:'app>q',say:'email for order 981',t:'Don’t send the email. Just write it on the to-do list. That list is a **queue**, and adding to it takes about a millisecond.'},
+  {l:[4],go:'app>u',say:'{ ok: true }',t:'The customer gets an answer straight away. The email hasn’t been sent yet, and that’s fine.'},
+  {l:[7,8],go:'q>wk',say:'email for order 981',t:'Somewhere else, a **worker** is running: a separate program that takes jobs from the queue, one after another.'},
+  {l:[9],go:'wk>mail',say:'Thanks for your order!',t:'The worker sends the email. It takes a second, but nobody is waiting. If it fails, the job can be tried again later.'}],
+ say:'Compare “now” with “later”, then stop the workers.',
+ knobs:[{id:'later',label:'Send the email later',sw:1,re:1},{id:'w',label:'Workers',vals:[1,2,3,4]}],
+ tasks:[{t:'Turn the switch off and watch Avg latency.',b:'Do it for me',run:a=>a.set('later',false),ok:(s,k)=>!k.later&&s.lat>700,
+   then:'Every customer waits for the email service again. One line decides who waits: the customer or a worker.'},
+  {t:'Turn it back on and stop all the workers. Watch the belt, and watch Success.',b:'Stop the workers',run:a=>{a.set('later',true);a.down('wk')},ok:(s,k)=>k.later&&s.N.wk.down&&s.N.q.bl>400&&s.err<.01,
+   then:'Parcels pile up, but customers still get their answer at once. Nothing is lost: the jobs wait. Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>a.down('wk',false)]}],
+ recap:{key:'Answer first. Do the slow work later.',cost:'“Later” can be minutes if the pile gets long. And a job that’s tried again may run twice, so make sure that does no harm.',
+  words:[['Queue','a waiting line for jobs'],['Worker','a separate program that does the jobs'],['Asynchronous','carrying on without waiting for the result'],['Retry','trying a failed job again']],
+  real:'BullMQ for Node.js (the code above is a shortened version), RabbitMQ, Amazon SQS, or Kafka for very large systems.'}},
+
+{t:'When a helper gets slow',full:['k8s','Microservices on Kubernetes'],k:{t:300},k2:{t:0},
+ scene:(k,st)=>({traffic:700,entry:[['u',1]],hook:s=>{const r=s.N.rev,slow=st==='change'||st==='recap'||s.f.slow,lim=st==='try'?0:k.t;r.latMul=Math.min(slow?4000:80,lim||1e9)/80;r.flag=slow;r.note=!slow?'':lim?`cut off at ${lim<1000?lim+' ms':lim/1000+' s'}`:'takes 4 s'},
+  nodes:[nd('u','users',-8,0,[['app',1]]),nd('app','app',0,0,[['db',1],['rev',1]],{label:'Servers',n:4,pool:1}),nd('db','db',7.5,-4.6),nd('rev','ext',7.5,4.2)]}),
+ intro:'Your product page also shows customer reviews. They come from another company’s service. Usually it answers in 80 ms. Today it’s having a bad day.',
+ try:[{t:'The reviews service doesn’t break. It just gets slow: 4 seconds. Guess first: what happens to your shop?',b:'Make reviews slow',run:a=>{a.s.f.slow=1},ok:s=>s.f.slow&&s.N.app.util>1.3,
+  then:'The shop goes down for almost everybody. Every request waits 4 seconds for reviews and keeps its place in the server, until all places are taken. One slow helper took everything with it. That’s a **cascading failure**.'}],
+ code:k=>k.t?`async function getReviews(id) {
+  try {
+    const res = await fetch(reviewsUrl + id, {
+      signal: AbortSignal.timeout(${k.t}),
+    });
+    return await res.json();
+  } catch {
+    return [];
+  }
+}`:`async function getReviews(id) {
+  try {
+    const res = await fetch(reviewsUrl + id);
+    return await res.json();
+  } catch {
+    return [];
+  }
+}`,
+ mark:k=>k.t?[4]:[3],
+ steps:[
+  {l:[1],go:'u>app',say:'product 42?',t:'Someone opens the page of the mug, so the server needs its reviews.',v:'id = "42"'},
+  {l:[2],at:'app',say:'product 42?',t:'`try` means: do this, and if anything goes wrong, jump to `catch` instead of crashing.'},
+  {l:[3],go:'app>rev',say:'reviews for 42?',t:'`fetch` sends a request to the other company’s server.'},
+  {l:[4],at:'rev',say:'reviews for 42?',t:'A timer starts: you’re prepared to wait 300 milliseconds. That’s a **timeout**.'},
+  {l:[6],go:'rev>app',say:'“Nice mug”, 4 stars',t:'A good day: the answer is back after 80 ms, well in time.'},
+  {l:[3,4],go:'app>rev',say:'reviews for 42?',t:'Now a bad day. The same code, the same question.'},
+  {l:[4],at:'rev',say:'no answer',bad:1,t:'300 ms go by. Nothing. The timer runs out and cancels the request.'},
+  {l:[7,8],at:'app',say:'empty list',t:'The code jumps to `catch` and returns an empty list. A simple answer for when the real one isn’t there is called a **fallback**.',v:'reviews = []'},
+  {l:[8],go:'app>u',say:'the mug, no reviews',t:'The customer sees the mug and can buy it. The reviews are missing, and most people won’t notice.'}],
+ say:'The reviews service is slow, and someone removed the timeout. Put it back.',
+ knobs:[{id:'t',label:'Timeout',vals:[0,3000,300],show:v=>v?(v<1000?v+' ms':v/1000+' s'):'none'}],
+ tasks:[{t:'Set the timeout to 3 seconds. Is that enough?',b:'Do it for me',run:a=>a.set('t',3000),hold:2,ok:(s,k)=>k.t===3000&&s.N.app.util>1,
+   then:'Not really. Holding a place for 3 seconds is nearly as bad as holding it for 4.'},
+  {t:'Now try 300 ms.',b:'Do it for me',run:a=>a.set('t',300),ok:(s,k)=>k.t===300&&s.err<.01,
+   then:'The shop is back, just without reviews. A good rule: set the timeout a little longer than a normal answer takes.'}],
+ recap:{key:'Never wait forever for somebody else.',cost:'A timeout that’s too short gives up on answers that were nearly there. If a service keeps failing, go one step further and stop asking for a while. That’s a circuit breaker.',
+  words:[['Timeout','the longest you’re prepared to wait'],['Fallback','a simple answer when the real one isn’t there'],['Cascading failure','one broken part takes the others down'],['Circuit breaker','stops asking a failing service for a while']],
+  real:'AbortSignal is built into Node.js and browsers. The opossum library adds circuit breakers.'}},
+
+{t:'Split the data',full:['scale','Shards, queues and hot keys'],k:{n:3,rep:0},
+ scene:(k,st)=>{if(st==='try')return {traffic:2600,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-2,0,[['db',1]],{label:'Servers',n:9}),nd('db','db',5,0,k.rep?[['rep',1,'r']]:[],{label:'Primary database'}),...(k.rep?[nd('rep','replica',11.5,0,[],{n:3,cap:1500})]:[])]};
+  const ids=['a','b','c','d'].slice(0,k.n),gap=k.n>3?4.6:5.4;
+  return {traffic:2600,entry:[['u',1]],hook:s=>{s.N.app.split=s.f.hot?Object.fromEntries(ids.map((i,j)=>[i,j?.2/(k.n-1):.8])):null},
+   nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-2,0,ids.map(i=>[i,1/k.n]),{label:'Servers',n:9}),...ids.map((i,j)=>nd(i,'shard',5.5,(j-(k.n-1)/2)*gap,[],{label:'Shard '+i.toUpperCase()}))]}},
+ intro:'It’s the biggest sale of the year: 2,600 orders a second. Every order is a write, so the cache can’t help.',
+ try:[{t:'Try what worked in lesson 5. Guess first: will it help this time?',b:'Add 3 replicas',run:a=>a.set('rep',1),ok:(s,k)=>k.rep&&s.N.db.util>1,hold:2,
+  then:'No. The copies only answer reads, and every write still goes through one primary. So don’t copy the data. **Split** it: some customers in one database, the rest in others.'}],
+ code:k=>`const shards = [${['shardA','shardB','shardC','shardD'].slice(0,k.n).join(', ')}];
+
+function hash(text) {
+  let sum = 0;
+  for (const c of text) sum += c.charCodeAt(0);
+  return sum;
+}
+
+function shardFor(customer) {
+  return shards[hash(customer) % shards.length];
+}`,
+ mark:()=>[1,10],
+ steps:[
+  {l:[1],at:'app',t:'Three databases instead of one. Each holds a part of the customers and is called a **shard**.'},
+  {l:[9],go:'u>app',say:'order from ana',t:'Ana buys something. In which shard do her orders live?',v:'customer = "ana"'},
+  {l:[3,4],at:'app',say:'order from ana',t:'We need a rule that turns a name into a number. That’s a **hash**.'},
+  {l:[5],at:'app',say:'order from ana',t:'Inside a computer every letter is a number: a is 97, n is 110. Add them up.',v:'97 + 110 + 97 = 304'},
+  {l:[6],at:'app',say:'order from ana',t:'The same name always gives the same number. That’s the point.',v:'hash("ana") = 304'},
+  {l:[10],go:'app>b',say:'order from ana',t:'You know `%` from lesson 2: 304 divided by 3 leaves 1. Counting from 0, that’s shard B.',v:'304 % 3 = 1, so shard B'},
+  {l:[9],go:'u>app',say:'order from ben',t:'Ben buys something too.',v:'hash("ben") = 309'},
+  {l:[10],go:'app>a',say:'order from ben',t:'309 leaves 0: shard A. Ana and Ben don’t get in each other’s way. And tomorrow the same sum leads back to the same shard.',v:'309 % 3 = 0, so shard A'}],
+ say:'Try the rule with real names.',ask:1,
+ knobs:[{id:'n',label:'Shards',vals:[2,3,4],re:1}],
+ tasks:[{t:'Find the shard for your name. Then change the number of shards and look again.',b:'Do it for me',run:a=>{a.look('ana');a.set('n',a.k.n===4?3:4);a.look('ana')},ok:(s,k,l)=>l.asked.size>1,
+   then:'With a different number of shards, the same name often lands somewhere else, while the old orders are still in the old place. So adding a shard means moving data. **Consistent hashing** is a cleverer rule that moves only a little of it.'},
+  {t:'A superstar opens a fan shop, and all its orders count as one customer.',b:'Let the fans in',run:a=>{a.s.f.hot=1},ok:s=>s.f.hot&&s.N.a.util>1,
+   then:'Shard A is red while the others are bored. One very busy customer is called a **hot key**, and more shards don’t help: all those orders still land on A. It needs its own solution.',fix:['Send the fans home',a=>{a.s.f.hot=0}]}],
+ recap:{key:'When one database can’t take the writes, split the customers between several.',cost:'Anything that needs all customers, like “total sales today”, now has to ask every shard. It’s the last step, not the first: a cache and replicas are much simpler.',
+  words:[['Shard','a database that holds a part of the data'],['Hash','a rule that turns text into a number, always the same one'],['Hot key','one customer or item that gets most of the traffic'],['Consistent hashing','a rule that moves little data when you add a shard']],
+  real:'MongoDB, Cassandra and Vitess (for MySQL) shard for you. Our `hash` is about the simplest one that works; real ones mix the letters better.'}},
+
+{t:'Grow your own shop',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['recap','Recap']],
+ scene:k=>{const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
+  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);a.n=Math.max(1,k.srv-(s.f.crash||0));if(s.N.rep)s.N.rep.n=k.rep;a.split=k.rep?{db:w,rep:r}:{db:w+r}},
+   nodes:[nd('u','users',k.cdn?-14:k.lb?-8.5:-3.5,0,[[first,1]]),...(k.cdn?[nd('cdn','cdn',-8.5,0,[[next,0,'m']],{hit:.5})]:[]),...(k.lb?[nd('lb','lb',-3,0,[['app',1]])]:[]),
+    nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'a']:['mail',w]],{label:k.lb?'Servers':'Server'}),
+    ...(k.cache?[nd('cache','cache',8.2,-5.8)]:[]),nd('db','db',9.5,.2,k.rep?[['rep',1,'r']]:[]),...(k.rep?[nd('rep','replica',15.3,-3.4,[],{cap:1500})]:[]),
+    ...(k.q?[nd('q','queue',2.5,6.8,[['wk',1]]),nd('wk','worker',8.8,6.8,[['mail',1]],{n:2,cap:800})]:[]),nd('mail','notify',k.q?15:9.5,k.q?6:6.4,[],{lat:400})]}},
+ say:'Your turn. Here’s the shop from lesson 1. Add parts as it grows, and look for the bottleneck before each one. There’s more than one good answer.',
+ guard:(k,id,v)=>{if(id==='srv'&&v>1&&!k.lb)return 'Two servers need a load balancer in front to share the requests out. Add that first.';if(id==='lb'&&!v)k.srv=1},
+ knobs:[{id:'srv',label:'Servers',vals:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]},{id:'lb',label:'Load balancer',vals:[0,1],re:1},{id:'cache',label:'Cache',vals:[0,1],re:1},{id:'rep',label:'Replicas',vals:[0,1,2,3,4,5],re:1},{id:'cdn',label:'CDN',vals:[0,1],re:1},{id:'q',label:'Queue + workers',vals:[0,1],re:1}],
+ extra:k=>`Running this costs **${coins(k)} coins** a day. (Prices are made up.)`,
+ code:k=>['# compose.yml: the shop you built (shortened)','services:',`  server:   { build: ., scale: ${k.srv} }`,k.lb?'  balancer: { image: nginx }':'',k.cache?'  cache:    { image: redis }':'','  database: { image: postgres }',k.rep?`  replica:  { image: postgres, scale: ${k.rep} }`:'',k.q?'  queue:    { image: redis }':'',k.q?'  worker:   { build: ./worker, scale: 2 }':'',k.cdn?'# The CDN is set up at a provider, not here':''].filter(Boolean).join('\n'),
+ after:'This is a **Docker Compose** file: a list of the programs that make up a system, so one command can start them all.',
+ tasks:[{t:'Goal 1: serve 1,200 requests a second with nothing red.',b:'Let them in',run:a=>a.tr(1200),hold:2,ok:s=>s.traffic>=1150&&calm(s),
+   then:'You found the first bottleneck, the server, and fixed only that. Many shops never need more than this.'},
+  {t:'Goal 2: you’re in the news. Serve 5,000 a second.',b:'Let them in',run:a=>a.tr(5000),hold:2,ok:s=>s.traffic>=4900&&calm(s),
+   then:'More servers moved the bottleneck to the database, so you took work away from it.'},
+  {t:'Goal 3: get Avg latency under 80 ms. What are customers still waiting for?',hold:2,ok:s=>s.traffic>=4900&&calm(s)&&s.lat<80,
+   then:'The email was a big part of it, and so were servers that were almost full. A queue, a CDN and some spare room all help.'},
+  {t:'Goal 4: crash one server and keep everything running.',b:'Crash one',run:a=>{a.s.f.crash=1},hold:2,ok:s=>s.f.crash&&s.traffic>=4900&&calm(s),
+   then:'You had a spare. Good systems are built so that losing one part is boring.',fix:['Repair it',a=>{a.s.f.crash=0}]},
+  {t:'Goal 5: the same shop for 130 coins or less. What can you take out?',hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.lat<80&&coins(k)<=130,
+   then:'That’s the job: enough parts to do the work, and not one more. You just did system architecture.'}],
+ recap:{key:'Start simple. Find the bottleneck. Fix that one thing. Repeat.',cost:'Every part you add costs money and can break. “Do we need this yet?” is one of the best questions in system design.',
+  words:[['System architecture','deciding which parts you need and how they talk to each other'],['Docker Compose','one file that starts all the programs of a system together']],
+  real:'Build a small version of lessons 1 to 3 on your own computer: one server, one database, then a cache. After that, open Explore and take bigger systems apart.'}}
+];
+
 let setTraffic=()=>{},setAuto=()=>{},select=()=>{},renderChips=()=>{},fireEvent=()=>{};
 const msgEl=$('msg');
 if(!window.THREE||!THREE.OrbitControls){msgEl.textContent='The 3D engine couldn’t load. Check your connection and reload the page.'}
@@ -632,13 +1054,13 @@ function spike(s){s.spikeEnd=s.t+15;log('Traffic spike: 5× for 15 s')}
 function main(){
 /* ---------- Simulation ---------- */
 const G={play:!RM,speed:1,daily:false,auto:false};
-let cur=null,stack=[],scId='web',sel=null;
+let cur=null,stack=[],scId='web',sel=null,ls=null;
 const clockH=t=>(6+t/120*24)%24;
 const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,1):1;
 const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);
 
 function buildSim(def,base){
- const s={def,t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
+ const s={def,f:{},t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
  (def.toggles||[]).forEach(t=>s.tog[t.id]=!!t.on);
  for(const d of def.nodes){
   const L=LIB[d.t]||LIB.int,g=k=>d[k]!==undefined?d[k]:L[k];
@@ -889,7 +1311,7 @@ function queueCubes(n){
 const qTxt=n=>n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s behind':'flowing';
 
 let pickables=[];
-function buildScene(s){
+function buildScene(s,had){
  scene.remove(world);tmpGeos.forEach(g=>g.dispose());tmpGeos=[];world=new THREE.Group();scene.add(world);labelsBox.textContent='';pickables=[];
  for(let i=0;i<MAXP;i++)if(P[i].on){P[i].on=false;free.push(i);IM.setMatrixAt(i,Z)}IM.instanceMatrix.needsUpdate=true;
  s.zl=[];moved=false;
@@ -911,7 +1333,7 @@ function buildScene(s){
   const nm=document.createElement('span');nm.textContent=n.name+(n.inside?' ›':'');const mt=document.createElement('i');el.append(nm,mt);
   el.addEventListener('click',()=>tapNode(n.id));
   labelsBox.appendChild(el);
-  n.v={g,ring,pick,el,mt,key:'',top:1,rad:1.7,cubesN:-1,w:el.offsetWidth,h:el.offsetHeight};refreshNode(n);
+  n.v={g,ring,pick,el,mt,key:'',top:1,rad:1.7,cubesN:-1,w:el.offsetWidth,h:el.offsetHeight,pop:had&&!had.has(n.id)&&!RM?0:1};refreshNode(n);
  }
  placeSel();
 }
@@ -923,33 +1345,33 @@ const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 function fitView(){
  port=W/H<.85;const el=port?.84:.7,az=port?HP-.2:-.4,hud=$('hud'),hb=hud.offsetTop+hud.offsetHeight,hr=hud.offsetLeft+hud.offsetWidth;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
- const px=port?24:44,solve=top=>{
-  const L=px,Rr=W-px,T=top,B=H-(port?16:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
+ const px=port||ls&&W<500?26:44,solve=top=>{
+  const L=px,Rr=W-px,T=top,B=H-(tracing()?78:port||ls&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
   for(let i=0;i<24;i++){
    fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
-   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],[-.9,2.5,0],[.9,2.5,0]]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
+   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
    const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
    tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u/Math.sin(el));dist*=1+(k-1)*.8;
   }
   return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit};
  };
- let v=solve(port?hb+22:54);if(!port&&v.hit)v=solve(hb+40);
+ let v=solve(port?hb+22:ls?40:54);if(!port&&v.hit)v=solve(hb+(ls?34:40));
  return v;
 }
 function flyTo(pos,tgt,ms,cb){if(RM||!ms){cam.position.copy(pos);ctl.target.copy(tgt);ctl.update();tw=null;if(cb)cb();return}tw={t:0,ms,p0:cam.position.clone(),p1:pos.clone(),q0:ctl.target.clone(),q1:tgt.clone(),cb}}
 function fit(ms){const v=fitView();flyTo(v.pos,v.tgt,ms)}
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const was=port;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(cur&&cur.nodes[0].v&&((w/h<.85)!==was||!moved))fit(0)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||(w===W&&h===H))return;const was=port;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(cur&&cur.nodes[0].v&&((w/h<.85)!==was||!moved))fit(0)}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 
 /* ---------- Scenes, zoom ---------- */
 function loadScenario(id,tr){
- if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;
+ if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=null;fly=null;setMode();
  cur=buildSim(SC[id],SC[id].traffic);if(tr)cur.traffic=tr;
  buildScene(cur);resize();fit(0);afterSwap();
- try{localStorage.setItem('sal-sc',id)}catch(e){}
+ store('sal-sc',id);store('sal-at',id);
  if(location.hash.slice(1)!==id)location.hash=id;
 }
 function afterSwap(){renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
@@ -971,7 +1393,7 @@ function zoomOut(){
 }
 
 /* ---------- Selection, picking ---------- */
-function placeSel(){const n=sel&&cur.N[sel];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.04,n.d.z);selRing.scale.setScalar(n.v.rad+.35)}
+function placeSel(){const id=sel||(tracing()?ls.at:null),n=id&&cur.N[id];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.04,n.d.z);selRing.scale.setScalar(n.v.rad+.35)}
 const mobile=()=>innerWidth<900;
 select=id=>{sel=id&&cur.N[id]?id:null;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()){if(sel)$('panel').classList.add('open')}};
 let lastTap={id:null,t:0};
@@ -990,6 +1412,12 @@ R.domElement.addEventListener('pointerup',e=>{
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
  const b=$('pbody'),d=cur.def,n=sel&&cur.N[sel];
+ if(!n&&ls){
+  const p=$('panel'),y=p.scrollTop,f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.f;b.innerHTML=renderLesson();p.scrollTop=y;
+  const on=b.querySelector('.cl.on'),e=f&&b.querySelector(`[data-f="${f}"]`);if(e)e.focus({preventScroll:true});
+  if(on){const r=on.getBoundingClientRect(),q=p.getBoundingClientRect(),bar=b.querySelector('.lnav').offsetHeight;if(r.bottom>q.bottom-bar-8||r.top<q.top+8)p.scrollTop+=r.top-q.top-60}
+  return;
+ }
  if(!n){
   const lvl=stack.length?`Zoom level 2 · inside ${cur.parent}`:'Zoom level 1 · whole system';
   b.innerHTML=`<p class="lvl">${lvl}</p><h2>${d.title}</h2><p>${d.sum}</p>
@@ -998,11 +1426,11 @@ function renderPanel(){
   ${d.exps?`<div class="ex"><h3>Experiments</h3>${d.exps.map((x,i)=>`<div class="exi"><b>${x.t}</b><p>${x.d}</p><button class="btn" data-ex="${i}">Run</button></div>`).join('')}</div>`:''}`;
   return;
  }
- const multi=['blade','disk','octa'].includes(n.sh);
+ const multi=!ls&&['blade','disk','octa'].includes(n.sh);
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
- b.innerHTML=`<button class="btn back" data-act="ov">← Overview</button>
+ b.innerHTML=`<button class="btn back" data-act="ov">${ls?'← Back to the lesson':'← Overview'}</button>
  <p><span class="cat ${n.k}">${CAT[n.k]||''}</span></p><h2>${n.name}</h2>${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
- <div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>
+ ${tracing()?sec('What it does','what'):`<div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>
  <div class="ubar"><i id="st-bar"></i></div><p class="note" id="st-note"></p>
  <div class="acts">
   ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" aria-label="Add an instance">+</button></div>`:''}
@@ -1010,7 +1438,7 @@ function renderPanel(){
   <button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}">${n.down?'Revive':'Fail it'}</button>
   ${n.inside&&!stack.length?`<button class="btn pri" data-act="inside">Look inside ›</button>`:''}
  </div>
- ${sec('What it does','what')}${sec('Why it’s here','why')}${sec('Trade-offs','trade')}${sec('Numbers to know','nums')}`;
+ ${sec('What it does','what')}${ls?'':sec('Why it’s here','why')+sec('Trade-offs','trade')+sec('Numbers to know','nums')}`}`;
  updPanel();
 }
 function updPanel(){
@@ -1046,7 +1474,7 @@ function act(a){
  renderPanel();
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){$('panel').classList.remove('open');return}
- if(b.dataset.ex!=null){runExp(+b.dataset.ex);return}if(b.dataset.act)act(b.dataset.act)});
+ if(b.dataset.ex!=null&&!ls){runExp(+b.dataset.ex);return}if(b.dataset.act)act(b.dataset.act)});
 function runExp(i){const x=cur.def.exps[i];resetScene();x.run(cur);log('Experiment: '+x.t);if(mobile())$('panel').classList.remove('open');if(!G.play)setPlay(true)}
 function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buildSim(def,cur.base);cur.traffic=keep;cur.parent=par;sel=null;buildScene(cur);afterSwap()}
 
@@ -1054,7 +1482,7 @@ function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buil
 const lo=()=>cur.base/10,hi=()=>cur.base*20;
 function syncSlider(){$('traffic').value=Math.round(1000*Math.log(cur.traffic/lo())/Math.log(hi()/lo()));$('tv').textContent=fmt(cur.traffic)+' rps'}
 setTraffic=v=>{cur.traffic=clamp(v,lo(),hi());syncSlider()};
-$('traffic').addEventListener('input',e=>{cur.traffic=lo()*Math.pow(hi()/lo(),e.target.value/1000);$('tv').textContent=fmt(cur.traffic)+' rps'});
+$('traffic').addEventListener('input',e=>{if(ls&&!G.play)setPlay(true);cur.traffic=lo()*Math.pow(hi()/lo(),e.target.value/1000);$('tv').textContent=fmt(cur.traffic)+' rps'});
 const pauseI='<svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg>',playI='<svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg>';
 function setPlay(v){G.play=v;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play')}
 setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. Press play to run the simulation.');
@@ -1073,7 +1501,130 @@ $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.dataset.ev!=null)fireEvent(+b.dataset.ev)});
 function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=zoomOut;const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else{const s=document.createElement('span');s.textContent='Whole system';c.append(s)}}
 $('sc').addEventListener('change',e=>loadScenario(e.target.value));
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SC[h]&&h!==scId)loadScenario(h)});
+const lessonOf=h=>{const m=/^lesson-(\d+)$/.exec(h||'');return m&&LESSONS[m[1]-1]?m[1]-1:-1};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1),i=lessonOf(h);if(i>=0){if(!ls||ls.i!==i)goLesson(i)}else if(SC[h]&&(ls||h!==scId))loadScenario(h)});
+
+/* ---------- Lessons view ---------- */
+// ls: the open lesson. i lesson, st step of the lesson, kind its name in STEPS, k knob values, done finished tasks, step the code step.
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const md=t=>t.replace(/`(.+?)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+const hl=l=>l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/(\/\/.*$|^#.*$)|('[^']*'|"[^"]*")|\b(import|from|const|let|async|function|await|return|if|for|of|new|try|catch)\b|\b(\d+)\b/g,(x,c,s,k)=>`<span class="${c?'c':s?'s':k?'k':'n'}">${x}</span>`);
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const doneLessons=new Set((store('sal-done')||'').split(',').filter(Boolean).map(Number));
+const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&({try:LESSONS[ls.i].try,change:LESSONS[ls.i].tasks})[ls.kind];
+function listLessons(){$('ls').innerHTML=LESSONS.map((l,i)=>`<option value="${i}">${doneLessons.has(i)?'✓ ':''}${i+1}. ${l.t}</option>`).join('');if(ls)$('ls').value=ls.i}
+function setMode(){
+ const c=document.body.classList;c.toggle('learn',!!ls);c.toggle('tracing',tracing());$('panel').classList.remove('open');
+ $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='learn')===!!ls));
+}
+function goLesson(i,st=0,step=0){
+ i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
+ const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
+ ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null};
+ if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
+ listLessons();setMode();stack=[];
+ if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
+ sel=null;if(kind==='code')playStep();
+ $('panel').scrollTop=0;renderPanel();
+ const id='lesson-'+(i+1);store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;
+}
+// keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
+function buildLesson(keep){
+ const old=cur,d=LESSONS[ls.i].scene(ls.k,ls.kind);resize();
+ cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
+ if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
+ sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
+}
+function setKnob(id,v){
+ const le=LESSONS[ls.i],kb=le.knobs.find(x=>x.id===id),no=le.guard&&le.guard(ls.k,id,v);if(no){log(no);return}
+ ls.k[id]=v;if(!kb||kb.re)buildLesson('live');
+}
+// What a task button may do to the model.
+const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
+ down:(id,v=true)=>{const n=cur.N[id];if(n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
+function lookUp(text){
+ const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
+ ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
+ fly={p:['app',id].map(restOf),t:RM?1:0,dur:1,say:'order from '+t,left:3.5};
+}
+function checkTasks(dt){
+ const list=tasksNow(),t=list&&list[ls.done.size];if(!t)return;
+ ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
+ ls.hold=0;ls.done.add(ls.done.size);if(sel)return;
+ renderPanel();const c=$('pbody').querySelectorAll('.task.ok');if(c.length)c[c.length-1].scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
+}
+
+/* One big letter that follows the code, step by step */
+const TL=new THREE.Group();let fly=null;
+for(const [g,o] of [[IM.geometry,20],[flapGeo,21]]){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({depthTest:false,transparent:true}));m.renderOrder=o;TL.add(m)}
+TL.scale.setScalar(2.3);TL.visible=false;scene.add(TL);
+const restOf=id=>{const n=cur.N[id],az=port?HP-.2:-.4,r=n.v.rad+.7;return new THREE.Vector3(n.d.x+Math.sin(az)*r,.75,n.d.z+Math.cos(az)*r)};
+function playStep(){
+ const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];placeSel();
+ fly=st.say?{p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
+}
+function stepTrace(dt){
+ const tag=$('tag');if(fly&&fly.left!=null&&fly.t>=1&&(fly.left-=dt)<=0)fly=null;
+ TL.visible=!!fly;tag.hidden=!fly;if(!fly)return;
+ if(!tw)fly.t=Math.min(1,fly.t+dt/fly.dur);
+ const k=fly.p.length-1,i=Math.min(k-1,Math.floor(fly.t*k)),a=fly.p[Math.max(0,i)],b=fly.p[k?i+1:0],u0=k?fly.t*k-i:1,u=u0<.5?2*u0*u0:1-((-2*u0+2)**2)/2;
+ TL.position.lerpVectors(a,b,u);TL.position.y+=Math.sin(Math.PI*u)*(.6+a.distanceTo(b)*.1);TL.quaternion.copy(cam.quaternion);
+ TL.children[0].material.color.set(fly.bad?PC.pk[3]:PC.pk[0]);TL.children[1].material.color.set(PC.flap);
+ if(tag.textContent!==fly.say)tag.textContent=fly.say;tag.classList.toggle('bad',!!fly.bad);
+ v3.copy(TL.position).project(cam);const w=tag.offsetWidth/2+6,px=H/(2*cam.position.distanceTo(TL.position)*Math.tan(cam.fov*Math.PI/360));
+ tag.style.transform=`translate(${clamp((v3.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.min((1-v3.y)/2*H+px*.55+4,H-tag.offsetHeight-4).toFixed(1)}px) translateX(-50%)`;
+}
+
+const codeBox=(le,on,mark)=>`<pre class="code${on?' tr':''}" tabindex="0" aria-label="Example code">${le.code(ls.k).split('\n').map((l,i)=>`<span class="cl${on&&on.includes(i+1)?' on':''}${mark&&mark.includes(i+1)?' mk':''}" data-ln="${i+1}" style="--in:${l.search(/\S|$/)+2}ch">${hl(l)||' '}</span>`).join('')}</pre>`;
+const knobBox=kb=>{
+ const v=ls.k[kb.id],onoff=kb.sw||kb.vals.length===2&&kb.vals[1]===1;
+ if(onoff)return `<div class="knob"><span id="kb-${kb.id}">${kb.label}</span><button class="sw" role="switch" aria-checked="${!!v}" aria-labelledby="kb-${kb.id}" data-f="k-${kb.id}" data-kb="${kb.id}"><i></i></button></div>`;
+ const i=kb.vals.indexOf(v),b=(d,t,w)=>`<button data-kb="${kb.id}" data-d="${d}" data-f="k-${kb.id}${d}" aria-label="${w} ${kb.label}" ${kb.vals[i+d]===undefined?'disabled':''}>${t}</button>`;
+ return `<div class="knob"><span>${kb.label}</span><div class="stepper">${b(-1,'−','Lower:')}<output>${kb.show?kb.show(v):v}</output>${b(1,'+','Raise:')}</div></div>`;
+};
+const taskBox=list=>list.map((t,i)=>{
+ const ok=ls.done.has(i);if(i>ls.done.size)return '';const bt=(k,x,c='')=>`<button class="btn ${c}" data-f="t-${k}${i}" data-do="${k}" data-i="${i}">${x}</button>`;
+ const tick='<svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>';
+ if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary><p>${md(t.then)}</p></details>`;
+ return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`<p class="then">${md(t.then)}</p>${t.fix?bt('fix',t.fix[0]):''}`:t.b?`<div class="acts">${t.also?bt('also',t.also[0]):''}${bt('run',t.b)}</div>`:''}</div>`}).join('');
+function renderLesson(){
+ const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=!list||ls.done.size>=list.length;
+ const body={
+  try:()=>`<p>${md(le.intro)}</p>${taskBox(le.try)}`,
+  code:()=>codeBox(le,st.l),
+  change:()=>{
+   const cost=le.extra?`<p class="note">${md(le.extra(ls.k))}</p>`:'',knobs=le.knobs.map(knobBox).join('');
+   if(le.parts)return `${ls.done.size?'':`<p>${md(le.say)}</p>`}${taskBox(le.tasks)}<div class="cbox parts">${knobs}</div>${cost}${codeBox(le)}<p class="note">${md(le.after)}</p>`;
+   const ask=le.ask?`<form class="ask"><input name="who" maxlength="20" autocomplete="off" placeholder="Your name" aria-label="A name" value="${esc(ls.name||'')}"><button class="btn" data-f="ask">Find the shard</button></form>${ls.found.length?`<p class="found">${ls.found.map(esc).join('<br>')}</p>`:''}`:'';
+   return `<p>${md(le.say)}</p>${ask}<div class="cbox">${codeBox(le,null,le.mark?le.mark(ls.k):[])}${knobs}</div>${taskBox(le.tasks)}`},
+  recap:()=>`<p class="key">${le.recap.key}</p><h3>What it costs</h3><p>${md(le.recap.cost)}</p><h3>New words</h3><dl>${le.recap.words.map(([w,d])=>`<div><dt>${w}</dt><dd>${d}</dd></div>`).join('')}</dl><h3>In real projects</h3><p>${md(le.recap.real)}</p><button class="btn" data-full="${le.full[0]}">See it in a bigger system</button>`
+ }[kd]();
+ const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{code:'Read the code',change:'Now change it',recap:'Recap'}[sts[ls.st+1][0]];
+ return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2>${le.t}</h2>
+ <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([,n],i)=>`<button data-st="${i}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
+ ${body}
+ <div class="lnav">${st?`<div class="say" aria-live="polite"><p>${md(st.t)}</p>${st.v?`<code>${esc(st.v)}</code>`:''}</div>`:''}
+ <div class="nv">${ls.i||ls.st||ls.step?'<button class="btn" data-nv="-1" data-f="prev">Back</button>':'<span></span>'}<span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
+}
+function turn(d){
+ const le=LESSONS[ls.i],sts=stepsOf(le);
+ if(ls.kind==='code'&&le.steps[ls.step+d]){ls.step+=d;playStep();renderPanel();return}
+ if(sts[ls.st+d]){const st=ls.st+d;goLesson(ls.i,st,d<0&&sts[st][0]==='code'?le.steps.length-1:0);return}
+ if(d>0&&!LESSONS[ls.i+1]){loadScenario('web');return}
+ goLesson(ls.i+d,d<0?stepsOf(LESSONS[ls.i-1]).length-1:0);
+}
+$('pbody').addEventListener('click',e=>{
+ if(!ls)return;const line=e.target.closest('.cl'),b=e.target.closest('button'),le=LESSONS[ls.i];
+ if(line&&tracing()){const i=le.steps.findIndex(s=>s.l.includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
+ if(!b)return;const d=b.dataset;
+ if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)loadScenario(d.full);
+ else if(d.do){const t=tasksNow()[+d.i];(d.do==='run'?t.run:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
+ else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
+});
+$('pbody').addEventListener('submit',e=>{e.preventDefault();lookUp(e.target.who.value);renderPanel()});
+addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
+$('ls').addEventListener('change',e=>goLesson(+e.target.value));
+$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls)goLesson(+(store('sal-ls')||0));if(m==='explore'&&ls)loadScenario(store('sal-sc')||'web')});
 
 /* ---------- HUD ---------- */
 function drawSpark(){
@@ -1098,10 +1649,11 @@ function updHud(){
  document.querySelectorAll('#evs .chip.ev').forEach(b=>{const e=cur.def.events[+b.dataset.ev];b.classList.toggle('on',!!(e&&e.secs&&cur.timers.some(x=>x.ev===e)))});
  $('spike').classList.toggle('on',s.spikeEnd>s.t);
  for(const n of s.nodes){
-  const el=n.v.el;let cls='nl';const hot=n.down?false:(n.util>1||n.pF>.01),warm=!hot&&n.util>.75;
+  const el=n.v.el;let cls='nl';const hot=n.down?false:(n.util>1||n.pF>.01),warm=!hot&&(n.util>.75||n.flag);
   if(n.down)cls+=' down';else if(hot)cls+=' hot';else if(warm)cls+=' warm';if(sel===n.id)cls+=' sel';
   if(el.className!==cls)el.className=cls;
   let m;if(n.down)m=n.bypass?'down, bypassed':'down';else if(n.k==='client')m=fmt(n.in)+'/s';else if(n.q)m=qTxt(n);else m=n.util<.01?'<1%':Math.round(n.util*100)+'%';
+  if(n.note&&!n.down)m=n.note;
   if(n.pending.length)m+=` +${n.pending.length} booting`;
   if(n.v.mt.textContent!==m)n.v.mt.textContent=m;
   n.v.w=el.offsetWidth;n.v.h=el.offsetHeight;
@@ -1150,7 +1702,7 @@ function placeLabels(){
   if(!port&&l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60)l.cx=hr+l.w/2;
   for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
   done.push(l);v.side=side;
-  const tx=l.cx-l.x,ty=l.yy-l.y,ease=(a,t)=>a==null||Math.abs(t-a)<.6?t:a+(t-a)*.25;v.ox=ease(v.ox,tx);v.oy=ease(v.oy,ty);
+  const tx=l.cx-l.x,ty=l.yy-l.y,ease=(a,t)=>a==null||Math.abs(t-a)<.6?t:a+(t-a)*.25;v.ox=ease(v.ox,tx);v.oy=ease(v.oy,ty);if(inX)v.ox=fit(l.x+v.ox)-l.x;
   v.el.style.transform=`translate(${(l.x+v.ox).toFixed(1)}px,${(l.y+v.oy).toFixed(1)}px) translate(-50%,-100%)`;
   v.el.style.setProperty('--s',(side===2&&v.oy<-4?-v.oy:0).toFixed(1)+'px');v.el.style.setProperty('--dx',(-v.ox).toFixed(1)+'px');
  }
@@ -1161,34 +1713,35 @@ const v3=new THREE.Vector3();let acc=0,last=performance.now(),uiT=0;
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.1,(now-last)/1000);last=now;
- if(G.play&&!tw){acc+=dt*G.speed;let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}}
+ if(G.play&&!tw&&!tracing()){acc+=dt*G.speed;let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}}
  if(tw){tw.t+=dt*1000;const k=Math.min(1,tw.t/tw.ms),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1){const cb=tw.cb;tw=null;if(cb)cb()}}
  ctl.update();
  for(const n of cur.nodes){
   refreshNode(n);if(n.q)queueCubes(n);
+  if(n.v.pop<1){n.v.pop=Math.min(1,n.v.pop+dt/.45);n.v.g.scale.setScalar(1-.8*(1-n.v.pop)**3);shadowDirty=true}
   const r=n.v.ring.material,hot=!n.down&&(n.util>1||n.pF>.01);
   if(n.down||hot){r.color.set('#e5484d');r.opacity=.95}else if(n.util>.75){r.color.set('#f5a524');r.opacity=.95}else{r.color.set(PC.ok);r.opacity=.14}
  }
  for(const e of cur.edges)if(e.kind==='cb'&&e.mat){e.mat.color.set(e.open?'#e5484d':PC.tube);e.mat.opacity=e.open?.9:.32}
- stepPackets(dt);
+ if(!tracing())stepPackets(dt);stepTrace(dt);
  if(shadowDirty){R.shadowMap.needsUpdate=true;shadowDirty=false}
  R.render(scene,cam);
+ uiT+=dt;if(uiT>.25){updHud();if(ls)checkTasks(uiT);uiT=0}
  placeLabels();
  for(const z of cur.zl||[]){v3.set(port?z.x1-.5:z.x0+.7,0,port?z.z1-.6:z.z1-.5).project(cam);z.el.style.visibility=v3.z>1?'hidden':'';z.w=z.w||z.el.offsetWidth;z.el.style.transform=`translate(${clamp((v3.x+1)/2*W,10,W-z.w-8).toFixed(1)}px,${clamp((1-v3.y)/2*H,30,H-8).toFixed(1)}px) translateY(-100%)`}
- uiT+=dt;if(uiT>.25){uiT=0;updHud()}
 }
 
 /* ---------- Boot ---------- */
 function boot(d){
- d=d||{};let id=d.sc||location.hash.slice(1);if(!SC[id]){try{id=localStorage.getItem('sal-sc')}catch(e){}}if(!SC[id])id='web';
+ d=d||{};listLessons();const ok=h=>SC[h]||lessonOf(h)>=0,id=[d.at,location.hash.slice(1),store('sal-at')].find(ok)||'lesson-1';
  if(d.daily){G.daily=true;$('daily').setAttribute('aria-pressed','true')}
  if(d.auto)setAuto(true);if(d.speed){G.speed=d.speed;$('spd').textContent=G.speed+'×'}if(d.play!=null&&!RM)setPlay(!!d.play);
- loadScenario(id,d.tr);
+ if(lessonOf(id)>=0)goLesson(lessonOf(id),d.st||0,d.step||0);else loadScenario(id,d.tr);
  if(d.inside&&cur.N[d.inside])zoomIn(cur.N[d.inside],true);
  requestAnimationFrame(frame);
 }
 const hot=window.host&&window.host.hot;
-if(hot)hot.snapshot(()=>({sc:scId,tr:(stack[0]?stack[0].sim:cur).traffic,inside:stack[0]?stack[0].id:null,daily:G.daily,auto:G.auto,speed:G.speed,play:G.play}));
+if(hot)hot.snapshot(()=>({at:ls?'lesson-'+(ls.i+1):scId,st:ls?ls.st:0,step:ls?ls.step:0,tr:(stack[0]?stack[0].sim:cur).traffic,inside:stack[0]?stack[0].id:null,daily:G.daily,auto:G.auto,speed:G.speed,play:G.play}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
 }
 }
