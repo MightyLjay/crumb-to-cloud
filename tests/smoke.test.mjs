@@ -45,6 +45,19 @@ async function hudOk(pg, tag) {
   if (/NaN|undefined|Infinity/.test(t)) errors.push(`[${tag}] bad HUD: ${t.replace(/\n/g, ' | ')}`);
   return t.replace(/\n/g, ' | ');
 }
+// Labels must not cover each other or run off the sides of the stage.
+async function labelsOk(pg, tag) {
+  const bad = await pg.evaluate(() => {
+    const stage = document.getElementById('stage').getBoundingClientRect(), out = [];
+    const L = [...document.querySelectorAll('.nl')].map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));
+    L.forEach((a, i) => {
+      if (a.r.left < stage.left - 1 || a.r.right > stage.right + 1) out.push(`"${a.t}" is cut off`);
+      for (const b of L.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 2 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 2) out.push(`"${a.t}" overlaps "${b.t}"`);
+    });
+    return out;
+  });
+  bad.forEach(m => errors.push(`[${tag}] label ${m}`));
+}
 const step = (m) => console.log('  ' + m);
 
 // 1. Every system and every experiment (desktop)
@@ -54,6 +67,7 @@ const step = (m) => console.log('  ' + m);
     await pg.selectOption('#sc', id);
     await pg.waitForTimeout(1500);
     await pg.screenshot({ path: join(out, `system-${id}.png`) });
+    await labelsOk(pg, `desktop ${id}`);
     const n = await pg.locator('[data-ex]').count();
     for (let i = 0; i < n; i++) {
       if (await pg.locator('[data-act="ov"]').count()) await pg.click('[data-act="ov"]');
@@ -70,9 +84,14 @@ const step = (m) => console.log('  ' + m);
     await pg.click(`.nl:has-text("${label}")`);
     await pg.click('[data-act="inside"]');
     await pg.waitForTimeout(1500);
+    await labelsOk(pg, `inside ${label}`);
     const n = await pg.locator('[data-ex]').count();
     for (let i = 0; i < n; i++) { if (await pg.locator('[data-act="ov"]').count()) await pg.click('[data-act="ov"]'); await pg.click(`[data-ex="${i}"]`); await pg.waitForTimeout(1500); await hudOk(pg, `inside ${label} exp ${i}`); }
     await pg.screenshot({ path: join(out, `inside-${label.replace(/\W+/g, '-').toLowerCase()}.png`) });
+    if (label === 'Message queue') { // its last experiment kills a consumer
+      const t = await pg.innerText('.nl:has-text("Partition 0")');
+      if (!t.includes('stalled')) errors.push(`dead consumer: expected "stalled", got "${t.replace(/\n/g, ' ')}"`);
+    }
     await pg.click('#crumbs button');
     await pg.waitForTimeout(1000);
     step(`inside ${label}: ${n} experiments ran`);
@@ -97,6 +116,13 @@ const step = (m) => console.log('  ' + m);
   await pg.screenshot({ path: join(out, 'phone-guide.png') });
   const sw = await pg.evaluate(() => document.documentElement.scrollWidth);
   if (sw > 390) errors.push(`phone: page is ${sw}px wide (sideways scroll)`);
+  await pg.click('#pclose');
+  for (const id of SYSTEMS) {
+    await pg.selectOption('#sc', id);
+    await pg.waitForTimeout(1500);
+    await labelsOk(pg, `phone ${id}`);
+    await pg.screenshot({ path: join(out, `phone-${id}.png`) });
+  }
   await ctx.close();
   step('phone: ok');
 }
