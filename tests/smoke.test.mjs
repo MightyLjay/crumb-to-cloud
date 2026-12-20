@@ -17,6 +17,8 @@ const INSIDE = [['web', 'Load balancer'], ['web', 'Cache (Redis)'], ['web', 'Pri
     await pg.waitForTimeout(1500);
     await pg.screenshot({ path: join(out, `system-${id}.png`) });
     await labelsOk(pg, `desktop ${id}`);
+    const nums = (await pg.locator('.nl:not(.warm, .hot, .down) i').allInnerTexts()).filter(Boolean); // numbers only where something is going on
+    if (nums.length) errors.push(`[desktop ${id}] calm parts show numbers: ${nums.join(', ')}`);
     const n = await pg.locator('[data-ex]').count();
     for (let i = 0; i < n; i++) {
       if (await pg.locator('[data-act="ov"]').count()) await pg.click('[data-act="ov"]');
@@ -51,9 +53,13 @@ const INSIDE = [['web', 'Load balancer'], ['web', 'Cache (Redis)'], ['web', 'Pri
   // 3. Global controls together + double-click zoom
   await pg.selectOption('#sc', 'web');
   await pg.waitForTimeout(800);
+  if (await pg.locator('#spike').isVisible()) errors.push('the extra controls are not folded away');
+  await pg.click('#ctl'); await pg.click('#hx');
   for (const b of ['#auto', '#spike', '#spd', '#daily']) await pg.click(b);
   await pg.waitForTimeout(6000);
-  step('controls: ' + await hudOk(pg, 'controls'));
+  const hud = await hudOk(pg, 'controls');
+  if (!hud.includes('Busiest') && !hud.includes('Failed')) errors.push('the stats box does not open');
+  step('controls: ' + hud);
   await pg.dblclick('.nl:has-text("Cache (Redis)")');
   await pg.waitForTimeout(1500);
   if (!(await pg.innerText('#crumbs')).includes('Inside')) errors.push('double-click did not zoom in');
@@ -64,11 +70,18 @@ const INSIDE = [['web', 'Load balancer'], ['web', 'Cache (Redis)'], ['web', 'Pri
 {
   const { ctx, pg } = await open({ viewport: { width: 390, height: 760 }, hasTouch: true }, '#web', 'phone');
   await pg.screenshot({ path: join(out, 'phone.png') });
+  await pg.click('#ctl'); await pg.waitForTimeout(700); await labelsOk(pg, 'phone controls');
+  await pg.screenshot({ path: join(out, 'phone-controls.png') }); await pg.click('#ctl');
   await pg.click('#guide'); await pg.waitForTimeout(500);
   await pg.screenshot({ path: join(out, 'phone-guide.png') });
   const sw = await pg.evaluate(() => document.documentElement.scrollWidth);
   if (sw > 390) errors.push(`phone: page is ${sw}px wide (sideways scroll)`);
   await pg.click('#pclose');
+  await pg.click('.nl:has-text("Primary DB")'); await pg.waitForTimeout(1200); // the part you tap stays in view above the sheet
+  const seen = await pg.evaluate(() => document.querySelector('.nl.sel').getBoundingClientRect().bottom < document.getElementById('panel').getBoundingClientRect().top);
+  if (!seen) errors.push('phone: the sheet covers the selected part');
+  await pg.screenshot({ path: join(out, 'phone-selected.png') });
+  await pg.click('#pclose'); await pg.waitForTimeout(800); await labelsOk(pg, 'phone after the sheet closes');
   for (const id of SYSTEMS) {
     await pg.selectOption('#sc', id);
     await pg.waitForTimeout(1500);

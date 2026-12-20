@@ -27,7 +27,7 @@ async function tasks(pg, tag) {
 {
   const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '', 'lessons');
   if (!(await pg.innerText('#panel')).includes('Lesson 1 of 9')) errors.push('a first visit does not start at lesson 1');
-  await pg.click('#spd'); await pg.click('#spd'); // 4x
+  await pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); }); // 4x; the button itself is only shown in Explore
   for (let n = 1; n < COUNT; n++) {
     const tag = `lesson ${n}`;
     await pg.selectOption('#ls', String(n - 1));
@@ -70,10 +70,21 @@ async function tasks(pg, tag) {
   }
 
   // Tapping a component opens its card, and the lesson comes back
-  await pg.click('.nl:has-text("Servers")');
+  await pg.click('.nl:has-text("Shard A")'); // not the servers: they are connected to everything, so nothing would fade
   if (!(await pg.innerText('#panel')).includes('Works like')) errors.push('tapping a component in a lesson shows nothing');
+  await pg.waitForTimeout(200);
+  if (!await pg.locator('.nl.far').count()) errors.push('tapping a component does not fade the others');
   await pg.click('[data-act="ov"]');
   if (!await pg.locator('.lnav').count()) errors.push('the lesson does not come back after a component');
+
+  // "Tell me more" stays open when the panel redraws
+  await pg.selectOption('#ls', '2');
+  await pg.click('[data-st="2"]');
+  await pg.click('.task:not(.ok) [data-do="run"]'); await pg.waitForSelector('.task.ok', { timeout: 20000 });
+  await pg.click('.task:not(.ok) [data-do="run"]'); await pg.waitForSelector('.task.ok .more', { timeout: 20000 });
+  await pg.click('.task.ok .more summary');
+  await pg.click('.knob [data-d="-1"]');
+  if (!await pg.locator('.task.ok .more[open]').count()) errors.push('"Tell me more" closes by itself');
 
   // 2. Lesson 9: play it through
   await pg.selectOption('#ls', '8');

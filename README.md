@@ -17,14 +17,16 @@ The lessons cover one server, load balancing, caching, CDNs, read replicas, queu
 
 ## Explore
 
-![A web app drawn as a small model town: a vending machine for the CDN, a toll plaza for the load balancer, cooks for the app servers and a vault for the database](docs/screenshots/web-desktop.png)
+![A web app drawn as clay toys on a plain table: a vending machine for the CDN, a toll plaza for the load balancer, a cook for the app servers and a vault for the database](docs/screenshots/web-desktop.png)
 
 Six bigger systems: a web app, a sharded backend, Netflix-style streaming, WhatsApp-style chat, Uber-style ride hailing, and microservices on Kubernetes.
 
-- Tap a component to see what it works like, what it does, why it's there and what it trades off.
-- Double-tap a component marked › to zoom inside it.
-- Push traffic, spike it, run a daily cycle, and turn on autoscaling.
-- Crash instances or fail components, then watch latency, errors and queues react over time.
+- Tap a component to see what it works like and what it does. The rest of the model fades back while you read.
+- Double-tap a component to look inside it.
+- Run an experiment that breaks something, and watch latency, errors and queues react over time.
+- Open Controls to spike the traffic, run a daily cycle or turn on autoscaling.
+
+The screen stays quiet until something happens: a number appears next to a component only when it gets busy or breaks.
 
 ## Use it
 
