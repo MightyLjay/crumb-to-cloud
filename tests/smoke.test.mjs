@@ -48,10 +48,11 @@ async function hudOk(pg, tag) {
 // Labels must not cover each other or run off the sides of the stage.
 async function labelsOk(pg, tag) {
   const bad = await pg.evaluate(() => {
-    const stage = document.getElementById('stage').getBoundingClientRect(), out = [];
+    const stage = document.getElementById('stage').getBoundingClientRect(), hud = document.getElementById('hud').getBoundingClientRect(), out = [];
     const L = [...document.querySelectorAll('.nl')].map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));
     L.forEach((a, i) => {
       if (a.r.left < stage.left - 1 || a.r.right > stage.right + 1) out.push(`"${a.t}" is cut off`);
+      if (a.r.left < hud.right - 2 && a.r.right > hud.left && a.r.top < hud.bottom - 2 && a.r.bottom > hud.top) out.push(`"${a.t}" is under the stats box`);
       for (const b of L.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 2 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 2) out.push(`"${a.t}" overlaps "${b.t}"`);
     });
     return out;
@@ -74,6 +75,7 @@ const step = (m) => console.log('  ' + m);
       await pg.click(`[data-ex="${i}"]`);
       await pg.waitForTimeout(2500);
       await hudOk(pg, `${id} exp ${i}`);
+      await labelsOk(pg, `${id} exp ${i}`);
     }
     step(`${id}: loaded, ${n} experiments ran`);
   }
