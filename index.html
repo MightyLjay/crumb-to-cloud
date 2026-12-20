@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System architecture lab</title>
+<meta name="description" content="An interactive 3D lab for learning system architecture. Explore models of a web app, a sharded backend, video streaming, chat, ride hailing and Kubernetes microservices; tap a component to learn it, zoom inside it, push traffic, kill nodes and watch requests flow, queues fill and latency climb over time. Looks like a paper-model city of servers in white, pink, emerald and black. Also a system design simulator or distributed systems playground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0d0d0d;--mute:#55554f;--line:#0d0d0d;--panel:#fff;--soft:#f2f2ee;--em:#00a86b;--pink:#ffd6e0;--red:#e5484d;--amber:#f5a524;--dk:#04140d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#04140d;--ink:#eafff4;--mute:#9fbcae;--line:#2b5444;--panel:#06190f;--soft:#0c2619}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#04140d;--ink:#eafff4;--mute:#9fbcae;--line:#2b5444;--panel:#06190f;--soft:#0c2619}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,select,input,output{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+h2,h3,p,ol{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--em);color:var(--dk)}
+#top h1{margin:0;font-size:clamp(18px,2.4vw,24px);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+#sc{min-height:44px;border:2px solid var(--dk);border-radius:10px;background:#fff;color:var(--dk);padding:0 10px;font-size:16px;font-weight:600;max-width:100%}
+#crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-weight:600;font-size:15px}
+#crumbs button{min-height:40px;padding:0 12px;border:2px solid var(--dk);border-radius:999px;background:transparent;color:var(--dk);font-weight:700}
+</style>
+<header id="top">
+ <h1>System architecture lab</h1>
+ <select id="sc" aria-label="Choose a system">
+  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
+  <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
+  <optgroup label="Real system designs"><option value="streaming">Video streaming, Netflix-style</option><option value="chat">Chat app, WhatsApp-style</option><option value="rides">Ride hailing, Uber-style</option></optgroup>
+  <optgroup label="Cloud and microservices"><option value="k8s">Microservices on Kubernetes</option></optgroup>
+ </select>
+ <nav id="crumbs" aria-label="Zoom level"><span>Whole system</span></nav>
+</header>
+
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+#left{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#stage{position:relative;overflow:hidden;background:var(--bg)}
+#gl,#gl canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.nl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:6px;align-items:baseline;white-space:nowrap;padding:3px 9px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.25;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.nl i{font-style:normal;font-weight:500;color:var(--mute)}
+.nl.warm{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.nl.hot{background:var(--red);border-color:var(--red);color:#fff}.nl.hot i{color:#fff}
+.nl.down{background:#6b6b66;border-color:#6b6b66;color:#fff}.nl.down i{color:#fff}
+.nl.sel{background:var(--ink);border-color:var(--ink);color:var(--bg)}.nl.sel i{color:var(--bg)}
+.zl{position:absolute;left:0;top:0;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap;pointer-events:none}
+#hud{position:absolute;top:10px;left:10px;display:grid;grid-template-columns:repeat(4,auto);gap:2px 16px;padding:8px 12px;background:var(--panel);border:2px solid var(--line);border-radius:12px;max-width:calc(100% - 20px)}
+#hud span{display:block;font-size:13px;color:var(--mute);line-height:1.2}
+#hud b{display:block;font-size:18px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+#hud b.bad{color:var(--red)}
+#spark{grid-column:1/-1;width:100%;height:32px;margin-top:4px;color:var(--ink)}
+#hsub{grid-column:1/-1;font-size:13px;color:var(--mute);line-height:1.3}
+#log{position:absolute;left:10px;bottom:10px;display:grid;gap:6px;max-width:min(440px,calc(100% - 20px));pointer-events:none}
+#log div{background:var(--dk);color:#fff;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35;border:1px solid #ffffff30}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-weight:600;color:var(--mute);margin:0}
+@media(max-width:600px){#hud{grid-template-columns:repeat(4,minmax(0,auto));gap:0 10px;padding:5px 9px;top:6px;left:6px;right:6px;max-width:none}#hud b{font-size:15px;max-width:none}#hud>div:nth-child(4){min-width:0}#spark{height:18px;margin-top:2px}#hsub{display:none}}
+</style>
+<main id="app">
+ <section id="left">
+  <div id="stage">
+   <div id="gl"></div>
+   <div id="labels"></div>
+   <div id="hud" aria-live="off">
+    <div><span>Traffic</span><b id="h-rps">–</b></div>
+    <div><span>Success</span><b id="h-ok">–</b></div>
+    <div><span>Avg latency</span><b id="h-lat">–</b></div>
+    <div><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
+    <canvas id="spark" aria-hidden="true"></canvas>
+    <p id="hsub">Latency line, errors in red, last 60 s</p>
+   </div>
+   <div id="log" aria-live="polite"></div>
+   <p id="msg">Loading the 3D engine…</p>
+  </div>
+
+<style>
+#dock{background:#0d0d0d;color:#fff;padding:8px max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));display:grid;gap:6px;border-top:2px solid #0d0d0d}
+.r1{display:flex;align-items:center;gap:10px}
+.r1 label{font-weight:700;font-size:15px}
+#traffic{flex:1;accent-color:var(--em);height:44px;min-width:70px}
+#tv{font-weight:800;min-width:70px;text-align:right;white-space:nowrap}
+.ib{width:44px;height:44px;border-radius:10px;border:1.5px solid #ffffff55;background:transparent;color:#fff;display:grid;place-items:center;font-weight:800;flex:none;padding:0}
+.ib svg{width:18px;height:18px;fill:currentColor}
+.r2{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.r2::-webkit-scrollbar{display:none}
+#evs{display:contents}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid #ffffff55;background:transparent;color:#fff;font-weight:600;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--em);border-color:var(--em);color:var(--dk)}
+.chip.ev{border-color:var(--pink);color:var(--pink)}
+.chip.on{background:var(--pink);color:var(--dk)}
+#guide{display:none}
+@media(max-width:899px){#guide{display:inline-block}}
+</style>
+  <div id="dock">
+   <div class="r1">
+    <button id="play" class="ib" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+    <button id="spd" class="ib" aria-label="Simulation speed">1×</button>
+    <label for="traffic">Traffic</label>
+    <input id="traffic" type="range" min="0" max="1000" step="1" value="500">
+    <output id="tv" for="traffic">–</output>
+   </div>
+   <div class="r2" id="chips">
+    <button id="spike" class="chip">Spike 5× · 15 s</button>
+    <button id="daily" class="chip" aria-pressed="false">Daily cycle</button>
+    <button id="auto" class="chip" aria-pressed="false">Autoscaling</button>
+    <span id="evs"></span>
+    <button id="reset" class="chip">Reset</button>
+    <button id="guide" class="chip">Guide</button>
+   </div>
+  </div>
+ </section>
+
+<style>
+#panel{background:var(--panel);overflow-y:auto;border-left:2px solid var(--line);padding:18px 18px 28px;overscroll-behavior:contain}
+#pclose{display:none;float:right}
+@media(max-width:899px){#panel{position:fixed;left:0;right:0;bottom:0;max-height:62%;z-index:30;border-left:0;border-top:2px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -10px 30px #0004;padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}#panel.open{transform:none}#pclose{display:inline-block}}
+@media(min-width:900px){#app{grid-template-columns:minmax(0,1fr) 380px}}
+#panel h2{font-size:clamp(26px,3vw,32px);line-height:1.05;font-weight:800;margin:8px 0 10px;letter-spacing:-.01em}
+#panel h3{font-size:17px;font-weight:800;margin:18px 0 4px}
+#panel p,#panel li{font-size:16px}
+.lvl{font-size:13px;font-weight:700;color:var(--mute)}
+.cat{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;border:1.5px solid var(--line)}
+.cat.edge{background:var(--pink);color:var(--dk);border-color:var(--pink)}
+.cat.data{background:var(--em);color:var(--dk);border-color:var(--em)}
+.cat.async,.cat.client{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cat.ext{border-style:dashed}
+.flow{padding-left:22px;display:grid;gap:4px}
+.flow li::marker{font-weight:800}
+.tip{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px!important}
+.ex{margin:20px -18px 0;padding:16px 18px 8px;background:var(--pink);color:var(--dk)}
+.ex h3{margin-top:0!important}
+.exi{padding:12px 0;border-top:1.5px solid #04140d2a}
+.exi p{font-size:15px!important;margin:2px 0 10px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:700}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.ex .btn{border-color:var(--dk);background:var(--dk);color:#fff}
+.btn.go{background:var(--em);border-color:var(--em);color:var(--dk)}
+.btn.warn{border-color:var(--red);color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.stats span{display:block;font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubar{height:12px;border-radius:999px;background:var(--soft);margin-top:12px;overflow:hidden;border:1.5px solid var(--line)}
+.ubar i{display:block;height:100%;width:0;background:var(--em);transition:width .3s}
+.note{font-size:14px!important;color:var(--mute);margin-top:6px!important;min-height:1.4em}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.stepper{display:flex;align-items:center;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.stepper button{width:44px;height:40px;border:0;background:transparent;font-size:20px;font-weight:800;color:var(--ink)}
+.stepper output{min-width:30px;text-align:center;font-weight:800}
+.back{margin-bottom:6px}
+</style>
+ <aside id="panel" aria-label="Guide">
+  <button id="pclose" class="btn">Close</button>
+  <div id="pbody"><p>Pick a system above, then tap any block in the 3D view to learn what it does.</p></div>
+ </aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>{if(!isFinite(n))return '∞';n=Math.max(0,n);if(n<1000)return String(Math.round(n));if(n<1e6)return (n/1e3).toFixed(n<1e4?1:0).replace(/\.0$/,'')+'k';return (n/1e6).toFixed(n<1e7?1:0).replace(/\.0$/,'')+'M'};
+const fms=ms=>ms<1000?Math.round(ms)+' ms':(ms/1000).toFixed(1)+' s';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Component library ---------- */
+const LIB={
+users:{name:'Users',k:'client',sh:'people',cap:1e12,lat:20,
+ what:'Browsers and phone apps. Every tap becomes one or more HTTP requests.',
+ why:'They are the load. Their numbers, habits and retry behaviour set every other number in the system.',
+ trade:'You can’t control them: old app versions linger for years, and clients that retry instantly can turn a small outage into a big one.',
+ nums:'Last-mile round trip 20–150 ms. One page load can fan out into 50+ requests.'},
+dns:{name:'DNS',k:'edge',sh:'cone',cap:1e7,lat:2,
+ what:'Turns api.example.com into IP addresses. Resolvers cache each answer for its TTL.',
+ why:'Lets you add or move servers and send users to the nearest region (GeoDNS) without changing the app.',
+ trade:'Short TTL means faster failover but more lookups. Long TTL is cheaper, but a bad record lingers for hours.',
+ nums:'Cached lookup about 1 ms, uncached 20–120 ms. Typical TTL 60–300 s.'},
+cdn:{name:'CDN edge',k:'edge',sh:'globe',cap:1e7,lat:6,hit:.6,bypass:1,inside:'cdn',
+ what:'Caches in hundreds of cities that serve images, scripts and cacheable API responses close to users.',
+ why:'Removes most traffic before it reaches you and cuts round trips from ~150 ms to ~20 ms.',
+ trade:'Personalised responses can’t be cached, purges take time to spread, and you pay per GB served. If it fails, everything lands on your origin.',
+ nums:'Static hit ratio 90–99%. This page mixes in API calls, so the edge hits about 60%.'},
+lb:{name:'Load balancer',k:'edge',sh:'hex',cap:2e5,lat:1,inside:'lb',
+ what:'Spreads requests across healthy servers and pulls failing ones out using health checks.',
+ why:'Makes adding servers, and losing one, invisible to users.',
+ trade:'L4 (TCP) is faster; L7 (HTTP) can route by path, header or cookie and terminate TLS. The balancer itself must be redundant.',
+ nums:'Algorithms: round robin, least connections, consistent hashing. Managed balancers handle millions of rps.'},
+gw:{name:'API gateway',k:'edge',sh:'hex',cap:6e4,lat:3,
+ what:'Single front door for the API: authentication, rate limiting, routing, TLS and request logs.',
+ why:'Keeps cross-cutting concerns out of every service behind it.',
+ trade:'Adds a hop (1–5 ms) and a shared choke point. Keep business logic out of it.',
+ nums:'Rate limits usually use a token bucket per API key, stored in Redis.'},
+app:{name:'App servers',k:'compute',sh:'blade',cap:2000,lat:20,scal:1,inside:'app',
+ what:'Stateless servers running your code. Sessions live in a cache, database or token, so any instance can serve any request.',
+ why:'Statelessness is what makes adding servers, rolling deploys and crash recovery safe.',
+ trade:'Easy to scale out, so the bottleneck usually moves down to the database.',
+ nums:'500–5,000 rps per instance depending on the work per request. New instances take seconds to minutes to boot.'},
+cache:{name:'Cache (Redis)',k:'data',sh:'octa',cap:8e4,lat:1,hit:.9,bypass:1,inside:'cache',
+ what:'In-memory key-value store holding hot data so most reads never touch the database.',
+ why:'A memory read takes ~0.5 ms against 5–20 ms for a query, and one node serves ~100k ops/s.',
+ trade:'Stale data and invalidation bugs. If it dies, every read hits the database at once (thundering herd), and it comes back cold.',
+ nums:'Healthy hit rate 80–99%. Patterns: cache-aside, write-through, write-behind. Eviction: LRU or LFU plus TTL.'},
+kv:{name:'Key-value store',k:'data',sh:'octa',cap:1e5,lat:1,
+ what:'An in-memory key-value store (Redis) holding small, fast-changing state.',
+ why:'Sub-millisecond reads and writes for data that changes every few seconds.',
+ trade:'Memory is expensive and volatile; anything important must also live somewhere durable.',
+ nums:'Roughly 100k simple operations per second per node.'},
+db:{name:'Primary DB',k:'data',sh:'disk',cap:2000,lat:10,inside:'db',
+ what:'The source of truth. Takes every write and runs ACID transactions (PostgreSQL, MySQL).',
+ why:'Transactions and constraints make correctness easy to reason about.',
+ trade:'Writes can’t scale out on a single primary, and bigger hardware has a ceiling. Failover takes seconds to minutes.',
+ nums:'A well-tuned primary does roughly 5–20k simple writes/s. This model uses 2k so the limit is easy to hit.'},
+replica:{name:'Read replicas',k:'data',sh:'disk',cap:1500,lat:8,
+ what:'Copies of the primary that replay its change log (WAL or binlog) and serve reads.',
+ why:'Scale reads, and give you a standby to promote if the primary dies.',
+ trade:'Replication lag: a user may not see their own write. Async replicas can lose the last writes on failover; sync ones slow every write.',
+ nums:'Lag is usually milliseconds but can reach seconds under heavy writes.'},
+router:{name:'Shard router',k:'compute',sh:'hex',cap:1e5,lat:1,
+ what:'Maps each key, such as user_id, to the shard that owns it (hash or range partitioning).',
+ why:'Spreads data and writes across many databases once one primary can’t keep up.',
+ trade:'Cross-shard joins and transactions get hard. Resharding moves data. Hot keys still land on one shard.',
+ nums:'hash(key) mod N moves almost every key when N changes; consistent hashing moves about 1/N of them.'},
+shard:{name:'Shard',k:'data',sh:'disk',cap:1200,lat:9,
+ what:'One slice of the data with its own primary (and, in production, its own replicas).',
+ why:'Each shard handles only its keys, so total write capacity grows with the number of shards.',
+ trade:'A failed shard takes out only its users (small blast radius), but a hot key can overload one shard while the rest idle.',
+ nums:'Teams often create many logical shards (say 4,096) on a few machines, so rebalancing just moves logical shards.'},
+queue:{name:'Message queue',k:'async',sh:'pipe',cap:1e9,lat:2,q:1,inside:'queue',
+ what:'A buffer between producers and consumers. Producers write and move on; workers process at their own pace.',
+ why:'Absorbs spikes, decouples services and takes slow work off the request path.',
+ trade:'Work finishes later. Delivery is usually at-least-once, so consumers must be idempotent; you need dead-letter queues and alerts on message age.',
+ nums:'Each pink cube on top is about one second of work waiting.'},
+eventbus:{name:'Event bus (Kafka)',k:'async',sh:'pipe',cap:1e9,lat:3,q:1,inside:'queue',
+ what:'A durable, partitioned log of events. Each consumer group reads the stream independently at its own offset.',
+ why:'Services react to events instead of calling each other, so a slow consumer never blocks the producer.',
+ trade:'Order is guaranteed only within a partition. Everything downstream is eventually consistent, and event schemas need versioning.',
+ nums:'Consumer parallelism is capped by the partition count. Each cube on top is about one second of backlog.'},
+worker:{name:'Workers',k:'compute',sh:'blade',cap:400,lat:50,scal:1,
+ what:'Consumers that pull jobs from the queue: emails, thumbnails, search indexing, fan-out.',
+ why:'Users get a fast response while heavy work happens in the background.',
+ trade:'Too few workers and the backlog grows silently. Scale on queue age, not CPU.',
+ nums:'Throughput = workers × jobs each worker finishes per second.'},
+search:{name:'Search index',k:'data',sh:'octa',cap:3000,lat:12,
+ what:'An inverted index (Elasticsearch, OpenSearch) for full-text search and filters.',
+ why:'Databases are slow at “contains this word” across millions of rows.',
+ trade:'A second copy of the data that lags behind; keep it in sync with events or change data capture.',
+ nums:'About 1 s from write to searchable is typical (the refresh interval).'},
+notify:{name:'Notifications',k:'compute',sh:'blade',cap:2000,lat:30,scal:1,
+ what:'Sends email, SMS and push notifications through outside providers.',
+ why:'Sits behind a queue so a slow provider never slows a user’s request.',
+ trade:'Must deduplicate: with at-least-once delivery a retried job could send twice.',
+ nums:'Push providers accept thousands of messages per second per connection.'},
+objstore:{name:'Object storage',k:'data',sh:'disk',cap:4000,lat:30,
+ what:'Durable storage for files: video, images, backups (S3, GCS).',
+ why:'Built for very high durability and practically unlimited size; pairs naturally with a CDN.',
+ trade:'Tens of milliseconds per request and no partial updates. Serve it through a CDN, not directly.',
+ nums:'S3 supports at least 5,500 GET/s per key prefix, more with more prefixes.'},
+nosql:{name:'Cassandra',k:'data',sh:'disk',cap:2e4,lat:6,
+ what:'Wide-column database partitioned by key across many nodes with leaderless replication.',
+ why:'Write capacity grows almost linearly with nodes; ideal for append-heavy data like messages or watch history.',
+ trade:'Tables are designed around queries (no joins). Consistency is tuned per query: QUORUM reads plus QUORUM writes give read-your-writes.',
+ nums:'Replication factor 3 is standard. Adding nodes takes hours of streaming, so it doesn’t autoscale in a spike.'},
+ws:{name:'WebSocket gateways',k:'edge',sh:'blade',cap:25000,lat:3,scal:1,
+ what:'Hold a long-lived connection for each online user so the server can push messages instantly.',
+ why:'Polling wastes requests and adds delay; an open socket delivers in well under 100 ms.',
+ trade:'Stateful: each user is pinned to one gateway, so you need a registry of who is where, and every deploy causes a reconnect storm.',
+ nums:'One tuned box can hold hundreds of thousands of mostly idle connections.'},
+svc:{name:'Service',k:'compute',sh:'blade',cap:2000,lat:10,scal:1,inside:'pod',
+ what:'A small service that owns one business capability and its own data.',
+ why:'Teams deploy independently and scale only the hot parts.',
+ trade:'Every call is now a network call that can fail or hang: you need timeouts, retries with backoff, circuit breakers and tracing.',
+ nums:'Rule of thumb: set a call’s timeout a little above the dependency’s p99 latency.'},
+ingress:{name:'Ingress',k:'edge',sh:'blade',cap:1e4,lat:2,scal:1,
+ what:'Kubernetes entry point: routes outside HTTP to services by host and path (NGINX, Envoy).',
+ why:'One place for TLS, routing rules and canary splits.',
+ trade:'A bad rule breaks every service at once; run at least two replicas.',
+ nums:'Canary releases often start at 1–5% of traffic.'},
+ext:{name:'External API',k:'ext',sh:'ext',cap:5000,lat:250,
+ what:'A dependency you don’t control, such as a payment or SMS provider.',
+ why:'Building it yourself is rarely worth it.',
+ trade:'Its slowness becomes your slowness unless you add timeouts, bulkheads and a circuit breaker.',
+ nums:'Third-party p99 latencies of 1–3 s are common.'},
+int:{name:'Component',k:'compute',sh:'blade',cap:1e9,lat:1}
+};
+const CAT={edge:'Edge and networking',compute:'Compute',data:'Data and storage',async:'Asynchronous messaging',client:'Clients',ext:'Outside your system'};
+
+/* ---------- Systems (zoom level 1) ---------- */
+const SC={
+web:{title:'Web app fundamentals',traffic:8000,
+ sum:'A classic three-tier web app. Requests cross the edge (DNS, CDN, load balancer), run on stateless app servers, and read mostly from a cache in front of a replicated database.',
+ flow:['DNS points the browser at a nearby CDN edge.','The CDN answers about 60% of requests from its cache.','The rest pass the load balancer and API gateway to an app server.','App servers read from Redis first; misses go to the read replicas.','Writes (15%) go to the primary, which streams them to the replicas.'],
+ zones:[['Edge',-19,-8,-3.6,8.5],['Stateless app tier',-3.6,-8,5.8,8.5],['Data tier',5.8,-8,17,8.5]],
+ nodes:[
+  {id:'u',t:'users',x:-16,z:0,o:[['dns',.05],['cdn',1]]},
+  {id:'dns',t:'dns',x:-12,z:-5},
+  {id:'cdn',t:'cdn',x:-11,z:2,o:[['lb',0,'m']]},
+  {id:'lb',t:'lb',x:-6.5,z:2,o:[['gw',1]]},
+  {id:'gw',t:'gw',x:-1.5,z:2,o:[['app',1]]},
+  {id:'app',t:'app',x:3,z:2,n:3,o:[['cache',.85],['db',.15]]},
+  {id:'cache',t:'cache',x:9,z:-4,o:[['rep',0,'m']]},
+  {id:'db',t:'db',x:9,z:5.5,o:[['rep',1,'r']]},
+  {id:'rep',t:'replica',x:14,z:0.5,n:2}],
+ entry:[['u',1]],
+ toggles:[{id:'fo',label:'Auto-failover',on:1}],
+ events:[{label:'Restart cache cold',run:s=>{const c=s.N.cache;c.down=false;c.warm=0;log('Cache restarted empty: its hit rate climbs as it warms up')}}],
+ hook:(s,dt)=>{const p=s.N.db;if(p.down&&s.tog.fo){p.fo=(p.fo||0)+dt;if(p.fo>10){p.down=false;p.fo=0;const r=s.N.rep;if(r.n>1){r.n--;r.n0=Math.min(r.n0,r.n)}log('Failover: a read replica was promoted to primary')}}else p.fo=0},
+ exps:[
+  {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then revive the cache: it comes back empty, so the hit rate takes a while to recover.',run:s=>{s.N.cache.down=true;select('cache')}},
+  {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',run:s=>spike(s)},
+  {t:'Primary database dies',d:'Writes (15% of requests) fail until a replica is promoted after about 10 s. Turn off Auto-failover to see an outage that waits for a human.',run:s=>{s.N.db.down=true;select('db')}},
+  {t:'Find the write ceiling',d:'Traffic jumps to 36k rps with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:s=>{setTraffic(36000);setAuto(true)}}]},
+
+scale:{title:'Shards, queues and hot keys',traffic:5000,
+ sum:'When one database can’t take the writes any more, split the data into shards by key. Slow side work moves onto a queue so users don’t wait for it.',
+ flow:['App servers read from the cache; misses and all writes go to the shard router.','The router hashes user_id to pick one of three shards.','10% of requests also drop a job on the queue (emails, search indexing).','Workers drain the queue at their own pace.'],
+ zones:[['Edge',-19,-10,-7.5,4],['App tier',-7.5,-10,4.5,4],['Sharded data',4.5,-10,17,4],['Background work',-7.5,4,17,13.5]],
+ nodes:[
+  {id:'u',t:'users',x:-16,z:-2.5,o:[['lb',1]]},
+  {id:'lb',t:'lb',x:-11,z:-2.5,o:[['app',1]]},
+  {id:'app',t:'app',x:-4,z:-2.5,n:4,o:[['cache',.7],['rt',.2],['q',.1,'a']]},
+  {id:'cache',t:'cache',x:1.5,z:-7,hit:.8,o:[['rt',0,'m']]},
+  {id:'rt',t:'router',x:7,z:-2.5,o:[['sa',1/3],['sb',1/3],['sc',1/3]]},
+  {id:'sa',t:'shard',label:'Shard A',x:13.5,z:-7.5},
+  {id:'sb',t:'shard',label:'Shard B',x:13.5,z:-2.5},
+  {id:'sc',t:'shard',label:'Shard C',x:13.5,z:2},
+  {id:'q',t:'queue',x:-2,z:8.5,o:[['wk',1]]},
+  {id:'wk',t:'worker',x:4,z:8.5,n:2,o:[['srch',.5],['nt',.5]]},
+  {id:'srch',t:'search',x:11,z:7},
+  {id:'nt',t:'notify',x:11,z:11.5}],
+ entry:[['u',1]],
+ toggles:[{id:'hot',label:'Celebrity hot key'}],
+ events:[{id:'bulk',label:'Bulk import',secs:15,on:s=>{s.N.q.extraIn=2500},off:s=>{s.N.q.extraIn=0}}],
+ hook:s=>{s.N.rt.split=s.tog.hot?{sa:.8,sb:.1,sc:.1}:null},
+ exps:[
+  {t:'Celebrity hot key',d:'One celebrity’s posts all hash to Shard A. A turns red while B and C idle. Real fixes: cache that key hard, or split it into key#1…key#N across shards.',run:s=>{s.tog.hot=true;renderChips();select('sa')}},
+  {t:'Bulk import job',d:'2,500 extra jobs per second for 15 s. The backlog grows but user latency stays flat: the queue protects the request path. Add workers to drain it faster.',run:s=>{fireEvent(0);select('q')}},
+  {t:'Lose Shard B',d:'A third of the data is unreachable, but two thirds of users notice nothing. That small blast radius is a big reason to shard; replicas per shard would cover it.',run:s=>{s.N.sb.down=true;select('sb')}},
+  {t:'Spike with autoscaling',d:'App servers and workers scale out. The shards don’t, so they become the limit.',run:s=>{setAuto(true);spike(s)}}]},
+
+streaming:{title:'Video streaming, Netflix-style',traffic:50000,
+ sum:'Video bytes never touch the core services: almost all segments come from CDN boxes placed inside internet providers. A small control plane handles login, recommendations and playback decisions; a separate pipeline transcodes new titles.',
+ flow:['The player asks the API for a playback manifest (control plane).','Home-screen rows are precomputed and served from EVCache.','Video segments stream from the nearest CDN box; misses fall back to origin storage.','Studio uploads are queued, transcoded into many bitrates and stored at origin.'],
+ zones:[['Viewers and CDN',-19,-11,-8,13.5],['Control plane',-8,-11,17,3],['Content pipeline',-8,3,17,13.5]],
+ nodes:[
+  {id:'u',t:'users',label:'Viewers',x:-16,z:-2,o:[['cdn',.9],['gw',.1]]},
+  {id:'cdn',t:'cdn',label:'Open Connect CDN',x:-12.5,z:7,hit:.95,o:[['org',0,'m']],
+   what:'Netflix’s own CDN: storage appliances placed inside internet providers’ networks and filled with popular titles during quiet hours.',
+   why:'Video is almost all the bytes. Serving them one hop from the viewer saves transit costs and rebuffering.',
+   nums:'Almost all video traffic is served from these edge boxes; a miss falls back to origin storage.'},
+  {id:'gw',t:'gw',label:'API gateway',x:-4,z:-5,cap:40000,o:[['play',.4],['recs',.6]]},
+  {id:'play',t:'svc',label:'Playback service',x:2,z:-8.5,n:2,cap:3000,lat:15,o:[['cas',.3]],
+   what:'Checks the subscription and device, picks the best CDN boxes and bitrate ladder, and returns the manifest and DRM licence.',
+   why:'Decisions are central; the bytes are not.',
+   trade:'If it’s down nothing new can start playing, even though the CDN is fine, so it runs in several regions.'},
+  {id:'recs',t:'svc',label:'Recommendations',x:2,z:-2,n:2,cap:3000,lat:8,o:[['evc',1]],
+   what:'Serves the rows on the home screen. Models are trained offline in batch jobs; serving is mostly lookups.',
+   why:'Precomputing keeps the hot path a cache read.',
+   trade:'Precomputed rows go stale; fresh signals (what you just watched) need a faster path.'},
+  {id:'evc',t:'cache',label:'EVCache',x:8,z:-2,hit:.95,inside:null,o:[['cas',0,'m']],
+   what:'Netflix’s memcached-based cache, replicated across availability zones.'},
+  {id:'cas',t:'nosql',x:14,z:-6,n:3,cap:1000,
+   what:'Viewing history, bookmarks and profiles in Cassandra, replicated across regions.'},
+  {id:'st',t:'users',label:'Studio uploads',x:-5,z:9.5,o:[['tq',1,'a']],
+   what:'Studios and partners upload very large master files for each title.',why:'New content is the reason people stay subscribed.',trade:'Uploads are rare but each one creates hours of compute work.',nums:'Measured in a few jobs per second here, not thousands of requests.'},
+  {id:'tq',t:'queue',label:'Encoding queue',x:1.5,z:9,o:[['tc',1]]},
+  {id:'tc',t:'worker',label:'Transcoders',x:7,z:9,n:4,cap:1,lat:4000,o:[['org',1]],
+   what:'Split each title into chunks and encode them in parallel into many resolution, bitrate and codec combinations.',
+   why:'Adaptive bitrate streaming lets the player switch quality as bandwidth changes.',
+   trade:'Hugely compute-heavy but not urgent, so it runs from a queue on spare capacity.'},
+  {id:'org',t:'objstore',label:'Origin storage',x:13.5,z:6.5,n:2}],
+ entry:[['u',1],['st',0,2]],
+ toggles:[{id:'pp',label:'Pre-position content'}],
+ events:[{id:'prem',label:'Premiere night',secs:25,on:s=>{s.mul.u=4;s.prem=1},off:s=>{s.mul.u=1;s.prem=0}}],
+ hook:s=>{s.N.cdn.hit=s.tog.pp?.98:(s.prem?.8:.95)},
+ exps:[
+  {t:'Premiere night',d:'Viewers ×4 and the new episode isn’t cached yet, so CDN misses hammer origin storage. Run it again with Pre-position content on (and Autoscaling for the services).',run:s=>{fireEvent(0);select('org')}},
+  {t:'Lose the CDN',d:'Every segment falls back to origin storage, which melts. This is why big streamers spread traffic over several CDNs.',run:s=>{s.N.cdn.down=true;select('cdn')}},
+  {t:'Recommendation cache fails',d:'Every home-screen lookup goes to Cassandra, which can’t take it. Netflix designs for this with fallbacks such as a generic popular-titles row.',run:s=>{s.N.evc.down=true;select('cas')}},
+  {t:'Upload flood',d:'Twenty extra uploads a second for 20 s. The encoding backlog grows, but viewers notice nothing: the pipeline is fully decoupled.',run:s=>{s.N.tq.extraIn=20;s.timers.push({end:s.t+20,off:x=>{x.N.tq.extraIn=0}});select('tq')}}]},
+
+chat:{title:'Chat app, WhatsApp-style',traffic:40000,
+ sum:'Every online user holds an open WebSocket. A message is stored, then routed to the gateway holding the recipient’s socket, or to a push notification if they’re offline.',
+ flow:['The sender’s message arrives on their WebSocket gateway.','The chat service asks Presence which gateway holds the recipient.','The message is written to the store before it is acknowledged.','An event goes on Kafka; delivery pushes it to the recipient’s socket, or through APNs/FCM if they’re offline.'],
+ zones:[['Connections',-19,-10,-5,4],['Send path',-5,-10,17,3.2],['Delivery',-5,3.2,17,14]],
+ nodes:[
+  {id:'u',t:'users',label:'Senders',x:-17.5,z:-2,o:[['lb',1]]},
+  {id:'lb',t:'lb',x:-12.5,z:-2,cap:1e6,o:[['ws',1]]},
+  {id:'ws',t:'ws',label:'Socket gateways',x:-8,z:-2,n:4,o:[['chat',1]]},
+  {id:'chat',t:'svc',label:'Chat service',x:-2,z:-2,n:4,cap:15000,lat:4,o:[['pres',1],['store',1],['bus',1,'a']],
+   what:'Validates the message, looks up the recipient’s connection, stores the message, then publishes it for delivery.',
+   why:'Storing before acknowledging means a crash can’t lose an acknowledged message.',
+   trade:'Ordering inside a chat needs a per-conversation sequence number, not wall-clock time.'},
+  {id:'pres',t:'kv',label:'Presence',x:5,z:-7.5,
+   what:'Maps each online user to the gateway holding their socket, with a short TTL refreshed by heartbeats.',
+   trade:'Heartbeats from millions of users are a big write load on their own. It’s on the send path, so if it fails, sends fail.'},
+  {id:'store',t:'nosql',label:'Message store',x:7,z:-1,n:3,
+   what:'Cassandra table partitioned by conversation and clustered by time, so a chat’s history is one sequential read.'},
+  {id:'bus',t:'eventbus',x:-1,z:8.5,o:[['del',1]]},
+  {id:'del',t:'svc',label:'Delivery service',x:5,z:8.5,n:3,cap:20000,lat:3,o:[['rws',.8],['push',.2]],
+   what:'Consumes message events and pushes each one to the recipient’s gateway, or hands it to push notifications if they’re offline.',
+   why:'Kafka buffers delivery spikes; acknowledged messages are already safe in storage.'},
+  {id:'rws',t:'ws',label:'Recipient gateways',x:12,z:6,n:4,
+   what:'The gateways holding recipients’ sockets. In reality the same fleet as the senders’; drawn separately to keep the flow one-way.'},
+  {id:'push',t:'ext',label:'APNs / FCM',x:12,z:11.5,cap:20000,lat:200,
+   what:'Apple’s and Google’s push services: the only way to reach an app that isn’t running.'}],
+ entry:[['u',1]],
+ events:[{id:'ny',label:'New Year’s midnight',secs:20,on:s=>{s.mul.u=4},off:s=>{s.mul.u=1}}],
+ exps:[
+  {t:'New Year’s midnight',d:'Four times the usual messages for 20 s. Gateways and the chat service can autoscale (turn it on); Presence and the message store can’t, so they cap throughput. Delivery lags on Kafka instead of failing.',run:s=>{fireEvent(0)}},
+  {t:'Presence store dies',d:'The chat service can’t find recipients, so sends fail even though storage is healthy. It’s a hard dependency on the send path.',run:s=>{s.N.pres.down=true;select('pres')}},
+  {t:'Push provider outage',d:'Offline users stop getting notifications, but senders still see 100% success: the failure is behind the queue.',run:s=>{s.N.push.down=true;select('push')}},
+  {t:'Lose two gateways',d:'Their users reconnect to the remaining two, which jump to about 80% load. Plan capacity so you can lose a chunk of the fleet.',run:s=>{s.N.ws.n=2;s.N.ws.n0=2;select('ws')}}]},
+
+rides:{title:'Ride hailing, Uber-style',traffic:120000,
+ sum:'Most traffic isn’t riders: every online driver app sends a GPS ping every few seconds. Those pings keep an in-memory geo index fresh, so a ride request can find nearby drivers in milliseconds.',
+ flow:['Driver apps send location pings to the location service (about 99% of all requests).','Each ping updates the driver’s map cell in the geo index and is published to Kafka.','Surge pricing consumes that stream to balance supply and demand per area.','A ride request asks matching for nearby drivers from the geo index, ranked by ETA.','A match creates a trip and pushes an offer to the driver.'],
+ zones:[['Apps',-19,-12,-8.5,12.5],['Real-time location',-8.5,-12,17,1],['Trips',-8.5,1,17,12.5]],
+ nodes:[
+  {id:'drv',t:'users',label:'Driver apps',x:-17.5,z:-5,o:[['lb',1]],
+   what:'Phones of online drivers. They send their location every few seconds, even while waiting.',why:'Fresh positions are what make matching and ETAs work.',trade:'Ping interval is a huge load lever: halving it doubles the write traffic.',nums:'Every 4 s here; 1 s would mean 4× the writes.'},
+  {id:'rid',t:'users',label:'Rider apps',x:-17.5,z:6,o:[['gw',1]],
+   what:'Riders checking prices and requesting trips. Tiny traffic compared with drivers.'},
+  {id:'lb',t:'lb',x:-12,z:-5,cap:1e6,o:[['loc',1]]},
+  {id:'gw',t:'gw',x:-12,z:6,o:[['match',1]]},
+  {id:'loc',t:'svc',label:'Location service',x:-5,z:-5,n:4,cap:50000,lat:3,inside:null,o:[['geo',1],['bus',1,'a']],
+   what:'Receives every driver ping, updates the driver’s current position and publishes the ping as an event.',
+   why:'Fresh positions are the core input to matching and ETAs.',
+   trade:'Write-heavy and bursty. It keeps only the latest position on the hot path and leaves history to Kafka consumers.'},
+  {id:'geo',t:'kv',label:'Geo index',x:3,z:-2,n:2,cap:150000,
+   what:'Drivers’ current positions grouped by map cell (geohash or Uber’s H3 hexagons), held in memory.',
+   why:'“Drivers within 2 km” becomes a lookup of a few neighbouring cells instead of scanning every driver.',
+   trade:'Cell size is a trade-off: small cells mean more cells to check, big cells mean more drivers to filter.',
+   nums:'H3 has 16 resolutions; city-scale matching uses cells of roughly 0.1–0.7 km².'},
+  {id:'bus',t:'eventbus',label:'Location stream (Kafka)',x:-1,z:-9.5,o:[['price',1]]},
+  {id:'price',t:'svc',label:'Surge pricing',x:7,z:-9.5,n:2,cap:80000,lat:20,inside:null,
+   what:'Consumes the location and demand streams and computes a price multiplier per area every minute or so.',
+   why:'Raises supply and dampens demand where requests outnumber drivers.',
+   trade:'If it falls behind, prices reflect old conditions; it reads from Kafka so it can never slow down pings.'},
+  {id:'match',t:'svc',label:'Matching',x:-5,z:6,n:2,cap:1000,lat:30,inside:null,o:[['geo',1],['trip',.85]],
+   what:'Takes a ride request, gets nearby available drivers from the geo index, ranks them by ETA and offers the trip.',
+   why:'The core product: a good match is a short wait.',
+   trade:'Two requests can pick the same driver at once, so an offer needs an atomic state change on the driver.'},
+  {id:'trip',t:'svc',label:'Trip service',x:3,z:7,n:2,cap:1500,lat:15,inside:null,o:[['tdb',1],['tn',1,'a']],
+   what:'Owns the trip state machine: requested, accepted, arrived, in progress, completed, paid.',
+   trade:'Every transition must be idempotent: phones on bad networks retry.'},
+  {id:'tdb',t:'db',label:'Trips DB',x:10,z:4.5,n:2,inside:null,
+   what:'Trip records sharded by city, since nearly every query is local.'},
+  {id:'tn',t:'notify',label:'Driver offers',x:10,z:10,
+   what:'Pushes the trip offer to the chosen driver’s app, which has a few seconds to accept.'}],
+ entry:[['drv',.99],['rid',.01]],
+ toggles:[{id:'p1',label:'Drivers ping every 1 s'}],
+ events:[{id:'rain',label:'Rainstorm',secs:25,on:s=>{s.mul.rid=4},off:s=>{s.mul.rid=1}}],
+ hook:s=>{s.mul.drv=s.tog.p1?4:1},
+ exps:[
+  {t:'Rainstorm',d:'Ride requests ×4. Matching saturates; with Autoscaling on it recovers after the boot delay. Surge pricing exists partly to shape this demand.',run:s=>{fireEvent(0);select('match')}},
+  {t:'Drivers ping every second',d:'Four times the location writes. The location service and geo index overload and Kafka builds a backlog for pricing. Real apps ping less often when a driver is idle.',run:s=>{s.tog.p1=true;renderChips();select('loc')}},
+  {t:'Lose a geo index node',d:'Half the index capacity is gone and every ping and every match depends on it. The survivor runs at about 80%.',run:s=>{s.N.geo.n=1;s.N.geo.n0=1;select('geo')}}]},
+
+k8s:{title:'Microservices on Kubernetes',traffic:5000,selfHeal:1,
+ sum:'An online shop split into services, each with its own database, running as pods on Kubernetes. Services call each other over the network and publish events to Kafka, so one slow dependency can either spread or be contained.',
+ flow:['The cloud load balancer sends traffic to the ingress controller.','Ingress routes browsing to Catalog (80%) and checkout to Orders (20%).','Orders saves the order and calls Payments, which calls an outside payment provider.','Orders publishes OrderPlaced; Inventory and Notifications react in their own time.'],
+ zones:[['Cloud edge',-19,-11.5,-10.5,15],['Kubernetes cluster',-10.5,-11.5,7.5,15],['Managed and outside',7.5,-11.5,17,15]],
+ nodes:[
+  {id:'u',t:'users',x:-17.5,z:1,o:[['clb',1]]},
+  {id:'clb',t:'lb',label:'Cloud load balancer',x:-13,z:-2.5,o:[['ing',1]]},
+  {id:'ing',t:'ingress',x:-7.5,z:1,n:2,o:[['cat',.8],['ord',.2]]},
+  {id:'cat',t:'svc',label:'Catalog',x:-2,z:-6,n:3,cap:2000,lat:8,o:[['cr',1]],
+   what:'Serves product listings and details: read-heavy and cache-friendly.'},
+  {id:'cr',t:'cache',label:'Catalog cache',x:4,z:-8.5,o:[['cdb',0,'m']]},
+  {id:'cdb',t:'db',label:'Catalog DB',x:11.5,z:-8},
+  {id:'ord',t:'svc',label:'Orders',x:-2,z:1.5,n:3,cap:800,lat:12,pool:1,o:[['odb',1],['pay',1],['bus',1,'a']],
+   what:'Creates the order, charges through Payments, then publishes OrderPlaced.',
+   trade:'Saving and charging can’t share a transaction: use an idempotency key for the charge and the outbox pattern for the event.',
+   nums:'Its threads wait on Payments, so a slow provider eats its capacity too.'},
+  {id:'odb',t:'db',label:'Orders DB',x:11.5,z:-2},
+  {id:'pay',t:'svc',label:'Payments',x:3.5,z:4,n:2,cap:1000,lat:6,pool:1,o:[['prov',1,'cb']],
+   what:'Wraps the outside payment provider with timeouts, idempotency keys and, if enabled, a circuit breaker.',
+   why:'Keeps provider quirks in one place.',
+   trade:'Without a breaker, every request waits the provider’s full latency and holds a thread while it does.'},
+  {id:'prov',t:'ext',label:'Payment provider',x:11.5,z:4.5},
+  {id:'bus',t:'eventbus',x:-2,z:10,o:[['inv',1],['note',1]]},
+  {id:'inv',t:'svc',label:'Inventory',x:4,z:9,n:2,cap:1000,lat:8,o:[['idb',1]],
+   what:'Reserves stock when OrderPlaced arrives. If that fails, the order saga compensates (refund, cancel).'},
+  {id:'idb',t:'db',label:'Inventory DB',x:11.5,z:10},
+  {id:'note',t:'notify',x:4,z:13.5}],
+ entry:[['u',1]],
+ toggles:[{id:'cb',label:'Circuit breaker'},{id:'rt',label:'Retries ×3'}],
+ events:[{id:'slow',label:'Provider slows',secs:25,on:s=>{const p=s.N.prov;p.latMul=12;p.capMul=.4},off:s=>{const p=s.N.prov;p.latMul=1;p.capMul=1}}],
+ exps:[
+  {t:'Slow payment provider',d:'The provider takes 3 s instead of 250 ms. Payments’ threads all wait, Payments stops answering, and Orders fails too: a cascading failure. Catalog keeps working because it doesn’t depend on Payments.',run:s=>{fireEvent(0);select('ord')}},
+  {t:'Same, with a circuit breaker',d:'Once calls get slow the breaker opens: Payments answers instantly with “payment pending” and settles later. Orders stays up; those requests count as degraded, not failed.',run:s=>{s.tog.cb=true;renderChips();fireEvent(0);select('pay')}},
+  {t:'Retry storm',d:'Every failed call is retried up to 3 times, so the struggling Payments service gets up to 3× the load and can’t recover. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('pay')}},
+  {t:'Crash a pod',d:'One Orders pod dies. Kubernetes notices and starts a replacement in about 6 s; the other pods carry the load meanwhile.',run:s=>{const o=s.N.ord;o.n--;o.respawn.push(s.t+6);select('ord')}}]}
+};
+
+/* ---------- Inside components (zoom level 2) ---------- */
+const IN={
+lb:{title:'Inside the load balancer',
+ sum:'The balancer terminates TLS, picks a backend for each request, and keeps a health checker probing every backend so failed ones leave the pool automatically.',
+ flow:['The listener accepts the TCP connection on port 443.','TLS is terminated so the balancer can read the HTTP request.','The algorithm picks the backend with the fewest open connections.','The health checker probes /health every few seconds.'],
+ nodes:[
+  {id:'in',t:'int',sh:'hex',k:'edge',label:'Listener :443',x:-10,z:0,o:[['tls',1]],what:'Accepts TCP connections on the public port. One listener can serve many domains using SNI.'},
+  {id:'tls',t:'int',sh:'blade',k:'compute',label:'TLS termination',x:-5,z:0,n:2,cr:1.2,lat:.5,o:[['alg',1]],what:'Decrypts HTTPS so the balancer can read headers and route by path.',why:'Offloads the expensive handshake from your app servers.',trade:'Re-encrypting to backends costs CPU but protects traffic inside the network.',nums:'Session resumption skips most of the handshake on reconnects.'},
+  {id:'alg',t:'int',sh:'hex',k:'edge',label:'Least connections',x:0,z:0,bal:1,o:[['b1',1/3],['b2',1/3],['b3',1/3]],what:'Picks a backend for each request. Least connections favours idle servers; round robin is simpler; consistent hashing keeps a user on the same server.',why:'A good choice evens out load when requests have very different costs.'},
+  {id:'b1',t:'int',sh:'blade',k:'compute',label:'Backend 1',x:6,z:-5,cr:.6,lat:15,what:'One app server instance behind the balancer.'},
+  {id:'b2',t:'int',sh:'blade',k:'compute',label:'Backend 2',x:6,z:0,cr:.6,lat:15,what:'One app server instance behind the balancer.'},
+  {id:'b3',t:'int',sh:'blade',k:'compute',label:'Backend 3',x:6,z:5,cr:.6,lat:15,what:'One app server instance behind the balancer.'},
+  {id:'hc',t:'int',sh:'octa',k:'data',label:'Health checker',x:0,z:7,o:[['b1',1,'a'],['b2',1,'a'],['b3',1,'a']],what:'Calls /health on every backend every few seconds. After a few failures the backend leaves the pool; after a few passes it returns.',trade:'Too shallow and it misses a broken database connection; too deep and one shared failure takes every server out at once.',nums:'Typical: every 5–10 s, unhealthy after 2–3 failures.'}],
+ entry:[['in',1],['hc',0,3]],
+ exps:[
+  {t:'Lose a backend',d:'Backend 2 fails its health checks and leaves the pool; the other two take its share.',run:s=>{s.N.b2.down=true}},
+  {t:'Lose two backends',d:'The last backend gets everything and overloads. Capacity rule of thumb: survive losing your biggest unit (N+1).',run:s=>{s.N.b2.down=true;s.N.b3.down=true}}]},
+cache:{title:'Inside the Redis cluster',
+ sum:'Keys are spread over 16,384 hash slots and each primary owns a range of them. Every primary streams its writes to a replica that can take over if it dies.',
+ flow:['The client library hashes the key (CRC16 mod 16384) to find its slot.','The request goes straight to the primary that owns that slot.','Writes are copied asynchronously to that primary’s replica.','When memory fills up, the eviction policy (LRU or LFU) drops keys.'],
+ nodes:[
+  {id:'cl',t:'int',sh:'hex',k:'edge',label:'Client library',x:-8,z:0,o:[['a',1/3],['b',1/3],['c',1/3]],what:'Hashes each key to a slot and keeps a map of which node owns which slots.',why:'No proxy hop: the client talks to the right node directly.',trade:'Multi-key commands only work when all keys share a slot; hash tags like {user:42} force that.'},
+  {id:'a',t:'int',sh:'octa',k:'data',label:'Primary A',x:0,z:-6,cr:.6,lat:.5,o:[['ra',.1,'r']],what:'Owns slots 0–5460 and answers from RAM in well under a millisecond.',trade:'Commands run on one thread: one slow command (KEYS *, a huge list) blocks everyone.',nums:'Roughly 100k simple operations per second per node.'},
+  {id:'b',t:'int',sh:'octa',k:'data',label:'Primary B',x:0,z:0,cr:.6,lat:.5,o:[['rb',.1,'r']],what:'Owns slots 5461–10922.'},
+  {id:'c',t:'int',sh:'octa',k:'data',label:'Primary C',x:0,z:6,cr:.6,lat:.5,o:[['rc',.1,'r']],what:'Owns slots 10923–16383.'},
+  {id:'ra',t:'int',sh:'octa',k:'data',label:'Replica A',x:8,z:-6,cr:.6,what:'Copy of Primary A, promoted automatically if A stops answering.',trade:'Replication is asynchronous, so the last writes before a crash can be lost.'},
+  {id:'rb',t:'int',sh:'octa',k:'data',label:'Replica B',x:8,z:0,cr:.6,what:'Copy of Primary B.'},
+  {id:'rc',t:'int',sh:'octa',k:'data',label:'Replica C',x:8,z:6,cr:.6,what:'Copy of Primary C.'}],
+ entry:[['cl',1]],
+ toggles:[{id:'hk',label:'Hot key'}],
+ hook:(s,dt)=>{s.N.cl.split=s.tog.hk?{a:.7,b:.15,c:.15}:null;for(const id of ['a','b','c']){const p=s.N[id];if(p.down){p.fo=(p.fo||0)+dt;if(p.fo>5){p.down=false;p.fo=0;log(`Replica ${id.toUpperCase()} promoted to primary`)}}else p.fo=0}},
+ exps:[
+  {t:'Hot key',d:'One key gets most reads, so one primary saturates. Fixes: a small in-process cache for that key, or copies of it under several keys.',run:s=>{s.tog.hk=true;renderChips()}},
+  {t:'Primary A dies',d:'Requests for slots 0–5460 fail until Replica A is promoted, about 5 s here.',run:s=>{s.N.a.down=true}}]},
+db:{title:'Inside the primary database',
+ sum:'A query is parsed and planned, then served from pages cached in RAM when possible. Writes become durable by appending to the write-ahead log first; data files are updated later.',
+ flow:['The planner picks an index or a scan for each query.','Reads look for the needed B-tree pages in the buffer pool (RAM).','Misses read pages from disk.','Writes append to the WAL and fsync before the commit returns.','Replicas replay the WAL; the checkpointer writes changed pages to the data files.'],
+ nodes:[
+  {id:'q',t:'int',sh:'hex',k:'edge',label:'Connections',x:-10,z:0,o:[['pl',1]],what:'Each client connection is a backend process (PostgreSQL) or a thread (MySQL).',trade:'Thousands of connections waste memory; put a pooler such as PgBouncer in front.'},
+  {id:'pl',t:'int',sh:'blade',k:'compute',label:'Parser and planner',x:-5,z:0,cr:2,lat:.3,o:[['bp',.85],['wal',.15]],what:'Turns SQL into a plan: which index, which join order, which join method.',why:'A good plan reads a handful of pages; a bad one scans millions.',trade:'Plans rely on table statistics, and stale statistics cause sudden slow queries.',nums:'EXPLAIN ANALYZE shows the chosen plan and real timings.'},
+  {id:'bp',t:'int',sh:'octa',k:'data',label:'Buffer pool (RAM)',x:1,z:-4,hit:.97,lat:.2,o:[['dk',0,'m']],what:'Caches 8–16 KB pages of tables and B-tree indexes in memory.',why:'If the working set fits in RAM, reads almost never touch disk.',trade:'Once data outgrows RAM, the hit rate drops and latency jumps.',nums:'A B-tree lookup is 3–4 page reads, even across a billion rows.'},
+  {id:'dk',t:'int',sh:'disk',k:'data',label:'Data files (SSD)',x:8,z:-4,cr:.25,lat:2,what:'Tables and indexes stored as pages on disk.',nums:'Local SSD random read about 0.1 ms; network disks 1–2 ms.'},
+  {id:'wal',t:'int',sh:'pipe',k:'async',label:'Write-ahead log',x:1,z:4,lat:1,o:[['ck',1,'a'],['rs',1,'a']],what:'Every change is appended here and flushed (fsync) before the commit is acknowledged.',why:'Sequential appends are fast, and after a crash the log is replayed to recover.',trade:'Flush time bounds commit latency; group commit batches many transactions into one flush.'},
+  {id:'ck',t:'int',sh:'blade',k:'compute',label:'Checkpointer',x:8,z:2.5,what:'Periodically writes changed pages from RAM to the data files.',trade:'Checkpoint bursts can cause I/O spikes, so they are spread out.'},
+  {id:'rs',t:'int',sh:'ext',k:'ext',label:'Replicas',x:8,z:7.5,what:'Replicas receive the WAL stream and replay it.'}],
+ entry:[['q',1]],
+ toggles:[{id:'big',label:'Data outgrows RAM'}],
+ hook:s=>{s.N.bp.hit=s.tog.big?.75:.97},
+ exps:[
+  {t:'Data outgrows RAM',d:'The buffer pool hit rate falls from 97% to 75%, so disk reads jump and latency climbs. Fixes: more RAM, better indexes, or archiving cold rows.',run:s=>{s.tog.big=true;renderChips()}},
+  {t:'Disk slows down',d:'Every cache miss now waits on slow storage, so tail latency balloons even though most reads are still in RAM.',run:s=>{s.N.dk.latMul=8;s.N.dk.capMul=.5}}]},
+queue:{title:'Inside the queue (Kafka)',
+ sum:'A topic is split into partitions, each an append-only log. Each partition is read by exactly one consumer in a group, so partitions set the ceiling on parallelism.',
+ flow:['Producers hash each message key to a partition, so one key keeps its order.','Partitions append messages to disk and replicate them to other brokers.','Each consumer in the group owns some partitions and commits its offset after processing.'],
+ nodes:[
+  {id:'p',t:'int',sh:'blade',k:'compute',label:'Producers',x:-9,z:0,o:[['p0',1/3],['p1',1/3],['p2',1/3]],what:'Services that publish messages. They choose a key; hash(key) picks the partition.',trade:'acks=all waits for replicas (safe, slower); acks=1 is faster but can lose data.'},
+  {id:'p0',t:'int',sh:'pipe',k:'async',q:1,label:'Partition 0',x:-1,z:-5,o:[['c0',1]],what:'An ordered, append-only log stored on disk and replicated to other brokers.',why:'Disk logs are cheap, so messages can be kept for days and replayed.',nums:'Each cube on top is about one second of backlog.'},
+  {id:'p1',t:'int',sh:'pipe',k:'async',q:1,label:'Partition 1',x:-1,z:0,o:[['c1',1]],what:'An ordered, append-only log.'},
+  {id:'p2',t:'int',sh:'pipe',k:'async',q:1,label:'Partition 2',x:-1,z:5,o:[['c2',1]],what:'An ordered, append-only log.'},
+  {id:'c0',t:'int',sh:'blade',k:'compute',label:'Consumer 1',x:7,z:-5,cr:.45,lat:5,what:'Reads its partition in order and commits the offset after processing.',trade:'Crash before the commit and the message is processed again, so handlers must be idempotent. A fourth consumer on three partitions just sits idle.'},
+  {id:'c1',t:'int',sh:'blade',k:'compute',label:'Consumer 2',x:7,z:0,cr:.45,lat:5,what:'Reads Partition 1.'},
+  {id:'c2',t:'int',sh:'blade',k:'compute',label:'Consumer 3',x:7,z:5,cr:.45,lat:5,what:'Reads Partition 2.'}],
+ entry:[['p',1]],
+ toggles:[{id:'sk',label:'Skewed key'}],
+ hook:s=>{s.N.p.split=s.tog.sk?{p0:.7,p1:.15,p2:.15}:null},
+ exps:[
+  {t:'Skewed key',d:'Most messages share one key, so Partition 0 gets 70%. Consumer 1 falls behind while the others idle; more consumers won’t help, because one partition has one consumer.',run:s=>{s.tog.sk=true;renderChips()}},
+  {t:'Consumer 1 crashes',d:'Partition 0 stops draining and its backlog grows. In a real group, a rebalance hands the partition to a surviving consumer.',run:s=>{s.N.c0.down=true}}]},
+pod:{title:'Inside one pod',
+ sum:'With a service mesh, every pod runs your app container next to a proxy sidecar. All traffic in and out goes through the sidecar, which adds mTLS, retries, timeouts and metrics without code changes.',
+ flow:['The Service’s virtual IP picks a ready pod.','The inbound sidecar terminates mTLS and records metrics.','Your container handles the request.','Calls out leave through the sidecar, which applies timeouts and retries.'],
+ nodes:[
+  {id:'vip',t:'int',sh:'hex',k:'edge',label:'Service IP',x:-10,z:0,o:[['si',1]],what:'A stable virtual IP for a set of pods; kube-proxy or the mesh spreads connections over the ready ones.',trade:'Pods failing their readiness probe are removed from the pool automatically.'},
+  {id:'si',t:'int',sh:'blade',k:'edge',label:'Sidecar in (Envoy)',x:-5,z:0,cr:3,lat:.5,o:[['app',1],['tel',.05,'a']],what:'A proxy in the same pod. Decrypts mTLS, checks which services may call this one, records latency.',why:'Security and observability for every service without touching its code.',trade:'Adds about a millisecond per hop and some memory per pod.'},
+  {id:'app',t:'int',sh:'blade',k:'compute',label:'App container',x:0,z:0,cr:.6,lat:8,pool:1,o:[['so',1]],what:'Your code, with CPU and memory requests and limits from the pod spec.',trade:'Exceed the memory limit and the container is OOM-killed; exceed the CPU limit and it is throttled.',nums:'A liveness probe restarts a stuck container; a readiness probe stops traffic to it.'},
+  {id:'so',t:'int',sh:'blade',k:'edge',label:'Sidecar out (Envoy)',x:5,z:0,cr:3,lat:.5,o:[['dep',1]],what:'Applies timeouts, retries, circuit breaking and load balancing to outgoing calls.'},
+  {id:'dep',t:'int',sh:'ext',k:'ext',label:'Other services',x:10,z:0,lat:10,what:'Whatever this service calls: other services, databases, outside APIs.'},
+  {id:'tel',t:'int',sh:'octa',k:'data',label:'Telemetry',x:-2,z:6,what:'Metrics, logs and traces shipped to Prometheus and a tracing backend.',why:'With many services, a trace is often the only way to see where the time went.'}],
+ entry:[['vip',1]],
+ toggles:[{id:'sl',label:'Downstream slow'}],
+ hook:s=>{s.N.dep.latMul=s.tog.sl?10:1},
+ exps:[
+  {t:'Slow downstream service',d:'Each request holds a worker while it waits, so the app container saturates even though its CPU is idle.',run:s=>{s.tog.sl=true;renderChips()}},
+  {t:'Sidecar crashes',d:'All traffic into the pod stops. Readiness fails and the Service routes around it (here there is only one pod).',run:s=>{s.N.si.down=true}}]},
+app:{title:'Inside one app server',
+ sum:'A request passes middleware, runs your handler, and borrows a database connection from a fixed-size pool. The pool, not the CPU, is often the real limit.',
+ flow:['Middleware checks the auth token and rate limit, and logs the request.','The handler runs the business logic.','Reads try the cache first.','Queries borrow a connection from the pool and return it afterwards; when all are busy, requests wait.'],
+ nodes:[
+  {id:'rq',t:'int',sh:'hex',k:'edge',label:'Requests',x:-10,z:0,o:[['mw',1]],what:'HTTP requests routed to this instance by the load balancer.'},
+  {id:'mw',t:'int',sh:'blade',k:'edge',label:'Middleware',x:-5,z:0,cr:3,lat:1,o:[['h',1]],what:'Auth (verify a JWT or session), rate limiting, request logging, compression.'},
+  {id:'h',t:'int',sh:'blade',k:'compute',label:'Handler',x:0,z:0,cr:2,lat:4,o:[['ca',.7],['pool',.3]],what:'Your business logic. Stateless: anything that must survive goes to the cache or database.'},
+  {id:'ca',t:'int',sh:'octa',k:'data',label:'Cache client',x:5,z:-5,hit:.8,bypass:1,lat:1,o:[['pool',0,'m']],what:'Checks Redis before querying the database.',trade:'If the cache is unreachable every read becomes a query.'},
+  {id:'pool',t:'int',sh:'hex',k:'compute',label:'Connection pool (20)',x:5,z:2.5,cr:1.2,lat:.2,pool:1,slack:1,o:[['dbx',1]],what:'A fixed set of open database connections that requests borrow and return.',why:'Opening a connection costs a handshake and authentication (several ms); reusing them is much faster.',trade:'Throughput = pool size ÷ query time (Little’s law). 20 connections × 5 ms queries = 4,000 queries/s; at 20 ms, only 1,000/s.',nums:'Size pools for the database: many app servers × big pools can exceed its connection limit.'},
+  {id:'dbx',t:'int',sh:'disk',k:'data',label:'Database',x:10.5,z:2.5,lat:5,what:'The database this server queries.'}],
+ entry:[['rq',1]],
+ toggles:[{id:'sq',label:'Slow queries (4×)'}],
+ hook:s=>{s.N.dbx.latMul=s.tog.sq?4:1},
+ exps:[
+  {t:'Slow queries',d:'Each query holds a connection 4× longer, so the pool runs dry: requests queue for a connection and time out, while the CPU looks idle.',run:s=>{s.tog.sq=true;renderChips();select('pool')}},
+  {t:'Cache unreachable',d:'Every read becomes a database query and the connection pool overloads.',run:s=>{s.N.ca.down=true;select('pool')}}]},
+cdn:{title:'Inside the CDN',
+ sum:'Tiered caching: an edge server near the viewer, then a regional shield, then your origin. Each layer catches most of what the one before missed.',
+ flow:['The viewer reaches the nearest point of presence through anycast or DNS.','The edge cache serves a hit or asks the regional shield.','The shield collapses many edges’ misses into one request to origin.'],
+ nodes:[
+  {id:'v',t:'int',sh:'people',k:'client',label:'Viewers',x:-10,z:0,lat:15,o:[['pop',1]],what:'Users near this point of presence.'},
+  {id:'pop',t:'int',sh:'hex',k:'edge',label:'Edge PoP',x:-5,z:0,o:[['ec',1]],what:'A point of presence in a city: servers that terminate TLS close to the viewer.',why:'A handshake with a server 10 ms away is far faster than with one 150 ms away.'},
+  {id:'ec',t:'int',sh:'octa',k:'data',label:'Edge cache',x:0,z:0,hit:.85,lat:1,o:[['sh',0,'m']],what:'Caches responses according to Cache-Control headers and the cache key (URL plus selected headers).',trade:'Putting cookies or too many headers in the cache key destroys the hit rate.'},
+  {id:'sh',t:'int',sh:'octa',k:'data',label:'Regional shield',x:5,z:0,hit:.7,bypass:1,lat:8,o:[['org',0,'m']],what:'A mid-tier cache shared by many edges.',why:'Collapses duplicate misses, so origin sees one request instead of hundreds.'},
+  {id:'org',t:'int',sh:'blade',k:'compute',label:'Origin',x:10,z:0,cr:.1,lat:40,what:'Your servers or storage: the source of every cached object.',nums:'With 85% edge and 70% shield hits, origin sees only about 4.5% of requests.'}],
+ entry:[['v',1]],
+ events:[{label:'Purge everything',run:s=>{s.N.ec.warm=0;s.N.sh.warm=0;log('All caches purged: they refill as requests come in')}}],
+ exps:[
+  {t:'Purge everything',d:'Both tiers are empty, so origin briefly sees nearly every request. Purge by URL or tag, not everything at once.',run:s=>{s.N.ec.warm=0;s.N.sh.warm=0;select('org')}},
+  {t:'Shield tier off',d:'Every edge miss goes straight to origin: about 3× the origin load.',run:s=>{s.N.sh.down=true;select('org')}}]}
+};
+
+let setTraffic=()=>{},setAuto=()=>{},select=()=>{},renderChips=()=>{},fireEvent=()=>{};
+const msgEl=$('msg');
+if(!window.THREE||!THREE.OrbitControls){msgEl.textContent='The 3D engine couldn’t load. Check your connection and reload the page.'}
+else{try{main()}catch(err){msgEl.textContent='Something went wrong starting the 3D view: '+err.message;console.error(err)}}
+
+function log(t){const L=$('log');const d=document.createElement('div');d.textContent=t;L.appendChild(d);while(L.children.length>3)L.firstChild.remove();setTimeout(()=>d.remove(),7000)}
+function spike(s){s.spikeEnd=s.t+15;log('Traffic spike: 5× for 15 s')}
+
+function main(){
+/* ---------- Simulation ---------- */
+const G={play:!RM,speed:1,daily:false,auto:false};
+let cur=null,stack=[],scId='web',sel=null;
+const clockH=t=>(6+t/120*24)%24;
+const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,1):1;
+const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);
+
+function buildSim(def,base){
+ const s={def,t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
+ (def.toggles||[]).forEach(t=>s.tog[t.id]=!!t.on);
+ for(const d of def.nodes){
+  const L=LIB[d.t]||LIB.int,g=k=>d[k]!==undefined?d[k]:L[k];
+  const n={d,L,id:d.id,name:d.label||L.name,k:g('k'),sh:g('sh'),n:d.n||1,n0:d.n||1,
+   cap:d.cr!=null?d.cr*base:g('cap'),lat:g('lat'),hit0:g('hit'),bypass:!!g('bypass'),q:!!g('q'),pool:!!g('pool'),scal:!!g('scal'),slack:d.slack||1.6,inside:g('inside')||null,
+   warm:1,down:false,pending:[],respawn:[],capMul:1,latMul:1,extraIn:0,split:null,
+   in:0,inS:0,served:0,drop:0,util:0,dem:0,E:0,DE:0,pDE:0,bDE:0,pF:0,low:0,bl:0,sr:0,capT:0,outs:[],ins:[]};
+  n.hit=n.hit0;s.nodes.push(n);s.N[d.id]=n;
+ }
+ for(const n of s.nodes)for(const [to,frac,kind] of (n.d.o||[])){const b=s.N[to];const e={a:n,b,frac,kind:kind||'s',flow:0,bl:0,open:false,acc:Math.random()};n.outs.push(e);b.ins.push(e);s.edges.push(e)}
+ const deg=new Map(s.nodes.map(n=>[n,n.ins.length]));const Q=s.nodes.filter(n=>!n.ins.length);s.topo=[];
+ while(Q.length){const n=Q.shift();s.topo.push(n);for(const e of n.outs){deg.set(e.b,deg.get(e.b)-1);if(!deg.get(e.b))Q.push(e.b)}}
+ s.rtopo=[...s.topo].reverse();
+ for(const n of s.rtopo){let D=0;for(const e of n.outs){if(e.kind==='a'||e.kind==='r')continue;const f=e.kind==='m'?1-(n.hit||0):e.frac;D+=f*(e.b.lat+e.b.bDE)}n.bDE=D;n.pDE=D;n.E=n.lat+D}
+ return s;
+}
+
+function tick(s,dt){
+ s.t+=dt;
+ s.timers=s.timers.filter(x=>{if(s.t>=x.end){x.off(s);return false}return true});
+ if(s.def.hook)s.def.hook(s,dt);
+ for(const n of s.nodes){
+  if(n.pending.length){const r=n.pending.filter(t=>t<=s.t).length;if(r){n.pending=n.pending.filter(t=>t>s.t);n.n=Math.min(16,n.n+r);log(`${n.name}: ${r} new instance${r>1?'s':''} ready, ${n.n} in total`)}}
+  if(n.respawn.length){const r=n.respawn.filter(t=>t<=s.t).length;if(r){n.respawn=n.respawn.filter(t=>t>s.t);n.n+=r;log(`Kubernetes replaced the crashed pod in ${n.name}`)}}
+  if(n.hit0!=null&&n.warm<1&&!n.down)n.warm=Math.min(1,n.warm+dt/25);
+ }
+ let m=1;
+ if(G.daily)m=.3+.7*(.5-.5*Math.cos(2*Math.PI*(clockH(s.t)-4)/24));
+ if(s.spikeEnd>s.t){const left=s.spikeEnd-s.t;m*=1+4*clamp(Math.min((15-left)/2,left/2),0,1)}
+ s.rate=s.traffic*m;
+ for(const n of s.nodes){n.in=n.extraIn;n.inS=0;n.dem=0}
+ let Rs=0,deg=0;
+ for(const [id,sh,abs] of s.def.entry){const n=s.N[id],mu=s.mul[id]||1;if(abs)n.in+=abs*mu;else{const r=s.rate*sh*mu;n.in+=r;n.inS+=r;Rs+=r}}
+ for(const n of s.topo){
+  const sr=n.in>0?n.inS/n.in:0;n.sr=sr;
+  if(n.q){
+   n.capT=Infinity;
+   if(n.down){n.drop=n.in;n.served=0;n.util=0;for(const e of n.outs)e.flow=0;continue}
+   let tot=0,pres=0;
+   for(const e of n.outs){const want=n.in*e.frac,c=capOf(e.b),out=Math.min(want+e.bl/dt,c);e.bl=Math.max(0,e.bl+(want-out)*dt);if(e.bl>5e6)e.bl=5e6;e.flow=out;e.b.in+=out;e.b.dem+=want+e.bl/20;tot+=e.bl;pres=Math.max(pres,c>0?(want+e.bl/20)/c:(want>0||e.bl>0?9:0))}
+   n.bl=tot;n.served=n.in;n.drop=0;n.util=pres;continue;
+  }
+  let served,pass=false;
+  if(n.down){n.capT=0;n.util=0;if(n.bypass){served=n.in;pass=true}else served=0}
+  else{n.capT=capOf(n);served=Math.min(n.in,n.capT);n.util=n.capT>0?Math.max(n.in,n.dem)/n.capT:0}
+  let alive=0;if(n.d.bal)for(const e of n.outs)if(!e.b.down)alive+=e.frac;
+  if(n.d.bal&&!alive)served=0;
+  n.served=served;n.drop=n.in-served;
+  for(const e of n.outs){
+   let f=e.frac;
+   if(n.split&&n.split[e.b.id]!=null)f=n.split[e.b.id];
+   if(e.kind==='m')f=pass?1:1-n.hit*n.warm;
+   if(n.d.bal)f=e.b.down?0:e.frac/alive;
+   let flow=served*f;const sync=e.kind!=='a'&&e.kind!=='r';
+   if(e.kind==='cb'){if(s.tog.cb){if(e.b.E>900)e.open=true;else if(e.b.E<400)e.open=false}else e.open=false;if(e.open){deg+=flow*sr;flow=0}}
+   if(sync&&s.tog.rt&&e.b.pF>0)flow*=1+2*e.b.pF;
+   e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;
+  }
+ }
+ for(const n of s.rtopo){
+  let own=0,D=0;
+  if(n.q)own=n.lat;
+  else if(!n.down){const u=n.util;own=n.lat*n.latMul/(1-Math.min(u,.95));if(u>1)own*=Math.min(1+(u-1)*2,6)}
+  if(!n.q)for(const e of n.outs){if(e.kind==='a'||e.kind==='r')continue;if(e.open){D+=n.served>0?2:0;continue}const f=n.served>0?e.flow/n.served:0;D+=f*Math.min(e.b.E,1e4)}
+  n.DE=D;n.E=Math.min(own+D,3e4);n.pDE=n.pDE*.9+D*.1;n.pF=n.in>0?n.drop/n.in:0;
+ }
+ let errN=0;for(const n of s.nodes)errN+=n.drop*n.sr;
+ s.Rs=Rs;s.err=Rs>0?clamp(errN/Rs,0,1):0;s.deg=Rs>0?clamp(deg/Rs,0,1):0;
+ let lw=0,ls=0;for(const [id,sh,abs] of s.def.entry)if(!abs){const w=sh*(s.mul[id]||1);lw+=w;ls+=w*s.N[id].E}
+ s.lat=lw?ls/lw:0;
+ let mf=1;for(const e of s.edges)if(e.flow>mf)mf=e.flow;s.maxF=mf;
+ if(G.auto)for(const n of s.nodes){
+  if(!n.scal||n.down)continue;const u=n.util;
+  if(u>.75&&!n.pending.length&&n.n<16){const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`Autoscaling ${n.name}: booting ${add} more, ready in about 8 s`)}}
+  if(u<.3&&n.n>n.n0){n.low+=dt;if(n.low>15){n.n--;n.low=0;log(`${n.name} scaled in to ${n.n}`)}}else n.low=0;
+ }
+ s.histT+=dt;if(s.histT>=.5){s.histT=0;s.hist.push([s.lat,s.err]);if(s.hist.length>120)s.hist.shift()}
+}
+
+/* ---------- 3D setup ---------- */
+const stage=$('stage'),glBox=$('gl'),labelsBox=$('labels');
+let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){msgEl.textContent='This lab needs WebGL, which this browser has turned off.';return}
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));glBox.appendChild(R.domElement);msgEl.remove();
+const scene=new THREE.Scene();scene.background=new THREE.Color('#fff');scene.fog=new THREE.Fog('#fff',80,220);
+const cam=new THREE.PerspectiveCamera(42,1,.1,600);
+const ctl=new THREE.OrbitControls(cam,R.domElement);
+Object.assign(ctl,{enableDamping:true,dampingFactor:.08,maxPolarAngle:1.38,minDistance:5,maxDistance:150,screenSpacePanning:false});
+const hemi=new THREE.HemisphereLight(0xffffff,0x9a9a90,.8);const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(-10,24,14);scene.add(hemi,sun);
+const PAL={
+ light:{bg:'#ffffff',floor:'#f3f3ef',grid:'#e3e3dc',zones:['#ffd6e0','#ffffff','#d4f2e3','#ebebe5'],zo:.75,edge:'#ffd6e0',compute:'#ffffff',data:'#00a86b',async:'#141414',client:'#141414',ext:'#ffffff',down:'#b4b4ad',line:'#0d0d0d',line2:'#f5f5f0',tube:'#0d0d0d',msg:'#ffd6e0',pk:['#0d0d0d','#00a86b','#e0607f','#e5484d'],ok:'#0d0d0d',hemi:'#9a9a90'},
+ dark:{bg:'#04140d',floor:'#061a10',grid:'#0f2c1f',zones:['#3b2029','#081d13','#0b3a25','#10261c'],zo:.9,edge:'#ffd6e0',compute:'#e6f1eb',data:'#00c27a',async:'#0a0a0a',client:'#eafff4',ext:'#e6f1eb',down:'#3d5148',line:'#04140d',line2:'#eafff4',tube:'#eafff4',msg:'#ffd6e0',pk:['#eafff4','#2ee59d','#ff9fb8','#ff5a5f'],ok:'#eafff4',hemi:'#2a3a33'}};
+let PC=PAL.light,PKC=[];
+const M={edge:new THREE.MeshLambertMaterial(),compute:new THREE.MeshLambertMaterial(),data:new THREE.MeshLambertMaterial(),async:new THREE.MeshLambertMaterial(),client:new THREE.MeshLambertMaterial(),
+ ext:new THREE.MeshLambertMaterial({transparent:true,opacity:.45,depthWrite:false}),down:new THREE.MeshLambertMaterial({transparent:true,opacity:.5}),boot:new THREE.MeshLambertMaterial({transparent:true,opacity:.3,depthWrite:false}),
+ msg:new THREE.MeshLambertMaterial(),line:new THREE.LineBasicMaterial(),line2:new THREE.LineBasicMaterial({transparent:true,opacity:.7}),
+ dash:new THREE.LineDashedMaterial({dashSize:.25,gapSize:.18}),tube:new THREE.MeshBasicMaterial({transparent:true,opacity:.32}),dashE:new THREE.LineDashedMaterial({dashSize:.4,gapSize:.3,transparent:true,opacity:.7}),
+ sel:new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),zones:[0,1,2,3].map(()=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}))};
+const SG={blade:new THREE.BoxGeometry(1.9,.34,1.5),hex:new THREE.CylinderGeometry(1.2,1.28,.55,6),hexT:new THREE.CylinderGeometry(.72,.8,.35,6),octa:new THREE.CylinderGeometry(1,1,.8,8),octaT:new THREE.CylinderGeometry(.55,.6,.3,8),
+ disk:new THREE.CylinderGeometry(.9,.9,.42,28),globe:new THREE.IcosahedronGeometry(1.05,1),cone:new THREE.OctahedronGeometry(.9,0),pipe:new THREE.BoxGeometry(3,.8,1.1),msg:new THREE.BoxGeometry(.3,.3,.3),ext:new THREE.BoxGeometry(2,1.3,1.6),
+ body:new THREE.CylinderGeometry(.15,.22,.6,10),head:new THREE.SphereGeometry(.17,12,8),pick:new THREE.CylinderGeometry(1,1,1,10),ring:new THREE.RingGeometry(1,1.16,48),sel:new THREE.RingGeometry(1,1.1,64)};
+const EG=geo=>geo.userData.eg||(geo.userData.eg=new THREE.EdgesGeometry(geo,25));
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(700,700),new THREE.MeshBasicMaterial());floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+const gp=[];for(let i=-120;i<=120;i+=2){gp.push(i,0,-120,i,0,120,-120,0,i,120,0,i)}
+const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));const grid=new THREE.LineSegments(gg,new THREE.LineBasicMaterial());grid.position.y=-.01;scene.add(grid);
+let world=new THREE.Group();scene.add(world);let tmpGeos=[];
+const selRing=new THREE.Mesh(SG.sel,M.sel);selRing.rotation.x=-Math.PI/2;selRing.position.y=.04;selRing.visible=false;scene.add(selRing);
+const MAXP=700,PG=new THREE.SphereGeometry(.17,10,8),IM=new THREE.InstancedMesh(PG,new THREE.MeshBasicMaterial({color:0xffffff}),MAXP);
+IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);IM.frustumCulled=false;scene.add(IM);
+const P=[],free=[],dum=new THREE.Object3D(),Z=new THREE.Matrix4().makeScale(0,0,0),tv=new THREE.Vector3(),wc=new THREE.Color();
+for(let i=0;i<MAXP;i++){P.push({on:false});free.push(i);IM.setMatrixAt(i,Z);IM.setColorAt(i,wc)}
+
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const lum=h=>{const c=new THREE.Color(h);return .3*c.r+.59*c.g+.11*c.b};
+function applyTheme(){
+ PC=isDark()?PAL.dark:PAL.light;
+ scene.background.set(PC.bg);scene.fog.color.set(PC.bg);floor.material.color.set(PC.floor);grid.material.color.set(PC.grid);hemi.groundColor.set(PC.hemi);
+ for(const k of ['edge','compute','data','async','client','ext','down'])M[k].color.set(PC[k]);
+ M.boot.color.set(PC.compute);M.msg.color.set(PC.msg);M.line.color.set(PC.line);M.line2.color.set(PC.line2);M.dash.color.set(PC.line2==='#eafff4'?PC.line2:PC.line);M.tube.color.set(PC.tube);M.dashE.color.set(PC.tube);M.sel.color.set(PC.tube);
+ M.zones.forEach((m,i)=>{m.color.set(PC.zones[i]);m.opacity=PC.zo});
+ PKC=PC.pk.map(c=>new THREE.Color(c));
+ if(cur)for(const n of cur.nodes)if(n.v)n.v.key='';
+}
+applyTheme();
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+
+function spots(c){const m=Math.min(c,8);if(m===1)return {p:[[0,0]],s:1,r:0};if(m===2)return {p:[[-1.05,0],[1.05,0]],s:1,r:1.05};
+ const r=m===3?1.15:1.3+(m-4)*.12,s=m===3?.95:.72;return {p:Array.from({length:m},(_,i)=>{const a=i/m*Math.PI*2-Math.PI/2;return [Math.cos(a)*r,Math.sin(a)*r]}),s,r}}
+function makeBody(n){
+ const g=new THREE.Group();const mat=n.down?M.down:(n.sh==='ext'?M.ext:M[n.k]);
+ const lm=n.down?M.line:(lum(PC[n.k]||'#fff')<.35?M.line2:M.line);
+ let top=1,rad=1.7;
+ const add=(geo,x,y,z,par,mt,noLine)=>{const me=new THREE.Mesh(geo,mt||mat);me.position.set(x,y,z);(par||g).add(me);if(!noLine){const l=new THREE.LineSegments(EG(geo),lm);l.position.set(x,y,z);(par||g).add(l)}};
+ const multi=fn=>{const sp=spots(n.n);for(const [x,z] of sp.p){const sub=new THREE.Group();sub.position.set(x,0,z);sub.scale.setScalar(sp.s);g.add(sub);fn(sub)}rad=sp.r+1.15*sp.s+.35};
+ switch(n.sh){
+  case 'blade':{const c=Math.min(n.n,12),pend=Math.min(n.pending.length+n.respawn.length,16-c);for(let i=0;i<c;i++)add(SG.blade,0,.19+i*.42,0);for(let j=0;j<pend;j++)add(SG.blade,0,.19+(c+j)*.42,0,null,M.boot,true);top=.4+(c+pend)*.42;rad=1.6;break}
+  case 'hex':add(SG.hex,0,.28,0);add(SG.hexT,0,.72,0);top=.95;break;
+  case 'octa':multi(p=>{add(SG.octa,0,.4,0,p);add(SG.octaT,0,.95,0,p)});top=1.15;break;
+  case 'disk':multi(p=>{for(let j=0;j<3;j++)add(SG.disk,0,.23+j*.5,0,p)});top=1.5;break;
+  case 'globe':add(SG.globe,0,1.15,0);top=2.25;break;
+  case 'cone':add(SG.cone,0,.95,0);top=1.9;break;
+  case 'pipe':add(SG.pipe,0,.45,0);top=.95;rad=2;break;
+  case 'ext':{const me=new THREE.Mesh(SG.ext,mat);me.position.y=.66;g.add(me);const l=new THREE.LineSegments(EG(SG.ext),M.dash);l.position.y=.66;l.computeLineDistances();g.add(l);top=1.4;break}
+  case 'people':for(let i=0;i<6;i++){const a=i/6*Math.PI*2,r=i?.68:0;add(SG.body,Math.cos(a)*r,.3,Math.sin(a)*r,null,null,true);add(SG.head,Math.cos(a)*r,.78,Math.sin(a)*r,null,null,true)}top=1.1;break;
+ }
+ return {g,top,rad};
+}
+function refreshNode(n){
+ const v=n.v,key=`${n.n}|${n.pending.length+n.respawn.length}|${n.down}`;
+ if(v.key===key)return;v.key=key;
+ if(v.body){v.g.remove(v.body.g);}
+ v.body=makeBody(n);v.g.add(v.body.g);v.top=v.body.top;v.rad=v.body.rad;v.cubesN=-1;
+ v.ring.scale.setScalar(v.rad);v.pick.scale.set(v.rad,v.top+.6,v.rad);v.pick.position.y=(v.top+.6)/2;
+ if(sel===n.id)placeSel();
+}
+function queueCubes(n){
+ const v=n.v;let secs=0;for(const e of n.outs){const c=capOf(e.b);secs=Math.max(secs,e.bl/Math.max(c,1e-3))}
+ n.secs=secs;const c=Math.min(32,Math.ceil(secs-.2));if(v.cubesN===c)return;v.cubesN=c;
+ if(v.cubes)v.g.remove(v.cubes);v.cubes=new THREE.Group();
+ for(let i=0;i<c;i++){const me=new THREE.Mesh(SG.msg,M.msg);me.position.set(-1.26+(i%8)*.36,1.05+Math.floor(i/8)*.36,0);v.cubes.add(me)}
+ v.g.add(v.cubes);v.top=.95+Math.ceil(c/8)*.36;
+}
+
+let pickables=[];
+function buildScene(s){
+ scene.remove(world);tmpGeos.forEach(g=>g.dispose());tmpGeos=[];world=new THREE.Group();scene.add(world);labelsBox.textContent='';pickables=[];
+ for(let i=0;i<MAXP;i++)if(P[i].on){P[i].on=false;free.push(i);IM.setMatrixAt(i,Z)}IM.instanceMatrix.needsUpdate=true;
+ s.zl=[];
+ (s.def.zones||[]).forEach(([label,x0,z0,x1,z1],i)=>{const g=new THREE.PlaneGeometry(x1-x0,z1-z0);tmpGeos.push(g);const me=new THREE.Mesh(g,M.zones[i%4]);me.rotation.x=-Math.PI/2;me.position.set((x0+x1)/2,.004+i*.001,(z0+z1)/2);world.add(me);
+  const el=document.createElement('div');el.className='zl';el.textContent=label;labelsBox.appendChild(el);s.zl.push({el,x0,z0,x1,z1})});
+ for(const e of s.edges){
+  const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B);
+  const C=A.clone().add(B).multiplyScalar(.5);C.y+=1.2+dist*.12;e.curve=new THREE.QuadraticBezierCurve3(A,C,B);
+  if(e.kind==='a'||e.kind==='r'){const g=new THREE.BufferGeometry().setFromPoints(e.curve.getPoints(40));tmpGeos.push(g);const l=new THREE.Line(g,M.dashE);l.computeLineDistances();world.add(l);e.obj=l}
+  else{const g=new THREE.TubeGeometry(e.curve,36,.05,6,false);tmpGeos.push(g);const mt=e.kind==='cb'?M.tube.clone():M.tube;const me=new THREE.Mesh(g,mt);world.add(me);e.obj=me;e.mat=mt}
+ }
+ for(const n of s.nodes){
+  const g=new THREE.Group();g.position.set(n.d.x,0,n.d.z);world.add(g);
+  const ring=new THREE.Mesh(SG.ring,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);
+  const pick=new THREE.Mesh(SG.pick,new THREE.MeshBasicMaterial({visible:false}));pick.userData.id=n.id;g.add(pick);pickables.push(pick);
+  const el=document.createElement('button');el.className='nl';el.type='button';
+  const nm=document.createElement('span');nm.textContent=n.name+(n.inside?' ›':'');const mt=document.createElement('i');el.append(nm,mt);
+  el.addEventListener('click',()=>tapNode(n.id));
+  labelsBox.appendChild(el);
+  n.v={g,ring,pick,el,mt,key:'',top:1,rad:1.7,cubesN:-1};refreshNode(n);
+ }
+ placeSel();
+}
+
+/* ---------- Camera ---------- */
+let W=1,H=1,port=false,tw=null;
+function fitView(){
+ const xs=cur.nodes.map(n=>n.d.x),zs=cur.nodes.map(n=>n.d.z);
+ const x0=Math.min(...xs)-4.5,x1=Math.max(...xs)+4.5,z0=Math.min(...zs)-3.5,z1=Math.max(...zs)+3;
+ const cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0,asp=W/H;port=asp<.85;
+ const vt=Math.tan(cam.fov*Math.PI/360),ht=vt*asp,el=.98,sH=port?d:w,sD=port?w:d;
+ const dist=1.06*Math.max(sH/(2*ht),1.04*sD/(2*vt));
+ const tgt=port?new THREE.Vector3(cx-w*.07,0,cz):new THREE.Vector3(cx,0,cz-d*.08);
+ const off=port?new THREE.Vector3(Math.cos(el)*dist,Math.sin(el)*dist,0):new THREE.Vector3(0,Math.sin(el)*dist,Math.cos(el)*dist);
+ return {pos:tgt.clone().add(off),tgt};
+}
+function flyTo(pos,tgt,ms,cb){if(RM||!ms){cam.position.copy(pos);ctl.target.copy(tgt);ctl.update();tw=null;if(cb)cb();return}tw={t:0,ms,p0:cam.position.clone(),p1:pos.clone(),q0:ctl.target.clone(),q1:tgt.clone(),cb}}
+function fit(ms){const v=fitView();flyTo(v.pos,v.tgt,ms)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const was=port;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(cur&&(w/h<.85)!==was)fit(0)}
+const ro=new ResizeObserver(resize);ro.observe(stage);
+
+/* ---------- Scenes, zoom ---------- */
+function loadScenario(id,tr){
+ if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;
+ cur=buildSim(SC[id],SC[id].traffic);if(tr)cur.traffic=tr;
+ buildScene(cur);resize();fit(0);afterSwap();
+ try{localStorage.setItem('sal-sc',id)}catch(e){}
+ if(location.hash.slice(1)!==id)location.hash=id;
+}
+function afterSwap(){renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
+function zoomIn(n,instant){
+ if(!n||!n.inside||!IN[n.inside]||stack.length)return;
+ const go=()=>{
+  const base=Math.max(50,(n.down?0:n.in)/((n.sh==='blade')?Math.max(1,n.n):1))||100;
+  stack.push({sim:cur,id:n.id});cur=buildSim(IN[n.inside],base);cur.parent=n.name;sel=null;
+  buildScene(cur);const v=fitView();cam.position.copy(v.tgt.clone().lerp(v.pos,.3));ctl.target.copy(v.tgt);flyTo(v.pos,v.tgt,instant?0:650);afterSwap();
+  log(`Inside ${n.name}. The rest of the system is paused while you’re here.`);
+ };
+ if(instant||RM){go();return}
+ const dir=cam.position.clone().sub(ctl.target).normalize();const p=new THREE.Vector3(n.d.x,0,n.d.z);flyTo(p.clone().add(dir.multiplyScalar(7)),p,450,go);
+}
+function zoomOut(){
+ const top=stack.pop();if(!top)return;cur=top.sim;sel=top.id;buildScene(cur);
+ const n=cur.N[top.id],v=fitView(),p=new THREE.Vector3(n.d.x,0,n.d.z);const dir=v.pos.clone().sub(v.tgt).normalize();
+ cam.position.copy(p.clone().add(dir.multiplyScalar(7)));ctl.target.copy(p);flyTo(v.pos,v.tgt,650);afterSwap();
+}
+
+/* ---------- Selection, picking ---------- */
+function placeSel(){const n=sel&&cur.N[sel];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.04,n.d.z);selRing.scale.setScalar(n.v.rad+.35)}
+const mobile=()=>innerWidth<900;
+select=id=>{sel=id&&cur.N[id]?id:null;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()){if(sel)$('panel').classList.add('open')}};
+let lastTap={id:null,t:0};
+function tapNode(id){const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;
+R.domElement.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now()}});
+R.domElement.addEventListener('pointerup',e=>{
+ if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,quick=performance.now()-pd.t<500;pd=null;
+ if(dx*dx+dy*dy>64||!quick)return;
+ const r=R.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);
+ const hit=ray.intersectObjects(pickables,false)[0];
+ if(hit)tapNode(hit.object.userData.id);else{select(null);$('panel').classList.remove('open')}
+});
+
+/* ---------- Panel ---------- */
+const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
+function renderPanel(){
+ const b=$('pbody'),d=cur.def,n=sel&&cur.N[sel];
+ if(!n){
+  const lvl=stack.length?`Zoom level 2 · inside ${cur.parent}`:'Zoom level 1 · whole system';
+  b.innerHTML=`<p class="lvl">${lvl}</p><h2>${d.title}</h2><p>${d.sum}</p>
+  <h3>How a request flows</h3><ol class="flow">${d.flow.map(x=>`<li>${x}</li>`).join('')}</ol>
+  <p class="tip">${stack.length?'Tap a block to learn it. Use the button in the green bar to zoom back out.':'Tap any block to learn it. Blocks whose label ends in › have a deeper level: double-tap them or use Look inside.'} Ink dots are requests, green dots background jobs, pink dots replication, and red dots requests that fail. Drag to orbit, pinch or scroll to zoom.</p>
+  ${d.exps?`<div class="ex"><h3>Experiments</h3>${d.exps.map((x,i)=>`<div class="exi"><b>${x.t}</b><p>${x.d}</p><button class="btn" data-ex="${i}">Run</button></div>`).join('')}</div>`:''}`;
+  return;
+ }
+ const multi=['blade','disk','octa'].includes(n.sh);
+ const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
+ b.innerHTML=`<button class="btn back" data-act="ov">← Overview</button>
+ <p><span class="cat ${n.k}">${CAT[n.k]||''}</span></p><h2>${n.name}</h2>
+ <div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>
+ <div class="ubar"><i id="st-bar"></i></div><p class="note" id="st-note"></p>
+ <div class="acts">
+  ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" aria-label="Add an instance">+</button></div>`:''}
+  ${multi?`<button class="btn" data-act="crash">Crash one</button>`:''}
+  <button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}">${n.down?'Revive':'Fail it'}</button>
+  ${n.inside&&!stack.length?`<button class="btn pri" data-act="inside">Look inside ›</button>`:''}
+ </div>
+ ${sec('What it does','what')}${sec('Why it’s here','why')}${sec('Trade-offs','trade')}${sec('Numbers to know','nums')}`;
+ updPanel();
+}
+function updPanel(){
+ const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
+ $('st-l').textContent=fmt(n.in)+'/s';
+ $('st-c').textContent=n.q?'buffer':n.down?'0':(n.capT>1e8||!isFinite(n.capT))?'huge':fmt(n.capT)+'/s';
+ $('st-t').textContent=n.down?'–':fms(n.E);
+ $('st-u').textContent=n.q?(n.secs>=1?Math.round(n.secs)+' s':'none'):n.down?'down':Math.round(n.util*100)+'%';
+ const sn=$('st-n');if(sn)sn.textContent=n.n;
+ const u=n.down?1:Math.min(n.util,1),bar=$('st-bar');bar.style.width=(u*100)+'%';bar.style.background=n.down||n.util>1||n.pF>.01?'var(--red)':n.util>.75?'var(--amber)':'var(--em)';
+ const t=[];
+ if(n.down)t.push(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.');
+ else if(n.drop>1)t.push(`Overloaded: dropping ${fmt(n.drop)} requests/s.`);
+ if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
+ if(n.q&&n.bl>1)t.push(`${fmt(n.bl)} messages waiting.`);
+ if(n.pending.length)t.push(`Booting ${n.pending.length} instance${n.pending.length>1?'s':''}…`);
+ if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
+ if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
+ for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
+ if(!t.length)t.push(n.util>.75?'Running hot.':'Healthy.');
+ $('st-note').textContent=t.join(' ');
+}
+function act(a){
+ const n=sel&&cur.N[sel];
+ if(a==='ov'){select(null);return}
+ if(!n)return;
+ if(a==='minus'&&n.n>1){n.n--;n.n0=n.n;log(`${n.name}: ${n.n} instance${n.n>1?'s':''}`)}
+ if(a==='plus'&&n.n<16){n.n++;n.n0=n.n;log(`${n.name}: ${n.n} instances`)}
+ if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one instance left: use Fail it instead')}
+ if(a==='fail'){n.down=true;log(`${n.name} failed`)}
+ if(a==='revive'){n.down=false;if(n.hit0!=null){n.warm=0;log(`${n.name} is back, but empty: hit rate is warming up`)}else log(`${n.name} is back`)}
+ if(a==='inside'){if(mobile())$('panel').classList.remove('open');zoomIn(n);return}
+ renderPanel();
+}
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){$('panel').classList.remove('open');return}
+ if(b.dataset.ex!=null){runExp(+b.dataset.ex);return}if(b.dataset.act)act(b.dataset.act)});
+function runExp(i){const x=cur.def.exps[i];resetScene();x.run(cur);log('Experiment: '+x.t);if(mobile())$('panel').classList.remove('open');if(!G.play)setPlay(true)}
+function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buildSim(def,cur.base);cur.traffic=keep;cur.parent=par;sel=null;buildScene(cur);afterSwap()}
+
+/* ---------- Dock ---------- */
+const lo=()=>cur.base/10,hi=()=>cur.base*20;
+function syncSlider(){$('traffic').value=Math.round(1000*Math.log(cur.traffic/lo())/Math.log(hi()/lo()));$('tv').textContent=fmt(cur.traffic)+' rps'}
+setTraffic=v=>{cur.traffic=clamp(v,lo(),hi());syncSlider()};
+$('traffic').addEventListener('input',e=>{cur.traffic=lo()*Math.pow(hi()/lo(),e.target.value/1000);$('tv').textContent=fmt(cur.traffic)+' rps'});
+const pauseI='<svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg>',playI='<svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg>';
+function setPlay(v){G.play=v;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play')}
+setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. Press play to run the simulation.');
+$('play').onclick=()=>setPlay(!G.play);
+$('spd').onclick=()=>{G.speed=G.speed===1?2:G.speed===2?4:1;$('spd').textContent=G.speed+'×'};
+$('spike').onclick=()=>spike(cur);
+$('daily').onclick=()=>{G.daily=!G.daily;$('daily').setAttribute('aria-pressed',G.daily);log(G.daily?'Daily cycle on: one simulated day every 2 minutes at 1×':'Daily cycle off')};
+setAuto=v=>{G.auto=v;$('auto').setAttribute('aria-pressed',v)};
+$('auto').onclick=()=>{setAuto(!G.auto);log(G.auto?'Autoscaling on: scales out above 75% busy, new instances need about 8 s to boot':'Autoscaling off')};
+$('reset').onclick=()=>{resetScene();log('Reset')};
+$('guide').onclick=()=>{$('panel').classList.toggle('open')};
+renderChips=()=>{const d=cur.def;$('evs').innerHTML=(d.toggles||[]).map(t=>`<button class="chip" data-tg="${t.id}" aria-pressed="${!!cur.tog[t.id]}">${t.label}</button>`).join('')+(d.events||[]).map((e,i)=>`<button class="chip ev" data-ev="${i}">${e.label}${e.secs?` · ${e.secs} s`:''}</button>`).join('')};
+fireEvent=i=>{const e=cur.def.events[i];if(e.secs){if(cur.timers.some(x=>x.ev===e))return;e.on(cur);cur.timers.push({ev:e,end:cur.t+e.secs,off:e.off});log(`${e.label} for ${e.secs} s`)}else e.run(cur)};
+$('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tg){const id=b.dataset.tg;cur.tog[id]=!cur.tog[id];b.setAttribute('aria-pressed',cur.tog[id]);const t=cur.def.toggles.find(x=>x.id===id);log(`${t.label}: ${cur.tog[id]?'on':'off'}`)}
+ else if(b.dataset.ev!=null)fireEvent(+b.dataset.ev)});
+function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=zoomOut;const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else{const s=document.createElement('span');s.textContent='Whole system';c.append(s)}}
+$('sc').addEventListener('change',e=>loadScenario(e.target.value));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SC[h]&&h!==scId)loadScenario(h)});
+
+/* ---------- HUD ---------- */
+function drawSpark(){
+ const c=$('spark'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const dpr=Math.min(2,devicePixelRatio||1);
+ if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+ const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);const Hs=cur.hist;if(Hs.length<2)return;
+ const ink=getComputedStyle(c).color,mx=Math.max(100,...Hs.map(v=>v[0])),st=w/119,off=120-Hs.length;
+ x.fillStyle='rgba(229,72,77,.45)';x.beginPath();x.moveTo(off*st,h);Hs.forEach((v,i)=>x.lineTo((off+i)*st,h-v[1]*h));x.lineTo((off+Hs.length-1)*st,h);x.closePath();x.fill();
+ x.strokeStyle=ink;x.lineWidth=1.6;x.beginPath();Hs.forEach((v,i)=>{const y=h-2-(v[0]/mx)*(h-4);i?x.lineTo((off+i)*st,y):x.moveTo((off+i)*st,y)});x.stroke();
+}
+function updHud(){
+ const s=cur;$('h-rps').textContent=fmt(s.rate)+' rps';
+ const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
+ $('h-lat').textContent=fms(s.lat);$('h-lat').classList.toggle('bad',s.lat>1000);
+ const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(n.k==='client'||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
+ if(dn){$('h-hl').textContent='Failed';$('h-hot').textContent=dn.name;$('h-hot').classList.add('bad')}
+ else if(best){$('h-hl').textContent='Busiest';$('h-hot').textContent=`${best.name} ${best.q?(best.secs>=1?Math.round(best.secs)+' s behind':''):Math.round(best.util*100)+'%'}`;$('h-hot').classList.toggle('bad',best.util>1)}
+ const sub=[];if(s.deg>.001)sub.push(`${(s.deg*100).toFixed(0)}% degraded (fallback answers)`);if(G.daily){const h=clockH(s.t);sub.push(`Simulated time ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')}`)}
+ if(s.spikeEnd>s.t)sub.push('Spike in progress');sub.push('latency line, errors in red, last 60 s');
+ $('hsub').textContent=sub.join(' · ').replace(/^./,c=>c.toUpperCase());
+ drawSpark();
+ document.querySelectorAll('#evs .chip.ev').forEach(b=>{const e=cur.def.events[+b.dataset.ev];b.classList.toggle('on',!!(e&&e.secs&&cur.timers.some(x=>x.ev===e)))});
+ $('spike').classList.toggle('on',s.spikeEnd>s.t);
+ for(const n of s.nodes){
+  const el=n.v.el;let cls='nl';const hot=n.down?false:(n.util>1||n.pF>.01),warm=!hot&&n.util>.75;
+  if(n.down)cls+=' down';else if(hot)cls+=' hot';else if(warm)cls+=' warm';if(sel===n.id)cls+=' sel';
+  if(el.className!==cls)el.className=cls;
+  let m;if(n.down)m=n.bypass?'down, bypassed':'down';else if(n.k==='client')m=fmt(n.in)+'/s';else if(n.q)m=n.secs>=1?Math.round(n.secs)+' s behind':'flowing';else m=n.util<.01?'<1%':Math.round(n.util*100)+'%';
+  if(n.pending.length)m+=` +${n.pending.length} booting`;
+  if(n.v.mt.textContent!==m)n.v.mt.textContent=m;
+ }
+ updPanel();
+}
+
+/* ---------- Packets ---------- */
+function spawn(e){
+ const i=free.pop();if(i===undefined)return;
+ const c=e.kind==='a'?1:e.kind==='r'?2:0;const b=e.b;const err=(b.down&&!b.bypass&&!b.q)||Math.random()<b.pF;
+ P[i]={on:true,e,t:0,dur:1.1+e.curve.v0.distanceTo(e.curve.v2)*.035,err,burst:-1};IM.setColorAt(i,PKC[err?3:c]);IM.instanceColor.needsUpdate=true;
+}
+function stepPackets(dt){
+ const vs=G.play?Math.sqrt(G.speed):0,dv=dt*vs;
+ if(vs)for(const e of cur.edges){if(e.flow<=0)continue;e.acc+=dv*(.6+7*Math.sqrt(e.flow/cur.maxF));let k=0;while(e.acc>=1&&k<4){e.acc-=1;k++;spawn(e)}if(e.acc>3)e.acc=0}
+ for(let i=0;i<MAXP;i++){const p=P[i];if(!p.on)continue;
+  if(p.burst>=0){p.burst+=dv;const k=p.burst/.35;if(k>=1){p.on=false;free.push(i);IM.setMatrixAt(i,Z);continue}dum.position.copy(p.e.curve.v2);dum.scale.setScalar(1+k*2.2)}
+  else{p.t+=dv/p.dur;if(p.t>=1){if(p.err){p.burst=0;dum.position.copy(p.e.curve.v2);dum.scale.setScalar(1)}else{p.on=false;free.push(i);IM.setMatrixAt(i,Z);continue}}else{p.e.curve.getPoint(p.t,tv);dum.position.copy(tv);dum.scale.setScalar(1)}}
+  dum.updateMatrix();IM.setMatrixAt(i,dum.matrix);
+ }
+ IM.instanceMatrix.needsUpdate=true;
+}
+
+/* ---------- Loop ---------- */
+const v3=new THREE.Vector3();let acc=0,last=performance.now(),uiT=0;
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(G.play&&!tw){acc+=dt*G.speed;let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}}
+ if(tw){tw.t+=dt*1000;const k=Math.min(1,tw.t/tw.ms),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1){const cb=tw.cb;tw=null;if(cb)cb()}}
+ ctl.update();
+ for(const n of cur.nodes){
+  refreshNode(n);if(n.q)queueCubes(n);
+  const r=n.v.ring.material,hot=!n.down&&(n.util>1||n.pF>.01);
+  if(n.down||hot){r.color.set('#e5484d');r.opacity=.95}else if(n.util>.75){r.color.set('#f5a524');r.opacity=.95}else{r.color.set(PC.ok);r.opacity=.14}
+ }
+ for(const e of cur.edges)if(e.kind==='cb'&&e.mat){e.mat.color.set(e.open?'#e5484d':PC.tube);e.mat.opacity=e.open?.9:.32}
+ stepPackets(dt);
+ R.render(scene,cam);
+ for(const n of cur.nodes){v3.set(n.d.x,n.v.top+.45,n.d.z).project(cam);const el=n.v.el;if(v3.z>1||v3.z<-1){el.style.visibility='hidden';continue}el.style.visibility='';el.style.transform=`translate(${((v3.x+1)/2*W).toFixed(1)}px,${((1-v3.y)/2*H).toFixed(1)}px) translate(-50%,-100%)`}
+ for(const z of cur.zl||[]){v3.set(z.x0+.4,0,port?z.z1-.4:z.z0+.4).project(cam);z.el.style.visibility=v3.z>1?'hidden':'';z.el.style.transform=`translate(${((v3.x+1)/2*W).toFixed(1)}px,${((1-v3.y)/2*H).toFixed(1)}px)`}
+ uiT+=dt;if(uiT>.25){uiT=0;updHud()}
+}
+
+/* ---------- Boot ---------- */
+function boot(d){
+ d=d||{};let id=d.sc||location.hash.slice(1);if(!SC[id]){try{id=localStorage.getItem('sal-sc')}catch(e){}}if(!SC[id])id='web';
+ if(d.daily){G.daily=true;$('daily').setAttribute('aria-pressed','true')}
+ if(d.auto)setAuto(true);if(d.speed){G.speed=d.speed;$('spd').textContent=G.speed+'×'}if(d.play!=null&&!RM)setPlay(!!d.play);
+ loadScenario(id,d.tr);
+ if(d.inside&&cur.N[d.inside])zoomIn(cur.N[d.inside],true);
+ requestAnimationFrame(frame);
+}
+const hot=window.host&&window.host.hot;
+if(hot)hot.snapshot(()=>({sc:scId,tr:(stack[0]?stack[0].sim:cur).traffic,inside:stack[0]?stack[0].id:null,daily:G.daily,auto:G.auto,speed:G.speed,play:G.play}));
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
+}
+}
+</script>
+</body>
+</html>
