@@ -60,7 +60,7 @@ h2,h3,p,ol{margin:0}
 #hud b{display:block;font-size:18px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 #hud b.bad{color:var(--red)}
 #spark{grid-column:1/-1;width:100%;height:32px;margin-top:4px;color:var(--ink)}
-#hsub{grid-column:1/-1;font-size:13px;color:var(--mute);line-height:1.3}
+#hsub{grid-column:1/-1;width:0;min-width:100%;font-size:13px;color:var(--mute);line-height:1.3}
 #log{position:absolute;left:10px;bottom:10px;display:grid;gap:6px;max-width:min(440px,calc(100% - 20px));pointer-events:none}
 #log div{background:var(--dk);color:#fff;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35;border:1px solid #ffffff30}
 #msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-weight:600;color:var(--mute);margin:0}
@@ -1092,7 +1092,7 @@ function updHud(){
  if(dn){$('h-hl').textContent='Failed';$('h-hot').textContent=dn.name;$('h-hot').classList.add('bad')}
  else if(best){$('h-hl').textContent='Busiest';$('h-hot').textContent=`${best.name} ${best.q?qTxt(best):Math.round(best.util*100)+'%'}`;$('h-hot').classList.toggle('bad',best.util>1)}
  const sub=[];if(s.deg>.001)sub.push(`${(s.deg*100).toFixed(0)}% degraded (fallback answers)`);if(G.daily){const h=clockH(s.t);sub.push(`Simulated time ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')}`)}
- if(s.spikeEnd>s.t)sub.push('Spike in progress');sub.push('latency line, errors in red, last 60 s');
+ if(s.spikeEnd>s.t)sub.push('Spike in progress');if(!sub.length)sub.push('latency line, errors in red, last 60 s');
  $('hsub').textContent=sub.join(' · ').replace(/^./,c=>c.toUpperCase());
  drawSpark();
  document.querySelectorAll('#evs .chip.ev').forEach(b=>{const e=cur.def.events[+b.dataset.ev];b.classList.toggle('on',!!(e&&e.secs&&cur.timers.some(x=>x.ev===e)))});
