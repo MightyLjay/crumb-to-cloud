@@ -9,7 +9,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 import lab
 
-lab.new_scene()
+lab.new_scene("data")
 
 # Cabinet, standing on four dark feet
 lab.soft_box("Cabinet", "K", (1.5, .98, 2.4), (0, .08, .16), radius=.24)

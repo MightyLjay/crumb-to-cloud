@@ -13,14 +13,16 @@ import struct
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).parent
 PAGE = HERE.parent / "index.html"
 # The light theme, so the .blend file looks like the lab.
-COLOURS = {"K": "#56bd94", "K2": "#3aa079", "ink": "#45514c", "white": "#ffffff", "line": "#b9bcb5",
-           "steel": "#cbcfca", "pink": "#ffdbe4", "pink2": "#f5a9bd"}
+COLOURS = {"ink": "#45514c", "white": "#ffffff", "line": "#b9bcb5", "steel": "#cbcfca", "em": "#56bd94",
+           "pink": "#ffdbe4", "pink2": "#f5a9bd", "wood": "#cda985", "hair": "#6b5140",
+           "skinA": "#9a6b4d", "skinB": "#d0a07a", "skinC": "#f2d0b1"}
+CATEGORIES = {"data": ("#56bd94", "#3aa079"), "compute": ("#fdfdfb", "#dfe1db"), "client": ("#5b6b64", "#7d8c85")}
 
 
 def linear(hex_colour):
@@ -40,7 +42,9 @@ def material(name):
     return mat
 
 
-def new_scene():
+def new_scene(category):
+    """An empty scene. The category decides what "K" and "K2" look like in the .blend file."""
+    COLOURS["K"], COLOURS["K2"] = CATEGORIES[category]
     bpy.ops.wm.read_factory_settings()
     for item in list(bpy.data.objects):
         bpy.data.objects.remove(item)
@@ -56,7 +60,29 @@ def add(name, colour, verts, faces):
     return item
 
 
+def move(parts, at=(0, 0, 0), turn=0.0, size=1.0):
+    """Resize parts, turn them around the z axis and put them somewhere else."""
+    spot = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Scale(size, 4)
+    for part in parts:
+        part.data.transform(spot)
+
+
 # ---------- Shapes ----------
+
+def soften(path, cut, bend=3):
+    """Replace every corner of a path with a small curve that starts "cut" away from it."""
+    path = [Vector(p) for p in path]
+    points, last = [path[0]], len(path) - 1
+    for i in range(1, last):
+        a, b, c = path[i - 1], path[i], path[i + 1]
+        before = min(cut, (a - b).length / (1 if i == 1 else 2))
+        after = min(cut, (c - b).length / (1 if i == last - 1 else 2))
+        start, end = b + (a - b).normalized() * before, b + (c - b).normalized() * after
+        for j in range(bend + 1):
+            t = j / bend
+            points.append(start * (1 - t) ** 2 + b * 2 * t * (1 - t) + end * t ** 2)
+    return points + [path[-1]]
+
 
 def soft_box(name, colour, size, at, radius, steps=3, inner=(-1, -.8, 0, .8, 1), bulge=0.0):
     """A box with round edges. "at" is the middle of its underside, "radius" is one number or one per axis,
@@ -97,14 +123,7 @@ def soft_box(name, colour, size, at, radius, steps=3, inner=(-1, -.8, 0, .8, 1),
 
 def tube(name, colour, path, radius, sides=8, bend=3):
     """A round bar along a path, with soft corners and closed ends."""
-    points = [Vector(path[0])]
-    for a, b, c in zip(path, path[1:], path[2:]):
-        a, b, c = Vector(a), Vector(b), Vector(c)
-        start, end = b + (a - b).normalized() * radius * 2.2, b + (c - b).normalized() * radius * 2.2
-        for i in range(bend + 1):
-            t = i / bend
-            points.append(start * (1 - t) ** 2 + b * 2 * t * (1 - t) + end * t ** 2)
-    points.append(Vector(path[-1]))
+    points = soften(path, radius * 2.2, bend)
     verts, faces = [], []
     side = None
     for i, p in enumerate(points):
@@ -142,6 +161,60 @@ def ball(name, colour, radius, at, squash=(1, 1, 1), rings=7, sides=14):
     return add(name, colour, verts, faces)
 
 
+def turned(name, colour, outline, at, sides=16, cut=.04, bend=2, front=False):
+    """A round shape, like pottery on a wheel. "outline" goes from the bottom to the top as (radius, height).
+    "front" points the top towards you."""
+    points = [(max(p.x, 0), p.y) for p in soften(outline, cut, bend)] if bend else outline
+    verts, faces, rows = [], [], []
+    for radius, height in points:
+        row = []
+        for s in range(sides if radius > 1e-5 else 1):
+            a = 2 * math.pi * s / sides
+            x, y, z = radius * math.cos(a), radius * math.sin(a), height
+            row.append(len(verts))
+            verts.append(tuple(at[i] + v for i, v in enumerate((x, -z, y) if front else (x, y, z))))
+        rows.append(row)
+    for low, high in zip(rows, rows[1:]):
+        for s in range(sides):
+            quad = [low[s % len(low)], low[(s + 1) % len(low)], high[(s + 1) % len(high)], high[s % len(high)]]
+            quad = list(dict.fromkeys(quad))
+            if len(quad) > 2:
+                faces.append(quad)
+    return add(name, colour, verts, faces)
+
+
+def ring(name, colour, radius, thickness, at, sides=24, round_=8):
+    """A ring that faces you."""
+    verts, faces = [], []
+    for s in range(sides):
+        a = 2 * math.pi * s / sides
+        for t in range(round_):
+            b = 2 * math.pi * t / round_
+            wide = radius + thickness * math.cos(b)
+            verts.append((at[0] + wide * math.cos(a), at[1] - thickness * math.sin(b), at[2] + wide * math.sin(a)))
+            n, m = (s + 1) % sides * round_, (t + 1) % round_
+            faces.append((s * round_ + t, n + t, n + m, s * round_ + m))
+    return add(name, colour, verts, faces)
+
+
+def hair(name, colour, radius, at, down=1.75, lean=.6, rings=5, sides=14):
+    """A cap of hair on a round head: it reaches "down" radians from its top, and leans to the back."""
+    verts, faces = [(0, 0, radius)], []
+    for r in range(1, rings + 1):
+        a = down * min(1, r / (rings - 1))
+        out = radius * (1 if r < rings else .8)  # the edge turns straight into the head
+        for s in range(sides):
+            b = 2 * math.pi * s / sides
+            verts.append((out * math.sin(a) * math.cos(b), out * math.sin(a) * math.sin(b), out * math.cos(a)))
+    faces = [(0, 1 + s, 1 + (s + 1) % sides) for s in range(sides)]
+    for r in range(rings - 1):
+        for s in range(sides):
+            a, b = 1 + r * sides + s, 1 + r * sides + (s + 1) % sides
+            faces.append((a, a + sides, b + sides, b))
+    lean = Matrix.Rotation(-lean, 3, "X")
+    return add(name, colour, [lean @ Vector(v) + Vector(at) for v in verts], faces)
+
+
 def sheet(name, colour, width, height, at, curl=0.0, tilt=0.0, steps=6):
     """A piece of paper on a front, held at the top, with its bottom edge curling towards you."""
     verts, faces = [], []
@@ -176,7 +249,12 @@ def export(name, reach=.7, small=()):
         mesh.calc_loop_triangles()
         offset = len(verts)
         colour = mesh.materials[0].name
-        verts += [(item.matrix_world @ v.co, v.normal.copy(), colour) for v in mesh.vertices]
+        # Big faces count more, so flat sides stay flat next to a soft edge.
+        facing = [Vector() for _ in mesh.vertices]
+        for face in mesh.polygons:
+            for i in face.vertices:
+                facing[i] += face.normal * face.area
+        verts += [(v.co.copy(), facing[v.index].normalized(), colour) for v in mesh.vertices]
         new = [tuple(offset + i for i in t.vertices) for t in mesh.loop_triangles]
         tris += new
         casting += [] if item.name.split(".")[0] in small else new
