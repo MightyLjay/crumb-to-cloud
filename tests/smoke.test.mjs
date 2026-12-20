@@ -85,6 +85,8 @@ const step = (m) => console.log('  ' + m);
     await pg.click('[data-act="inside"]');
     await pg.waitForTimeout(1500);
     await labelsOk(pg, `inside ${label}`);
+    const hot = await pg.locator('.nl.hot').allInnerTexts();
+    if (hot.length) errors.push(`[inside ${label}] overloaded before any experiment: ${hot.join(', ').replace(/\n/g, ' ')}`);
     const n = await pg.locator('[data-ex]').count();
     for (let i = 0; i < n; i++) { if (await pg.locator('[data-act="ov"]').count()) await pg.click('[data-act="ov"]'); await pg.click(`[data-ex="${i}"]`); await pg.waitForTimeout(1500); await hudOk(pg, `inside ${label} exp ${i}`); }
     await pg.screenshot({ path: join(out, `inside-${label.replace(/\W+/g, '-').toLowerCase()}.png`) });
