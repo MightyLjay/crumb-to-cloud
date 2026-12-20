@@ -1,11 +1,11 @@
 // Smoke test for Explore: loads every system, runs every experiment,
 // opens every inside view, checks phone + dark layouts, and fails on any page error.
 // Three.js CDN requests are served from node_modules so it runs offline.
-// Usage: npm test   (runs this and lessons.test.mjs; set CHROME_PATH to use an installed Chrome)
+// Usage: npm test   (runs this, lessons.test.mjs and languages.test.mjs; set CHROME_PATH to use an installed Chrome)
 import { join } from 'node:path';
 import { open, hudOk, labelsOk, errors, step, finish, out } from './helpers.mjs';
 
-const SYSTEMS = ['web', 'scale', 'streaming', 'chat', 'rides', 'k8s'];
+const SYSTEMS = ['web', 'server', 'scale', 'streaming', 'chat', 'rides', 'k8s'];
 // [system, label text of a block with an inside view]
 const INSIDE = [['web', 'Load balancer'], ['web', 'Cache (Redis)'], ['web', 'Primary DB'], ['web', 'App servers'], ['web', 'CDN edge'], ['scale', 'Message queue'], ['k8s', 'Payments']];
 
