@@ -34,3 +34,9 @@ test('a model that arrives late joins the journey already playing', async ({ pag
   await expect(page.locator('#labs .lab')).toHaveCount(15, { timeout: 15_000 });
   await expect(page.locator('#labs .lab.on')).toHaveCount(3);
 });
+
+test('a blocked 3D library is reported as a download problem, not as missing WebGL', async ({ page }) => {
+  await open(page);
+  await expect(note(page)).toContainText('could not be downloaded');
+  await expect(note(page)).not.toContainText('WebGL');
+});

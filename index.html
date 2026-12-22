@@ -1610,7 +1610,6 @@ const ANCH={html:[-8.8,1.4,2.25,'l'],css:[-8.8,2.95,2.25,'l'],js:[-8.8,4.5,2.25,
 const FOC={html:[-6,1.4,0],css:[-6,2.95,0],js:[-6,4.5,0],ts:[-6,6.05,0],react:[-6,7.6,0],http:[0,6.5,0],node:[4.2,2.6,-.6],sql:[8.4,1.7,-.6],git:[-1,1.5,4.5],deploy:[4,2,-2],hero:[0,3.8,0],auth:[4.8,1.6,2.2],sec:[9,1.2,.9],test:[-3,1.9,-5.2],perf:[-2.3,1.2,-4.8]};
 
 function initScene(){
- if(!window.THREE||!THREE.OrbitControls)return null;
  const stage=$('#stage'),cv=$('#gl');
  let R;
  try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){return null}
@@ -2948,6 +2947,7 @@ function whenLibs(go){let done=false;const end=()=>{if(!done){done=true;go()}},c
  $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check()}
 const modelNote=t=>{const n=$('#nogl');n.hidden=!t;$('#zoom').hidden=$('#hint').hidden=!!t;if(t)n.firstElementChild.textContent=t+' Everything else works: use the scale below to move through the stops.'};
 function startModel(){
+ if(!window.THREE||!THREE.OrbitControls){modelNote('The 3D model could not be downloaded. Check your connection, then reload the page.');return}
  try{sc=initScene()}catch(e){console.error(e);sc=null}
  if(!sc){modelNote('The 3D model needs WebGL, which is turned off in this browser.');return}
  modelNote('');sc.mastery(masteryMap());
