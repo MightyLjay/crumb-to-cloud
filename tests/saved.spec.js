@@ -72,3 +72,38 @@ test('markup hidden in a saved question id stays text', async ({ page }) => {
   await page.locator('#mine [data-del]').click();
   await expect(page.locator('#mine li')).toHaveCount(0);
 });
+
+test('two open tabs keep each other’s progress', async ({ page, context }) => {
+  await open(page, { hash: 'html', hooks: true });
+  const other = await context.newPage();
+  await open(other, { hash: 'hero', hooks: true });
+  await page.locator('#built').check();
+  await expect(other.locator('#mPct')).not.toHaveText('0%');
+  await other.locator('.hc input').first().check();
+  await other.locator('#built').check();
+  await page.locator('#quiz [data-qz=skip]').click();
+  await page.locator('#quiz [data-qm="html-0"]').click();
+  await page.locator('#quiz .opts button').first().click();
+  const p = await progress(page);
+  expect(p.built).toEqual({ html: true, hero: true });
+  expect(p.hero).toEqual({ 'hc-0-0': true });
+  expect(Object.keys(p.srs)).toEqual(['html-0']);
+  await page.evaluate(() => { location.hash = 'hero'; });
+  await expect(page.locator('.hc input').first()).toBeChecked();
+});
+
+test('a change in another tab shows up without a reload', async ({ page, context }) => {
+  await open(page, { hash: 'hero' });
+  const other = await context.newPage();
+  await open(other, { hash: 'hero' });
+  await other.locator('.hc input').first().check();
+  await other.locator('#built').check();
+  await other.locator('#mkf [name=q]').fill('Mine?');
+  await other.locator('#mkf [name=a]').fill('yes');
+  await other.locator('#mkf [name=b]').fill('no');
+  await other.locator('#mkf .btn').click();
+  await expect(page.locator('#built')).toBeChecked();
+  await expect(page.locator('.hc input').first()).toBeChecked();
+  await expect(page.locator('#mine li')).toHaveCount(1);
+  await expect(page.locator('#quiz .qmap button')).toHaveCount(9);
+});
