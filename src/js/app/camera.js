@@ -5,6 +5,7 @@ const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 const tall=(w,h)=>w/h<.85||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
+ statBox();
  port=tall(W,H);const el=port?.84:.7,az=port?HP-.2:-.4,hud=$('hud'),hb=hud.offsetTop+hud.offsetHeight,hr=hud.offsetLeft+hud.offsetWidth;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
  const px=port||(ls||bd)&&W<500?26:44,solve=top=>{

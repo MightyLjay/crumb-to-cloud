@@ -124,7 +124,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 @media(max-width:899px){body:is(.learn,.build) #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body:is(.learn,.build) #panel{position:static;transform:none;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body:is(.learn,.build) #pclose{display:none}}
 @media(max-width:899px) and (orientation:portrait){body.learn.writing #app{grid-template-rows:minmax(0,35fr) minmax(0,65fr)}} /* typing needs more room than looking */
 @media(max-width:899px) and (orientation:landscape){body:is(.learn,.build) #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body:is(.learn,.build) #panel{border-top:0;border-left:1px solid var(--line)}}
-@media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #hud>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
+@media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #h-r>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
 @media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.learn,.build) #pbody>h2{display:none}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
 .stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:18px}
 .stg button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid var(--line);background:transparent;color:var(--mute);font-weight:600;font-size:15px}
@@ -187,7 +187,7 @@ body.build #gl,body.build .nl{touch-action:none}
 #hd[hidden]{display:none}
 #rub{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rub path{fill:none;stroke:var(--em);stroke-width:3;stroke-dasharray:7 6;stroke-linecap:round}
 .kit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-.kit button{display:grid;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
+.kit button{display:grid;overflow:hidden;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
 .kit img{width:min(88px,100%);height:auto;aspect-ratio:1;mix-blend-mode:normal}
 .kit b{font-size:14px;font-weight:700;text-align:center}.kit small{font-size:13px;color:var(--mute)}
 .kit button:hover{box-shadow:inset 0 0 0 2px var(--em)}
@@ -215,6 +215,34 @@ body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build 
 @media(max-width:899px) and (orientation:portrait){body.build #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:899px){.bt{gap:6px}.bt .btn{padding:0 10px}.bt .btn.go{padding:0 14px}}
 @media(max-width:600px){body.build #hud{gap:2px 10px;padding:5px 10px}}
+#h-r{display:contents}#h-w{order:1}#h-d,#h-r .x,#hx{order:2}#spark,#hsub{order:3}
+#h-w{position:relative;display:flex;align-items:stretch;gap:12px;min-height:44px;margin:-3px -8px -3px -6px;padding:3px 10px;border:0;border-radius:9px;background:var(--soft);text-align:left}
+#h-w>i{font-style:normal}#h-w b{min-width:3.1em}
+#h-w::after{content:'';position:absolute;inset:-6px 0} /* a finger needs more room than the text */
+#h-w[hidden]{display:none}#h-w[aria-expanded=true]{box-shadow:0 0 0 2px var(--em)}
+/* On a small screen: two short rows, so the box covers little of the model. */
+@media(max-width:899px){body:is(.learn,.build):not(.tracing) #hud{display:grid;justify-items:start}body:is(.learn,.build) #h-r{display:flex;gap:12px;white-space:nowrap}body:is(.learn,.build) #h-w>i{display:flex;align-items:baseline;gap:5px}body:is(.learn,.build) #h-w{min-height:0;margin:0 -6px;padding:1px 8px}}
+@media(max-width:600px){body:not(.learn,.build){
+ #hud{display:grid;justify-items:start}#h-r{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}
+ #h-r>div:not([hidden]),#h-w>i{display:flex;align-items:baseline;gap:5px}#hud b{font-size:15px}#hud[data-all="0"] .x{display:none}
+ #h-w{min-height:0;margin:0 -6px;padding:1px 8px}#hx{height:32px;margin:-4px -10px -4px -8px}
+}}
+@media(max-width:600px){body.build #h-r{gap:9px}body.build #hud :is(span,b){letter-spacing:-.02em}}
+.wc{position:relative;height:150px;margin:34px 0 34px}
+.wc svg{display:block;width:100%;height:100%;border-bottom:1px solid var(--mute);overflow:visible}
+.wc path{vector-effect:non-scaling-stroke;fill:none}
+.wc input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;cursor:crosshair;touch-action:pan-y;border-radius:4px}.wc input::-webkit-slider-runnable-track{height:100%;background:none}.wc input::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:100%;background:none;border:0;box-shadow:none}.wc input::-moz-range-track{height:100%;background:none}.wc input::-moz-range-thumb{width:1px;height:100%;background:none;border:0}
+#wc-e{position:absolute;inset:0;margin:0;display:grid;place-items:center;text-align:center;color:var(--mute);pointer-events:none}#wc-e:empty{display:none}
+#wc-g{stroke:var(--line)}#wc-b{fill:var(--em)}#wc-x{fill:var(--bad)}#wc-p{stroke:var(--ink);stroke-width:2}#wc-a{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4}
+.wc>span,.wc>i{position:absolute;pointer-events:none;font-size:13px;line-height:1.2;color:var(--mute);font-style:normal;font-weight:600}
+.wc>i{top:calc(100% + 5px);transform:translateX(-50%);color:var(--ink)}.wc>i:nth-of-type(2){transform:translateX(calc(-100% - 13px))}.wc>i:nth-of-type(3){transform:translateX(-22px)}
+#wc-m{left:0;top:2px}#wc-l{left:0;color:var(--ink)}
+.wc output{position:absolute;bottom:calc(100% + 2px);transform:translateX(-50%);padding:3px 9px;border-radius:8px;background:var(--ink);color:var(--panel);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
+#pbody dl.wd{gap:0;margin:0 0 14px}#pbody .wd div{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+#pbody .wd dt{display:block}#pbody .wd dt::after{content:none}#pbody .wd dd{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;align-items:baseline}
+.wd b{font-weight:800;white-space:nowrap}.wd b.bad{color:var(--bad)}.wd span{font-size:15px;color:var(--mute)}
+#pbody [data-w]{justify-self:start;align-self:flex-start}[data-w=tail]{margin-top:14px}
+@media(max-width:600px){body:is(.learn,.build) #pbody>h2.wh{display:block;font-size:22px;margin:0 0 6px}}
 </style>
 </head>
 <body>
@@ -224,7 +252,7 @@ body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build 
  <select id="ls" aria-label="Choose a lesson"></select>
  <select id="bs" aria-label="Choose a challenge"></select>
  <select id="sc" aria-label="Choose a system">
-  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
+  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option><option value="tail">When the average lies</option></optgroup>
   <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
   <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
   <optgroup label="Real system designs"><option value="streaming">Video streaming, Netflix-style</option><option value="chat">Chat app, WhatsApp-style</option><option value="rides">Ride hailing, Uber-style</option></optgroup>
@@ -240,12 +268,15 @@ body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build 
    <div id="gl"></div>
    <div id="labels"></div>
    <div id="hud" data-all="0" aria-live="off">
-    <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
-    <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
-    <div id="h-d" hidden><span>Coins</span><b id="h-coin">–</b></div>
-    <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
-    <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
-    <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    <div id="h-r">
+     <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
+     <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
+     <div id="h-d" hidden><span>Coins</span><b id="h-coin">–</b></div>
+     <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
+     <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
+     <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    </div>
+    <button id="h-w" type="button" aria-expanded="false" title="What do these mean?"><i><span>p50</span><b id="h-50">–</b></i><i><span>p95</span><b id="h-95">–</b></i><i><span>p99</span><b id="h-99">–</b></i></button>
     <canvas id="spark" class="x" aria-hidden="true"></canvas>
     <p id="hsub"></p>
    </div>
@@ -435,6 +466,21 @@ web:{title:'Web app fundamentals',traffic:8000,
   {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',run:s=>spike(s)},
   {t:'Primary database dies',d:'Writes (15% of requests) fail until a replica is promoted after about 10 s. Turn off Auto-failover (under Controls) to see an outage that waits for a human.',run:s=>{s.N.db.down=true;select('db')}},
   {t:'Find the write ceiling',d:'Traffic jumps to 36k rps with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
+
+tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
+ sum:'Customers open “My orders”. The average wait looks fine, so is everyone happy? Look at p99: only 1 in 100 waits longer than that.||Most customers have a few orders. Two in 100 have 5,000, and for them the database reads all of them.',
+ flow:['A customer opens “My orders”, and the server asks the database for them.','98 of 100 customers have a few orders. That takes a moment.','2 of 100 have 5,000 orders. Reading all of those takes about 2 seconds.','The average mixes the two, and hides the slow ones.'],
+ zones:[],
+ nodes:[
+  {id:'u',t:'users',label:'Customers',x:-9,z:0,o:[['app',1]]},
+  {id:'app',t:'app',x:-1.5,z:0,n:2,o:[['few',.98],['big',.02]]},
+  {id:'few',t:'db',label:'Short order lists',x:7,z:-4,obj:'cabinet',inside:null,cap:4000,lat:12,like:['a filing cabinet','A thin folder is read in a moment.'],what:'The orders of most customers. It’s the same database as the long lists, drawn twice so you can see who waits.'},
+  {id:'big',t:'db',label:'Long order lists',x:7,z:4,obj:'cabinet',inside:null,cap:200,lat:2200,like:['a filing cabinet','A folder with 5,000 sheets takes a while.'],what:'The orders of customers who buy a lot. The database reads all 5,000 rows, although the screen shows 20.'}],
+ entry:[['u',1]],toggles:[],events:[],
+ exps:[
+  {t:'Add four servers',d:'The average drops a little, and p99 stays as bad as it was. The servers weren’t the slow part.',run:s=>{const n=s.N.app;n.n=n.n0=6}},
+  {t:'Show 20 orders at a time',d:'Now p99 is good too. The database reads 20 orders for everyone, and a “Next” button gets more: that’s called **pagination**.',run:s=>{s.N.big.latMul=.01}},
+  {t:'Get more big customers',d:'Now 10 in 100 have a long list, and p95 shows it too. The average is three times as high, but it still doesn’t look alarming.',run:s=>{s.N.app.split={few:.9,big:.1}}}]},
 
 scale:{title:'Shards, queues and hot keys',traffic:5000,
  sum:'One database can’t take all the writes any more, so the data is split and slow work waits in a queue.||Data is split into shards by key. Slow side work moves onto a queue so users don’t wait for it.',
@@ -878,7 +924,7 @@ const LESSONS=[
   {go:'cdn>u',say:'mug.jpg',t:'Here it is, in about 6 ms. Your server never even heard about it.'}],
  say:'You control the CDN with that one note. Change the number.',
  knobs:[{id:'age',label:'Keep copies for (seconds)',vals:[0,60,3600,86400]}],
- tasks:[{t:'Set `max-age` to 0 and watch Avg latency.',b:'Do it for me',run:a=>a.set('age',0),ok:(s,k)=>k.age===0&&s.lat>120,
+ tasks:[{t:'Set `max-age` to 0 and watch Avg latency.',b:'Do it for me',run:a=>a.set('age',0),ok:(s,k)=>k.age===0&&s.avg>120,
    then:'0 means “don’t rely on your copy”, so every photo takes the long way again.'},
   {t:'Set it to 86400, a whole day. Now you replace mug.jpg with a better photo. How do visitors get it today?',b:'Show me',run:a=>a.set('age',86400),ok:(s,k)=>k.age===86400,hold:2,
    then:'Give it a new name, such as mug-v2.jpg. Nobody has a copy of that yet, so everybody fetches it.||With the old name, they’d see the old photo for up to a day.'}],
@@ -928,7 +974,7 @@ const LESSONS=[
   {go:'wk>mail',say:'Thanks for your order!',t:'The worker sends the email, and nobody is waiting. If it fails, the job can be tried again later.'}],
  say:'Compare “now” with “later”, then stop the workers.',
  knobs:[{id:'later',label:'Send the email later',sw:1,re:1},{id:'w',label:'Workers',vals:[1,2,3,4]}],
- tasks:[{t:'Turn the switch off and watch Avg latency.',b:'Do it for me',run:a=>a.set('later',false),ok:(s,k)=>!k.later&&s.lat>700,
+ tasks:[{t:'Turn the switch off and watch Avg latency.',b:'Do it for me',run:a=>a.set('later',false),ok:(s,k)=>!k.later&&s.avg>700,
    then:'Every customer waits for the email again. One line decides who waits: the customer or a worker.'},
   {t:'Turn it back on, then stop all the workers. Watch the belt.',b:'Stop the workers',run:a=>{a.set('later',true);a.down('wk')},ok:(s,k)=>k.later&&s.N.wk.down&&s.N.q.bl>400&&s.err<.01,
    then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>a.down('wk',false)]}],
@@ -1005,11 +1051,11 @@ const LESSONS=[
    then:'You found the first bottleneck, the server, and fixed only that. Many shops never need more than this.'},
   {t:'Goal 2: you’re in the news. Serve 5,000 a second.',b:'Let them in',run:a=>a.tr(5000),hold:2,ok:s=>s.traffic>=4900&&calm(s),
    then:'More servers moved the bottleneck to the database, so you took work away from it.'},
-  {t:'Goal 3: get Avg latency under 80 ms. What are customers still waiting for?',hold:2,ok:s=>s.traffic>=4900&&calm(s)&&s.lat<80,
+  {t:'Goal 3: get Avg latency under 80 ms. What are customers still waiting for?',hold:2,ok:s=>s.traffic>=4900&&calm(s)&&s.avg<80,
    then:'The email was a big part of it, and so were servers that were almost full.||A queue, a CDN and some spare room all help.'},
   {t:'Goal 4: crash one server and keep everything running.',b:'Crash one',run:a=>{a.s.f.crash=1},hold:2,ok:s=>s.f.crash&&s.traffic>=4900&&calm(s),
    then:'You had a spare. Good systems are built so that losing one part is boring.',fix:['Repair it',a=>{a.s.f.crash=0}]},
-  {t:'Goal 5: the same shop for 130 coins or less. What can you take out?',hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.lat<80&&coins(k)<=130,
+  {t:'Goal 5: the same shop for 130 coins or less. What can you take out?',hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
    then:'That’s the job: enough parts to do the work, and not one more. You just did system architecture.'}],
  recap:{key:'Start simple. Find the bottleneck. Fix that one thing. Repeat.',cost:'Every part you add costs money and can break. So ask: do we need this yet?',
   words:[['System architecture','deciding which parts you need and how they talk to each other'],['Docker Compose','one file that starts all the programs of a system together']],
@@ -3284,7 +3330,7 @@ const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,
 const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);
 
 function buildSim(def,base){
- const s={def,f:{},t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
+ const s={def,f:{},t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,waits:new Float32Array(WINDOW).fill(-1),asked:0,wSum:0,wN:0,avg:0,seed:11,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
  (def.toggles||[]).forEach(t=>s.tog[t.id]=!!t.on);
  for(const d of def.nodes){
   const L=LIB[d.t]||LIB.int,g=k=>d[k]!==undefined?d[k]:L[k];
@@ -3300,6 +3346,61 @@ function buildSim(def,base){
  s.rtopo=[...s.topo].reverse();
  for(const n of s.rtopo){let D=0;for(const e of n.outs){if(e.kind==='a'||e.kind==='r')continue;const f=e.kind==='m'?1-(n.hit||0):e.frac;D+=f*(e.b.lat+e.b.bDE)}n.bDE=D;n.pDE=D;n.E=n.lat+D}
  return s;
+}
+
+/* How long single visitors wait. The flow above only knows averages. So every tick, 300 simulated requests walk through the same model, one by one. */
+const PER_TICK=300,WINDOW=PER_TICK*30; // the last 3 seconds count
+const rnd=s=>(s.seed=s.seed*16807%2147483647)/2147483647;
+// Where a part sends its requests during this tick. Parts of the same kind take turns: a request goes to one of them. Different kinds are asked one after the other.
+function planOf(n){
+ if(n.q||!(n.served>0))return null;
+ const kinds=new Map();let open=0;
+ for(const e of n.outs){
+  if(e.kind==='a'||e.kind==='r')continue;if(e.open){open+=2;continue}
+  const f=e.flow/n.served,t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
+ }
+ return {open,kinds:[...kinds.values()].map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
+}
+// One request. It takes a random way along the connections, as often as the flow does. Gives how long it took in ms, or null when it got no answer.
+function walk(s){
+ let all=0,at=null;for(const [id,sh,abs] of s.def.entry)if(!abs)all+=sh*(s.mul[id]??1);
+ let r=rnd(s)*all;for(const [id,sh,abs] of s.def.entry)if(!abs){at=s.N[id];if((r-=sh*(s.mul[id]??1))<=0)break}
+ return at&&at.in>0?visit(s,at):null;
+}
+function visit(s,n){
+ const come=n.in-n.cut;if(come>0&&rnd(s)<n.drop/come)return null;
+ let ms=0;
+ if(!n.down){
+  // The work itself varies a bit. Then there's the wait in line: nobody waits at an empty part, and at a busy one the wait gets long, and very different from one visitor to the next (as in an M/M/1 queue).
+  const u=Math.min(n.util,.95),z=Math.sqrt(-2*Math.log(rnd(s)))*Math.cos(6.2832*rnd(s)),work=n.lat*n.latMul;
+  ms=work*Math.exp(.4*z-.08);if(!n.q&&rnd(s)<u)ms-=work/(1-u)*Math.log(rnd(s));if(!n.q&&n.util>1)ms*=Math.min(1+(n.util-1)*2,6);
+ }
+ if(!n.plan)return ms;ms+=n.plan.open;
+ for(const {l,turns} of n.plan.kinds){
+  let r=turns?rnd(s):0;
+  for(const [f,e] of l){
+   if(turns&&r>=f){r-=f;continue}
+   for(let times=turns?1:Math.floor(f)+(rnd(s)<f%1?1:0);times>0;times--){if(e.no&&rnd(s)<e.no)return null;const x=visit(s,e.b);if(x==null)return null;ms+=x}
+   if(turns)break;
+  }
+ }
+ return Math.min(ms,3e4);
+}
+// Sends count requests. The window keeps every request, also the ones without an answer (-1), so it always covers the same time.
+function sample(s,count){
+ for(const n of s.nodes)n.plan=planOf(n);
+ for(let i=count;i--;){
+  const at=s.asked++%WINDOW,old=s.waits[at];if(old>=0){s.wSum-=old;s.wN--}
+  s.waits[at]=walk(s)??-1;if(s.waits[at]>=0){s.wSum+=s.waits[at];s.wN++}
+ }
+ s.avg=s.wN?s.wSum/s.wN:0;
+}
+const keepWaits=(s,old)=>{if(G.play)for(const k of ['waits','asked','wSum','wN','avg'])s[k]=old[k]}; // the model changed a little: the numbers move on from where they were
+// The visitors in the window who got an answer, sorted from fast to slow: {n, avg, p50, p95, p99, row: 100 of them to draw}.
+function waitsOf(s){
+ const all=Math.min(s.asked,WINDOW),n=s.wN,none=all-n;if(all<1000||n<100)return null;
+ const a=s.waits.slice(0,all).sort(),p=q=>a[none+Math.ceil(n*q/100)-1]; // the ones without an answer come first
+ return {n,avg:s.avg,p50:p(50),p95:p(95),p99:p(99),row:Array.from({length:100},(_,i)=>p(i<99?i+1:99.5))}; // the last one stands for the slowest 1 in 100
 }
 
 function tick(s,dt){
@@ -3364,7 +3465,8 @@ function tick(s,dt){
   if(u>.75&&!n.pending.length&&n.n<16){const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`Autoscaling ${n.name}: booting ${add} more, ready in about 8 s`)}}
   if(u<.3&&n.n>n.n0){n.low+=dt;if(n.low>15){n.n--;n.low=0;log(`${n.name} scaled in to ${n.n}`)}}else n.low=0;
  }
- s.histT+=dt;if(s.histT>=.5){s.histT=0;s.hist.push([s.lat,s.err]);if(s.hist.length>120)s.hist.shift()}
+ sample(s,Math.round(PER_TICK*Math.min(1,dt*10)));
+ s.histT+=dt;if(s.histT>=.5){s.histT=0;s.hist.push([s.avg,s.err]);if(s.hist.length>120)s.hist.shift()}
 }
 /* ---------- 3D setup ---------- */
 const stage=$('stage'),glBox=$('gl'),labelsBox=$('labels');
@@ -3592,6 +3694,7 @@ const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 const tall=(w,h)=>w/h<.85||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
+ statBox();
  port=tall(W,H);const el=port?.84:.7,az=port?HP-.2:-.4,hud=$('hud'),hb=hud.offsetTop+hud.offsetHeight,hr=hud.offsetLeft+hud.offsetWidth;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
  const px=port||(ls||bd)&&W<500?26:44,solve=top=>{
@@ -3623,7 +3726,7 @@ function loadScenario(id,tr){
  store('sal-sc',id);store('sal-at',id);
  if(location.hash.slice(1)!==id)location.hash=id;
 }
-function afterSwap(){renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
+function afterSwap(){waits=false;$('h-w').setAttribute('aria-expanded',false);renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
 function zoomIn(n,instant){
  if(!n||!n.inside||!IN[n.inside]||stack.length)return;
  const go=()=>{
@@ -3656,7 +3759,7 @@ function setFades(dt){
   e.off=f>.7;e.fade+=(f-e.fade)*ease;e.mat.opacity=(e.open?.9:.3)*(1-e.fade);if(bd)e.mat.color.set(pick?'#00a86b':PC.tube);if(e.kind==='cb')e.mat.color.set(e.open?'#e5484d':PC.tube);
  }
 }
-select=id=>{sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){$('panel').classList.add('open');peek()}};
+select=id=>{if(waits)showWaits(false);sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){$('panel').classList.add('open');peek()}};
 let peeked=false,fresh=false; // fresh: redraw the labels on the next frame instead of waiting
 // Moves closer and aims until the part sits in the strip above the sheet.
 function peek(){
@@ -3670,7 +3773,7 @@ function peek(){
  }
  peeked=true;flyTo(pos,tgt,350);
 }
-function closeSheet(){$('panel').classList.remove('open');if(peeked){peeked=false;fit(350)}}
+function closeSheet(){$('panel').classList.remove('open');if(waits){showWaits(false);$('h-w').focus({preventScroll:true})}if(peeked){peeked=false;fit(350)}}
 let lastTap={id:null,t:0};
 function tapNode(id){if(bd){tapBuild(id);return}const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;
@@ -3689,6 +3792,7 @@ const brief=(t,id,mid='')=>{const [a,b]=t.split('||');return `<p>${md(a)}</p>${m
 $('pbody').addEventListener('toggle',e=>{const m=e.target.dataset.m;if(m)opened[e.target.open?'add':'delete'](m)},true);
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
+ if(waits){renderWaits();return}
  if(bd){renderBuild();return}
  const b=$('pbody'),d=cur.def,n=sel&&cur.N[sel];
  if(!n&&ls){
@@ -3699,13 +3803,13 @@ function renderPanel(){
  }
  if(!n){
   const [lead,rest]=(d.sum.includes('||')?d.sum:d.sum.replace('. ','.||')).split('||');
-  b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>
-  ${d.exps?`<h3>Break something</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${x.d}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
+  b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>${d.waits?waitChart()+waitList()+waitMore():''}
+  ${d.exps?`<h3>${d.tryit||'Break something'}</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${md(x.d)}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
   ${fold('how','How it works',`${rest?`<p>${rest}</p>`:''}<ol class="flow">${d.flow.map(x=>`<li>${x}</li>`).join('')}</ol>`)}
   ${(d.folds||[]).map(f=>fold(...f)).join('')}
   ${fold('key','What the letters mean',`<p>${d.key||'Each letter is a request. Green ones are background jobs, pink ones are copies going to a replica, and red ones failed.'}</p>`)}
   <p class="note">${stack.length?'Tap a part to learn about it.':'Tap a part to learn about it. '+(scId==='server'?'':'Double-tap to look inside.')} Drag to turn the view.</p>`;
-  return;
+  updWaits();return;
  }
  const multi=!ls&&many(n),x=!ls&&cur.exp!=null&&d.exps[cur.exp];
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
@@ -3756,8 +3860,60 @@ function act(a){
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}
  if(b.dataset.ex!=null&&!ls&&!bd){runExp(+b.dataset.ex);return}if(b.dataset.act&&!bd)act(b.dataset.act)});
-function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile())closeSheet();if(!G.play)setPlay(true)}
+function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d)d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
 function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buildSim(def,cur.base);cur.traffic=keep;cur.parent=par;sel=null;buildScene(cur);afterSwap()}
+/* ---------- Waiting times ---------- */
+// The average next to p50, p95 and p99, and a picture of 100 visitors in a line. The numbers come from single simulated requests (see sim.js).
+let waits=false; // the panel explains the waiting times
+const near=v=>v<10?Math.round(v):+v.toPrecision(2),fw=v=>fms(near(v)); // two digits are enough, and they don’t flicker
+const PS=[[50,'Half of the visitors wait less.'],[95,'95 of 100 wait less.'],[99,'Only 1 of 100 waits longer.']];
+const waitChart=()=>{pick=null;return `<div class="wc"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="100 visitors in a line, from the fastest to the slowest. The higher the bar, the longer the wait. The numbers are listed below."><path id="wc-g" d=""/><path id="wc-b" d=""/><path id="wc-x" d=""/><path id="wc-p" d=""/><path id="wc-a" d=""/></svg><input id="wc-r" type="range" min="1" max="100" value="50" aria-label="Visitor, from the fastest to the slowest"><span id="wc-m"></span><span id="wc-l"></span><p id="wc-e"></p><i style="left:50%">p50</i><i style="left:95%">p95</i><i style="left:100%">p99</i><output id="wc-t" hidden></output></div>`};
+const waitList=()=>`<dl class="wd"><div><dt>Average</dt><dd><b id="w-avg">–</b><span>The sum, divided by the visitors.</span></dd></div>${PS.map(([p,t])=>`<div><dt>p${p}</dt><dd><b id="w-${p}">–</b><span>${t}</span></dd></div>`).join('')}</dl><p class="note" id="w-no" hidden></p>`;
+const waitMore=()=>fold('waits','What p99 means',md('“p” is short for **percentile**: p95 is the wait that 95 of 100 visitors stay under. Teams watch p95 and p99, because an average hides the slowest visitors.¶One page often needs many requests. If it needs 100, and each has a 1 in 100 chance to be slow, about 6 in 10 pages wait for a slow one.¶These numbers are measured. The model sends 3,000 single requests in each simulated second, and the last 3 seconds count.').split('¶').map(x=>`<p>${x}</p>`).join(''));
+function renderWaits(){
+ $('pbody').innerHTML=`<button class="btn back" data-w="close">← Back</button><h2 class="wh">How long do visitors wait?</h2><p>That’s called **latency**, and it differs. Picture 100 visitors in a line, from the fastest to the slowest:</p>
+ ${waitChart()}${waitList()}
+ <p>A few very slow visitors can hide behind a good average.</p>${!ls&&!bd&&scId==='tail'?'':'<button class="btn go" data-w="tail">See an example</button>'}
+ ${waitMore()}`.replace('**latency**','<b>latency</b>');
+ updWaits(true);
+}
+let wNow=null,wAt=0,wOf=null,wMax=0,wLow=0,pick=null; // pick: the visitor you point at
+// All the numbers come from the same requests, at the same moment. Otherwise the average could end up above p99.
+function updWaits(now){
+ const s=cur,t=performance.now();if(!now&&wOf===s&&t-wAt<700)return;if(wOf!==s)wMax=0;wAt=t;wOf=s; // slow enough to read
+ const w=wNow=s.err>.995?null:waitsOf(s),put=(id,v,f)=>{const e=$(id),x=w?f(v):'–';if(!e)return;if(e.textContent!==x)e.textContent=x;e.classList.toggle('bad',!!w&&v>1000)};
+ for(const i of ['h-lat','w-avg'])put(i,w&&w.avg,fms);for(const [p] of PS)for(const i of ['h-'+p,'w-'+p])put(i,w&&w['p'+p],fw);
+ if(!$('wc-b'))return;
+ const no=$('w-no');no.hidden=!w||s.err<.01;no.textContent=no.hidden?'':`${near(s.err*100)}% got no answer. They aren’t in these numbers.`;
+ $('wc-e').textContent=w?'':s.asked<1000?(G.play?'Measuring…':'Press play to start measuring.'):'Nobody gets an answer right now.';showPick();
+ if(!w){for(const x of 'gbxpa')$('wc-'+x).setAttribute('d','');$('wc-m').textContent=$('wc-l').textContent='';return}
+ // The scale only takes round steps. It grows at once, but shrinks only after a while, so it stands still while the bars move.
+ const step=v=>{const u=10**Math.floor(Math.log10(v));return [1,1.5,2,3,5,7,10].find(k=>k*u>=v)*u},top=w.row[99]*1.04;
+ if(top>wMax){wMax=step(top);wLow=0}else if(step(top*1.2)<wMax){if(!wLow)wLow=t;else if(t-wLow>3000){wMax=step(top*1.2);wLow=0}}else wLow=0;
+ const y=v=>(100-Math.min(1,v/wMax)*100).toFixed(1),bars=slow=>w.row.map((v,i)=>v>1000===slow?`M${i+.1} 100V${y(v)}H${i+.9}V100Z`:'').join('');
+ $('wc-g').setAttribute('d','M0 0H100M0 50H100');$('wc-b').setAttribute('d',bars(false));$('wc-x').setAttribute('d',bars(true));
+ $('wc-p').setAttribute('d',[50,95,99].map(p=>`M${p} 100V${y(w['p'+p])}`).join(''));$('wc-a').setAttribute('d',`M0 ${y(w.avg)}H100`);
+ $('wc-m').textContent=fms(wMax).replace('.0 ',' ');$('wc-l').textContent='average';$('wc-l').style.bottom=`calc(${100-y(w.avg)}% + 2px)`;
+}
+function showWaits(on){waits=on;renderPanel();$('panel').scrollTop=0;if(on&&mobile()&&!ls&&!bd)$('panel').classList.add('open');$('h-w').setAttribute('aria-expanded',on);if(on){const b=$('pbody').querySelector('[data-w=close]');if(b)b.focus({preventScroll:true})}}
+const toTitle=()=>{const h=$('pbody').querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
+$('h-w').onclick=()=>{
+ if(cur.def.waits&&!ls&&!bd){select(null);if(mobile())$('panel').classList.add('open');toTitle();return} // the example has it all on its own page
+ if(!waits){sel=null;if(bd)bd.link=bd.edge=null;placeSel();fresh=true}showWaits(!waits)};
+$('pbody').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;if(b.dataset.w==='tail'){leaveFor('tail');if(mobile())$('panel').classList.add('open');toTitle()}else{showWaits(false);$('h-w').focus({preventScroll:true})}});
+// Point at a bar, tap it, or use the arrow keys, to read one visitor's wait.
+function showPick(){
+ const t=$('wc-t'),on=pick!=null&&!!wNow;if(!t)return;t.hidden=!on;if(!on)return;
+ t.textContent=`Visitor ${pick+1} of 100: ${fw(wNow.row[pick])}`;t.style.left=clamp(pick,24,76)+'%';$('wc-r').value=pick+1;$('wc-r').setAttribute('aria-valuetext',t.textContent);
+}
+const pointAt=e=>{const c=e.target.closest('.wc');if(!c)return false;const r=c.querySelector('svg').getBoundingClientRect();pick=clamp(Math.floor((e.clientX-r.left)/r.width*100),0,99);showPick();return true};
+const unpick=()=>{pick=null;showPick()};
+$('pbody').addEventListener('pointerdown',pointAt);
+$('pbody').addEventListener('pointermove',e=>{if(!pointAt(e)&&e.pointerType==='mouse')unpick()});
+$('pbody').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')unpick()});
+$('pbody').addEventListener('input',e=>{if(e.target.id==='wc-r'){pick=e.target.value-1;showPick()}});
+$('pbody').addEventListener('focusin',e=>{if(e.target.id==='wc-r'&&e.target.matches(':focus-visible')&&pick==null){pick=e.target.value-1;showPick()}});
+$('pbody').addEventListener('focusout',e=>{if(e.target.id==='wc-r')unpick()});
 /* ---------- Dock ---------- */
 const rate=v=>fmt(v)+(ls||bd?'/s':' rps'),lo=()=>cur.base/10,hi=()=>cur.base*20;
 const showRate=()=>{const t=$('traffic');t.style.setProperty('--p',t.value/10+'%');t.setAttribute('aria-valuetext',$('tv').textContent=rate(cur.traffic));$('tv').dataset.v=cur.traffic};
@@ -3782,10 +3938,10 @@ fireEvent=i=>{const e=cur.def.events[i];if(e.secs){if(cur.timers.some(x=>x.ev===
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tg){const id=b.dataset.tg;cur.tog[id]=!cur.tog[id];b.setAttribute('aria-pressed',cur.tog[id]);const t=cur.def.toggles.find(x=>x.id===id);log(`${t.label}: ${cur.tog[id]?'on':'off'}`)}
  else if(b.dataset.ev!=null)fireEvent(+b.dataset.ev)});
-function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=zoomOut;const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(!bd&&scId==='server'&&from){const b=document.createElement('button');b.textContent=`← Lesson ${from.i+1}`;b.onclick=()=>goLesson(from.i,from.st,from.step);c.append(b)}}
+function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=zoomOut;const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(canReturn()){const b=document.createElement('button');b.textContent=from.ls?`← Lesson ${from.ls.i+1}`:'← Your system';b.onclick=comeBack;c.append(b)}}
 $('sc').addEventListener('change',e=>loadScenario(e.target.value));
 const lessonOf=h=>{const m=/^lesson-(\d+)$/.exec(h||'');return m&&LESSONS[m[1]-1]?m[1]-1:-1};
-addEventListener('hashchange',()=>{const h=location.hash.slice(1),i=lessonOf(h),b=buildOf(h);if(i>=0){if(!ls||ls.i!==i)goLesson(i)}else if(b>=0){if(!bd||bd.i!==b)goBuild(b)}else if(SC[h]&&(ls||bd||h!==scId))loadScenario(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1),i=lessonOf(h),b=buildOf(h);if(i>=0){if(canReturn()&&from.ls&&from.ls.i===i)comeBack();else if(!ls||ls.i!==i)goLesson(i)}else if(b>=0){if(!bd||bd.i!==b)goBuild(b)}else if(SC[h]&&(ls||bd||h!==scId))loadScenario(h)});
 /* ---------- Lessons view ---------- */
 // ls: the open lesson. i lesson, st part of the lesson, kind its name in STEPS, k knob values, done finished tasks, step the code step, w the line being written.
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -3805,7 +3961,15 @@ function listing(le){
 const sayOf=(i,j)=>LANGS[lang].say[`${i+1}.${j+1}`]||LESSONS[i].steps[j].t;
 const valOf=v=>v.replace(/\bnull\b/,LANGS[lang].nil).replace(/^hash(?=\()/,(LANGS[lang].w||{}).hash||'hash');
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
-let from=null; // the lesson you came from when you open the server model
+let from=null; // what you left when a lesson or your own system sent you to one of the big systems: {to, ls, sim} or {to, own}
+function leaveFor(id){const was=bd?{own:bd.i}:{ls,sim:cur};loadScenario(id);from={to:id,...was};renderCrumbs()}
+const canReturn=()=>!!from&&!ls&&!bd&&scId===from.to;
+// Everything is as you left it: the part, the finished tasks, your changes and the model.
+function comeBack(){
+ const {ls:was,sim,own}=from;if(own!=null){goBuild(own);return}
+ goLesson(was.i,was.st,was.step);if(was.kind!=='try'&&was.kind!=='change')return;
+ ls=was;ls.hold=0;cur=sim;sel=null;buildScene(cur);fit(0);renderChips();syncSlider();renderPanel();acc=0;
+}
 function setLang(id){
  if(!LANGS[id]||id===lang)return;lang=id;store('sal-lang',id);$('lg').innerHTML=langList();
  if(ls){renderPanel();return}
@@ -3817,6 +3981,7 @@ const doneLessons=new Set((store('sal-done')||'').split(',').filter(Boolean).map
 const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&({try:LESSONS[ls.i].try,change:LESSONS[ls.i].tasks})[ls.kind];
 function listLessons(){$('ls').innerHTML=GROUPS.map(([a,name],g)=>`<optgroup label="${name}">${LESSONS.slice(a,(GROUPS[g+1]||[])[0]).map((l,j)=>`<option value="${a+j}">${doneLessons.has(a+j)?'✓ ':''}${a+j+1}. ${l.t}</option>`).join('')}</optgroup>`).join('');if(ls)$('ls').value=ls.i}
 function setMode(){
+ waits=false;$('h-w').setAttribute('aria-expanded',false);
  const c=document.body.classList;c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');$('panel').classList.remove('open');
  $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(ls?'learn':bd?'build':'explore')));
 }
@@ -3824,7 +3989,7 @@ function goLesson(i,st=0,step=0){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
  const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
  if(runner)runner.stop();
- bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ from=null;bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
@@ -3836,7 +4001,7 @@ function goLesson(i,st=0,step=0){
 function buildLesson(keep){
  const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
  cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
- if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
+ if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
 }
 function setKnob(id,v){
@@ -3854,7 +4019,7 @@ function lookUp(text){
 function checkTasks(dt){
  const list=tasksNow(),t=list&&list[ls.done.size];if(!t)return;
  ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
- ls.hold=0;ls.done.add(ls.done.size);if(sel)return;
+ ls.hold=0;ls.done.add(ls.done.size);if(sel||waits)return;
  renderPanel();const c=$('pbody').querySelectorAll('.task.ok');if(c.length)c[c.length-1].scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
 }
 
@@ -3926,7 +4091,7 @@ $('pbody').addEventListener('click',e=>{
  if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
  if(!b)return;const d=b.dataset;
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wl').focus({preventScroll:true})}
- else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)loadScenario(d.full);else if(d.run!=null){from={i:ls.i,st:ls.st,step:ls.step};loadScenario('server')}
+ else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
  else if(d.do){const t=tasksNow()[+d.i];(d.do==='run'?t.run:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
@@ -3934,7 +4099,7 @@ $('pbody').addEventListener('click',e=>{
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
 addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
 $('ls').addEventListener('change',e=>goLesson(+e.target.value));
-$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(from&&scId==='server')goLesson(from.i,from.st,from.step);else goLesson(+(store('sal-ls')||0))}if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});
+$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(canReturn()&&from.ls)comeBack();else goLesson(+(store('sal-ls')||0))}if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});
 /* ---------- Write a line ---------- */
 // ls.w: line (what's typed), hints (how many are open), busy, quiet (the learner didn't ask for this run), ran (the line that ran last),
 // x (what that gave back), v (the verdict on it), blank (nothing was typed), shown (the verdict is on screen).
@@ -4039,7 +4204,7 @@ function takeShop(k){const d=fromLesson(k);setAside();goBuild(0);if(!alike(bd.d,
 function rebuild(tr){
  const old=cur,c=chal(),s=buildSim(sceneOf(bd.d),c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
  if(old){
-  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off}}});
+  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off}}});keepWaits(s,old);
   for(const n of s.nodes){const o=old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
  }else if(tr)s.traffic=tr;
  cur=s;if(sel&&!s.N[sel])sel=null;bd.link=null;if(bd.edge&&!linked(bd.d,...bd.edge))bd.edge=null;
@@ -4093,7 +4258,7 @@ let shown='';
 function watchBuild(){
  const T=cur.test;if(T&&bd.res){
   if(Math.abs($('tv').dataset.v-cur.traffic)>1)syncSlider();
-  const k=`${T.at} ${T.res.length} ${T.over}`;if(k!==shown){shown=k;if(T.over&&!bd.res.old&&!bd.res.end){bd.res.end=true;bd.res.ok=T.ok;if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}renderPanel();const e=$('pbody').querySelector('.task.ok,.goals .no,.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else if(!sel&&!bd.edge){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
+  const k=`${T.at} ${T.res.length} ${T.over}`;if(k!==shown){shown=k;if(T.over&&!bd.res.old&&!bd.res.end){bd.res.end=true;bd.res.ok=T.ok;if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}if(!waits)renderPanel();const e=$('pbody').querySelector('.task.ok,.goals .no,.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else if(!sel&&!bd.edge&&!waits){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
  }
  const w=$('b-why');if(w){const h=whyNow();if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}}
  const f=$('b-flow');if(f&&bd.edge){const e=cur.edges.find(e=>e.a.id===bd.edge[0]&&e.b.id===bd.edge[1]);if(e){const lost=e.flow*(e.b.pF||0);f.textContent=`${fmt(e.flow)} ${e.kind==='r'?'copies':e.kind==='a'||e.a.q?'jobs':'requests'} a second go along here${lost>.5?`, and ${fmt(lost)} of them fail`:''}.`}}
@@ -4255,11 +4420,11 @@ function drawSpark(){
  x.fillStyle='rgba(229,72,77,.45)';x.beginPath();x.moveTo(off*st,h);Hs.forEach((v,i)=>x.lineTo((off+i)*st,h-v[1]*h));x.lineTo((off+Hs.length-1)*st,h);x.closePath();x.fill();
  x.strokeStyle=ink;x.lineWidth=1.6;x.beginPath();Hs.forEach((v,i)=>{const y=h-2-(v[0]/mx)*(h-4);i?x.lineTo((off+i)*st,y):x.moveTo((off+i)*st,y)});x.stroke();
 }
+// Which numbers show. The camera needs to know before it frames the model, because the box must not cover any of it.
+function statBox(){const st=ls?LESSONS[ls.i].stat||'ok':'both';$('h-a').hidden=st==='lat'&&cur.err<.005;$('h-b').hidden=$('h-w').hidden=st==='ok';$('h-d').hidden=!bd}
 function updHud(){
- const s=cur,st=ls?LESSONS[ls.i].stat||'ok':'both',lean=ls||bd;$('h-rps').textContent=fmt(s.rate)+' rps';
- $('h-a').hidden=st==='lat'&&s.err<.005;$('h-b').hidden=st==='ok';$('h-d').hidden=!bd;
+ const s=cur,lean=ls||bd;statBox();$('h-rps').textContent=fmt(s.rate)+' rps';
  const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':lean?Math.min(99,Math.round(ok)):ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
- $('h-lat').textContent=s.err>.995?'–':fms(s.lat);$('h-lat').classList.toggle('bad',s.lat>1000);
  const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(n.k==='client'||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
  if(dn){$('h-hl').textContent='Failed';$('h-hot').textContent=dn.name;$('h-hot').classList.add('bad')}
  else if(best){$('h-hl').textContent='Busiest';$('h-hot').textContent=`${best.name} ${best.q?qTxt(best):pct(best)}`;$('h-hot').classList.toggle('bad',best.util>1)}
@@ -4280,7 +4445,7 @@ function updHud(){
   const c=many(n)&&n.n>1?'×'+n.n:'';if(n.v.xn.textContent!==c)n.v.xn.textContent=c;
   n.v.w=el.offsetWidth;n.v.h=el.offsetHeight;
  }
- updPanel();
+ updPanel();updWaits();
 }
 /* ---------- Packets ---------- */
 function spawn(e){

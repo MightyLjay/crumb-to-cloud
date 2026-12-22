@@ -4,7 +4,7 @@
 import { join } from 'node:path';
 import { open, hudOk, labelsOk, errors, step, finish, out } from './helpers.mjs';
 
-const SYSTEMS = ['web', 'server', 'scale', 'streaming', 'chat', 'rides', 'k8s'];
+const SYSTEMS = ['web', 'tail', 'server', 'scale', 'streaming', 'chat', 'rides', 'k8s'];
 
 // 1. Every system and every experiment (desktop)
 {

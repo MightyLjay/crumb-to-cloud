@@ -6,7 +6,7 @@ const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,
 const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);
 
 function buildSim(def,base){
- const s={def,f:{},t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
+ const s={def,f:{},t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,waits:new Float32Array(WINDOW).fill(-1),asked:0,wSum:0,wN:0,avg:0,seed:11,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
  (def.toggles||[]).forEach(t=>s.tog[t.id]=!!t.on);
  for(const d of def.nodes){
   const L=LIB[d.t]||LIB.int,g=k=>d[k]!==undefined?d[k]:L[k];
@@ -22,6 +22,61 @@ function buildSim(def,base){
  s.rtopo=[...s.topo].reverse();
  for(const n of s.rtopo){let D=0;for(const e of n.outs){if(e.kind==='a'||e.kind==='r')continue;const f=e.kind==='m'?1-(n.hit||0):e.frac;D+=f*(e.b.lat+e.b.bDE)}n.bDE=D;n.pDE=D;n.E=n.lat+D}
  return s;
+}
+
+/* How long single visitors wait. The flow above only knows averages. So every tick, 300 simulated requests walk through the same model, one by one. */
+const PER_TICK=300,WINDOW=PER_TICK*30; // the last 3 seconds count
+const rnd=s=>(s.seed=s.seed*16807%2147483647)/2147483647;
+// Where a part sends its requests during this tick. Parts of the same kind take turns: a request goes to one of them. Different kinds are asked one after the other.
+function planOf(n){
+ if(n.q||!(n.served>0))return null;
+ const kinds=new Map();let open=0;
+ for(const e of n.outs){
+  if(e.kind==='a'||e.kind==='r')continue;if(e.open){open+=2;continue}
+  const f=e.flow/n.served,t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
+ }
+ return {open,kinds:[...kinds.values()].map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
+}
+// One request. It takes a random way along the connections, as often as the flow does. Gives how long it took in ms, or null when it got no answer.
+function walk(s){
+ let all=0,at=null;for(const [id,sh,abs] of s.def.entry)if(!abs)all+=sh*(s.mul[id]??1);
+ let r=rnd(s)*all;for(const [id,sh,abs] of s.def.entry)if(!abs){at=s.N[id];if((r-=sh*(s.mul[id]??1))<=0)break}
+ return at&&at.in>0?visit(s,at):null;
+}
+function visit(s,n){
+ const come=n.in-n.cut;if(come>0&&rnd(s)<n.drop/come)return null;
+ let ms=0;
+ if(!n.down){
+  // The work itself varies a bit. Then there's the wait in line: nobody waits at an empty part, and at a busy one the wait gets long, and very different from one visitor to the next (as in an M/M/1 queue).
+  const u=Math.min(n.util,.95),z=Math.sqrt(-2*Math.log(rnd(s)))*Math.cos(6.2832*rnd(s)),work=n.lat*n.latMul;
+  ms=work*Math.exp(.4*z-.08);if(!n.q&&rnd(s)<u)ms-=work/(1-u)*Math.log(rnd(s));if(!n.q&&n.util>1)ms*=Math.min(1+(n.util-1)*2,6);
+ }
+ if(!n.plan)return ms;ms+=n.plan.open;
+ for(const {l,turns} of n.plan.kinds){
+  let r=turns?rnd(s):0;
+  for(const [f,e] of l){
+   if(turns&&r>=f){r-=f;continue}
+   for(let times=turns?1:Math.floor(f)+(rnd(s)<f%1?1:0);times>0;times--){if(e.no&&rnd(s)<e.no)return null;const x=visit(s,e.b);if(x==null)return null;ms+=x}
+   if(turns)break;
+  }
+ }
+ return Math.min(ms,3e4);
+}
+// Sends count requests. The window keeps every request, also the ones without an answer (-1), so it always covers the same time.
+function sample(s,count){
+ for(const n of s.nodes)n.plan=planOf(n);
+ for(let i=count;i--;){
+  const at=s.asked++%WINDOW,old=s.waits[at];if(old>=0){s.wSum-=old;s.wN--}
+  s.waits[at]=walk(s)??-1;if(s.waits[at]>=0){s.wSum+=s.waits[at];s.wN++}
+ }
+ s.avg=s.wN?s.wSum/s.wN:0;
+}
+const keepWaits=(s,old)=>{if(G.play)for(const k of ['waits','asked','wSum','wN','avg'])s[k]=old[k]}; // the model changed a little: the numbers move on from where they were
+// The visitors in the window who got an answer, sorted from fast to slow: {n, avg, p50, p95, p99, row: 100 of them to draw}.
+function waitsOf(s){
+ const all=Math.min(s.asked,WINDOW),n=s.wN,none=all-n;if(all<1000||n<100)return null;
+ const a=s.waits.slice(0,all).sort(),p=q=>a[none+Math.ceil(n*q/100)-1]; // the ones without an answer come first
+ return {n,avg:s.avg,p50:p(50),p95:p(95),p99:p(99),row:Array.from({length:100},(_,i)=>p(i<99?i+1:99.5))}; // the last one stands for the slowest 1 in 100
 }
 
 function tick(s,dt){
@@ -86,5 +141,6 @@ function tick(s,dt){
   if(u>.75&&!n.pending.length&&n.n<16){const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`Autoscaling ${n.name}: booting ${add} more, ready in about 8 s`)}}
   if(u<.3&&n.n>n.n0){n.low+=dt;if(n.low>15){n.n--;n.low=0;log(`${n.name} scaled in to ${n.n}`)}}else n.low=0;
  }
- s.histT+=dt;if(s.histT>=.5){s.histT=0;s.hist.push([s.lat,s.err]);if(s.hist.length>120)s.hist.shift()}
+ sample(s,Math.round(PER_TICK*Math.min(1,dt*10)));
+ s.histT+=dt;if(s.histT>=.5){s.histT=0;s.hist.push([s.avg,s.err]);if(s.hist.length>120)s.hist.shift()}
 }

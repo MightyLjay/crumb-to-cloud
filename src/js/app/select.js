@@ -14,7 +14,7 @@ function setFades(dt){
   e.off=f>.7;e.fade+=(f-e.fade)*ease;e.mat.opacity=(e.open?.9:.3)*(1-e.fade);if(bd)e.mat.color.set(pick?'#00a86b':PC.tube);if(e.kind==='cb')e.mat.color.set(e.open?'#e5484d':PC.tube);
  }
 }
-select=id=>{sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){$('panel').classList.add('open');peek()}};
+select=id=>{if(waits)showWaits(false);sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){$('panel').classList.add('open');peek()}};
 let peeked=false,fresh=false; // fresh: redraw the labels on the next frame instead of waiting
 // Moves closer and aims until the part sits in the strip above the sheet.
 function peek(){
@@ -28,7 +28,7 @@ function peek(){
  }
  peeked=true;flyTo(pos,tgt,350);
 }
-function closeSheet(){$('panel').classList.remove('open');if(peeked){peeked=false;fit(350)}}
+function closeSheet(){$('panel').classList.remove('open');if(waits){showWaits(false);$('h-w').focus({preventScroll:true})}if(peeked){peeked=false;fit(350)}}
 let lastTap={id:null,t:0};
 function tapNode(id){if(bd){tapBuild(id);return}const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;

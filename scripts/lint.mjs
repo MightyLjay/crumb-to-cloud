@@ -22,7 +22,7 @@ const { text, from } = script();
 check(text, 'index.html', BROWSER, 'script', l => (from[l - 1] || ['?', l]).join(':'));
 let files = 1;
 for (const dir of ['scripts', 'tests']) for (const f of readdirSync(join(root, dir))) if (f.endsWith('.mjs')) {
-  files++; check(readFileSync(join(root, dir, f), 'utf8'), f, { ...NODE, ...known('document innerWidth innerHeight getComputedStyle location localStorage sessionStorage Storage window Event requestAnimationFrame') }, 'module', l => `${dir}/${f}:${l}`);
+  files++; check(readFileSync(join(root, dir, f), 'utf8'), f, { ...NODE, ...known('document innerWidth innerHeight getComputedStyle location localStorage sessionStorage Storage window Event NodeFilter requestAnimationFrame') }, 'module', l => `${dir}/${f}:${l}`);
 }
 if (problems.length) { console.error(problems.join('\n') + `\n\n${problems.length} problem${problems.length > 1 ? 's' : ''}`); process.exit(1); }
 console.log(`Lint: ${files} files, no problems`);

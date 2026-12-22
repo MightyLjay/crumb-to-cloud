@@ -3,7 +3,7 @@
 Work on the branch `write-build-measure`. Nothing here is pushed or merged.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** finish Phase 4 (fix what the review finds, commit), then Phase 5.
+**Next step:** Phase 5: put in the six new Blender objects and the polish changes, then test every screen size.
 
 ## Checklist
 
@@ -28,16 +28,16 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - [x] Code in all ten languages, facts verified
 - [x] Tests, browser check, review, 5 weakest things, committed
 
-### Phase 3: Build your own system
+### Phase 3: Build your own system (commit 9abce50)
 - [x] Place, connect, move, delete; undo, reset, save
 - [x] The simulation says what fails and why
 - [x] 5 challenges from easy to hard
 - [x] Tests, browser check, review, 5 weakest things, committed
 
 ### Phase 4: Slowest visitors
-- [ ] p50, p95 and p99 from simulated requests, beside the average
-- [ ] An example where the average looks fine and p99 is terrible
-- [ ] Tests, browser check, review, 5 weakest things, committed
+- [x] p50, p95 and p99 from simulated requests, beside the average
+- [x] An example where the average looks fine and p99 is terrible
+- [x] Tests, browser check, review, 5 weakest things, committed
 
 ### Phase 5: Polish
 - [ ] Every screen at 360, 390, 768 and 1440 px, tap targets of 44 px
@@ -75,8 +75,15 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | 3 | What breaks during a failed test stays broken until the next change | You can look at the failure while you read why |
 | 3 | On phones the builder’s flow runs from top to bottom | Labels need the sides |
 | 3 | A free build that was never saved is set aside before something replaces it | Nothing a learner made is lost |
+| 4 | 300 single requests walk through the model in every step, next to the flow that was already there | The flow only knows averages; a percentile needs single visitors |
+| 4 | The average beside the percentiles comes from the same requests, and so does the number in the lessons’ goals | Two calculations could put the average above p99 as soon as something failed |
+| 4 | The last 3 seconds count, failed requests included | Otherwise the numbers are minutes old when almost nobody gets an answer |
+| 4 | The numbers change at most every 0.7 seconds | Fast enough to react, slow enough to read |
+| 4 | “When the average lies” is a system of its own under Explore, reachable from the waiting times everywhere | Lessons stay short, and you come back to the same spot with your changes and tasks |
 
 ## Known issues
+
+- With retries on, the flow counts several failures for one request, so “Answered” can be lower than what the single requests show (Kubernetes with its orders database down). The formula is older than this work.
 
 - The folder `build/` and one section of `README.md` belong to other unfinished work. They stay out of these commits.
 - ESLint 9 no longer gets updates. Version 10 would need a download.
@@ -92,3 +99,5 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Phase 2: build, lint and all 7 test files pass on commit 7ed5388. `write` tries 61 right and 130 wrong lines. Review found 23 problems, all fixed.
 - Phase 3: build, lint and all 9 test files pass. `build` checks 45 designs against what their parts should do, and 14 right and 22 wrong solutions of the challenges. Review tried about 100,000 random designs without a crash and found 25 problems: two ways to lose work, wrong shares behind a load balancer, silent failures, reasons that weren’t true. All fixed, each with a test.
 - Phase 3, the 5 weakest things, all fixed: the next challenge was below the fold; new parts landed on top of others; nothing said how to use a spare server; the verdict could depend on what you broke before; the test wiped a name you were typing.
+- Phase 4: build, lint and all 11 test files pass. `waits` compares single requests with the flow in 45 models (average within 6%, answered within 4 points), with queueing theory at four loads, and every percentile with plain counting. In the example the average is about 100 ms while p99 is about 2.1 s.
+- Phase 4, the 5 weakest things, all fixed: the average came from another calculation than the percentiles; the window wasn’t 3 seconds when requests failed; the box needed two taps after Close on a phone; “See an example” lost your place in the lesson; the numbers and the chart’s scale jumped around. The review’s smaller points are fixed too (a tap on a bar, arrow keys, text that wasn’t exact, an empty chart with reduced motion). Twice as many requests now cost about 0.2 ms per step.

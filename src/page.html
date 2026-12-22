@@ -19,7 +19,7 @@
  <select id="ls" aria-label="Choose a lesson"></select>
  <select id="bs" aria-label="Choose a challenge"></select>
  <select id="sc" aria-label="Choose a system">
-  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
+  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option><option value="tail">When the average lies</option></optgroup>
   <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
   <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
   <optgroup label="Real system designs"><option value="streaming">Video streaming, Netflix-style</option><option value="chat">Chat app, WhatsApp-style</option><option value="rides">Ride hailing, Uber-style</option></optgroup>
@@ -35,12 +35,15 @@
    <div id="gl"></div>
    <div id="labels"></div>
    <div id="hud" data-all="0" aria-live="off">
-    <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
-    <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
-    <div id="h-d" hidden><span>Coins</span><b id="h-coin">–</b></div>
-    <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
-    <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
-    <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    <div id="h-r">
+     <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
+     <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
+     <div id="h-d" hidden><span>Coins</span><b id="h-coin">–</b></div>
+     <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
+     <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
+     <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    </div>
+    <button id="h-w" type="button" aria-expanded="false" title="What do these mean?"><i><span>p50</span><b id="h-50">–</b></i><i><span>p95</span><b id="h-95">–</b></i><i><span>p99</span><b id="h-99">–</b></i></button>
     <canvas id="spark" class="x" aria-hidden="true"></canvas>
     <p id="hsub"></p>
    </div>

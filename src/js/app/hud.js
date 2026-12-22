@@ -8,11 +8,11 @@ function drawSpark(){
  x.fillStyle='rgba(229,72,77,.45)';x.beginPath();x.moveTo(off*st,h);Hs.forEach((v,i)=>x.lineTo((off+i)*st,h-v[1]*h));x.lineTo((off+Hs.length-1)*st,h);x.closePath();x.fill();
  x.strokeStyle=ink;x.lineWidth=1.6;x.beginPath();Hs.forEach((v,i)=>{const y=h-2-(v[0]/mx)*(h-4);i?x.lineTo((off+i)*st,y):x.moveTo((off+i)*st,y)});x.stroke();
 }
+// Which numbers show. The camera needs to know before it frames the model, because the box must not cover any of it.
+function statBox(){const st=ls?LESSONS[ls.i].stat||'ok':'both';$('h-a').hidden=st==='lat'&&cur.err<.005;$('h-b').hidden=$('h-w').hidden=st==='ok';$('h-d').hidden=!bd}
 function updHud(){
- const s=cur,st=ls?LESSONS[ls.i].stat||'ok':'both',lean=ls||bd;$('h-rps').textContent=fmt(s.rate)+' rps';
- $('h-a').hidden=st==='lat'&&s.err<.005;$('h-b').hidden=st==='ok';$('h-d').hidden=!bd;
+ const s=cur,lean=ls||bd;statBox();$('h-rps').textContent=fmt(s.rate)+' rps';
  const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':lean?Math.min(99,Math.round(ok)):ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
- $('h-lat').textContent=s.err>.995?'–':fms(s.lat);$('h-lat').classList.toggle('bad',s.lat>1000);
  const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(n.k==='client'||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
  if(dn){$('h-hl').textContent='Failed';$('h-hot').textContent=dn.name;$('h-hot').classList.add('bad')}
  else if(best){$('h-hl').textContent='Busiest';$('h-hot').textContent=`${best.name} ${best.q?qTxt(best):pct(best)}`;$('h-hot').classList.toggle('bad',best.util>1)}
@@ -33,5 +33,5 @@ function updHud(){
   const c=many(n)&&n.n>1?'×'+n.n:'';if(n.v.xn.textContent!==c)n.v.xn.textContent=c;
   n.v.w=el.offsetWidth;n.v.h=el.offsetHeight;
  }
- updPanel();
+ updPanel();updWaits();
 }

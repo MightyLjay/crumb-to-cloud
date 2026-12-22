@@ -24,6 +24,21 @@ web:{title:'Web app fundamentals',traffic:8000,
   {t:'Primary database dies',d:'Writes (15% of requests) fail until a replica is promoted after about 10 s. Turn off Auto-failover (under Controls) to see an outage that waits for a human.',run:s=>{s.N.db.down=true;select('db')}},
   {t:'Find the write ceiling',d:'Traffic jumps to 36k rps with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
 
+tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
+ sum:'Customers open “My orders”. The average wait looks fine, so is everyone happy? Look at p99: only 1 in 100 waits longer than that.||Most customers have a few orders. Two in 100 have 5,000, and for them the database reads all of them.',
+ flow:['A customer opens “My orders”, and the server asks the database for them.','98 of 100 customers have a few orders. That takes a moment.','2 of 100 have 5,000 orders. Reading all of those takes about 2 seconds.','The average mixes the two, and hides the slow ones.'],
+ zones:[],
+ nodes:[
+  {id:'u',t:'users',label:'Customers',x:-9,z:0,o:[['app',1]]},
+  {id:'app',t:'app',x:-1.5,z:0,n:2,o:[['few',.98],['big',.02]]},
+  {id:'few',t:'db',label:'Short order lists',x:7,z:-4,obj:'cabinet',inside:null,cap:4000,lat:12,like:['a filing cabinet','A thin folder is read in a moment.'],what:'The orders of most customers. It’s the same database as the long lists, drawn twice so you can see who waits.'},
+  {id:'big',t:'db',label:'Long order lists',x:7,z:4,obj:'cabinet',inside:null,cap:200,lat:2200,like:['a filing cabinet','A folder with 5,000 sheets takes a while.'],what:'The orders of customers who buy a lot. The database reads all 5,000 rows, although the screen shows 20.'}],
+ entry:[['u',1]],toggles:[],events:[],
+ exps:[
+  {t:'Add four servers',d:'The average drops a little, and p99 stays as bad as it was. The servers weren’t the slow part.',run:s=>{const n=s.N.app;n.n=n.n0=6}},
+  {t:'Show 20 orders at a time',d:'Now p99 is good too. The database reads 20 orders for everyone, and a “Next” button gets more: that’s called **pagination**.',run:s=>{s.N.big.latMul=.01}},
+  {t:'Get more big customers',d:'Now 10 in 100 have a long list, and p95 shows it too. The average is three times as high, but it still doesn’t look alarming.',run:s=>{s.N.app.split={few:.9,big:.1}}}]},
+
 scale:{title:'Shards, queues and hot keys',traffic:5000,
  sum:'One database can’t take all the writes any more, so the data is split and slow work waits in a queue.||Data is split into shards by key. Slow side work moves onto a queue so users don’t wait for it.',
  flow:['App servers read from the cache; misses and all writes go to the shard router.','The router hashes user_id to pick one of three shards.','10% of requests also drop a job on the queue (emails, search indexing).','Workers drain the queue at their own pace.'],

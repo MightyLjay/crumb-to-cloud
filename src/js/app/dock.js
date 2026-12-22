@@ -22,7 +22,7 @@ fireEvent=i=>{const e=cur.def.events[i];if(e.secs){if(cur.timers.some(x=>x.ev===
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tg){const id=b.dataset.tg;cur.tog[id]=!cur.tog[id];b.setAttribute('aria-pressed',cur.tog[id]);const t=cur.def.toggles.find(x=>x.id===id);log(`${t.label}: ${cur.tog[id]?'on':'off'}`)}
  else if(b.dataset.ev!=null)fireEvent(+b.dataset.ev)});
-function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=zoomOut;const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(!bd&&scId==='server'&&from){const b=document.createElement('button');b.textContent=`← Lesson ${from.i+1}`;b.onclick=()=>goLesson(from.i,from.st,from.step);c.append(b)}}
+function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=zoomOut;const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(canReturn()){const b=document.createElement('button');b.textContent=from.ls?`← Lesson ${from.ls.i+1}`:'← Your system';b.onclick=comeBack;c.append(b)}}
 $('sc').addEventListener('change',e=>loadScenario(e.target.value));
 const lessonOf=h=>{const m=/^lesson-(\d+)$/.exec(h||'');return m&&LESSONS[m[1]-1]?m[1]-1:-1};
-addEventListener('hashchange',()=>{const h=location.hash.slice(1),i=lessonOf(h),b=buildOf(h);if(i>=0){if(!ls||ls.i!==i)goLesson(i)}else if(b>=0){if(!bd||bd.i!==b)goBuild(b)}else if(SC[h]&&(ls||bd||h!==scId))loadScenario(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1),i=lessonOf(h),b=buildOf(h);if(i>=0){if(canReturn()&&from.ls&&from.ls.i===i)comeBack();else if(!ls||ls.i!==i)goLesson(i)}else if(b>=0){if(!bd||bd.i!==b)goBuild(b)}else if(SC[h]&&(ls||bd||h!==scId))loadScenario(h)});

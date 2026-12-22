@@ -17,7 +17,15 @@ function listing(le){
 const sayOf=(i,j)=>LANGS[lang].say[`${i+1}.${j+1}`]||LESSONS[i].steps[j].t;
 const valOf=v=>v.replace(/\bnull\b/,LANGS[lang].nil).replace(/^hash(?=\()/,(LANGS[lang].w||{}).hash||'hash');
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
-let from=null; // the lesson you came from when you open the server model
+let from=null; // what you left when a lesson or your own system sent you to one of the big systems: {to, ls, sim} or {to, own}
+function leaveFor(id){const was=bd?{own:bd.i}:{ls,sim:cur};loadScenario(id);from={to:id,...was};renderCrumbs()}
+const canReturn=()=>!!from&&!ls&&!bd&&scId===from.to;
+// Everything is as you left it: the part, the finished tasks, your changes and the model.
+function comeBack(){
+ const {ls:was,sim,own}=from;if(own!=null){goBuild(own);return}
+ goLesson(was.i,was.st,was.step);if(was.kind!=='try'&&was.kind!=='change')return;
+ ls=was;ls.hold=0;cur=sim;sel=null;buildScene(cur);fit(0);renderChips();syncSlider();renderPanel();acc=0;
+}
 function setLang(id){
  if(!LANGS[id]||id===lang)return;lang=id;store('sal-lang',id);$('lg').innerHTML=langList();
  if(ls){renderPanel();return}
@@ -29,6 +37,7 @@ const doneLessons=new Set((store('sal-done')||'').split(',').filter(Boolean).map
 const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&({try:LESSONS[ls.i].try,change:LESSONS[ls.i].tasks})[ls.kind];
 function listLessons(){$('ls').innerHTML=GROUPS.map(([a,name],g)=>`<optgroup label="${name}">${LESSONS.slice(a,(GROUPS[g+1]||[])[0]).map((l,j)=>`<option value="${a+j}">${doneLessons.has(a+j)?'✓ ':''}${a+j+1}. ${l.t}</option>`).join('')}</optgroup>`).join('');if(ls)$('ls').value=ls.i}
 function setMode(){
+ waits=false;$('h-w').setAttribute('aria-expanded',false);
  const c=document.body.classList;c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');$('panel').classList.remove('open');
  $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(ls?'learn':bd?'build':'explore')));
 }
@@ -36,7 +45,7 @@ function goLesson(i,st=0,step=0){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
  const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
  if(runner)runner.stop();
- bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ from=null;bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
@@ -48,7 +57,7 @@ function goLesson(i,st=0,step=0){
 function buildLesson(keep){
  const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
  cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
- if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
+ if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
 }
 function setKnob(id,v){
@@ -66,7 +75,7 @@ function lookUp(text){
 function checkTasks(dt){
  const list=tasksNow(),t=list&&list[ls.done.size];if(!t)return;
  ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
- ls.hold=0;ls.done.add(ls.done.size);if(sel)return;
+ ls.hold=0;ls.done.add(ls.done.size);if(sel||waits)return;
  renderPanel();const c=$('pbody').querySelectorAll('.task.ok');if(c.length)c[c.length-1].scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
 }
 
@@ -138,7 +147,7 @@ $('pbody').addEventListener('click',e=>{
  if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
  if(!b)return;const d=b.dataset;
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wl').focus({preventScroll:true})}
- else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)loadScenario(d.full);else if(d.run!=null){from={i:ls.i,st:ls.st,step:ls.step};loadScenario('server')}
+ else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
  else if(d.do){const t=tasksNow()[+d.i];(d.do==='run'?t.run:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
@@ -146,4 +155,4 @@ $('pbody').addEventListener('click',e=>{
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
 addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
 $('ls').addEventListener('change',e=>goLesson(+e.target.value));
-$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(from&&scId==='server')goLesson(from.i,from.st,from.step);else goLesson(+(store('sal-ls')||0))}if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});
+$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(canReturn()&&from.ls)comeBack();else goLesson(+(store('sal-ls')||0))}if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});

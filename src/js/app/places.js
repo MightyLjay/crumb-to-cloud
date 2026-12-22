@@ -6,7 +6,7 @@ function loadScenario(id,tr){
  store('sal-sc',id);store('sal-at',id);
  if(location.hash.slice(1)!==id)location.hash=id;
 }
-function afterSwap(){renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
+function afterSwap(){waits=false;$('h-w').setAttribute('aria-expanded',false);renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
 function zoomIn(n,instant){
  if(!n||!n.inside||!IN[n.inside]||stack.length)return;
  const go=()=>{
