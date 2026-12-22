@@ -50,3 +50,11 @@ test('a wrong answer that matches the right one is refused', async ({ page }) =>
   await write(page, { q: 'Two and two?', a: 'Four', b: 'Five', c: 'Four' });
   expect(await mine(page)).toEqual([]);
 });
+
+test('the “Added” message goes away when you move to another stop', async ({ page }) => {
+  await open(page);
+  await write(page, { q: 'One?', a: 'yes', b: 'no' });
+  await expect(page.locator('#mkMsg')).toContainText('Added.');
+  await page.locator('#next').click();
+  await expect(page.locator('#mkMsg')).toBeEmpty();
+});

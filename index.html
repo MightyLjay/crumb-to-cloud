@@ -2953,7 +2953,7 @@ function renderViz(){stopPlay();const s=STOPS[cur],list=VIS[s.id]||[];VS.k=[0,0,
 
 /* ---------- navigation ---------- */
 function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i>=0)select(i)}
-function select(i,o){o=o||{};i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();cur=i;
+function select(i,o){o=o||{};i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur)$('#mkMsg').textContent='';cur=i;
  renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
  try{if(location.hash.slice(1)!==STOPS[i].id)history.replaceState(null,'','#'+STOPS[i].id)}catch(e){}
  /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
