@@ -154,3 +154,56 @@ test('code that stops the checker from answering is not left marked as passing',
   await expect(summary(page)).toHaveText('Checks: 0 of 3 passing');
   await expect(page.locator('#tests')).toContainText('could not finish');
 });
+
+const counter = (colour, limit = 'n > 5', reset = 'n = 0; show();') => `let n = 0; const out = document.querySelector('#out');
+const show = () => { out.textContent = n; out.style.color = ${limit} ? '${colour}' : ''; };
+document.querySelector('#add').onclick = () => { n++; show(); };
+const b = document.createElement('button'); b.textContent = 'Reset'; b.onclick = () => { ${reset} }; document.body.append(b);`;
+const LIST = '<main><ol><li>a</li><li>b</li><li>c</li></ol></main>';
+const CHECKED = [
+  ['html', 'html', LIST + '<footer><a href="/">Home</a></footer>', 'yyy', 'an ordered list'],
+  ['html', 'html', '<main><ul><li>a</li></ul></main><footer><a href="/">1</a><ul><li>1</li><li>2</li><li>3</li></ul></footer>', 'yyn', 'a list in the footer'],
+  ['css', 'css', '.row { display: flex; flex-direction: column; justify-content: space-between } .card { flex: 0 0 25% }', 'ny', 'a column'],
+  ['js', 'js', counter('darkred'), 'yyy', 'dark red'],
+  ['js', 'js', counter('#a52a2a'), 'yyy', 'brown'],
+  ['js', 'js', counter('oklch(0.55 0.22 27)'), 'yyy', 'a modern colour'],
+  ['js', 'js', counter('blue'), 'yny', 'blue'],
+  ['js', 'js', counter('red', 'true'), 'yny', 'always red'],
+  ['js', 'js', counter('red', 'n > 4'), 'yny', 'red one step early'],
+  ['js', 'js', counter('red', 'n > 5', "out.textContent = '0';"), 'yyn', 'a reset that only changes the text'],
+];
+for (const [id, tab, code, want, name] of CHECKED) {
+  test(`the ${id} checker is right about ${name}`, async ({ page }) => {
+    await open(page, { hash: id });
+    await expect(summary(page)).toContainText('passing');
+    await type(page, tab, code);
+    await expect(async () => {
+      const got = await page.locator('#tests li').evaluateAll(l => l.map(x => (x.classList.contains('ok') ? 'y' : 'n')).join(''));
+      expect(got).toBe(want);
+    }).toPass({ timeout: 4000 });
+  });
+}
+
+test('the react checker accepts an empty-list message', async ({ page }) => {
+  await open(page, { hash: 'react' });
+  const starter = await page.locator('#ed').inputValue();
+  await type(page, 'js', starter
+    .replace(".join('')}</ul>", ".join('') || '<li>Nothing yet</li>'}</ul><button id=\"clear\">Clear</button>")
+    .replace("document.getElementById('add').onclick", "document.getElementById('clear').onclick = () => setState({ todos: [] });\n  document.getElementById('add').onclick"));
+  await expect(summary(page)).toContainText('All checks pass');
+});
+
+test('the test playground knows the usual test words', async ({ page }) => {
+  await open(page, { hash: 'test' });
+  await type(page, 'js', `describe('group', () => {
+  it('close', () => expect(0.1 + 0.2).toBeCloseTo(0.3));
+  it('more', () => { expect(3).toBeGreaterThan(2); expect(1).toBeLessThan(2); });
+  it('not', () => { expect(1).not.toBe(2); expect(() => 1).not.toThrow(); expect([1]).not.toEqual([2]); });
+  it('has', () => { expect([1, 2]).toContain(2); expect('abc').toHaveLength(3); expect(1).toBeTruthy(); expect(null).toBeNull(); });
+  it('fails close', () => expect(1).toBeCloseTo(2));
+  it('fails not', () => expect(1).not.toBe(1));
+});`);
+  await expect(con(page)).toContainText('4 passed, 2 failed');
+  await expect(con(page)).toContainText('expected about 2, received 1');
+  await expect(con(page)).toContainText('expected anything but 1, received 1');
+});
