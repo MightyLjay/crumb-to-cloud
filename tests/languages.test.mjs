@@ -22,16 +22,16 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
       await pg.selectOption('#ls', String(n - 1));
       const r = await pg.evaluate(() => {
         const $ = q => document.querySelector(q), lines = () => [...document.querySelectorAll('.code .cl')].map(e => e.textContent), o = { seen: [], says: [], dark: [] };
-        $('[data-st="1"]').click(); o.code = lines();
+        $('[data-p="code"]').click(); o.code = lines();
         for (let i = 1; ; i++) {
           const on = [...document.querySelectorAll('.cl.on')].map(e => +e.dataset.ln); o.seen.push(...on); if (!on.length) o.dark.push(i);
           o.says.push($('.say').innerText);
           if (!$('[data-nv="1"]').innerText.includes('Next step')) break;
           $('[data-nv="1"]').click();
         }
-        $('[data-st="2"]').click(); o.marks = document.querySelectorAll('.cl.mk').length;
+        $('[data-p="change"]').click(); o.marks = document.querySelectorAll('.cl.mk').length;
         const sw = $('.knob [role="switch"]'); if (sw) { sw.click(); o.flipped = lines(); o.marks2 = document.querySelectorAll('.cl.mk').length; $('.knob [role="switch"]').click(); }
-        $('[data-st="3"]').click(); o.recap = $('#pbody').textContent;
+        $('[data-p="recap"]').click(); o.recap = $('#pbody').textContent;
         return o;
       });
       const tag = `${LANGS[id]} lesson ${n}`, text = [r.code, r.flipped || [], r.says, r.recap].flat().join('\n');
@@ -50,7 +50,7 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
   if (await pg.locator('#pbody select').count()) errors.push('lesson 9 shows a language picker');
   await pg.evaluate(() => { location.hash = '#lesson-3'; });
   await pg.reload(); await pg.waitForTimeout(1200);
-  await pg.click('[data-st="1"]');
+  await pg.click('[data-p="code"]');
   if (await pg.inputValue('[data-f="lang"]') !== 'rs') errors.push('a reload forgets the language');
   await pg.selectOption('[data-f="lang"]', 'go');
   if (!(await pg.innerText('.code')).includes('func getProduct')) errors.push('the picker above the code does not switch it');

@@ -1,0 +1,147 @@
+/* ---------- Lessons view ---------- */
+// ls: the open lesson. i lesson, st part of the lesson, kind its name in STEPS, k knob values, done finished tasks, step the code step, w the line being written.
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const md=(t,l=lang)=>t.replace(/`(.+?)`/g,(m,x)=>`<code>${esc((LANGS[l].w||{})[x]||x)}</code>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+const hl=(l,L)=>{
+ const re=L.re=L.re||new RegExp(`(${L.c==='#'?'#':'\\/\\/'}.*$)|('[^']*'|"[^"]*")|\\b(${L.kw.replace(/ /g,'|')})\\b|\\b(\\d+)\\b`,'g');
+ return l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(re,(x,c,s,k)=>`<span class="${c?'c':s?'s':k?'k':'n'}">${x}</span>`)};
+const YAML={c:'#',kw:'services'};
+// The listing in the chosen language: its lines, the lines each step points at, and the lines the knobs change.
+function listing(le){
+ const on={},mk=[],src=le.code?le.code(ls.k):LANGS[lang].code[LESSONS.indexOf(le)](ls.k);
+ const lines=src.split('\n').map((l,i)=>{const [t,g='']=l.split(' ¤');for(const x of g.split(' '))if(x==='*')mk.push(i+1);else if(x)(on[x]=on[x]||[]).push(i+1);return t});
+ return {lines,on,mk};
+}
+// What a step says: the language's own words where they differ.
+const sayOf=(i,j)=>LANGS[lang].say[`${i+1}.${j+1}`]||LESSONS[i].steps[j].t;
+const valOf=v=>v.replace(/\bnull\b/,LANGS[lang].nil).replace(/^hash(?=\()/,(LANGS[lang].w||{}).hash||'hash');
+const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
+let from=null; // the lesson you came from when you open the server model
+function setLang(id){
+ if(!LANGS[id]||id===lang)return;lang=id;store('sal-lang',id);$('lg').innerHTML=langList();
+ if(ls){renderPanel();return}
+ if(scId==='server'){const x=cur.exp;$('log').textContent='';loadScenario('server');if(x<3)runExp(x)}
+}
+document.addEventListener('change',e=>{if(e.target.matches('select[data-lang]'))setLang(e.target.value)});
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const doneLessons=new Set((store('sal-done')||'').split(',').filter(Boolean).map(Number));
+const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&({try:LESSONS[ls.i].try,change:LESSONS[ls.i].tasks})[ls.kind];
+function listLessons(){$('ls').innerHTML=LESSONS.map((l,i)=>`<option value="${i}">${doneLessons.has(i)?'✓ ':''}${i+1}. ${l.t}</option>`).join('');if(ls)$('ls').value=ls.i}
+function setMode(){
+ const c=document.body.classList;c.toggle('learn',!!ls);c.toggle('tracing',tracing());c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&scId==='server');$('panel').classList.remove('open');
+ $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='learn')===!!ls));
+}
+function goLesson(i,st=0,step=0){
+ i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
+ const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
+ if(runner)runner.stop();
+ ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
+ listLessons();setMode();stack=[];
+ if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
+ sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
+ $('panel').scrollTop=0;renderPanel();
+ const id='lesson-'+(i+1);store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;
+}
+// keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
+function buildLesson(keep){
+ const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
+ cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
+ if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
+ sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
+}
+function setKnob(id,v){
+ const le=LESSONS[ls.i],kb=le.knobs.find(x=>x.id===id),no=le.guard&&le.guard(ls.k,id,v);if(no){log(no);return}
+ ls.k[id]=v;if(!kb||kb.re)buildLesson('live');
+}
+// What a task button may do to the model.
+const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
+ down:(id,v=true)=>{const n=cur.N[id];if(n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
+function lookUp(text){
+ const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
+ ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
+ fly={p:['app',id].map(restOf),t:RM?1:0,dur:1,say:'order from '+t,left:3.5};
+}
+function checkTasks(dt){
+ const list=tasksNow(),t=list&&list[ls.done.size];if(!t)return;
+ ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
+ ls.hold=0;ls.done.add(ls.done.size);if(sel)return;
+ renderPanel();const c=$('pbody').querySelectorAll('.task.ok');if(c.length)c[c.length-1].scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
+}
+
+/* One big letter that follows the code, step by step */
+const TL=new THREE.Group();let fly=null;
+for(const [g,o] of [[IM.geometry,20],[flapGeo,21]]){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({depthTest:false,transparent:true}));m.renderOrder=o;TL.add(m)}
+TL.scale.setScalar(2.3);TL.visible=false;scene.add(TL);
+const restOf=id=>{const n=cur.N[id],az=port?HP-.2:-.4,r=n.v.rad+.7;return new THREE.Vector3(n.d.x+Math.sin(az)*r,.75,n.d.z+Math.cos(az)*r)};
+function playStep(){
+ const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();
+ fly=st.say?{p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
+}
+function stepTrace(dt){
+ const tag=$('tag');if(fly&&fly.left!=null&&fly.t>=1&&(fly.left-=dt)<=0)fly=null;
+ TL.visible=!!fly;tag.hidden=!fly;if(!fly)return;
+ if(!tw)fly.t=Math.min(1,fly.t+dt/fly.dur);
+ const k=fly.p.length-1,i=Math.min(k-1,Math.floor(fly.t*k)),a=fly.p[Math.max(0,i)],b=fly.p[k?i+1:0],u0=k?fly.t*k-i:1,u=u0<.5?2*u0*u0:1-((-2*u0+2)**2)/2;
+ TL.position.lerpVectors(a,b,u);TL.position.y+=Math.sin(Math.PI*u)*(.6+a.distanceTo(b)*.1);TL.quaternion.copy(cam.quaternion);
+ TL.children[0].material.color.set(fly.bad?PC.pk[3]:PC.pk[0]);TL.children[1].material.color.set(PC.flap);
+ if(tag.textContent!==fly.say)tag.textContent=fly.say;tag.classList.toggle('bad',!!fly.bad);
+ v3.copy(TL.position).project(cam);const w=tag.offsetWidth/2+6,px=H/(2*cam.position.distanceTo(TL.position)*Math.tan(cam.fov*Math.PI/360));
+ tag.style.transform=`translate(${clamp((v3.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.min((1-v3.y)/2*H+px*.55+4,H-tag.offsetHeight-4).toFixed(1)}px) translateX(-50%)`;
+}
+
+const codeBox=(le,step,marks)=>{
+ const c=listing(le),on=step?c.on[step]||[]:null,L=le.code?YAML:LANGS[lang];
+ return `<div class="cw">${le.code?'':`<div class="lb"><select data-lang data-f="lang" aria-label="Programming language">${langList()}</select><button data-run data-f="run">How ${L.name} runs</button></div>`}<pre class="code${on?' tr':''}" tabindex="0" aria-label="Example code">${c.lines.map((l,i)=>`<span class="cl${on&&on.includes(i+1)?' on':''}${marks&&c.mk.includes(i+1)?' mk':''}" data-ln="${i+1}" style="--in:${l.search(/\S|$/)+2}ch">${hl(l,L)||' '}</span>`).join('')}</pre></div>`};
+const knobBox=kb=>{
+ const v=ls.k[kb.id],onoff=kb.sw||kb.vals.length===2&&kb.vals[1]===1;
+ if(onoff)return `<div class="knob"><span id="kb-${kb.id}">${kb.label}</span><button class="sw" role="switch" aria-checked="${!!v}" aria-labelledby="kb-${kb.id}" data-f="k-${kb.id}" data-kb="${kb.id}"><i></i></button></div>`;
+ const i=kb.vals.indexOf(v),b=(d,t,w)=>`<button data-kb="${kb.id}" data-d="${d}" data-f="k-${kb.id}${d}" aria-label="${w} ${kb.label}" ${kb.vals[i+d]===undefined?'disabled':''}>${t}</button>`;
+ return `<div class="knob"><span>${kb.label}</span><div class="stepper">${b(-1,'−','Lower:')}<output>${kb.show?kb.show(v):v}</output>${b(1,'+','Raise:')}</div></div>`;
+};
+const taskBox=list=>list.map((t,i)=>{
+ const ok=ls.done.has(i);if(i>ls.done.size)return '';const bt=(k,x,c='')=>`<button class="btn ${c}" data-f="t-${k}${i}" data-do="${k}" data-i="${i}">${x}</button>`;
+ const tick='<svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>',key=`${ls.i}${ls.kind}${i}`;
+ if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>`;
+ return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix?bt('fix',t.fix[0]):''}`:t.b?`<div class="acts">${t.also?bt('also',t.also[0]):''}${bt('run',t.b)}</div>`:''}</div>`}).join('');
+function renderLesson(){
+ const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
+ const body={
+  try:()=>brief(le.intro,ls.i+'intro',taskBox(le.try)+(ls.i?'':`<div class="pick"><label for="pk">Show the code in</label><select id="pk" data-lang data-f="lang">${langList()}</select><p class="note">Pick any language. The ideas are the same in all of them, and you can switch later.</p></div>`)),
+  code:()=>codeBox(le,ls.step+1),
+  change:()=>{
+   const cost=le.extra?`<p class="note">${md(le.extra(ls.k))}</p>`:'',knobs=le.knobs.map(knobBox).join('');
+   if(le.parts)return `${ls.done.size?'':brief(le.say,'9say')}${taskBox(le.tasks)}<div class="cbox parts">${knobs}</div>${cost}${fold('compose','See it as a file',`${codeBox(le)}<p class="note">${md(le.after)}</p>`)}`;
+   const ask=le.ask?`<form class="ask"><input name="who" maxlength="20" autocomplete="off" placeholder="Your name" aria-label="A name" value="${esc(ls.name||'')}"><button class="btn" data-f="ask">Find the shard</button></form>${ls.found.length?`<p class="found">${ls.found.map(esc).join('<br>')}</p>`:''}`:'';
+   return `<p>${md(le.say)}</p>${ask}<div class="cbox">${codeBox(le,0,true)}${knobs}</div>${taskBox(le.tasks)}`},
+  write:renderWrite,
+  recap:()=>{const [cost,why]=le.recap.cost.split('||');return `<p class="key">${le.recap.key}</p><h3>What it costs</h3><p>${md(cost)}</p><h3>New words</h3>${wordList(le.recap.words)}${ls.i?'':`<button class="btn" data-run>See inside a ${LANGS[lang].name} server</button>`}
+  ${fold('recap','Tell me more',`${why?`<p>${md(why)}</p>`:''}<h3>In real projects</h3><p>${md([LANGS[lang].real[ls.i+1],le.recap.real].filter(Boolean).join(' '))}</p><button class="btn" data-full="${le.full[0]}">See it in a bigger system</button>`)}`}
+ }[kd]();
+ const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{code:'Read the code',change:'Now change it',write:'Now write a line',recap:'Recap'}[sts[ls.st+1][0]];
+ return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2>${le.t}</h2>
+ <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
+ ${body}
+ <div class="lnav">${st?`<div class="say" aria-live="polite"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st.v))}</code>`:''}</div>`:''}
+ <div class="nv">${ls.i||ls.st||ls.step?'<button class="btn" data-nv="-1" data-f="prev">Back</button>':'<span></span>'}<span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
+}
+function turn(d){
+ const le=LESSONS[ls.i],sts=stepsOf(le);
+ if(ls.kind==='code'&&le.steps[ls.step+d]){ls.step+=d;playStep();renderPanel();return}
+ if(sts[ls.st+d]){const st=ls.st+d;goLesson(ls.i,st,d<0&&sts[st][0]==='code'?le.steps.length-1:0);return}
+ if(d>0&&!LESSONS[ls.i+1]){loadScenario('web');return}
+ goLesson(ls.i+d,d<0?stepsOf(LESSONS[ls.i-1]).length-1:0);
+}
+$('pbody').addEventListener('click',e=>{
+ if(!ls)return;const line=e.target.closest('.cl'),b=e.target.closest('button'),le=LESSONS[ls.i];
+ if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
+ if(!b)return;const d=b.dataset;
+ if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wl').focus({preventScroll:true})}
+ else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)loadScenario(d.full);else if(d.run!=null){from={i:ls.i,st:ls.st,step:ls.step};loadScenario('server')}
+ else if(d.do){const t=tasksNow()[+d.i];(d.do==='run'?t.run:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
+ else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
+});
+$('pbody').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
+addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
+$('ls').addEventListener('change',e=>goLesson(+e.target.value));
+$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(from&&scId==='server')goLesson(from.i,from.st,from.step);else goLesson(+(store('sal-ls')||0))}if(m==='explore'&&ls)loadScenario(store('sal-sc')||'web')});

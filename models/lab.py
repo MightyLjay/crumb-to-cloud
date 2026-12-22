@@ -1,4 +1,4 @@
-"""Helpers for drawing the lab's objects in Blender and putting them into index.html.
+"""Helpers for drawing the lab's objects in Blender and putting them into the page.
 
 Blender's axes: x goes right, y goes away from you, z goes up. Fronts face -y.
 Materials are named after the lab's palette ("K" is the colour of the part's category), so the lab
@@ -17,7 +17,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).parent
-PAGE = HERE.parent / "index.html"
+PAGE = HERE.parent / "src" / "js" / "app" / "meshes.js"  # then "npm run build" puts it into index.html
 # The light theme, so the .blend file looks like the lab.
 COLOURS = {"ink": "#45514c", "white": "#ffffff", "line": "#b9bcb5", "steel": "#cbcfca", "em": "#56bd94",
            "pink": "#ffdbe4", "pink2": "#f5a9bd", "wood": "#cda985", "hair": "#6b5140",
@@ -241,7 +241,7 @@ def soft_shadow(tree, point, normal, rays, reach):
 
 
 def export(name, reach=.7, small=()):
-    """Pack every object in the scene into one small mesh and write it into index.html.
+    """Pack every object in the scene into one small mesh and write it into src/js/app/meshes.js.
     "small" parts get soft shadows but don't cast them: they would leave smudges on a big plain side."""
     verts, tris, casting = [], [], []  # vert: position, normal, palette name
     for item in bpy.context.scene.objects:
@@ -296,7 +296,7 @@ def export(name, reach=.7, small=()):
     old, tail = rest.split(end)
     kept = [x for x in old.splitlines() if x and not re.match(rf"{name}:\[", x)]
     PAGE.write_bytes((head + start + "\n".join(sorted(kept + [line])) + "\n" + end + tail).encode("utf-8"))
-    print(f"{name}: {len(used)} points, {len(tris)} triangles, {len(line) // 1024} KB in index.html")
+    print(f"{name}: {len(used)} points, {len(tris)} triangles, {len(line) // 1024} KB in {PAGE.name}")
 
 
 def save(name):

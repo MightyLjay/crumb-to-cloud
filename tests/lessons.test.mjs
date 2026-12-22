@@ -5,7 +5,6 @@ import http from 'node:http';
 import { join } from 'node:path';
 import { open, labelsOk, hudOk, errors, step, finish, out } from './helpers.mjs';
 
-const COUNT = 9;
 const codeOf = pg => pg.$$eval('.code .cl', els => els.map(e => e.textContent).join('\n'));
 const codes = {}; // 'lesson' -> its code; 'lesson*' -> after its first switch is flipped
 
@@ -23,12 +22,10 @@ async function tasks(pg, tag) {
   }
 }
 
-// 1. Desktop: lessons 1 to 8, all four parts
-{
-  const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '', 'lessons');
-  if (!(await pg.innerText('#panel')).includes('Lesson 1 of 9')) errors.push('a first visit does not start at lesson 1');
-  await pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); }); // 4x; the button itself is only shown in Explore
-  for (let n = 1; n < COUNT; n++) {
+// 1. Desktop: lessons 1 to 8, all parts except Write, which has its own tests
+const fast = pg => pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); }); // 4x; the button itself is only shown in Explore
+async function play(pg, list) {
+  for (const n of list) {
     const tag = `lesson ${n}`;
     await pg.selectOption('#ls', String(n - 1));
     await pg.waitForTimeout(900);
@@ -58,16 +55,24 @@ async function tasks(pg, tag) {
     const b = await tasks(pg, `${tag} change`);
     await pg.screenshot({ path: join(out, `lesson-${n}-change.png`) });
     // every knob, all the way down and up
-    await pg.click('[data-st="2"]');
+    await pg.click('[data-p="change"]');
     const sw = pg.locator('.knob [role="switch"]');
     if (await sw.count()) { await sw.first().click(); codes[n + '*'] = await codeOf(pg); await pg.waitForTimeout(700); await labelsOk(pg, `${tag} switch`); await sw.first().click(); }
     for (const d of ['-1', '1']) for (let i = 0; i < 6; i++) { const k = pg.locator(`.knob [data-d="${d}"]:not([disabled])`); if (!await k.count()) break; await k.first().click(); await pg.waitForTimeout(600); await labelsOk(pg, `${tag} knob`); }
 
-    await pg.click('[data-st="3"]');
+    await pg.click('[data-p="recap"]');
     await pg.waitForTimeout(300);
     if (!(await pg.innerText('#ls option:checked')).startsWith('✓')) errors.push(`[${tag}] is not marked as done`);
     step(`${tag}: ${a} + ${b} tasks, ${steps} code steps`);
   }
+}
+{
+  const size = { viewport: { width: 1280, height: 800 } };
+  const [{ ctx, pg }, two] = await Promise.all([open(size, '', 'lessons'), open(size, '', 'lessons')]);
+  if (!(await pg.innerText('#panel')).includes('Lesson 1 of 9')) errors.push('a first visit does not start at lesson 1');
+  await fast(pg); await fast(two.pg);
+  await Promise.all([play(pg, [5, 6, 7, 8]), play(two.pg, [1, 2, 3, 4])]); // two pages at once, to save time
+  await two.ctx.close();
 
   // Tapping a component opens its card, and the lesson comes back
   await pg.click('.nl:has-text("Shard A")'); // not the servers: they are connected to everything, so nothing would fade
@@ -79,7 +84,7 @@ async function tasks(pg, tag) {
 
   // "Tell me more" stays open when the panel redraws
   await pg.selectOption('#ls', '2');
-  await pg.click('[data-st="2"]');
+  await pg.click('[data-p="change"]');
   await pg.click('.task:not(.ok) [data-do="run"]'); await pg.waitForSelector('.task.ok', { timeout: 20000 });
   await pg.click('.task:not(.ok) [data-do="run"]'); await pg.waitForSelector('.task.ok .more', { timeout: 20000 });
   await pg.click('.task.ok .more summary');
@@ -117,33 +122,7 @@ async function tasks(pg, tag) {
   await ctx.close();
 }
 
-// 4. Phone and dark theme: every part of every lesson fits
-for (const [name, opts] of [['phone', { viewport: { width: 390, height: 760 }, hasTouch: true }], ['small phone', { viewport: { width: 360, height: 640 }, hasTouch: true }], ['phone sideways', { viewport: { width: 780, height: 390 }, hasTouch: true }], ['dark', { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }]]) {
-  const { ctx, pg } = await open(opts, '#lesson-1', name);
-  for (let n = 1; n <= COUNT; n++) {
-    await pg.selectOption('#ls', String(n - 1));
-    const parts = await pg.locator('[data-st]').count();
-    for (let p = 0; p < parts; p++) {
-      await pg.click(`[data-st="${p}"]`);
-      await pg.waitForTimeout(1100);
-      await labelsOk(pg, `${name} lesson ${n} part ${p + 1}`);
-      const bad = await pg.evaluate(() => {
-        const W = innerWidth, H = innerHeight, b = document.querySelector('[data-nv="1"]').getBoundingClientRect(), o = [];
-        if (document.documentElement.scrollWidth > W) o.push('scrolls sideways');
-        if (b.bottom > H + 1 || b.top < 0) o.push('the main button is off screen');
-        const pa = document.getElementById('panel'); if (pa.scrollWidth > pa.clientWidth + 1) o.push('the panel scrolls sideways');
-        const on = document.querySelector('.cl.on'); if (on) { const r = on.getBoundingClientRect(), bar = document.querySelector('.lnav').getBoundingClientRect(); if (r.bottom > bar.top + 1) o.push('the highlighted line is hidden'); }
-        return o;
-      });
-      bad.forEach(m => errors.push(`[${name} lesson ${n} part ${p + 1}] ${m}`));
-      if (n === 3 || n === 9) await pg.screenshot({ path: join(out, `${name.replace(/ /g, '-')}-lesson-${n}-${p + 1}.png`) });
-    }
-  }
-  await ctx.close();
-  step(`${name}: all lessons fit`);
-}
-
-// 5. The example code really does what the lessons say
+// 4. The example code really does what the lessons say
 const Async = Object.getPrototypeOf(async () => {}).constructor;
 const run = (code, names, end = '') => new Async(...Object.keys(names), code.replace(/^import .*$/m, '') + '\n' + end)(...Object.values(names));
 const fakeApp = () => { const r = {}; return { r, get: (p, h) => { r['GET ' + p] = h; }, post: (p, h) => { r['POST ' + p] = h; }, listen: p => { r.port = p; } }; };

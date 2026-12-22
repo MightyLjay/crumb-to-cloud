@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System architecture lab</title>
+<meta name="description" content="An interactive 3D lab for learning system architecture from scratch. Nine beginner lessons grow one online shop from a single server to load balancer, cache, CDN, replicas, queue, timeouts and shards: break the model, follow one request through real code line by line in JavaScript, TypeScript, Python, Java, Kotlin, C#, Go, PHP, Ruby or Rust, change the code and watch what happens. Then explore models of a web app, a sharded backend, video streaming, chat, ride hailing and Kubernetes microservices; tap a component to learn it, zoom inside it, push traffic, kill nodes and watch requests flow, queues fill and latency climb over time. Every component is drawn as an everyday object that works the same way: a toll plaza, a vending machine, a bank vault, a conveyor belt. Also a system design simulator or distributed systems playground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* css */
+</style>
+</head>
+<body>
+<header id="top">
+ <h1>System architecture lab</h1>
+ <div id="mode" role="group" aria-label="Learn or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
+ <select id="ls" aria-label="Choose a lesson"></select>
+ <select id="sc" aria-label="Choose a system">
+  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
+  <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
+  <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
+  <optgroup label="Real system designs"><option value="streaming">Video streaming, Netflix-style</option><option value="chat">Chat app, WhatsApp-style</option><option value="rides">Ride hailing, Uber-style</option></optgroup>
+  <optgroup label="Cloud and microservices"><option value="k8s">Microservices on Kubernetes</option></optgroup>
+ </select>
+ <select id="lg" data-lang aria-label="Programming language"></select>
+ <nav id="crumbs" aria-label="Way back"></nav>
+</header>
+
+<main id="app">
+ <section id="left">
+  <div id="stage">
+   <div id="gl"></div>
+   <div id="labels"></div>
+   <div id="hud" data-all="0" aria-live="off">
+    <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
+    <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
+    <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
+    <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
+    <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    <canvas id="spark" class="x" aria-hidden="true"></canvas>
+    <p id="hsub"></p>
+   </div>
+   <div id="tag" hidden></div>
+   <div id="log" aria-live="polite"></div>
+   <p id="msg">Loading the 3D engine…</p>
+  </div>
+
+  <div id="dock">
+   <div class="r1">
+    <button id="play" class="ib" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+    <label for="traffic">Traffic</label>
+    <input id="traffic" type="range" min="0" max="1000" step="1" value="500">
+    <output id="tv" for="traffic">–</output>
+    <button id="ctl" class="chip" aria-expanded="false" aria-controls="chips">Controls</button>
+    <button id="guide" class="chip">Guide</button>
+   </div>
+   <div class="r2" id="chips">
+    <button id="spd" class="chip">Speed 1×</button>
+    <button id="spike" class="chip">Spike 5× · 15 s</button>
+    <button id="daily" class="chip" aria-pressed="false">Daily cycle</button>
+    <button id="auto" class="chip" aria-pressed="false">Autoscaling</button>
+    <span id="evs"></span>
+    <button id="reset" class="chip">Reset</button>
+   </div>
+  </div>
+ </section>
+
+ <aside id="panel" aria-label="Guide">
+  <button id="pclose" class="btn">Close</button>
+  <div id="pbody"><p>Pick a system above, then tap any block in the 3D view to learn what it does.</p></div>
+ </aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* js */
+</script>
+</body>
+</html>

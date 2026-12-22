@@ -1,0 +1,88 @@
+/* ---------- Simulation ---------- */
+const G={play:!RM,speed:1,daily:false,auto:false};
+let cur=null,stack=[],scId='web',sel=null,ls=null;
+const clockH=t=>(6+t/120*24)%24;
+const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,1):1;
+const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);
+
+function buildSim(def,base){
+ const s={def,f:{},t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
+ (def.toggles||[]).forEach(t=>s.tog[t.id]=!!t.on);
+ for(const d of def.nodes){
+  const L=LIB[d.t]||LIB.int,g=k=>d[k]!==undefined?d[k]:L[k];
+  const n={d,L,id:d.id,name:d.label||L.name,k:g('k'),sh:g('sh'),obj:g('obj'),like:d.obj&&!d.like?null:g('like'),n:d.n||1,n0:d.n||1,
+   cap:d.cr!=null?d.cr*base:g('cap'),lat:g('lat'),hit0:g('hit'),bypass:!!g('bypass'),q:!!g('q'),pool:!!g('pool'),scal:!!g('scal'),slack:d.slack||1.6,inside:g('inside')||null,
+   warm:1,down:false,fail:0,pending:[],respawn:[],capMul:1,latMul:1,extraIn:0,split:null,
+   in:0,inS:0,served:0,drop:0,util:0,dem:0,E:0,DE:0,pDE:0,bDE:0,pF:0,low:0,bl:0,sr:0,capT:0,outs:[],ins:[]};
+  n.hit=n.hit0;s.nodes.push(n);s.N[d.id]=n;
+ }
+ for(const n of s.nodes)for(const [to,frac,kind] of (n.d.o||[])){const b=s.N[to];const e={a:n,b,frac,kind:kind||'s',flow:0,bl:0,open:false,acc:Math.random()};n.outs.push(e);b.ins.push(e);s.edges.push(e)}
+ const deg=new Map(s.nodes.map(n=>[n,n.ins.length]));const Q=s.nodes.filter(n=>!n.ins.length);s.topo=[];
+ while(Q.length){const n=Q.shift();s.topo.push(n);for(const e of n.outs){deg.set(e.b,deg.get(e.b)-1);if(!deg.get(e.b))Q.push(e.b)}}
+ s.rtopo=[...s.topo].reverse();
+ for(const n of s.rtopo){let D=0;for(const e of n.outs){if(e.kind==='a'||e.kind==='r')continue;const f=e.kind==='m'?1-(n.hit||0):e.frac;D+=f*(e.b.lat+e.b.bDE)}n.bDE=D;n.pDE=D;n.E=n.lat+D}
+ return s;
+}
+
+function tick(s,dt){
+ s.t+=dt;
+ s.timers=s.timers.filter(x=>{if(s.t>=x.end){x.off(s);return false}return true});
+ if(s.def.hook)s.def.hook(s,dt);
+ for(const n of s.nodes){
+  if(n.pending.length){const r=n.pending.filter(t=>t<=s.t).length;if(r){n.pending=n.pending.filter(t=>t>s.t);n.n=Math.min(16,n.n+r);log(`${n.name}: ${r} new instance${r>1?'s':''} ready, ${n.n} in total`)}}
+  if(n.respawn.length){const r=n.respawn.filter(t=>t<=s.t).length;if(r){n.respawn=n.respawn.filter(t=>t>s.t);n.n+=r;log(`Kubernetes replaced the crashed pod in ${n.name}`)}}
+  if(n.hit0!=null&&n.warm<1&&!n.down)n.warm=Math.min(1,n.warm+dt/25);
+ }
+ let m=1;
+ if(G.daily)m=.3+.7*(.5-.5*Math.cos(2*Math.PI*(clockH(s.t)-4)/24));
+ if(s.spikeEnd>s.t){const left=s.spikeEnd-s.t;m*=1+4*clamp(Math.min((15-left)/2,left/2),0,1)}
+ s.rate=s.traffic*m;
+ for(const n of s.nodes){n.in=n.extraIn;n.inS=0;n.dem=0}
+ let Rs=0,deg=0;
+ for(const [id,sh,abs] of s.def.entry){const n=s.N[id],mu=s.mul[id]||1;if(abs)n.in+=abs*mu;else{const r=s.rate*sh*mu;n.in+=r;n.inS+=r;Rs+=r}}
+ for(const n of s.topo){
+  const sr=n.in>0?n.inS/n.in:0;n.sr=sr;
+  if(n.q){
+   n.capT=Infinity;
+   if(n.down){n.drop=n.in;n.served=0;n.util=0;for(const e of n.outs)e.flow=0;continue}
+   let tot=0,pres=0;
+   for(const e of n.outs){const want=n.in*e.frac,c=capOf(e.b),out=Math.min(want+e.bl/dt,c);e.bl=Math.max(0,e.bl+(want-out)*dt);if(e.bl>5e6)e.bl=5e6;e.flow=out;e.b.in+=out;e.b.dem+=want+e.bl/20;tot+=e.bl;pres=Math.max(pres,c>0?(want+e.bl/20)/c:(want>0||e.bl>0?9:0))}
+   n.bl=tot;n.served=n.in;n.drop=0;n.util=pres;continue;
+  }
+  let served,pass=false;
+  if(n.down){n.capT=0;n.util=0;if(n.bypass){served=n.in;pass=true}else served=0}
+  else{n.capT=capOf(n);served=Math.min(n.in,n.capT);n.util=n.capT>0?Math.max(n.in,n.dem)/n.capT:0}
+  let alive=0;if(n.d.bal)for(const e of n.outs)if(!e.b.down)alive+=e.frac;
+  if(n.d.bal&&!alive)served=0;
+  if(n.fail)served*=1-n.fail; // the program itself answers with an error
+  n.served=served;n.drop=n.in-served;
+  for(const e of n.outs){
+   let f=e.frac;
+   if(n.split&&n.split[e.b.id]!=null)f=n.split[e.b.id];
+   if(e.kind==='m')f=pass?1:1-n.hit*n.warm;
+   if(n.d.bal)f=e.b.down?0:e.frac/alive;
+   let flow=served*f;const sync=e.kind!=='a'&&e.kind!=='r';
+   if(e.kind==='cb'){if(s.tog.cb){if(e.b.E>900)e.open=true;else if(e.b.E<400)e.open=false}else e.open=false;if(e.open){deg+=flow*sr;flow=0}}
+   if(sync&&s.tog.rt&&e.b.pF>0)flow*=1+2*e.b.pF;
+   e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;
+  }
+ }
+ for(const n of s.rtopo){
+  let own=0,D=0;
+  if(n.q)own=n.lat;
+  else if(!n.down){const u=n.util;own=n.lat*n.latMul/(1-Math.min(u,.95));if(u>1)own*=Math.min(1+(u-1)*2,6)}
+  if(!n.q)for(const e of n.outs){if(e.kind==='a'||e.kind==='r')continue;if(e.open){D+=n.served>0?2:0;continue}const f=n.served>0?e.flow/n.served:0;D+=f*Math.min(e.b.E,1e4)}
+  n.DE=D;n.E=Math.min(own+D,3e4);n.pDE=n.pDE*.9+D*.1;n.pF=n.in>0?n.drop/n.in:0;
+ }
+ let errN=0;for(const n of s.nodes)errN+=n.drop*n.sr;
+ s.Rs=Rs;s.err=Rs>0?clamp(errN/Rs,0,1):0;s.deg=Rs>0?clamp(deg/Rs,0,1):0;
+ let lw=0,ls=0;for(const [id,sh,abs] of s.def.entry)if(!abs){const w=sh*(s.mul[id]||1);lw+=w;ls+=w*s.N[id].E}
+ s.lat=lw?ls/lw:0;
+ let mf=1;for(const e of s.edges)if(e.flow>mf)mf=e.flow;s.maxF=mf;
+ if(G.auto)for(const n of s.nodes){
+  if(!n.scal||n.down)continue;const u=n.util;
+  if(u>.75&&!n.pending.length&&n.n<16){const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`Autoscaling ${n.name}: booting ${add} more, ready in about 8 s`)}}
+  if(u<.3&&n.n>n.n0){n.low+=dt;if(n.low>15){n.n--;n.low=0;log(`${n.name} scaled in to ${n.n}`)}}else n.low=0;
+ }
+ s.histT+=dt;if(s.histT>=.5){s.histT=0;s.hist.push([s.lat,s.err]);if(s.hist.length>120)s.hist.shift()}
+}

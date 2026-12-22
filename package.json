@@ -5,10 +5,13 @@
   "description": "Interactive 3D lab for learning system architecture",
   "type": "module",
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "lint": "node scripts/lint.mjs",
     "serve": "http-server -c-1 -p 5173 .",
-    "test": "node tests/lessons.test.mjs && node tests/languages.test.mjs && node tests/smoke.test.mjs"
+    "test": "node tests/run.mjs"
   },
   "devDependencies": {
+    "eslint": "^9.39.5",
     "http-server": "^14.1.1",
     "playwright": "^1.48.0",
     "three": "0.147.0"

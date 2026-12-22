@@ -1,0 +1,27 @@
+/* ---------- Camera ---------- */
+let tw=null,moved=false;ctl.addEventListener('start',()=>{moved=true});
+const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
+// Three-quarter view; moves and scales until every object fits the free part of the stage.
+function fitView(){
+ port=W/H<.85;const el=port?.84:.7,az=port?HP-.2:-.4,hud=$('hud'),hb=hud.offsetTop+hud.offsetHeight,hr=hud.offsetLeft+hud.offsetWidth;
+ const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
+ const px=port||ls&&W<500?26:44,solve=top=>{
+  const L=px,Rr=W-px,T=top,B=H-(tracing()?78:port||ls&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
+  tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
+  fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
+  for(let i=0;i<24;i++){
+   fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
+   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
+   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
+   const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
+   tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u/Math.sin(el));dist*=1+(k-1)*.8;
+  }
+  return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit};
+ };
+ let v=solve(port?hb+22:ls?40:54);if(!port&&v.hit)v=solve(hb+(ls?34:40));
+ return v;
+}
+function flyTo(pos,tgt,ms,cb){if(RM||!ms){cam.position.copy(pos);ctl.target.copy(tgt);ctl.update();tw=null;if(cb)cb();return}tw={t:0,ms,p0:cam.position.clone(),p1:pos.clone(),q0:ctl.target.clone(),q1:tgt.clone(),cb}}
+function fit(ms){const v=fitView();flyTo(v.pos,v.tgt,ms)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||(w===W&&h===H))return;const was=port;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(cur&&cur.nodes[0].v&&((w/h<.85)!==was||!moved))fit(0)}
+const ro=new ResizeObserver(resize);ro.observe(stage);

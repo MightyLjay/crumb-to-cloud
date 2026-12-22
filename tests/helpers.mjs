@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { mkdirSync, existsSync } from 'node:fs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const page = pathToFileURL(join(root, 'index.html')).href;
+const page = pathToFileURL(process.env.LAB_PAGE || join(root, 'index.html')).href; // run.mjs tests a copy, so the page can be rebuilt meanwhile
 export const out = join(root, 'tests', 'out');
 mkdirSync(out, { recursive: true });
 const three = join(root, 'node_modules', 'three');
@@ -13,15 +13,17 @@ if (!existsSync(three)) { console.error('Run "npm install" first (needs node_mod
 
 export const errors = [];
 export const step = m => console.log('  ' + m);
-const browser = await chromium.launch({
+// Windows draws with the graphics card: three times as fast, and closer to what people use. LAB_GPU=0 draws in software, as elsewhere.
+const gpu = process.platform === 'win32' && process.env.LAB_GPU !== '0';
+export const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  args: [...(gpu ? ['--use-angle=d3d11', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'],
 });
 
 export async function open(ctxOpts, hash, tag) {
   const ctx = await browser.newContext(ctxOpts);
   const pg = await ctx.newPage();
-  pg.on('pageerror', e => errors.push(`[${tag}] ${e.message}${(/index\.html:\d+/.exec(e.stack) || [''])[0].replace(/.*:/, ' at line ')}`));
+  pg.on('pageerror', e => errors.push(`[${tag}] ${e.message}${(/\.html:\d+/.exec(e.stack) || [''])[0].replace(/.*:/, ' at line ')}`));
   await pg.route('**/*', r => {
     const u = r.request().url();
     if (u.includes('three.min.js')) return r.fulfill({ path: join(three, 'build', 'three.min.js'), contentType: 'application/javascript' });
@@ -41,8 +43,21 @@ export async function hudOk(pg, tag) {
   return t.replace(/\n/g, ' | ');
 }
 
+// Waits until the camera and the labels have stopped moving. On a busy computer that can take a while.
+export async function still(pg, tag, limit = 12000) {
+  const at = () => pg.evaluate(() => [...document.querySelectorAll('.nl')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.bottom)]; }));
+  const end = Date.now() + limit;
+  for (let old = await at(); ;) {
+    await pg.waitForTimeout(160); const now = await at();
+    if (now.length === old.length && now.every((p, i) => Math.abs(p[0] - old[i][0]) < 2 && Math.abs(p[1] - old[i][1]) < 2)) return;
+    if (Date.now() > end) { errors.push(`[${tag}] the labels never stop moving`); return; }
+    old = now;
+  }
+}
+
 // Labels must not cover each other or run off the sides of the stage.
 export async function labelsOk(pg, tag) {
+  await still(pg, tag);
   const bad = await pg.evaluate(() => {
     const stage = document.getElementById('stage').getBoundingClientRect(), hud = document.getElementById('hud').getBoundingClientRect(), out = [];
     const L = [...document.querySelectorAll('.nl')].map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));

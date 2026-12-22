@@ -20,10 +20,6 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--em);outline-offset:2px}
 h2,h3,p,ol{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
 #top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line)}
 #top h1{margin:0;font-size:18px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
 #sc,#ls,#lg,.pick select{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%}
@@ -34,23 +30,6 @@ h2,h3,p,ol{margin:0}
 body.learn #sc,body.learn #crumbs,body:not(.learn) #ls,body:not(.srv) #lg,#crumbs:empty{display:none}
 @media(max-width:600px){#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ls,#sc{flex:1 1 150px}}
 #crumbs button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}
-</style>
-<header id="top">
- <h1>System architecture lab</h1>
- <div id="mode" role="group" aria-label="Learn or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
- <select id="ls" aria-label="Choose a lesson"></select>
- <select id="sc" aria-label="Choose a system">
-  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
-  <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
-  <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
-  <optgroup label="Real system designs"><option value="streaming">Video streaming, Netflix-style</option><option value="chat">Chat app, WhatsApp-style</option><option value="rides">Ride hailing, Uber-style</option></optgroup>
-  <optgroup label="Cloud and microservices"><option value="k8s">Microservices on Kubernetes</option></optgroup>
- </select>
- <select id="lg" data-lang aria-label="Programming language"></select>
- <nav id="crumbs" aria-label="Way back"></nav>
-</header>
-
-<style>
 #app{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
 #left{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 #stage{position:relative;overflow:hidden;background:var(--bg)}
@@ -83,27 +62,6 @@ body.learn #sc,body.learn #crumbs,body:not(.learn) #ls,body:not(.srv) #lg,#crumb
 #tag.bad{background:var(--red);color:#fff}
 #msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-weight:600;color:var(--mute);margin:0}
 @media(max-width:600px){#hud{gap:2px 12px;padding:5px 12px;top:8px;left:8px;max-width:calc(100% - 16px)}#hud b{font-size:16px}#hsub{display:none}.nl{padding:3px 9px}}
-</style>
-<main id="app">
- <section id="left">
-  <div id="stage">
-   <div id="gl"></div>
-   <div id="labels"></div>
-   <div id="hud" data-all="0" aria-live="off">
-    <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
-    <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
-    <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
-    <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
-    <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
-    <canvas id="spark" class="x" aria-hidden="true"></canvas>
-    <p id="hsub"></p>
-   </div>
-   <div id="tag" hidden></div>
-   <div id="log" aria-live="polite"></div>
-   <p id="msg">Loading the 3D engine…</p>
-  </div>
-
-<style>
 #dock{background:var(--panel);padding:6px max(12px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));border-top:1px solid var(--line)}
 .r1{display:flex;align-items:center;gap:6px 12px}
 .r1 label{font-weight:700;font-size:15px}
@@ -123,28 +81,6 @@ body.ctrls:not(.learn) .r2{display:flex}
 .chip.on{background:var(--pink);color:var(--dk)}
 #guide,body.learn #ctl,body.recap #dock{display:none}
 @media(max-width:899px){body:not(.learn) .r1{flex-wrap:wrap}body:not(.learn) #guide{display:block}#guide,#ctl{flex:1 1 40%}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}
-</style>
-  <div id="dock">
-   <div class="r1">
-    <button id="play" class="ib" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
-    <label for="traffic">Traffic</label>
-    <input id="traffic" type="range" min="0" max="1000" step="1" value="500">
-    <output id="tv" for="traffic">–</output>
-    <button id="ctl" class="chip" aria-expanded="false" aria-controls="chips">Controls</button>
-    <button id="guide" class="chip">Guide</button>
-   </div>
-   <div class="r2" id="chips">
-    <button id="spd" class="chip">Speed 1×</button>
-    <button id="spike" class="chip">Spike 5× · 15 s</button>
-    <button id="daily" class="chip" aria-pressed="false">Daily cycle</button>
-    <button id="auto" class="chip" aria-pressed="false">Autoscaling</button>
-    <span id="evs"></span>
-    <button id="reset" class="chip">Reset</button>
-   </div>
-  </div>
- </section>
-
-<style>
 #panel{background:var(--panel);overflow-y:auto;border-left:1px solid var(--line);padding:20px 22px 28px;overscroll-behavior:contain}
 #pclose{display:none;float:right}
 @media(max-width:899px){#panel{position:fixed;left:0;right:0;bottom:0;max-height:62%;z-index:30;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -10px 30px #0004;padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}#panel.open{transform:none}#pclose{display:inline-block}}
@@ -237,7 +173,71 @@ body.learn #panel{padding-bottom:0}
 .nv{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .nv span{font-size:14px;color:var(--mute);font-weight:600}
 @media(max-width:899px){.say{min-height:0}.lnav{margin-top:12px;padding-top:10px}}
+.wl{padding:4px 8px 4px calc(6px + var(--pad));background:#1c2824;font:13px/1.65 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+.wl textarea{display:block;width:100%;min-height:44px;padding:9px 10px;border:2px solid #8be8c1;border-radius:8px;background:#0f1815;color:#fff;font:600 16px/1.4 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;resize:none;overflow:hidden;overflow-wrap:anywhere}
+.wl textarea::placeholder{color:#a9b8b2;font-weight:400;opacity:1}
+#wf .code:first-child{padding-bottom:4px}#wf .code:last-child{padding-top:4px}
+#wr[aria-disabled=true]{opacity:.6}
+.hints{margin:12px 0 0;padding-left:22px;display:grid;gap:8px}.hints:empty{display:none}.hints li::marker{font-weight:800;color:var(--go)}
+.wv.idle:empty{display:none}.wv.idle{background:none;padding:0}.wv.no>p:first-child>b{color:var(--bad)}
+.hints li,.stuck{scroll-margin:12px 0 90px}.stuck{margin-top:10px!important}
 </style>
+</head>
+<body>
+<header id="top">
+ <h1>System architecture lab</h1>
+ <div id="mode" role="group" aria-label="Learn or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
+ <select id="ls" aria-label="Choose a lesson"></select>
+ <select id="sc" aria-label="Choose a system">
+  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
+  <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
+  <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
+  <optgroup label="Real system designs"><option value="streaming">Video streaming, Netflix-style</option><option value="chat">Chat app, WhatsApp-style</option><option value="rides">Ride hailing, Uber-style</option></optgroup>
+  <optgroup label="Cloud and microservices"><option value="k8s">Microservices on Kubernetes</option></optgroup>
+ </select>
+ <select id="lg" data-lang aria-label="Programming language"></select>
+ <nav id="crumbs" aria-label="Way back"></nav>
+</header>
+
+<main id="app">
+ <section id="left">
+  <div id="stage">
+   <div id="gl"></div>
+   <div id="labels"></div>
+   <div id="hud" data-all="0" aria-live="off">
+    <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
+    <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
+    <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
+    <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
+    <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    <canvas id="spark" class="x" aria-hidden="true"></canvas>
+    <p id="hsub"></p>
+   </div>
+   <div id="tag" hidden></div>
+   <div id="log" aria-live="polite"></div>
+   <p id="msg">Loading the 3D engine…</p>
+  </div>
+
+  <div id="dock">
+   <div class="r1">
+    <button id="play" class="ib" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+    <label for="traffic">Traffic</label>
+    <input id="traffic" type="range" min="0" max="1000" step="1" value="500">
+    <output id="tv" for="traffic">–</output>
+    <button id="ctl" class="chip" aria-expanded="false" aria-controls="chips">Controls</button>
+    <button id="guide" class="chip">Guide</button>
+   </div>
+   <div class="r2" id="chips">
+    <button id="spd" class="chip">Speed 1×</button>
+    <button id="spike" class="chip">Spike 5× · 15 s</button>
+    <button id="daily" class="chip" aria-pressed="false">Daily cycle</button>
+    <button id="auto" class="chip" aria-pressed="false">Autoscaling</button>
+    <span id="evs"></span>
+    <button id="reset" class="chip">Reset</button>
+   </div>
+  </div>
+ </section>
+
  <aside id="panel" aria-label="Guide">
   <button id="pclose" class="btn">Close</button>
   <div id="pbody"><p>Pick a system above, then tap any block in the 3D view to learn what it does.</p></div>
@@ -253,7 +253,6 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=n=>{if(!isFinite(n))return '∞';n=Math.max(0,n);if(n<1000)return String(Math.round(n));if(n<1e6)return (n/1e3).toFixed(n<1e4?1:0).replace(/\.0$/,'')+'k';return (n/1e6).toFixed(n<1e7?1:0).replace(/\.0$/,'')+'M'};
 const fms=ms=>ms<1000?Math.round(ms)+' ms':(ms/1000).toFixed(1)+' s';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /* ---------- Component library ---------- */
 const LIB={
 users:{name:'Users',obj:'people',like:['customers at the door','You don’t choose how many turn up or when, and a crowd can arrive all at once.'],k:'client',sh:'people',cap:1e12,lat:20,
@@ -373,8 +372,6 @@ ext:{name:'External API',obj:'office',like:['another company across town','You c
  nums:'Third-party p99 latencies of 1–3 s are common.'},
 int:{name:'Component',obj:'stall',k:'compute',sh:'blade',cap:1e9,lat:1}
 };
-const CAT={edge:'Edge and networking',compute:'Compute',data:'Data and storage',async:'Asynchronous messaging',client:'Clients',ext:'Outside your system'};
-
 /* ---------- Systems (zoom level 1) ---------- */
 const SC={
 web:{title:'Web app fundamentals',traffic:8000,
@@ -399,7 +396,7 @@ web:{title:'Web app fundamentals',traffic:8000,
   {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then repair the cache: it comes back empty, so it needs a while to help again.',run:s=>{s.N.cache.down=true;select('cache')}},
   {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',run:s=>spike(s)},
   {t:'Primary database dies',d:'Writes (15% of requests) fail until a replica is promoted after about 10 s. Turn off Auto-failover (under Controls) to see an outage that waits for a human.',run:s=>{s.N.db.down=true;select('db')}},
-  {t:'Find the write ceiling',d:'Traffic jumps to 36k rps with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:s=>{setTraffic(36000);setAuto(true)}}]},
+  {t:'Find the write ceiling',d:'Traffic jumps to 36k rps with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
 
 scale:{title:'Shards, queues and hot keys',traffic:5000,
  sum:'One database can’t take all the writes any more, so the data is split and slow work waits in a queue.||Data is split into shards by key. Slow side work moves onto a queue so users don’t wait for it.',
@@ -424,7 +421,7 @@ scale:{title:'Shards, queues and hot keys',traffic:5000,
  hook:s=>{s.N.rt.split=s.tog.hot?{sa:.8,sb:.1,sc:.1}:null},
  exps:[
   {t:'Celebrity hot key',d:'One celebrity’s posts all hash to Shard A. A turns red while B and C idle. Real fixes: cache that key hard, or split it into key#1…key#N across shards.',run:s=>{s.tog.hot=true;renderChips();select('sa')}},
-  {t:'Bulk import job',d:'2,500 extra jobs per second for 15 s. The backlog grows but user latency stays flat: the queue protects the request path. Add workers to drain it faster.',run:s=>{fireEvent(0);select('q')}},
+  {t:'Bulk import job',d:'2,500 extra jobs per second for 15 s. The backlog grows but user latency stays flat: the queue protects the request path. Add workers to drain it faster.',run:()=>{fireEvent(0);select('q')}},
   {t:'Lose Shard B',d:'A third of the data is unreachable, but two thirds of users notice nothing. That small blast radius is a big reason to shard; replicas per shard would cover it.',run:s=>{s.N.sb.down=true;select('sb')}},
   {t:'Spike with autoscaling',d:'App servers and workers scale out. The shards don’t, so they become the limit.',run:s=>{setAuto(true);spike(s)}}]},
 
@@ -464,7 +461,7 @@ streaming:{title:'Video streaming, Netflix-style',traffic:50000,
  events:[{id:'prem',label:'Premiere night',secs:25,on:s=>{s.mul.u=4;s.prem=1},off:s=>{s.mul.u=1;s.prem=0}}],
  hook:s=>{s.N.cdn.hit=s.tog.pp?.98:(s.prem?.8:.95)},
  exps:[
-  {t:'Premiere night',d:'Viewers ×4 and the new episode isn’t cached yet, so CDN misses hammer origin storage. Run it again with Pre-position content on (under Controls).',run:s=>{fireEvent(0);select('org')}},
+  {t:'Premiere night',d:'Viewers ×4 and the new episode isn’t cached yet, so CDN misses hammer origin storage. Run it again with Pre-position content on (under Controls).',run:()=>{fireEvent(0);select('org')}},
   {t:'Lose the CDN',d:'Every segment falls back to origin storage, which melts. This is why big streamers spread traffic over several CDNs.',run:s=>{s.N.cdn.down=true;select('cdn')}},
   {t:'Recommendation cache fails',d:'Every home-screen lookup goes to Cassandra, which can’t take it. Netflix designs for this with fallbacks such as a generic popular-titles row.',run:s=>{s.N.evc.down=true;select('cas')}},
   {t:'Upload flood',d:'Twenty extra uploads a second for 20 s. The encoding backlog grows, but viewers notice nothing: the pipeline is fully decoupled.',run:s=>{s.N.tq.extraIn=20;s.timers.push({end:s.t+20,off:x=>{x.N.tq.extraIn=0}});select('tq')}}]},
@@ -497,7 +494,7 @@ chat:{title:'Chat app, WhatsApp-style',traffic:40000,
  entry:[['u',1]],
  events:[{id:'ny',label:'New Year’s midnight',secs:20,on:s=>{s.mul.u=4},off:s=>{s.mul.u=1}}],
  exps:[
-  {t:'New Year’s midnight',d:'Four times the usual messages for 20 s. Gateways and the chat service can autoscale (turn it on under Controls); Presence and the message store can’t, so they cap throughput. Delivery lags on Kafka instead of failing.',run:s=>{fireEvent(0)}},
+  {t:'New Year’s midnight',d:'Four times the usual messages for 20 s. Gateways and the chat service can autoscale (turn it on under Controls); Presence and the message store can’t, so they cap throughput. Delivery lags on Kafka instead of failing.',run:()=>{fireEvent(0)}},
   {t:'Presence store dies',d:'The chat service can’t find recipients, so sends fail even though storage is healthy. It’s a hard dependency on the send path.',run:s=>{s.N.pres.down=true;select('pres')}},
   {t:'Push provider outage',d:'Offline users stop getting notifications, but senders still see 100% success: the failure is behind the queue.',run:s=>{s.N.push.down=true;select('push')}},
   {t:'Lose two gateways',d:'Their users reconnect to the remaining two, which jump to about 80% load. Plan capacity so you can lose a chunk of the fleet.',run:s=>{s.N.ws.n=2;s.N.ws.n0=2;select('ws')}}]},
@@ -543,7 +540,7 @@ rides:{title:'Ride hailing, Uber-style',traffic:120000,
  events:[{id:'rain',label:'Rainstorm',secs:25,on:s=>{s.mul.rid=4},off:s=>{s.mul.rid=1}}],
  hook:s=>{s.mul.drv=s.tog.p1?4:1},
  exps:[
-  {t:'Rainstorm',d:'Ride requests ×4. Matching saturates; with Autoscaling on it recovers after the boot delay. Surge pricing exists partly to shape this demand.',run:s=>{fireEvent(0);select('match')}},
+  {t:'Rainstorm',d:'Ride requests ×4. Matching saturates; with Autoscaling on it recovers after the boot delay. Surge pricing exists partly to shape this demand.',run:()=>{fireEvent(0);select('match')}},
   {t:'Drivers ping every second',d:'Four times the location writes. The location service and geo index overload and Kafka builds a backlog for pricing. Real apps ping less often when a driver is idle.',run:s=>{s.tog.p1=true;renderChips();select('loc')}},
   {t:'Lose a geo index node',d:'Half the index capacity is gone and every ping and every match depends on it. The survivor runs at about 80%.',run:s=>{s.N.geo.n=1;s.N.geo.n0=1;select('geo')}}]},
 
@@ -578,12 +575,11 @@ k8s:{title:'Microservices on Kubernetes',traffic:5000,selfHeal:1,
  toggles:[{id:'cb',label:'Circuit breaker'},{id:'rt',label:'Retries ×3'}],
  events:[{id:'slow',label:'Provider slows',secs:25,on:s=>{const p=s.N.prov;p.latMul=12;p.capMul=.4},off:s=>{const p=s.N.prov;p.latMul=1;p.capMul=1}}],
  exps:[
-  {t:'Slow payment provider',d:'The provider takes 3 s instead of 250 ms. Payments’ threads all wait, Payments stops answering, and Orders fails too: a cascading failure. Catalog keeps working because it doesn’t depend on Payments.',run:s=>{fireEvent(0);select('ord')}},
+  {t:'Slow payment provider',d:'The provider takes 3 s instead of 250 ms. Payments’ threads all wait, Payments stops answering, and Orders fails too: a cascading failure. Catalog keeps working because it doesn’t depend on Payments.',run:()=>{fireEvent(0);select('ord')}},
   {t:'Same, with a circuit breaker',d:'Once calls get slow the breaker opens: Payments answers instantly with “payment pending” and settles later. Orders stays up; those requests count as degraded, not failed.',run:s=>{s.tog.cb=true;renderChips();fireEvent(0);select('pay')}},
   {t:'Retry storm',d:'Every failed call is retried up to 3 times, so the struggling Payments service gets up to 3× the load and can’t recover. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('pay')}},
   {t:'Crash a pod',d:'One Orders pod dies. Kubernetes notices and starts a replacement in about 6 s; the other pods carry the load meanwhile.',run:s=>{const o=s.N.ord;o.n--;o.respawn.push(s.t+6);select('ord')}}]}
 };
-
 /* ---------- Inside components (zoom level 2) ---------- */
 const IN={
 lb:{title:'Inside the load balancer',
@@ -699,19 +695,19 @@ cdn:{title:'Inside the CDN',
   {t:'Purge everything',d:'Both tiers are empty, so origin briefly sees nearly every request. Purge by URL or tag, not everything at once.',run:s=>{s.N.ec.warm=0;s.N.sh.warm=0;select('org')}},
   {t:'Shield tier off',d:'Every edge miss goes straight to origin: about 3× the origin load.',run:s=>{s.N.sh.down=true;select('org')}}]}
 };
-
 /* ---------- Lessons (the Learn path) ---------- */
-// One shop that grows. Every lesson has the same four steps:
+// One shop that grows. Every lesson has the same five steps:
 //   try    feel the problem in the model            (intro, try: tasks)
 //   code   follow one request through the fix       (steps; the code itself is in LANGS)
 //   change edit the code and watch the model react  (say, knobs, tasks)
+//   write  type the missing line, which really runs (see write.js)
 //   recap  what to remember                         (recap)
 // scene(k, step) returns the model for the knob values k. Hooks read k live; a knob with re:1 rebuilds the model.
 // A task: t text, b button, run(a) what the button does, ok(s,k) when it counts as done, then what it means, fix [label, run].
 // A code step: go 'from>to' (or at 'node'), say the words on the letter, t the explanation, v values. LANGS says which lines it points at.
 // Text marks: **new word**, *stress*, `code`, and || (what follows is folded behind “Tell me more”).
 // stat: the number the lesson is about (ok, lat or both; default ok). star: the new part, which stays in colour while the rest fades.
-const STEPS=[['try','Problem'],['code','Code'],['change','Change it'],['recap','Recap']];
+const STEPS=[['try','Problem'],['code','Code'],['change','Change'],['write','Write'],['recap','Recap']];
 const EASY={
 users:{label:'Visitors',lat:0,what:'People using your shop in a browser or an app. Every tap sends a request: a message that asks for something.'},
 app:{label:'Server',cap:500,what:'A computer that runs your code. It reads each request, collects what it needs and sends an answer back.'},
@@ -878,7 +874,7 @@ const LESSONS=[
 
 {t:'Do it later',stat:'lat',star:['q','wk'],full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
-  return {traffic:200,entry:[['u',1]],hook:s=>{if(s.N.wk)s.N.wk.n=k.w},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1]],{label:'Servers',n:2}),nd('db','db',4,-5.5),
+  return {traffic:200,entry:[['u',1]],hook:s=>{if(s.N.wk)s.N.wk.n=k.w},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
  intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
  try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
@@ -951,9 +947,9 @@ const LESSONS=[
   words:[['Shard','a database that holds a part of the data'],['Hash','a rule that turns text into a number, always the same one'],['Hot key','one customer or item that gets most of the traffic'],['Consistent hashing','a rule that moves little data when you add a shard']],
   real:'MongoDB, Cassandra and Vitess (for MySQL) shard for you. Our `hash` is about the simplest one that works; real ones mix the letters better.'}},
 
-{t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['recap','Recap']],
+{t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
  scene:k=>{const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
-  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);a.n=Math.max(1,k.srv-(s.f.crash||0));if(s.N.rep)s.N.rep.n=k.rep;a.split=k.rep?{db:w,rep:r}:{db:w+r}},
+  return {traffic:k.rush||300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);a.n=Math.max(1,k.srv-(s.f.crash||0));if(s.N.rep)s.N.rep.n=k.rep;a.split=k.rep?{db:w,rep:r}:{db:w+r}},
    nodes:[nd('u','users',k.cdn?-14:k.lb?-8.5:-3.5,0,[[first,1]]),...(k.cdn?[nd('cdn','cdn',-8.5,0,[[next,0,'m']],{hit:.5})]:[]),...(k.lb?[nd('lb','lb',-3,0,[['app',1]])]:[]),
     nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'a']:['mail',w]],{label:k.lb?'Servers':'Server'}),
     ...(k.cache?[nd('cache','cache',8.2,-5.8)]:[]),nd('db','db',9.5,.2,k.rep?[['rep',1,'r']]:[]),...(k.rep?[nd('rep','replica',15.3,-3.4,[],{cap:1500})]:[]),
@@ -978,7 +974,361 @@ const LESSONS=[
   words:[['System architecture','deciding which parts you need and how they talk to each other'],['Docker Compose','one file that starts all the programs of a system together']],
   real:'Build lessons 1 to 3 on your own computer: one server, one database, then a cache.'}}
 ];
+/* ---------- Running the learner's line ---------- */
+// The code runs for real, in a Web Worker: a separate thread without access to the page, its storage or the network.
+// Time in there is virtual. “4 seconds” pass in an instant, but they are measured, so a slow answer still counts as slow.
+// Everything in world() and in an exercise's test() is sent to the worker as text, so it can't use anything outside itself.
+function world(){
+ const post=self.postMessage.bind(self),pipe=new MessageChannel(),wake=[];
+ pipe.port1.onmessage=()=>wake.shift()();
+ const settle=()=>new Promise(r=>{wake.push(r);pipe.port2.postMessage(0)}); // lets everything that can go on do so
+ for(const k of ['fetch','XMLHttpRequest','WebSocket','WebSocketStream','WebTransport','EventSource','importScripts','indexedDB','caches','BroadcastChannel','Worker','SharedWorker','navigator','location','name','origin'])for(let o=self;o;o=Object.getPrototypeOf(o))try{delete o[k]}catch(e){/* some can't be removed */}
+ self.addEventListener('unhandledrejection',e=>e.preventDefault());
+ let now=0,last=0;const timers=new Map();
+ const add=(fn,ms,every,args)=>{timers.set(++last,{at:now+Math.max(0,+ms||0),fn,args,every});return last};
+ const later=(fn,ms,...a)=>add(fn,ms,0,a),again=(fn,ms,...a)=>add(fn,ms,Math.max(1,+ms||1),a),stop=id=>{timers.delete(id)};
+ const wait=ms=>new Promise(r=>{later(r,ms)});
+ const next=()=>{let id=0,t=null;for(const [i,x] of timers)if(!t||x.at<t.at){id=i;t=x}return [id,t]};
+ const fire=(id,t)=>{now=Math.max(now,t.at);if(t.every)t.at=now+t.every;else timers.delete(id);t.fn(...t.args)};
+ // Moves the clock on until the work is done, or until the limit. Gives {v: the result, err, ms: how long it took, late}.
+ const run=async(start,limit=3e4)=>{
+  const from=now,out={ms:0};let over=false;
+  try{Promise.resolve(start()).then(v=>{out.v=v;over=true},e=>{out.err=e;over=true})}catch(e){out.err=e;return out}
+  for(let k=0;k<2e4;k++){await settle();if(over)break;const [id,t]=next();if(!t||t.at>from+limit)break;fire(id,t)}
+  if(!over)out.late=true;out.ms=now-from;return out;
+ };
+ // Moves the clock to a moment, and does whatever was planned before it.
+ const goTo=async at=>{for(let k=0;k<2e4;k++){await settle();const [id,t]=next();if(!t||t.at>at)break;fire(id,t)}now=Math.max(now,at)};
+ const BASE=Date.UTC(2026,0,5,9),Clock=class extends Date{constructor(...a){if(a.length)super(...a);else super(BASE+now)}static now(){return BASE+now}};
+ const signal={
+  timeout:ms=>{if(!(ms>=0))throw new TypeError('AbortSignal.timeout needs a number of milliseconds');const c=new AbortController();later(()=>c.abort(new DOMException('The operation timed out.','TimeoutError')),ms);return c.signal},
+  abort:r=>AbortSignal.abort(r),any:list=>AbortSignal.any(list)};
+ const plain=x=>{try{return JSON.stringify(x)}catch(e){return undefined}},thenable=x=>!!x&&typeof x.then==='function';
+ // A small Express: keeps the routes, and calls them with stand-ins for the request and the answer.
+ const server=()=>{
+  const routes={},before=[],app={use:f=>{if(typeof f==='function')before.push(f);return app},listen:(p,f)=>{if(f)later(f,0);return app}};
+  for(const m of ['get','post','put','delete'])app[m]=(p,...h)=>{routes[m+' '+p]=h;return app};
+  const call=(route,req)=>{
+   const out={headers:{}},t0=now;let done;const ended=new Promise(r=>{done=r});
+   const end=more=>{if(out.sent)return res;Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
+   const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
+   const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
+   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status:c=>{out.status=c;return res},json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
+    sendStatus:c=>{out.status=c;return end({})},sendFile:(f,o)=>end({file:(o&&o.root?o.root+'/':'')+f})};
+   const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
+   // Middleware first, then the route: each one goes on only if the one before called next().
+   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,()=>{on=true});if(!on)break}await null};
+   return run(()=>Promise.race([ended,all()])).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
+  };
+  return {app,express:Object.assign(()=>app,{json:()=>()=>{}}),call};
+ };
+ const say=e=>e&&{name:String(e.name||'Error'),message:String(e.message||e)};
+ let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ Math.random=random; // the same line always gets the same verdict
+ return {post,say,w:{now:()=>now,wait,run,goTo,later,server,say,random},names:{setTimeout:later,setInterval:again,clearTimeout:stop,clearInterval:stop,Date:Clock,performance:{now:()=>now},AbortSignal:signal,
+  self:undefined,globalThis:undefined,postMessage:undefined,fetch:undefined,close:undefined,console:{log(){},warn(){},error(){}}}};
+}
+const HIDDEN='setTimeout setInterval clearTimeout clearInterval Date performance AbortSignal self globalThis postMessage fetch close console';
+// Puts the line into the program and runs the exercise's test on it. The answer is one of
+// {r}: what the test measured, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
+// {blocked}: this browser gave us no worker, {stopped}: a newer run took over.
+let runner=null;
+function runLine(ex,line){
+ if(runner)runner.stop();
+ return new Promise(done=>{
+  const code=ex.code.replace(/^import .*$/gm,'').replace(/^( *)¤$/m,(m,i)=>i+line+'\n'),names=[...new Set(`${HIDDEN} ${ex.uses||''}`.trim().split(/\s+/))];
+  const text=`"use strict";const {post,say,w,names}=(${world})();const test=${ex.test};
+const make=stand=>{const {${names.join(',')}}={...names,...stand};{
+${code}
+;return ${ex.out}}};
+self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({r:JSON.stringify(r)}),e=>post({err:say(e)}))};post('ready');`;
+  let wk,url,clock,over=false;
+  const end=x=>{if(over)return;over=true;clearTimeout(clock);if(wk)wk.terminate();URL.revokeObjectURL(url);runner=null;done(x)};
+  runner={stop:()=>end({stopped:true})};
+  try{url=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));wk=new Worker(url)}catch(e){end({blocked:true});return}
+  clock=setTimeout(()=>end({blocked:true}),1e4);
+  wk.onerror=e=>{
+   if(e.preventDefault)e.preventDefault();const m=e.message||'';
+   end(!m?{blocked:true}:/SyntaxError/.test(m)?{syntax:m.replace(/^.*?SyntaxError: /,'')}:{err:{name:'Error',message:m.replace(/^Uncaught (\w*Error: )?/,'')}});
+  };
+  wk.onmessage=e=>{
+   if(e.data==='ready'){clearTimeout(clock);clock=setTimeout(()=>end({endless:true}),2000);wk.postMessage(0)}
+   else end(e.data&&e.data.r?{r:JSON.parse(e.data.r)}:e.data||{});
+  };
+ });
+}
+/* ---------- Write the missing line ---------- */
+// One exercise per lesson, always in JavaScript, because the browser can run that.
+// at: the part that runs this code. say: what the line must do. code: the listing, with ¤ where the line is missing.
+// uses: names the test supplies. out: what the listing hands to the test. makes: the name the next line needs.
+// test(w, make): runs in the worker. make(names) starts the program and gives back `out`; w has the clock and a small web server.
+//   It returns what it measured, and never looks at the text of the line, so every correct solution passes.
+// judge(r): what is wrong, in plain words, or nothing when it works. show(s, r): what those measurements do to the model.
+// crash(s, word): what the model does when the program can't run at all. Left out: the part at `at` fails every request.
+// k(r): knob values for the scene, when it isn't the lesson's own.
+const share=(a,b)=>b?a/b:0;
+const WRITE=[
+{at:'app',uses:'express db',out:'app',makes:'product',
+ say:'The line that asks the database is gone, so every visitor gets an error. Write it: find the product with this `id` and call it `product`.',
+ code:`import express from 'express';
+const app = express();
 
+app.get('/products/:id', async (req, res) => {
+  const id = req.params.id;
+  ¤
+  res.json(product);
+});
+
+app.listen(3000);`,
+ hints:['The database is called `db`. Give it the `id`, and it can `find` one product.','A database needs time to answer. The word `await` waits for it.','Fill in the gaps: `const product = await db.___(___);`'],
+ win:'Every visitor gets the right product again.||The browser ran your line four times, for products 42, 7, 318 and 42 again.',
+ test:async(w,make)=>{
+  const item=n=>({id:String(n),name:['Mug','Lamp','Plate','Chair'][n%4],price:5+n%40}),s=w.server(),r={right:0,n:4,rows:0};
+  const db={find:async id=>{r.rows++;await w.wait(10);return id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
+  make({express:s.express,db});
+  for(const id of ['42','7','318','42']){
+   const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;
+   let got=null;try{got=JSON.parse(a.body)}catch(e){/* nothing came back */}
+   if(got&&got.id===id&&got.price===item(+id).price)r.right++;else if(!r.asked){r.asked=id;r.got=got&&got.id||null}
+  }
+  r.rows/=r.n;return r},
+ judge:r=>r.promise?'The answer left before the database had replied, so visitors got an empty `{}`. Put `await` in front of `db`.'
+  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. Is it the product with this \`id\` that you send back?`)
+  :r.rows>2?'The answers are right, but the database reads all 1,000 products for every visitor, and it’s swamped. Ask for just one.':'',
+ show:(s,r)=>{const {app,db}=s.N,all=r.rows>2;app.fail=1-share(r.right,r.n);app.note=app.fail?'wrong answers':'';db.capMul=all?.05:1;db.latMul=all?12:1}},
+
+{at:'lb',uses:'isHealthy',out:'pickServer',makes:'server',
+ say:'The load balancer knows which servers are `ready` and counts every `turn`, but it never picks one. Write the line that takes the next `server`.',
+ code:`const servers = ['A', 'B', 'C'];
+let turn = 0;
+
+function pickServer() {
+  const ready = servers.filter(isHealthy);
+  ¤
+  turn = turn + 1;
+  return server;
+}`,
+ hints:['`ready` is a list. `ready[0]` is the first server in it, `ready[1]` the second.','`turn` keeps growing, but the list is short. `%` gives what is left after dividing, so the count starts again at 0.','Fill in the gaps: `const server = ready[turn % ready.___];`'],
+ win:'All three servers share the work again.||The browser asked for a server 3,000 times, then broke one server after another and asked again. Nobody was sent to a broken one.',
+ test:async(w,make)=>{
+  const by={};
+  for(const broken of ['','A','B','C','AB','AC','BC','ABC']){const pick=make({isHealthy:x=>!broken.includes(x)}),n={A:0,B:0,C:0,none:0,bad:0};for(let i=0;i<3000;i++){const x=pick();if(x==='A'||x==='B'||x==='C'){n[x]++;if(broken.includes(x))n.bad++}else n.none++}by[broken]=n}
+  return {by}},
+ // Which servers have to be broken to make it go wrong: none, one, or nothing helps (null means it always works).
+ weak:r=>{const all=r.by[''],m=[all.A,all.B,all.C];if(all.none||Math.max(...m)>1650||Math.min(...m)<450)return '';const x=['B','A','C'].find(b=>{const n=r.by[b];return n.none||n.bad||Math.max(n.A,n.B,n.C)>2250});return x||null},
+ judge:r=>{
+  const b=WRITE[1].weak(r);if(b===null)return '';
+  const n=r.by[b],ids=['A','B','C'],most=ids.reduce((a,x)=>n[a]>=n[x]?a:x),least=ids.reduce((a,x)=>n[a]<=n[x]?a:x);
+  if(b)return n.bad?`Server ${b} broke, and it still got requests. Choose from \`ready\`, not from \`servers\`.`:n.none?`Server ${b} broke, so only two servers are ready, but your line still counts to 3. Use \`ready.length\`.`:`Server ${b} broke, and one of the other two got almost everything.`;
+  return n.none===3000?'No request got a server. Take one from the list `ready`.':n.none?'It worked for the first few requests, and then the list ran out: there is no fourth server. `%` brings the count back to 0.':n[most]>1650?`Server ${most} got ${Math.round(n[most]/30)}% of all requests, more than it can handle. Use \`turn\`, so they take turns.`:`Server ${least} hardly got any requests, so the others have to do its work.`},
+ show:(s,r)=>{
+  const N=s.N,b=WRITE[1].weak(r),ids=['a','b','c'];if(b&&!s.f.broke){s.f.broke=1;N[b.toLowerCase()].down=true}
+  const n=r.by[ids.filter(i=>N[i].down).join('').toUpperCase()],ok=3000-n.none;N.lb.d.bal=false;N.lb.fail=n.none/3000;N.lb.note=n.none?'nowhere to go':'';N.lb.split={a:share(n.A,ok),b:share(n.B,ok),c:share(n.C,ok)};
+  for(const i of ids){const idle=!N[i].down&&ok>0&&n[i.toUpperCase()]<300;N[i].flag=idle;N[i].note=idle?'hardly used':''}}},
+
+{at:'app',uses:'cache db',out:'getProduct',
+ say:'The code looks in the cache, but nothing is ever put there, so everybody still goes to the database. Write the line that keeps a copy for a while.',
+ code:`async function getProduct(id) {
+  const saved = await cache.get(id);
+  if (saved) return saved;
+
+  const product = await db.find(id);
+  ¤
+  return product;
+}`,
+ hints:['`cache.get` takes a copy out. The one that puts a copy in is `cache.set`.','It needs three things: the name to store it under, the thing to store, and how long to keep it.','Fill in the gaps: `await cache.set(id, ___, { ttl: ___ });`'],
+ win:'Most visitors are served from the cache, and the database can breathe.||The browser sent 1,500 visitors through your line in 25 fast-forwarded minutes. The price changed along the way, and visitors saw the new one in time.',
+ test:async(w,make)=>{
+  const store=new Map(),ids=['42','7','318','90','5'],r={n:1500,reads:0,sets:0,wrong:0,old:0};let price=9;
+  const cache={get:async k=>{await w.wait(1);const x=store.get(String(k));return x&&x.until>w.now()?x.v:null},
+   set:async(k,v,o)=>{r.sets++;const t=typeof o==='number'?undefined:o&&(o.ttl??o.EX);if(r.sets===1&&t!=null)r.ttl=Number(t);store.set(String(k),{v,until:t==null?Infinity:w.now()+t*1000});await w.wait(1)}};
+  const db={find:async id=>{r.reads++;await w.wait(10);return {id:String(id),name:'Product '+id,price:String(id)==='42'?price:20}}};
+  const get=make({cache,db});
+  for(let i=0;i<r.n;i++){
+   await w.goTo(i*1000);if(i===300)price=12;const id=ids[Math.floor(w.random()*5)],x=await w.run(()=>get(id));if(x.err)throw x.err;
+   if(!x.v||x.v.id!==id){if(!r.wrong++){r.asked=id;r.got=x.v&&x.v.id||null}}else if(i>=300&&id==='42'&&x.v.price===9)r.old=i-300;
+  }
+  r.hit=1-r.reads/r.n;return r},
+ judge:r=>r.wrong?(r.got?`Someone asked for product ${r.asked} and got product ${r.got}, because the copy was stored under the wrong name. The first thing you give \`cache.set\` is that name: \`id\`.`:`Someone asked for product ${r.asked} and got something else. Store the \`product\` itself.`)
+  :!r.sets?'The cache stays empty, so every visitor still goes to the database.'
+  :r.hit<.6?(r.ttl<60?`Copies live for only ${r.ttl} second${r.ttl===1?'':'s'}, so most visitors come too late. Keep them longer.`:'Copies go into the cache, but nobody finds them again. Store them under `id`.')
+  :r.old>900?(r.ttl?`These copies live for ${r.ttl.toLocaleString('en-US')} seconds. The price changed, and visitors kept seeing the old one. Try a minute.`:'Copies never run out. The price changed, and visitors kept seeing the old one. Add a time to live: `{ ttl: 60 }`.'):'',
+ show:(s,r)=>{const {app,cache}=s.N,old=r.old>900;cache.hit=r.hit;cache.warm=1;app.split={db:1-r.hit};app.fail=share(r.wrong,r.n);app.note=app.fail?'wrong answers':'';cache.flag=old;cache.note=old?'old prices':''}},
+
+{at:'app',uses:'app',out:'app',
+ say:'The photo goes out without a note, so the CDN keeps no copy and every visitor waits for the long trip. Write the note: keep this for an hour.',
+ code:`app.get('/photos/:name', (req, res) => {
+  ¤
+  res.sendFile(req.params.name, { root: 'photos' });
+});`,
+ hints:['A note on an answer is called a header. `res.set(name, value)` adds one.','The header is called `Cache-Control`, and its value says `max-age=` with a number of seconds. An hour has 3,600.','Fill in the gaps: `res.set(\'Cache-Control\', \'max-age=___\');`'],
+ win:'The CDN keeps a copy near your visitors, so hardly anyone takes the long way.',
+ test:async(w,make)=>{
+  const s=w.server(),r={n:2000,trips:0};make({app:s.app});let until=-1;
+  for(let i=0;i<r.n;i++){
+   await w.goTo(i*25e3);if(w.now()<until)continue;r.trips++;
+   const a=await s.call('get /photos/:name',{params:{name:'mug.jpg'}});if(a.err)throw a.err;
+   const note=a.headers['cache-control'],age=/(?:^|[\s,])(?:s-maxage|max-age)\s*=\s*"?(\d+)/i.exec(note||''),no=/no-store|no-cache|private/i.test(note||'');
+   if(i===0)Object.assign(r,{file:a.file||null,note:note==null?null:note,other:Object.keys(a.headers).filter(k=>k!=='cache-control')[0]||null,age:age?+age[1]:null,no});
+   until=age&&!no?w.now()+age[1]*1000:-1;
+  }
+  r.hit=1-r.trips/r.n;return r},
+ judge:r=>!r.file?'The photo itself never arrived.'
+  :r.note==null?(r.other?`There’s a note called “${r.other}”, but the CDN only reads the one called \`Cache-Control\`.`:'The photo still goes out without a note for the CDN.')
+  :r.no?`“${r.note}” tells the CDN *not* to keep a copy.`
+  :r.age==null?`The note says “${r.note}”, and the CDN can’t read that. Write \`max-age=\` and then the seconds.`
+  :r.hit<.6?`The CDN throws its copy away after ${r.age} second${r.age===1?'':'s'}, so most visitors still wait for the long trip.`:'',
+ show:(s,r)=>{s.N.cdn.hit=r.hit}},
+
+{at:'app',uses:'replicas primary pickOne',out:'chooseDb',
+ say:'Every question goes to the primary, and it can’t keep up. Write the line that sends reads to `pickOne(replicas)` instead.',
+ code:`function chooseDb(sql) {
+  ¤
+  return primary;
+}`,
+ hints:['A read starts with the word SELECT. `sql.startsWith(…)` checks how a text starts.','You need `if (…) return …;` The question goes between the brackets, and one of the replicas comes after `return`.','Fill in the gaps: `if (sql.startsWith(___)) return pickOne(___);`'],
+ win:'The replicas answer the reads, and the primary has time for new orders.||The browser tried 1,800 reads and 200 writes. One kind of write even had the word SELECT in the middle.',
+ test:async(w,make)=>{
+  const two=['replica 1','replica 2'];let t=0;const choose=make({replicas:two,primary:'primary',pickOne:l=>l[t++%l.length]});
+  const reads=['SELECT * FROM orders WHERE customer = 7','SELECT name, price FROM products','SELECT COUNT(*) FROM orders'],writes=["INSERT INTO orders VALUES (981, 'Mug')",'UPDATE products SET price = 12 WHERE id = 42','DELETE FROM carts WHERE id = 3','INSERT INTO archive SELECT * FROM orders'];
+  const r={reads:0,writes:0,late:0,one:0,two:0,lost:0,tricky:0,none:0};
+  for(let i=0;i<2000;i++){
+   const write=i%10===9,sql=write?writes[(i-9)/10%4]:reads[i%3],to=choose(sql);r[write?'writes':'reads']++;
+   if(to!=='primary'&&!two.includes(to)){r.none++;continue}
+   if(write){if(to!=='primary'){r.lost++;if(sql.includes('SELECT'))r.tricky++}}else if(to==='primary')r.late++;else r[to==='replica 1'?'one':'two']++;
+  }
+  return r},
+ judge:r=>r.none?'Some questions got no database at all. Return `pickOne(replicas)`, which gives you one of them.'
+  :r.lost?(r.lost===r.tricky?'“INSERT INTO archive SELECT …” has the word SELECT in it too, but it writes. Look at how the text *starts*.':'New orders went to a replica. Replicas only answer reads, so those orders are lost.')
+  :r.late>180?'Reads still go to the primary, so it stays full.'
+  :Math.max(r.one,r.two)>.8*r.reads?'All reads go to the same replica, and the other one has nothing to do. `pickOne` spreads them out.':'',
+ show:(s,r)=>{const {app,db,rep}=s.N,all=r.reads+r.writes,ok=all-r.none,go=r.one+r.two+r.lost;rep.n=2;app.split={db:share(ok-go,ok),rep:share(go,ok)};app.fail=r.none/all;app.note=r.none?'no database':'';rep.fail=share(r.lost,go);rep.note=r.lost?'orders lost':'';rep.capMul=go?Math.min(1,go/(2*Math.max(r.one,r.two,1))):1;db.flag=false}},
+
+{at:'app',uses:'app db emailQueue sendEmail Worker',out:'app',k:r=>r&&r.direct?{direct:r.wait>400?'s':'a'}:{},
+ say:'Orders are saved, but nobody gets a “thank you” email. Write the line that puts a job called `thanks` on the queue, with the `order` in it.',
+ code:`app.post('/orders', async (req, res) => {
+  const order = await db.save(req.body);
+  ¤
+  res.json({ ok: true });
+});
+
+// worker.js, a separate program
+new Worker('email', async (job) => {
+  await sendEmail(job.data);
+});`,
+ hints:['The queue is called `emailQueue`, and you `add` jobs to it.','A job needs a name in quotes and the data the worker will use.','Fill in the gaps: `await emailQueue.add(\'thanks\', ___);`'],
+ win:'Customers get their answer at once, and the workers send the emails.||The browser placed ten orders and broke the email service for three of them. The queue kept those jobs, and they went out later.',
+ test:async(w,make)=>{
+  const s=w.server(),r={n:10,answered:0,wait:0,adds:0,direct:0,blank:0},sent=new Set(),jobs=[];let down=false,id=980,work=null,inside=false;
+  const sendEmail=async o=>{if(!inside)r.direct++;await w.wait(900);if(down)throw new Error('The email service is down');if(o&&o.id>980)sent.add(o.id);else r.blank++};
+  make({app:s.app,sendEmail,db:{save:async b=>{await w.wait(20);return {id:++id,...b}}},emailQueue:{add:async(name,data)=>{await w.wait(1);r.adds++;jobs.push({name,data})}},Worker:function(q,f){work=f}});
+  // The other program: takes a job, and puts it back for later when it fails.
+  const loop=async()=>{for(;;){const j=jobs.shift();if(!j){await w.wait(200);continue}try{inside=true;const p=work({name:j.name,data:j.data});inside=false;await p}catch(e){jobs.push(j);await w.wait(5000)}}};loop();
+  for(let i=0;i<r.n;i++){await w.goTo(i*4000);down=i>3&&i<7;const a=await s.call('post /orders',{body:{item:'Mug'}});if(a.err&&!/email service/.test(a.err.message))throw a.err;if(a.sent)r.answered++;r.wait+=a.ms/r.n}
+  down=false;await w.goTo(w.now()+6e4);r.sent=sent.size;return r},
+ judge:r=>r.wait>400?'Emails go out, but every customer waits almost a second for theirs. Put a job on the queue instead: `emailQueue.add(…)`.'
+  :r.answered<r.n?'When the email service had a problem, customers couldn’t buy anything.'
+  :r.blank?'The emails don’t say which order they’re about. Put the `order` in the job.'
+  :!r.sent?'Orders come in, but still nobody gets an email.'
+  :r.sent<r.n?`Fast, but the email service was down for a moment, and ${r.n-r.sent} emails are gone for good. A queue keeps the job and tries again.`:'',
+ show:(s,r)=>{const {app,mail}=s.N,lost=r.n-r.sent;app.split={db:1,q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};mail.flag=lost>0&&r.wait<=400||r.blank>0;mail.note=!mail.flag?'':r.blank?'which order?':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
+
+{at:'app',uses:'fetch reviewsUrl',out:'getReviews',
+ say:'Reviews take 4 seconds today, and the shop waits for each one. Write the option that makes `fetch` give up after about 300 milliseconds.',
+ code:`async function getReviews(id) {
+  try {
+    const res = await fetch(reviewsUrl + id, {
+      ¤
+    });
+    return await res.json();
+  } catch {
+    return [];
+  }
+}`,
+ hints:['The option is called `signal`. It tells `fetch` when to stop. Options look like `name: value`.','`AbortSignal.timeout(…)` makes a signal that says stop after a number of milliseconds.','Fill in the gaps: `signal: AbortSignal.___(___),`'],
+ win:'The page appears without the reviews, and the shop stays open.||The browser tried your line on five good days and five bad ones. On good days the reviews still arrive.',
+ test:async(w,make)=>{
+  const r={n:5,good:0,wait:0,calls:0};let takes=80;
+  const fetch=(url,o)=>new Promise((ok,no)=>{r.calls++;const g=o&&o.signal;if(g!=null&&!(g instanceof AbortSignal)){r.odd=true;no(new TypeError('signal is not an AbortSignal'));return}if(g&&g.aborted){no(g.reason);return}
+   w.later(()=>ok({ok:true,status:200,json:async()=>[{stars:4}]}),takes);if(g)g.addEventListener('abort',()=>no(g.reason))});
+  const get=make({fetch,reviewsUrl:'https://reviews.example/'});
+  for(takes of [60,80,120,90,70]){const x=await w.run(()=>get('42'));if(x.err)throw x.err;if(Array.isArray(x.v)&&x.v.length)r.good++}
+  for(takes of [4000,4000,4000,4000,4000]){const x=await w.run(()=>get('42'));if(x.err)throw x.err;r.wait+=x.ms/r.n}
+  return r},
+ judge:r=>!r.calls?'Your line itself caused an error, and `catch` hid it, so `fetch` never even started. Check the spelling.'
+  :r.odd?'`signal` needs the thing that `AbortSignal.timeout(…)` gives you.'
+  :r.good<r.n?'Too strict: on a normal day the reviews take up to 120 ms, and your line gives up before that.'
+  :r.wait>3900?'Nothing changed: the shop still waits the full 4 seconds.'
+  :r.wait>390?`The shop still waits ${fms(r.wait)} for every visitor, and its places fill up. Give up sooner.`:'',
+ show:(s,r)=>{const n=s.N.rev,cut=r.wait<3900;n.latMul=Math.max(r.wait,1)/80;n.flag=true;n.note=r.good<r.n?'never in time':cut?`cut off at ${fms(r.wait)}`:'takes 4 s'}},
+
+{at:'app',uses:'shardA shardB shardC',out:'shardFor',
+ say:'Orders come in, and nobody knows which shard they belong to. Write the line that chooses one from `shards`, always the same for the same customer.',
+ code:`const shards = [shardA, shardB, shardC];
+
+function hash(text) {
+  let sum = 0;
+  for (const c of text) sum += c.charCodeAt(0);
+  return sum;
+}
+
+function shardFor(customer) {
+  ¤
+}`,
+ hints:['`hash(customer)` turns a name into a number, always the same one.','That number is far bigger than 3. You know the trick from lesson 2: `%` brings it back to 0, 1 or 2.','Fill in the gaps: `return shards[hash(___) % shards.___];`'],
+ win:'Every customer has a shard, and always finds it again.||The browser tried 900 made-up customers, each of them twice.',
+ test:async(w,make)=>{
+  const find=make({shardA:'A',shardB:'B',shardC:'C'}),r={n:900,A:0,B:0,C:0,none:0,moved:0},names=['ana','ben'],first=[];
+  while(names.length<r.n)names.push(Array.from({length:3+Math.floor(w.random()*6)},()=>String.fromCharCode(97+Math.floor(w.random()*26))).join(''));
+  for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else r.none++}
+  names.forEach((x,i)=>{const s=find(x);if(s!==first[i]&&!r.moved++)Object.assign(r,{who:x,from:String(first[i]),to:String(s)})});
+  return r},
+ judge:r=>{
+  const ids=['A','B','C'],most=ids.reduce((a,b)=>r[a]>=r[b]?a:b),least=ids.reduce((a,b)=>r[a]<=r[b]?a:b);
+  return r.none===r.n?'Nobody got a shard. Either nothing is handed back (use `return`), or the number is too big: there are only shards 0, 1 and 2.':r.none?'Many customers got no shard. “ana” becomes 304, but there are only shards 0, 1 and 2. `%` brings the number back.'
+   :r.moved?`The first time, “${r.who}” went to shard ${r.from}, and the second time to shard ${r.to}. Now nobody can find those orders. Use \`hash(customer)\`.`
+   :r[most]>.55*r.n?`${r[most]===r.n?'All':'Most'} customers ended up in shard ${most}, and it can’t take that many. Let \`hash(customer)\` spread them out.`:r[least]<.15*r.n?`Shard ${least} stays almost empty, so the others do its work.`:''},
+ show:(s,r)=>{const {app}=s.N,ok=r.n-r.none;app.split={a:share(r.A,ok),b:share(r.B,ok),c:share(r.C,ok)};app.fail=Math.min(1,(r.none+r.moved)/r.n);app.note=r.none?'no shard':r.moved?'orders not found':'';
+  for(const i of ['a','b','c']){const idle=ok>0&&r[i.toUpperCase()]<.15*r.n;s.N[i].flag=idle;s.N[i].note=idle?'almost empty':''}}},
+
+{at:'app',uses:'',out:'serversNeeded',k:()=>({srv:1,lb:1,cdn:0,cache:1,rep:2,q:1,rush:2900}),
+ say:'Traffic goes up and down all day, and the shop is stuck with one server. Write the line that says how many it needs.',
+ code:`const perServer = 500; // requests a second
+
+// The cloud asks this again every few seconds
+function serversNeeded(traffic) {
+  ¤
+}`,
+ hints:['Divide: how many times does `perServer` fit into `traffic`? And hand the answer back with `return`.','1,200 divided by 500 is 2.4, and there are no half servers. `Math.ceil(…)` always rounds up.','Fill in the gaps: `return Math.___(traffic / ___);`'],
+ win:'The shop now grows when it’s busy and shrinks when it’s quiet: **autoscaling**, and you just wrote it.||In real life a new server needs a minute or two to start, so people add one extra to be safe.',
+ test:async(w,make)=>{const need=make({}),table=[];for(let t=0;t<=9000;t+=50){const n=need(t);table.push(typeof n==='number'&&isFinite(n)?n:null)}return {table}},
+ got:n=>n==null?1:Math.max(1,Math.min(16,Math.floor(n))),
+ waste:(n,t)=>n>2+1.5*Math.max(1,Math.ceil(t/500)),
+ judge:r=>{
+  const got=WRITE[8].got,few=r.table.findIndex((n,i)=>i<=60&&got(n)*500<i*50),n=r.table[few],t=(few*50).toLocaleString('en-US');
+  if(r.table.every(x=>x==null))return 'The cloud didn’t get a number, so it stays at one server. Did you `return` one?';
+  if(few>=0)return n==null?`At ${t} requests a second the cloud didn’t get a number.`:n%1&&Math.ceil(n)*500>=few*50?`At ${t} requests a second you asked for ${+n.toFixed(1)} servers. There are no half servers, so the cloud starts ${got(n)}, and that’s too few. Round up.`:`At ${t} requests a second you start ${got(n)} server${got(n)===1?'':'s'}, and ${got(n)===1?'it':'they'} can answer only ${(got(n)*500).toLocaleString('en-US')}.`;
+  const much=r.table.findIndex((x,i)=>i<=60&&WRITE[8].waste(got(x),i*50));
+  return much<0?'':`Nobody has to wait, but at ${much*50} requests a second you pay for ${got(r.table[much])} servers when ${Math.max(1,Math.ceil(much/10))===1?'one is':Math.ceil(much/10)+' are'} enough.`},
+ show:(s,r,dt)=>{const h=s.f.hour=((s.f.hour??8)+dt*1.2)%24;s.mul.u=.1+.9*(.5-.5*Math.cos((h-3)/24*2*Math.PI));s.N.u.note=`${String(Math.floor(h)).padStart(2,'0')}:00`;const a=s.N.app,t=s.traffic*s.mul.u;a.n=WRITE[8].got(r.table[Math.min(r.table.length-1,Math.ceil(t/50))]);a.flag=WRITE[8].waste(a.n,t);a.note=a.flag?'far too many':''},
+ crash:(s,word,dt)=>{WRITE[8].show(s,{table:[]},dt);s.N.app.note=word}}
+];
+// What went wrong before the test could measure anything, for a beginner.
+function explain(x,ex){
+ if(x.blocked)return 'This browser doesn’t let the page run your line, so it can’t be checked here. Try another browser.';
+ if(x.endless)return 'Your line never finishes, so the server hangs and nobody gets an answer. Is something repeating forever?';
+ if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${x.syntax}. Choose the one the next line needs.`:`JavaScript can’t read this line. Does every bracket and quote have a partner? The browser says: “${x.syntax}”.`;
+ const m=x.err.message,a=/(\S+) is not defined|find variable: (\S+)/.exec(m),b=/(\S+) is not a function/.exec(m),c=/reading '(.+?)'|evaluating '.*?\.?(\w+)'/.exec(m);
+ if(a){const n=a[1]||a[2];return n===ex.makes?`The next lines need something called \`${n}\`, and your line doesn’t make it. Start with \`const ${n} = …\`.`:`There’s nothing called \`${n}\` here. Check the spelling: capital letters count too.`}
+ if(b)return `There’s no \`${b[1]}\` to call. Check the spelling.`;
+ if(c)return `Your line asks for \`.${c[1]||c[2]}\` of something that is empty. The program stopped there.`;
+ return `The program stopped with an error: “${m}”.`;
+}
+// {ok, why}: the verdict on one run. word: what the model says next to a program that can't run.
+function verdict(ex,x){
+ if(x.r){const why=ex.judge(x.r);return {ok:!why,why}}
+ return {ok:false,why:explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
+}
 /* ---------- Languages ---------- */
 // The same eight programs in ten languages. The model and the letter's trip never change; only the code and a few explanations do.
 // code[lesson](k): the listing. A line can end with ' ¤' and the numbers of the steps that point at it; '*' marks a line the knobs change.
@@ -986,8 +1336,8 @@ const LESSONS=[
 // c: how a comment starts. kw: words to colour. nil: what “nothing” is called. How its server works inside is in RUN.
 const abc=(k,q="'")=>['A','B','C','D'].slice(0,k.n).map(x=>q+x+q).join(', ');
 const shardList=(k,f)=>['A','B','C','D'].slice(0,k.n).map(f).join(', ');
-const LANGS={
-js:{name:'JavaScript',c:'//',kw:'import from const let async function await return if for of new try catch',nil:'null',
+const LANGS={};
+LANGS.js={name:'JavaScript',c:'//',kw:'import from const let async function await return if for of new try catch',nil:'null',
  code:[
 k=>`import express from 'express'; ¤1
 const app = express(); ¤1
@@ -1066,9 +1416,8 @@ function shardFor(customer) { ¤2 7
   return shards[hash(customer) % shards.length]; ¤6 8 *
 }`],
  say:{'1.1':'This is JavaScript. Express is a small library for writing servers, and `app` is the one you’re making.'},
- real:{1:'Node.js with Express, as here, or NestJS for bigger teams.',6:'BullMQ for Node.js. The code above is a shortened version.',7:'`AbortSignal` is built into Node.js and browsers. The opossum library adds circuit breakers.'}},
-
-ts:{name:'TypeScript',c:'//',kw:'import from type const let async function await return if for of new try catch',nil:'null',
+ real:{1:'Node.js with Express, as here, or NestJS for bigger teams.',6:'BullMQ for Node.js. The code above is a shortened version.',7:'`AbortSignal` is built into Node.js and browsers. The opossum library adds circuit breakers.'}};
+LANGS.ts={name:'TypeScript',c:'//',kw:'import from type const let async function await return if for of new try catch',nil:'null',
  code:[
 k=>`import express, { type Request, type Response } from 'express'; ¤1
 const app = express(); ¤1
@@ -1147,9 +1496,8 @@ function shardFor(customer: string): Database { ¤2 7
   return shards[hash(customer) % shards.length]; ¤6 8 *
 }`],
  say:{'1.1':'This is TypeScript: JavaScript plus labels such as `: string` that say what kind of value is expected. Express is a small library for writing servers.'},
- real:{1:'Node.js with Express, as here, or NestJS for bigger teams.',6:'BullMQ for Node.js. The code above is a shortened version.',7:'`AbortSignal` is built into Node.js and browsers. The opossum library adds circuit breakers.'}},
-
-py:{name:'Python',c:'#',kw:'from import async await def return if for in global try except True False None',nil:'None',
+ real:{1:'Node.js with Express, as here, or NestJS for bigger teams.',6:'BullMQ for Node.js. The code above is a shortened version.',7:'`AbortSignal` is built into Node.js and browsers. The opossum library adds circuit breakers.'}};
+LANGS.py={name:'Python',c:'#',kw:'from import async await def return if for in global try except True False None',nil:'None',
  w:{':id':'{id}',catch:'except',fetch:'client.get',hash:'hash_of'},
  code:[
 k=>`from fastapi import FastAPI ¤1
@@ -1222,9 +1570,8 @@ def shard_for(customer): ¤2 7
   '1.2':'This line starts it from the command line. The server then waits for requests on port 3000. A **port** is like a numbered door into the computer.',
   '6.3':'Don’t send the email yet. `.delay` writes it on a to-do list, the **queue**. That takes about a millisecond.',
   '8.3':'We need a rule that turns a name into a number. That’s a **hash**. (Python has its own, but that one gives other numbers after each restart.)'},
- real:{1:'FastAPI, as here, or Django, which brings more ready-made parts.',5:'Django calls this a database router.',6:'Celery, as here, with Redis or RabbitMQ as the queue.',7:'httpx, as here, gives up after 5 seconds if you don’t set a timeout. `None` turns that off.'}},
-
-java:{name:'Java',c:'//',kw:'class private final public return if for try catch new void int char var null true this',nil:'null',
+ real:{1:'FastAPI, as here, or Django, which brings more ready-made parts.',5:'Django calls this a database router.',6:'Celery, as here, with Redis or RabbitMQ as the queue.',7:'httpx, as here, gives up after 5 seconds if you don’t set a timeout. `None` turns that off.'}};
+LANGS.java={name:'Java',c:'//',kw:'class private final public return if for try catch new void int char var null true this',nil:'null',
  w:{':id':'{id}',fetch:'http.send'},
  code:[
 k=>`@RestController ¤1
@@ -1314,9 +1661,8 @@ Database shardFor(String customer) { ¤2 7
   '1.5':'Ask the database. This **thread**, one of many workers inside your program, waits for the answer. Other visitors get their own thread.',
   '2.6':'Count up, so the next request goes to the next server. (Many threads count at once, so real code uses an `AtomicInteger` here.)',
   '6.3':'Don’t send the email yet. Write it on a to-do list, the **queue**. Here that’s RabbitMQ, and it takes about a millisecond.'},
- real:{1:'Spring Boot, as here. Quarkus and Micronaut are lighter choices.',5:'In Spring this is called a routing data source.',6:'RabbitMQ, as here, or Kafka for very large systems.',7:'This HTTP client is part of Java, and waits forever unless you set a timeout. Resilience4j adds circuit breakers.'}},
-
-kt:{name:'Kotlin',c:'//',kw:'fun suspend val var return if for in to try catch null true',nil:'null',
+ real:{1:'Spring Boot, as here. Quarkus and Micronaut are lighter choices.',5:'In Spring this is called a routing data source.',6:'RabbitMQ, as here, or Kafka for very large systems.',7:'This HTTP client is part of Java, and waits forever unless you set a timeout. Resilience4j adds circuit breakers.'}};
+LANGS.kt={name:'Kotlin',c:'//',kw:'fun suspend val var return if for in to try catch null true',nil:'null',
  w:{':id':'{id}',fetch:'client.get'},
  code:[
 k=>`fun main() { ¤1
@@ -1401,9 +1747,8 @@ fun shardFor(customer: String): Database { ¤2 7
  say:{'1.1':'This is Kotlin. Ktor is a small toolkit for servers, and Netty is the part that talks to the network. (Import lines are left out.)',
   '1.5':'Ask the database. Kotlin puts this request aside while it waits, and helps other visitors in the meantime. Work that can be put aside like that is called a **coroutine**.',
   '2.6':'Count up, so the next request goes to the next server. (Several threads count at once, so real code uses an `AtomicInteger` here.)'},
- real:{1:'Ktor, as here, or Spring Boot, which Kotlin shares with Java.',6:'RabbitMQ, or Kafka for very large systems. `emailQueue` stands in for their libraries here.',7:'`withTimeout` is part of Kotlin’s coroutines. Resilience4j adds circuit breakers.'}},
-
-cs:{name:'C#',c:'//',kw:'var async await return if foreach in try catch new using string int char null true',nil:'null',
+ real:{1:'Ktor, as here, or Spring Boot, which Kotlin shares with Java.',6:'RabbitMQ, or Kafka for very large systems. `emailQueue` stands in for their libraries here.',7:'`withTimeout` is part of Kotlin’s coroutines. Resilience4j adds circuit breakers.'}};
+LANGS.cs={name:'C#',c:'//',kw:'var async await return if foreach in try catch new using string int char null true',nil:'null',
  w:{':id':'{id}',fetch:'GetFromJsonAsync',hash:'Hash'},
  code:[
 k=>`var app = WebApplication.Create(args); ¤1
@@ -1474,9 +1819,8 @@ Database ShardFor(string customer) { ¤2 7
 }`],
  say:{'1.1':'This is C#. ASP.NET Core is its toolkit for servers, and `app` is the one you’re making.',
   '2.6':'Count up, so the next request goes to the next server. (Several threads count at once, so real code uses `Interlocked.Increment` here.)'},
- real:{1:'ASP.NET Core, as here. It’s free and runs on Windows, Mac and Linux.',6:'Hangfire, or RabbitMQ with a library. `emailQueue` stands in for them here.',7:'`HttpClient` only gives up after 100 seconds if you don’t set a timeout. The Polly library adds retries and circuit breakers.'}},
-
-go:{name:'Go',c:'//',kw:'package import func return if for range var defer nil true',nil:'nothing, found = false',
+ real:{1:'ASP.NET Core, as here. It’s free and runs on Windows, Mac and Linux.',6:'Hangfire, or RabbitMQ with a library. `emailQueue` stands in for them here.',7:'`HttpClient` only gives up after 100 seconds if you don’t set a timeout. The Polly library adds retries and circuit breakers.'}};
+LANGS.go={name:'Go',c:'//',kw:'package import func return if for range var defer nil true',nil:'nothing, found = false',
  w:{':id':'{id}',fetch:'client.Get'},
  code:[
 k=>`package main ¤1
@@ -1579,9 +1923,8 @@ func shardFor(customer string) *Database { ¤2 7
   '6.1':'Someone buys a mug. POST means “here is something new”. These lines read the order from the request. (Error checks are left out.)',
   '7.2':'Go has no “try”. A call hands back its answer and an error, `err`, and you check that yourself.',
   '7.8':'`err` isn’t empty this time, so the function returns an empty list. A simple answer like this is called a **fallback**.'},
- real:{1:'Go’s own `net/http`, as here. Gin and Echo add some comfort.',6:'Asynq, RabbitMQ or Kafka. `emailQueue` stands in for their libraries here.',7:'Go’s HTTP client waits forever unless you set a timeout. The gobreaker library adds circuit breakers.'}},
-
-php:{name:'PHP',c:'//',kw:'function return if foreach as try catch class implements use public new true array string int',nil:'null',
+ real:{1:'Go’s own `net/http`, as here. Gin and Echo add some comfort.',6:'Asynq, RabbitMQ or Kafka. `emailQueue` stands in for their libraries here.',7:'Go’s HTTP client waits forever unless you set a timeout. The gobreaker library adds circuit breakers.'}};
+LANGS.php={name:'PHP',c:'//',kw:'function return if foreach as try catch class implements use public new true array string int',nil:'null',
  w:{':id':'{id}',turn:'$turn',ready:'$ready',product:'$product',fetch:'get',hash:'hashOf'},
  code:[
 k=>`// routes/web.php ¤1
@@ -1661,9 +2004,8 @@ function shardFor(string $customer, array $shards): Database { ¤2 7
   '2.2':'`$turn` counts requests, so it knows whose turn it is. (PHP forgets its variables after every request, so a real version keeps this number in a shared store.)',
   '2.6':'Count up, so the next request goes to the next server. The `&` above means: change the original, not a copy.',
   '6.3':'Don’t send the email yet. `dispatch` writes it on a to-do list, the **queue**. That takes about a millisecond.'},
- real:{1:'Laravel, as here, or Symfony. WordPress is written in PHP too.',5:'Laravel has this built in: give it a `read` and a `write` address in its settings.',6:'Laravel’s own queues, as here. `php artisan queue:work` starts a worker.',7:'Laravel’s `Http` gives up after 30 seconds if you don’t set a timeout. 0 turns that off.'}},
-
-rb:{name:'Ruby',c:'#',kw:'class def end do return if rescue true nil',nil:'nil',
+ real:{1:'Laravel, as here, or Symfony. WordPress is written in PHP too.',5:'Laravel has this built in: give it a `read` and a `write` address in its settings.',6:'Laravel’s own queues, as here. `php artisan queue:work` starts a worker.',7:'Laravel’s `Http` gives up after 30 seconds if you don’t set a timeout. 0 turns that off.'}};
+LANGS.rb={name:'Ruby',c:'#',kw:'class def end do return if rescue true nil',nil:'nil',
  w:{turn:'$turn',fetch:'Faraday.get',hash:'hash_of','max-age':'expires_in'},
  code:[
 k=>`# config/routes.rb
@@ -1756,9 +2098,8 @@ end`],
   '6.3':'Don’t send the email yet. `perform_later` writes it on a to-do list, the **queue**. That takes about a millisecond.',
   '7.2':'Look at `rescue` near the bottom. If anything above it goes wrong, Ruby jumps there instead of crashing.',
   '7.8':'The code jumps to `rescue` and returns an empty list. A simple answer like this is called a **fallback**.'},
- real:{1:'Ruby on Rails, as here, or Sinatra for something tiny.',5:'Rails has this built in: name a writing and a reading database in `database.yml`.',6:'Rails’ own jobs, as here, with Sidekiq or Solid Queue doing the work.',7:'Faraday, as here. Ruby’s own HTTP library gives up after 60 seconds if you don’t set a timeout.'}},
-
-rs:{name:'Rust',c:'//',kw:'async fn let mut return if while for in match static use await true',nil:'None',
+ real:{1:'Ruby on Rails, as here, or Sinatra for something tiny.',5:'Rails has this built in: name a writing and a reading database in `database.yml`.',6:'Rails’ own jobs, as here, with Sidekiq or Solid Queue doing the work.',7:'Faraday, as here. Ruby’s own HTTP library gives up after 60 seconds if you don’t set a timeout.'}};
+LANGS.rs={name:'Rust',c:'//',kw:'async fn let mut return if while for in match static use await true',nil:'None',
  w:{':id':'{id}',fetch:'get'},
  code:[
 k=>`#[tokio::main] ¤1
@@ -1851,9 +2192,7 @@ fn shard_for(customer: &str) -> &'static Database { ¤2 7
   '2.7':'Server A gets the request and answers it, just like in lesson 1. (The last line of a Rust function is what it gives back.)',
   '7.2':'Rust has no “try”. An answer is either `Ok` or `Err`, and `match` makes you handle both.',
   '7.8':'The answer is an `Err`, so the function returns an empty list. A simple answer like this is called a **fallback**.'},
- real:{1:'Axum, as here, or Actix Web.',6:'RabbitMQ or Redis with a library. `email_queue` stands in for them here.',7:'reqwest, as here, waits forever unless you set a timeout. The tower library adds retries and limits.'}}
-};
-
+ real:{1:'Axum, as here, or Actix Web.',6:'RabbitMQ or Redis with a library. `email_queue` stands in for them here.',7:'reqwest, as here, waits forever unless you set a timeout. The tower library adds retries and limits.'}};
 /* ---------- Inside a server, per language (Explore) ---------- */
 // How a program helps many visitors at once differs per language, so each has its own model. The first three experiments are
 // the same everywhere, to compare: a slow service, a heavy calculation, a crash. The fourth belongs to the language.
@@ -1981,15 +2320,11 @@ Object.defineProperty(SC,'server',{get(){const r=RUN[lang],name=LANGS[lang].name
  hint:'Run a test, then switch the language above and compare.',
  exps:[{t:'A slow service',d:r.slow,run:slow},{t:'One heavy calculation',d:r.heavy[0],run:r.heavy[1]},{t:'A crash',d:r.crash[0],run:r.crash[1]},{t:r.own[0],d:r.own[1],run:r.own[2]}],
  folds:[['tools',`${name} tools you’ll meet`,wordList(['Framework','Background jobs','Database'].map((x,i)=>[x,r.tools[i]]))],['cmp','Compare the languages',wordList(Object.keys(RUN).map(id=>[LANGS[id].name,RUN[id].fit]))]]}}});
-
 let setTraffic=()=>{},setAuto=()=>{},select=()=>{},renderChips=()=>{},fireEvent=()=>{};
 const msgEl=$('msg');
-if(!window.THREE||!THREE.OrbitControls){msgEl.textContent='The 3D engine couldn’t load. Check your connection and reload the page.'}
-else{try{main()}catch(err){msgEl.textContent='Something went wrong starting the 3D view: '+err.message;console.error(err)}}
 
 function log(t){const L=$('log');const d=document.createElement('div');d.textContent=t;L.appendChild(d);while(L.children.length>3)L.firstChild.remove();setTimeout(()=>d.remove(),7000)}
 function spike(s){s.spikeEnd=s.t+15;log('Traffic spike: 5× for 15 s')}
-
 function main(){
 /* ---------- Simulation ---------- */
 const G={play:!RM,speed:1,daily:false,auto:false};
@@ -2005,7 +2340,7 @@ function buildSim(def,base){
   const L=LIB[d.t]||LIB.int,g=k=>d[k]!==undefined?d[k]:L[k];
   const n={d,L,id:d.id,name:d.label||L.name,k:g('k'),sh:g('sh'),obj:g('obj'),like:d.obj&&!d.like?null:g('like'),n:d.n||1,n0:d.n||1,
    cap:d.cr!=null?d.cr*base:g('cap'),lat:g('lat'),hit0:g('hit'),bypass:!!g('bypass'),q:!!g('q'),pool:!!g('pool'),scal:!!g('scal'),slack:d.slack||1.6,inside:g('inside')||null,
-   warm:1,down:false,pending:[],respawn:[],capMul:1,latMul:1,extraIn:0,split:null,
+   warm:1,down:false,fail:0,pending:[],respawn:[],capMul:1,latMul:1,extraIn:0,split:null,
    in:0,inS:0,served:0,drop:0,util:0,dem:0,E:0,DE:0,pDE:0,bDE:0,pF:0,low:0,bl:0,sr:0,capT:0,outs:[],ins:[]};
   n.hit=n.hit0;s.nodes.push(n);s.N[d.id]=n;
  }
@@ -2047,6 +2382,7 @@ function tick(s,dt){
   else{n.capT=capOf(n);served=Math.min(n.in,n.capT);n.util=n.capT>0?Math.max(n.in,n.dem)/n.capT:0}
   let alive=0;if(n.d.bal)for(const e of n.outs)if(!e.b.down)alive+=e.frac;
   if(n.d.bal&&!alive)served=0;
+  if(n.fail)served*=1-n.fail; // the program itself answers with an error
   n.served=served;n.drop=n.in-served;
   for(const e of n.outs){
    let f=e.frac;
@@ -2078,7 +2414,6 @@ function tick(s,dt){
  }
  s.histT+=dt;if(s.histT>=.5){s.histT=0;s.hist.push([s.lat,s.err]);if(s.hist.length>120)s.hist.shift()}
 }
-
 /* ---------- 3D setup ---------- */
 const stage=$('stage'),glBox=$('gl'),labelsBox=$('labels');
 let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){msgEl.textContent='This lab needs WebGL, which this browser has turned off.';return}
@@ -2113,7 +2448,6 @@ const FL=new THREE.InstancedMesh(flapGeo,new THREE.MeshBasicMaterial(),MAXP);FL.
 IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);IM.frustumCulled=false;scene.add(IM);
 const P=[],free=[],dum=new THREE.Object3D(),Z=new THREE.Matrix4().makeScale(0,0,0),tv=new THREE.Vector3(),wc=new THREE.Color();
 for(let i=0;i<MAXP;i++){P.push({on:false});free.push(i);IM.setMatrixAt(i,Z);IM.setColorAt(i,wc)}
-
 /* ---------- Real-world models ---------- */
 // Every component is drawn as an everyday object that behaves like it. Fronts face +z.
 // Colours: 'K'/'K2' = the node's category colour and a darker shade; anything else is a key of PC.acc.
@@ -2285,7 +2619,6 @@ function buildScene(s,had){
  }
  placeSel();
 }
-
 /* ---------- Camera ---------- */
 let tw=null,moved=false;ctl.addEventListener('start',()=>{moved=true});
 const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
@@ -2313,7 +2646,6 @@ function flyTo(pos,tgt,ms,cb){if(RM||!ms){cam.position.copy(pos);ctl.target.copy
 function fit(ms){const v=fitView();flyTo(v.pos,v.tgt,ms)}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||(w===W&&h===H))return;const was=port;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(cur&&cur.nodes[0].v&&((w/h<.85)!==was||!moved))fit(0)}
 const ro=new ResizeObserver(resize);ro.observe(stage);
-
 /* ---------- Scenes, zoom ---------- */
 function loadScenario(id,tr){
  if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=null;fly=null;setMode();
@@ -2339,7 +2671,6 @@ function zoomOut(){
  const n=cur.N[top.id],v=fitView(),p=new THREE.Vector3(n.d.x,0,n.d.z);const dir=v.pos.clone().sub(v.tgt).normalize();
  cam.position.copy(p.clone().add(dir.multiplyScalar(7)));ctl.target.copy(p);flyTo(v.pos,v.tgt,650);afterSwap();
 }
-
 /* ---------- Selection, picking ---------- */
 function placeSel(){const id=sel||(tracing()?ls.at:null),n=id&&cur.N[id];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.005,n.d.z);selRing.scale.setScalar(n.v.rad+.7)}
 const mobile=()=>innerWidth<900;
@@ -2382,7 +2713,6 @@ R.domElement.addEventListener('pointerup',e=>{
  const hit=ray.intersectObjects(pickables,false)[0];
  if(hit)tapNode(hit.object.userData.id);else{select(null);closeSheet()}
 });
-
 /* ---------- Panel ---------- */
 // Extra detail hides behind a fold. Text with '||' in it shows the part before and folds the part after.
 const opened=new Set(),fold=(id,title,html)=>html?`<details class="more" data-m="${id}" ${opened.has(id)?'open':''}><summary>${title}</summary>${html}</details>`:'';
@@ -2457,7 +2787,6 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.ex!=null&&!ls){runExp(+b.dataset.ex);return}if(b.dataset.act)act(b.dataset.act)});
 function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile())closeSheet();if(!G.play)setPlay(true)}
 function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buildSim(def,cur.base);cur.traffic=keep;cur.parent=par;sel=null;buildScene(cur);afterSwap()}
-
 /* ---------- Dock ---------- */
 const rate=v=>fmt(v)+(ls?'/s':' rps'),lo=()=>cur.base/10,hi=()=>cur.base*20;
 const showRate=()=>{const t=$('traffic');t.style.setProperty('--p',t.value/10+'%');t.setAttribute('aria-valuetext',$('tv').textContent=rate(cur.traffic))};
@@ -2485,11 +2814,10 @@ function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){co
 $('sc').addEventListener('change',e=>loadScenario(e.target.value));
 const lessonOf=h=>{const m=/^lesson-(\d+)$/.exec(h||'');return m&&LESSONS[m[1]-1]?m[1]-1:-1};
 addEventListener('hashchange',()=>{const h=location.hash.slice(1),i=lessonOf(h);if(i>=0){if(!ls||ls.i!==i)goLesson(i)}else if(SC[h]&&(ls||h!==scId))loadScenario(h)});
-
 /* ---------- Lessons view ---------- */
-// ls: the open lesson. i lesson, st step of the lesson, kind its name in STEPS, k knob values, done finished tasks, step the code step.
+// ls: the open lesson. i lesson, st part of the lesson, kind its name in STEPS, k knob values, done finished tasks, step the code step, w the line being written.
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-const md=t=>t.replace(/`(.+?)`/g,(m,x)=>`<code>${(LANGS[lang].w||{})[x]||x}</code>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+const md=(t,l=lang)=>t.replace(/`(.+?)`/g,(m,x)=>`<code>${esc((LANGS[l].w||{})[x]||x)}</code>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<em>$1</em>');
 const hl=(l,L)=>{
  const re=L.re=L.re||new RegExp(`(${L.c==='#'?'#':'\\/\\/'}.*$)|('[^']*'|"[^"]*")|\\b(${L.kw.replace(/ /g,'|')})\\b|\\b(\\d+)\\b`,'g');
  return l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(re,(x,c,s,k)=>`<span class="${c?'c':s?'s':k?'k':'n'}">${x}</span>`)};
@@ -2522,17 +2850,18 @@ function setMode(){
 function goLesson(i,st=0,step=0){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
  const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
- ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null};
+ if(runner)runner.stop();
+ ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
- sel=null;if(kind==='code')playStep();
+ sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
  $('panel').scrollTop=0;renderPanel();
  const id='lesson-'+(i+1);store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;
 }
 // keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
 function buildLesson(keep){
- const old=cur,d=LESSONS[ls.i].scene(ls.k,ls.kind);resize();
+ const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
  cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
  if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
@@ -2592,7 +2921,7 @@ const taskBox=list=>list.map((t,i)=>{
  if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>`;
  return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix?bt('fix',t.fix[0]):''}`:t.b?`<div class="acts">${t.also?bt('also',t.also[0]):''}${bt('run',t.b)}</div>`:''}</div>`}).join('');
 function renderLesson(){
- const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=!list||ls.done.size>=list.length;
+ const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
  const body={
   try:()=>brief(le.intro,ls.i+'intro',taskBox(le.try)+(ls.i?'':`<div class="pick"><label for="pk">Show the code in</label><select id="pk" data-lang data-f="lang">${langList()}</select><p class="note">Pick any language. The ideas are the same in all of them, and you can switch later.</p></div>`)),
   code:()=>codeBox(le,ls.step+1),
@@ -2601,12 +2930,13 @@ function renderLesson(){
    if(le.parts)return `${ls.done.size?'':brief(le.say,'9say')}${taskBox(le.tasks)}<div class="cbox parts">${knobs}</div>${cost}${fold('compose','See it as a file',`${codeBox(le)}<p class="note">${md(le.after)}</p>`)}`;
    const ask=le.ask?`<form class="ask"><input name="who" maxlength="20" autocomplete="off" placeholder="Your name" aria-label="A name" value="${esc(ls.name||'')}"><button class="btn" data-f="ask">Find the shard</button></form>${ls.found.length?`<p class="found">${ls.found.map(esc).join('<br>')}</p>`:''}`:'';
    return `<p>${md(le.say)}</p>${ask}<div class="cbox">${codeBox(le,0,true)}${knobs}</div>${taskBox(le.tasks)}`},
+  write:renderWrite,
   recap:()=>{const [cost,why]=le.recap.cost.split('||');return `<p class="key">${le.recap.key}</p><h3>What it costs</h3><p>${md(cost)}</p><h3>New words</h3>${wordList(le.recap.words)}${ls.i?'':`<button class="btn" data-run>See inside a ${LANGS[lang].name} server</button>`}
   ${fold('recap','Tell me more',`${why?`<p>${md(why)}</p>`:''}<h3>In real projects</h3><p>${md([LANGS[lang].real[ls.i+1],le.recap.real].filter(Boolean).join(' '))}</p><button class="btn" data-full="${le.full[0]}">See it in a bigger system</button>`)}`}
  }[kd]();
- const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{code:'Read the code',change:'Now change it',recap:'Recap'}[sts[ls.st+1][0]];
+ const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{code:'Read the code',change:'Now change it',write:'Now write a line',recap:'Recap'}[sts[ls.st+1][0]];
  return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2>${le.t}</h2>
- <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([,n],i)=>`<button data-st="${i}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
+ <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
  ${body}
  <div class="lnav">${st?`<div class="say" aria-live="polite"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st.v))}</code>`:''}</div>`:''}
  <div class="nv">${ls.i||ls.st||ls.step?'<button class="btn" data-nv="-1" data-f="prev">Back</button>':'<span></span>'}<span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
@@ -2622,15 +2952,60 @@ $('pbody').addEventListener('click',e=>{
  if(!ls)return;const line=e.target.closest('.cl'),b=e.target.closest('button'),le=LESSONS[ls.i];
  if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
  if(!b)return;const d=b.dataset;
- if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)loadScenario(d.full);else if(d.run!=null){from={i:ls.i,st:ls.st,step:ls.step};loadScenario('server')}
+ if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wl').focus({preventScroll:true})}
+ else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)loadScenario(d.full);else if(d.run!=null){from={i:ls.i,st:ls.st,step:ls.step};loadScenario('server')}
  else if(d.do){const t=tasksNow()[+d.i];(d.do==='run'?t.run:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
-$('pbody').addEventListener('submit',e=>{e.preventDefault();lookUp(e.target.who.value);renderPanel()});
+$('pbody').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
 addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
 $('ls').addEventListener('change',e=>goLesson(+e.target.value));
 $('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(from&&scId==='server')goLesson(from.i,from.st,from.step);else goLesson(+(store('sal-ls')||0))}if(m==='explore'&&ls)loadScenario(store('sal-sc')||'web')});
-
+/* ---------- Write a line ---------- */
+// ls.w: line (what's typed), hints (how many are open), busy, x (what the last run gave back), v (the verdict on it), blank (nothing was typed).
+const drafts=(()=>{try{return JSON.parse(store('sal-write')||'{}')||{}}catch(e){return {}}})();
+const draftOf=i=>typeof drafts[i]==='string'?drafts[i]:'';
+// Phones like to turn quotes into curly ones, and JavaScript can't read those.
+const straight=t=>t.replace(/[\u2018\u2019\u201a]/g,"'").replace(/[\u201c\u201d\u201e]/g,'"').replace(/\u00a0/g,' ');
+// The scene keeps its own rules, and on top of them come the results of the learner's code.
+const asWritten=hook=>(s,dt)=>{
+ if(hook)hook(s,dt);const w=ls&&ls.w,ex=w&&WRITE[ls.i],x=w&&w.x;if(!x||x.blocked)return;
+ if(x.r)ex.show(s,x.r,dt);else if(ex.crash)ex.crash(s,w.v.word,dt);else{const n=s.N[ex.at];n.fail=1;n.note=w.v.word}
+};
+async function runWrite(quiet){
+ const w=ls.w,ex=WRITE[ls.i];if(w.busy)return;w.busy=true;if(!quiet)showRun();
+ const line=straight(w.line),x=await runLine(ex,line);w.busy=false;if(!ls||ls.w!==w||x.stopped)return;
+ w.v=verdict(ex,x);w.x=x;w.blank=!line.trim();w.shown=!quiet||!w.blank;
+ if(!w.blank){drafts[ls.i]=w.line;store('sal-write',JSON.stringify(drafts))}
+ for(const n of cur.nodes)n.down=false; // what the last run broke
+ buildLesson('live');cur.f={};if(!quiet&&!G.play)setPlay(true);
+ showRun(!quiet);
+}
+const hintsOf=()=>{const w=ls.w,open=WRITE[ls.i].hints.slice(0,w.hints);
+ return open.length?`<ol class="hints">${open.map(h=>`<li>${md(h,'js')}</li>`).join('')}</ol>${w.hints>2&&!LESSONS[ls.i].parts?'<p class="note stuck">Still stuck? The whole line is in the Code part of this lesson. Look, come back, and type it yourself.</p>':''}`:''};
+function verdictBox(){
+ const w=ls.w,ex=WRITE[ls.i],v=w.v;if(w.busy)return '<p class="note">Running your line…</p>';if(!w.shown||!v)return '';
+ if(w.blank)return '<p><b>There’s no line yet.</b> Type it in the gap, or open a hint.</p>';
+ return v.ok?`<p><svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg><b>It works.</b></p>${brief(ex.win,ls.i+'win')}`:`<p><b>${w.x.blocked?'Couldn’t run it.':'Not yet.'}</b> ${md(v.why,'js')}</p>`;
+}
+function showRun(scroll){
+ const w=ls.w,box=$('wv');if(!box)return;box.innerHTML=verdictBox();box.className='task wv'+(w.busy||!w.shown?' idle':w.v&&w.v.ok?' ok':' no');
+ const nx=document.querySelector('[data-nv="1"]'),ok=!!(w.v&&w.v.ok&&w.shown);if(nx)nx.classList.toggle('go',ok);$('wr').setAttribute('aria-disabled',!!w.busy);
+ if(scroll)box.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
+}
+const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+function renderWrite(){
+ const w=ls.w,ex=WRITE[ls.i],[a,b]=ex.code.split(/^ *\u00a4$/m),pad=/^( *)\u00a4$/m.exec(ex.code)[1].length,L=LANGS.js;
+ const lines=t=>t.replace(/^\n|\n$/g,'').split('\n').map(l=>`<span class="cl" style="--in:${l.search(/\S|$/)+2}ch">${hl(l,L)||' '}</span>`).join('');
+ requestAnimationFrame(()=>{const t=$('wl');if(t){grow(t);showRun()}});
+ return `<p>${md(ex.say,'js')}</p>${lang==='js'&&ls.i?'':'<p class="note">This part is always in JavaScript, because your browser can run that for real.</p>'}
+ <form id="wf" class="cw"><pre class="code">${lines(a)}</pre><div class="wl" style="--pad:${pad}ch"><textarea id="wl" data-f="wl" rows="1" maxlength="400" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" placeholder="Type the missing line here" aria-label="The missing line">${esc(w.line)}</textarea></div><pre class="code">${lines(b)}</pre></form>
+ <div class="acts"><button class="btn go" id="wr" form="wf" data-f="wr">Run it</button><button class="btn" data-hint data-f="hint" ${w.hints>2?'hidden':''}>${w.hints?`Hint ${w.hints+1} of 3`:'Give me a hint'}</button></div>
+ <div id="wh" aria-live="polite">${hintsOf()}</div>
+ <div id="wv" class="task wv idle" aria-live="polite"></div>`;
+}
+$('pbody').addEventListener('input',e=>{if(e.target.id==='wl'){ls.w.line=e.target.value.replace(/\n/g,' ');if(ls.w.line!==e.target.value)e.target.value=ls.w.line;grow(e.target)}});
+$('pbody').addEventListener('keydown',e=>{if(e.target.id==='wl'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();runWrite()}});
 /* ---------- HUD ---------- */
 $('hx').onclick=()=>{const on=$('hud').dataset.all==='0';$('hud').dataset.all=on?'1':'0';$('hx').setAttribute('aria-expanded',on);updHud()};
 function drawSpark(){
@@ -2668,7 +3043,6 @@ function updHud(){
  }
  updPanel();
 }
-
 /* ---------- Packets ---------- */
 function spawn(e){
  const i=free.pop();if(i===undefined)return;
@@ -2686,7 +3060,6 @@ function stepPackets(dt){
  }
  IM.instanceMatrix.needsUpdate=true;
 }
-
 /* ---------- Labels ---------- */
 // Landscape: the nearest label keeps its spot above its object; any label it would cover moves up and gets a stem.
 // Portrait: labels go beside their object (right, left or above), wherever they cover the least.
@@ -2715,13 +3088,12 @@ function placeLabels(){
   v.el.style.setProperty('--s',(side===2&&v.oy<-4?-v.oy:0).toFixed(1)+'px');v.el.style.setProperty('--dx',(-v.ox).toFixed(1)+'px');
  }
 }
-
 /* ---------- Loop ---------- */
 const v3=new THREE.Vector3();let acc=0,last=performance.now(),uiT=0;
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.1,(now-last)/1000);last=now;
- if(G.play&&!tw&&!tracing()){acc+=dt*G.speed;let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}}
+ if(G.play&&!tw&&!tracing()&&!(ls&&ls.w&&!ls.w.x)){acc+=dt*G.speed;let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}}
  if(tw){tw.t+=dt*1000;const k=Math.min(1,tw.t/tw.ms),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1){const cb=tw.cb;tw=null;if(cb)cb()}}
  ctl.update();
  for(const n of cur.nodes){
@@ -2738,7 +3110,6 @@ function frame(now){
  placeLabels();
  for(const z of cur.zl||[]){v3.set(port?z.x1-.5:z.x0+.7,0,port?z.z1-.6:z.z1-.5).project(cam);z.el.style.visibility=v3.z>1?'hidden':'';z.w=z.w||z.el.offsetWidth;z.el.style.transform=`translate(${clamp((v3.x+1)/2*W,10,W-z.w-8).toFixed(1)}px,${clamp((1-v3.y)/2*H,30,H-8).toFixed(1)}px) translateY(-100%)`}
 }
-
 /* ---------- Boot ---------- */
 function boot(d){
  d=d||{};lang=[d.lang,store('sal-lang')].find(x=>LANGS[x])||'js';$('lg').innerHTML=langList();listLessons();const ok=h=>SC[h]||lessonOf(h)>=0,id=[d.at,location.hash.slice(1),store('sal-at')].find(ok)||'lesson-1';
@@ -2752,6 +3123,8 @@ const hot=window.host&&window.host.hot;
 if(hot)hot.snapshot(()=>({lang,at:ls?'lesson-'+(ls.i+1):scId,st:ls?ls.st:0,step:ls?ls.step:0,tr:(stack[0]?stack[0].sim:cur).traffic,inside:stack[0]?stack[0].id:null,daily:G.daily,auto:G.auto,speed:G.speed,play:G.play}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
 }
+if(!window.THREE||!THREE.OrbitControls){msgEl.textContent='The 3D engine couldn’t load. Check your connection and reload the page.'}
+else{try{main()}catch(err){msgEl.textContent='Something went wrong starting the 3D view: '+err.message;console.error(err)}}
 }
 </script>
 </body>

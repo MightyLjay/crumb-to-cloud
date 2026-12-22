@@ -1,0 +1,11 @@
+:root{color-scheme:light;--bg:#f4f4f0;--ink:#1d2622;--mute:#5a635e;--line:#dfe1da;--panel:#fff;--soft:#f1f2ed;--em:#00a86b;--go:#00794d;--bad:#c9353b;--pink:#ffd6e0;--red:#e5484d;--amber:#f5a524;--dk:#04140d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#071810;--ink:#e3f1ea;--mute:#9db5a9;--line:#1b3a2c;--panel:#0a1f15;--soft:#12301f;--go:#3ecf98;--bad:#ff7b80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#071810;--ink:#e3f1ea;--mute:#9db5a9;--line:#1b3a2c;--panel:#0a1f15;--soft:#12301f;--go:#3ecf98;--bad:#ff7b80}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,select,input,output{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+h2,h3,p,ol{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

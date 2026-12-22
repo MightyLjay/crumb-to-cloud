@@ -1,0 +1,17 @@
+/* ---------- Packets ---------- */
+function spawn(e){
+ const i=free.pop();if(i===undefined)return;
+ const c=e.kind==='a'?1:e.kind==='r'?2:0;const b=e.b;const err=(b.down&&!b.bypass&&!b.q)||Math.random()<b.pF;
+ P[i]={on:true,e,t:0,dur:1.1+e.curve.v0.distanceTo(e.curve.v2)*.035,err,burst:-1};IM.setColorAt(i,PKC[err?3:c]);IM.instanceColor.needsUpdate=true;
+}
+function stepPackets(dt){
+ const vs=G.play?Math.sqrt(G.speed):0,dv=dt*vs;
+ if(vs)for(const e of cur.edges){if(e.flow<=0||e.off)continue;e.acc+=dv*(.35+1.5*Math.sqrt(e.flow/cur.maxF));let k=0;while(e.acc>=1&&k<4){e.acc-=1;k++;spawn(e)}if(e.acc>3)e.acc=0}
+ dum.quaternion.copy(cam.quaternion);
+ for(let i=0;i<MAXP;i++){const p=P[i];if(!p.on)continue;
+  if(p.burst>=0){p.burst+=dv;const k=p.burst/.35;if(k>=1){p.on=false;free.push(i);IM.setMatrixAt(i,Z);continue}dum.position.copy(p.e.curve.v2);dum.scale.setScalar(1+k*1.4)}
+  else{p.t+=dv/p.dur;if(p.t>=1){if(p.err){p.burst=0;dum.position.copy(p.e.curve.v2);dum.scale.setScalar(1)}else{p.on=false;free.push(i);IM.setMatrixAt(i,Z);continue}}else{p.e.curve.getPoint(p.t,tv);dum.position.copy(tv);dum.scale.setScalar(p.e.off?0:1)}}
+  dum.updateMatrix();IM.setMatrixAt(i,dum.matrix);
+ }
+ IM.instanceMatrix.needsUpdate=true;
+}

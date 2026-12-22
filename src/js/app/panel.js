@@ -1,0 +1,74 @@
+/* ---------- Panel ---------- */
+// Extra detail hides behind a fold. Text with '||' in it shows the part before and folds the part after.
+const opened=new Set(),fold=(id,title,html)=>html?`<details class="more" data-m="${id}" ${opened.has(id)?'open':''}><summary>${title}</summary>${html}</details>`:'';
+const brief=(t,id,mid='')=>{const [a,b]=t.split('||');return `<p>${md(a)}</p>${mid}${b?fold(id,'Tell me more',`<p>${md(b)}</p>`):''}`};
+$('pbody').addEventListener('toggle',e=>{const m=e.target.dataset.m;if(m)opened[e.target.open?'add':'delete'](m)},true);
+const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
+function renderPanel(){
+ const b=$('pbody'),d=cur.def,n=sel&&cur.N[sel];
+ if(!n&&ls){
+  const p=$('panel'),y=p.scrollTop,f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.f;b.innerHTML=renderLesson();p.scrollTop=y;
+  const on=b.querySelector('.cl.on'),e=f&&b.querySelector(`[data-f="${f}"]`);if(e)e.focus({preventScroll:true});
+  if(on){const r=on.getBoundingClientRect(),q=p.getBoundingClientRect(),bar=b.querySelector('.lnav').offsetHeight;if(r.bottom>q.bottom-bar-8||r.top<q.top+8)p.scrollTop+=r.top-q.top-60}
+  return;
+ }
+ if(!n){
+  const [lead,rest]=(d.sum.includes('||')?d.sum:d.sum.replace('. ','.||')).split('||');
+  b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>
+  ${d.exps?`<h3>Break something</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${x.d}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
+  ${fold('how','How it works',`${rest?`<p>${rest}</p>`:''}<ol class="flow">${d.flow.map(x=>`<li>${x}</li>`).join('')}</ol>`)}
+  ${(d.folds||[]).map(f=>fold(...f)).join('')}
+  ${fold('key','What the letters mean',`<p>${d.key||'Each letter is a request. Green ones are background jobs, pink ones are copies going to a replica, and red ones failed.'}</p>`)}
+  <p class="note">${stack.length?'Tap a part to learn about it.':'Tap a part to learn about it. '+(scId==='server'?'':'Double-tap to look inside.')} Drag to turn the view.</p>`;
+  return;
+ }
+ const multi=!ls&&many(n),x=!ls&&cur.exp!=null&&d.exps[cur.exp];
+ const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
+ b.innerHTML=`<button class="btn back" data-act="ov">${ls?'← Back to the lesson':'← Back'}</button>
+ <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${x.d}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
+ ${tracing()?sec('What it does','what'):`<div class="ubar"><i id="st-bar"></i></div><p class="note" id="st-note"></p>
+ <div class="acts">
+  ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" aria-label="Add an instance">+</button></div>`:''}
+  <button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}">${n.down?'Repair it':'Break it'}</button>
+  ${n.inside&&!stack.length?`<button class="btn" data-act="inside">Look inside</button>`:''}
+ </div>
+ ${sec('What it does','what')}
+ ${fold('node','Tell me more',`${ls?'':sec('Why it’s here','why')+sec('Trade-offs','trade')+sec('Numbers to know','nums')}<h3>Right now</h3><div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>${multi?`<div class="acts"><button class="btn" data-act="crash">Crash one of them</button></div>`:''}`)}`}`;
+ updPanel();
+}
+function updPanel(){
+ const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
+ $('st-l').textContent=fmt(n.in)+'/s';
+ $('st-c').textContent=n.q?'buffer':n.down?'0':(n.capT>1e8||!isFinite(n.capT))?'huge':fmt(n.capT)+'/s';
+ $('st-t').textContent=n.down?'–':fms(n.E);
+ $('st-u').textContent=n.q?(n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s':'none'):n.down?'down':pct(n);
+ const sn=$('st-n');if(sn)sn.textContent=n.n;
+ const u=n.down?1:Math.min(n.util,1),bar=$('st-bar');bar.style.width=(u*100)+'%';bar.style.background=n.down||n.util>1||n.pF>.01?'var(--red)':n.util>.75?'var(--amber)':'var(--em)';
+ const t=[];
+ if(n.down)t.push(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.');
+ else if(n.drop>1)t.push(`Overloaded: dropping ${fmt(n.drop)} requests/s.`);
+ if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
+ if(n.q&&n.bl>1)t.push(`${fmt(n.bl)} messages waiting${n.stall?', and nobody is picking them up':''}.`);
+ if(n.pending.length)t.push(`Booting ${n.pending.length} instance${n.pending.length>1?'s':''}…`);
+ if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
+ if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
+ for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
+ if(!t.length)t.push(n.util>.75?'Almost full.':'Healthy.');if(!n.down&&!n.q&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
+ $('st-note').textContent=t.join(' ');
+}
+function act(a){
+ const n=sel&&cur.N[sel];
+ if(a==='ov'){select(null);return}
+ if(!n)return;
+ if(a==='minus'&&n.n>1){n.n--;n.n0=n.n;log(`${n.name}: ${n.n} instance${n.n>1?'s':''}`)}
+ if(a==='plus'&&n.n<16){n.n++;n.n0=n.n;log(`${n.name}: ${n.n} instances`)}
+ if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one left: use Break it instead')}
+ if(a==='fail'){n.down=true;log(`${n.name} failed`)}
+ if(a==='revive'){n.down=false;if(n.hit0!=null){n.warm=0;log(`${n.name} is back, but empty: hit rate is warming up`)}else log(`${n.name} is back`)}
+ if(a==='inside'){if(mobile())$('panel').classList.remove('open');zoomIn(n);return}
+ renderPanel();
+}
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}
+ if(b.dataset.ex!=null&&!ls){runExp(+b.dataset.ex);return}if(b.dataset.act)act(b.dataset.act)});
+function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile())closeSheet();if(!G.play)setPlay(true)}
+function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buildSim(def,cur.base);cur.traffic=keep;cur.parent=par;sel=null;buildScene(cur);afterSwap()}
