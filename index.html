@@ -753,7 +753,7 @@ loadProducts();
 </script>
 <script type="text/plain" id="x-git">
 mkdir shop && cd shop
-git init
+git init -b main                # start with a branch called main
 npm create vite@latest .       # start a project
 git add .
 git commit -m "Start shop project"
@@ -763,7 +763,10 @@ git switch -c add-cart          # a branch for one feature
 git commit -am "Add cart button"
 git switch main
 git merge add-cart
-git push origin main            # upload to GitHub
+
+# once, after making an empty repository on GitHub
+git remote add origin https://github.com/you/shop.git
+git push -u origin main         # upload to GitHub
 </script>
 <script type="text/plain" id="x-http">
 POST /api/cart HTTP/1.1

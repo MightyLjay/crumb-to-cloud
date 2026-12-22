@@ -75,7 +75,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | C1 | 1542 | Says `SameSite=Lax` is the default. That is only true in Chrome and Edge | Open |
 | C2 | 1559 | Two of the answers are right | Open |
 | C3 | 1528 | The steps have a second valid order | Open |
-| C4 | 739–750 | The Git example fails if you follow it: no `main` branch and no remote | Open |
+| C4 | 739–750 | The Git example fails if you follow it: no `main` branch and no remote | Fixed |
 | C5 | 1048, 1084, 1414 | CORS is described as deciding who may call an API. It decides which sites may read the reply | Open |
 | C6 | 1077, 2575, 2837 | Hashes are described as useless to a thief. Weak passwords can still be guessed | Open |
 | C7 | 1085, 1409 | OWASP Top 10 is described as the most common risks. It lists the most critical ones | Open |
