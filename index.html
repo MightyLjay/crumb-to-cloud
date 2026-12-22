@@ -2844,6 +2844,11 @@ function rvShow(){const id=RV.q[RV.i],q=QBY(id);if(!q){rvEnd();return}const s=by
   else{RV.n++;if(ok)RV.right++;else if(!RV.again.has(id)){RV.again.add(id);RV.q.push(id)}}
   const m=pn.querySelector('.rvm');if(m)m.innerHTML=memHTML(id);
   const n=pn.querySelector('[data-r=next]');n.textContent=RV.i>=RV.q.length-1?'Finish':'Next';n.hidden=false;pn.querySelector('[data-r=skip]').hidden=true;n.focus({preventScroll:true})})}
+/* your own question was deleted while the review was running */
+function rvDrop(id){if(!RV.on||RV.i>=RV.q.length||!RV.q.includes(id))return;const shown=RV.q[RV.i]===id;
+ RV.i-=RV.q.slice(0,RV.i).filter(x=>x===id).length;RV.q=RV.q.filter(x=>x!==id);RV.again.delete(id);
+ if(shown){if(RV.i<RV.q.length)rvShow();else rvEnd();return}
+ $('#panel .kick').textContent=`Review · ${RV.i+1} of ${RV.q.length}`;const n=$('#panel [data-r=next]');if(n&&RV.i===RV.q.length-1)n.textContent='Finish'}
 function rvEnd(){const now=Date.now(),fut=Object.values(P.srs).map(c=>c.d).filter(d=>d>now),nx=fut.length?Math.min(...fut):0;RV.i=RV.q.length;
  if(sc)sc.highlight([]);
  $('#panel').innerHTML=`<p class="kick">Review done</p><h2>${RV.right} of ${RV.n} remembered</h2><p>${RV.again.size?'Questions you missed came back once in this review, and they will return sooner than the rest. ':''}${nx?`Your next question is due ${rel(nx-now)}.`:''}</p><p class="cap">Why this works: pulling an answer out of memory strengthens it far more than rereading, and spacing the reviews out (a day, 3 days, a week…) makes it last. The glow on the model shows how much of each part you have locked in.</p><div class="jctl"><button type="button" class="btn ink" data-r="exit">Back to the model</button></div>`;
@@ -2994,7 +2999,7 @@ function start(d){
   const m={id:'me-'+Date.now().toString(36),s:STOPS[cur].id,t:'mc',q,o:c?[a,b,c]:[a,b],a:0,w,mine:true};P.mine.push(m);save();f.reset();
   if(QZ.id===m.s)QZ.list.push(m.id);renderMine();refreshQmap();progress();$('#mkMsg').textContent='Added. It is the last square in this quiz, and it will turn up in your reviews.'});
  $('#mine').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del,k=QZ.list.indexOf(id),onIt=QZ.list[QZ.i]===id;
-  P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}save();renderMine();if(onIt)renderQuiz();else refreshQmap();progress();$('#mkMsg').textContent='Deleted.'});
+  P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}save();renderMine();if(onIt)renderQuiz();else refreshQmap();progress();rvDrop(id);$('#mkMsg').textContent='Deleted.'});
  addEventListener('message',e=>{const m=e.data,fr=$('#chk');if(!m||m.pgc!==1||!fr||e.source!==fr.contentWindow||m.n!==CN)return;clearTimeout(CT);showTests(m.r)});
  setInterval(()=>{rvLabel();renderMeter()},60000);
  $('#noSaveX').addEventListener('click',()=>{const n=$('#noSave');n.dataset.closed='1';n.hidden=true});

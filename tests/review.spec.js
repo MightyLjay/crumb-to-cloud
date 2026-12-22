@@ -75,3 +75,33 @@ test('choosing a stop or the journey ends the review', async ({ page }) => {
   await expect(panel(page)).toContainText('Review · 1 of 5');
   await expect(page.locator('#play')).toHaveText('Watch a request travel');
 });
+
+test('deleting your own question during a review does not cut the review short', async ({ page }) => {
+  const saved = { v: 2, mine: [{ id: 'me-1', s: 'html', t: 'mc', q: 'Mine?', o: ['yes', 'no'], a: 0, w: '', mine: true }], srs: { 'me-1': { b: 1, d: 1000, n: 1, r: 1 } } };
+  await open(page, { hooks: true, saved });
+  await page.locator('#rv').click();
+  await expect(panel(page)).toContainText('of 6');
+  await page.locator('#mine [data-del]').click();
+  let answered = 0;
+  while (await panel(page).locator('.card').count()) {
+    const mine = (await panel(page).locator('.qq').innerText()) === 'Mine?';
+    if (mine) { await panel(page).locator('[data-r=skip]').click(); continue; }
+    await answer(page); answered++;
+    await panel(page).locator('[data-r=next]').click();
+  }
+  expect(answered).toBe(5);
+  expect((await progress(page)).srs['me-1']).toBeUndefined();
+});
+
+test('deleting a question that waits its turn only shortens the review', async ({ page }) => {
+  const mine = n => ({ id: 'me-' + n, s: 'html', t: 'mc', q: `Mine ${n}?`, o: ['yes', 'no'], a: 0, w: '', mine: true });
+  const srs = Object.fromEntries([1, 2, 3].map(n => ['me-' + n, { b: 1, d: 1000, n: 1, r: 1 }]));
+  await open(page, { hooks: true, saved: { v: 2, mine: [1, 2, 3].map(mine), srs } });
+  await page.locator('#rv').click();
+  await expect(panel(page)).toContainText('Review · 1 of 8');
+  const shown = await panel(page).locator('.qq').innerText();
+  const other = [1, 2, 3].find(n => shown !== `Mine ${n}?`);
+  await page.locator(`#mine [data-del="me-${other}"]`).click();
+  await expect(panel(page)).toContainText('Review · 1 of 7');
+  await expect(panel(page).locator('.qq')).toHaveText(shown);
+});
