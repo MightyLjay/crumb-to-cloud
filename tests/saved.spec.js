@@ -116,3 +116,34 @@ test('a clock that was once set ahead does not hide questions for years', async 
   expect(await mem('html-1')).toContain('Next review in 35 days');
   expect(await mem('html-2')).toContain('Next review in 2 days');
 });
+
+test('a full or blocked storage is reported once, and lessons still work', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = Storage.prototype.setItem;
+    window.full = true;
+    Storage.prototype.setItem = function (k, v) { if (window.full) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, k, v); };
+  });
+  await open(page, { hash: 'html' });
+  const note = page.getByRole('alert');
+  await page.locator('#built').check();
+  await expect(note).toContainText('Your progress is not being saved');
+  await expect(page.locator('#mPct')).not.toHaveText('0%');
+  await note.getByRole('button', { name: 'Close' }).click();
+  await page.locator('#built').uncheck();
+  await expect(note).toBeHidden();
+  await page.evaluate(() => { window.full = false; });
+  await page.locator('#built').check();
+  await expect(note).toBeHidden();
+  expect((await progress(page)).built).toEqual({ html: true });
+});
+
+test('the page opens when the browser blocks storage completely', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+  });
+  const { errors } = await open(page);
+  await expect(page.getByRole('alert')).toContainText('Your progress is not being saved');
+  await page.locator('#next').click();
+  await expect(page.locator('#lTitle')).toHaveText('CSS, zero to hero');
+  expect(errors).toEqual([]);
+});

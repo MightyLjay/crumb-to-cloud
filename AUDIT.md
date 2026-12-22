@@ -41,7 +41,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | H2 | 1582–1584 | Two open tabs erase each other's progress: each one saves its own old copy | Fixed |
 | H3 | 2132–2134, 2799–2803 | Switching stops within 450 ms of an edit runs the old code in the new stop, and can mark the wrong challenge as done | Fixed |
 | H4 | 10, 1015–1016, 2892 | A font or library host that hangs leaves the page blank, or shows it with no working stops | Fixed |
-| H5 | 1584 | When the browser refuses to save (storage full or blocked), the learner is not told | Open |
+| H5 | 1584 | When the browser refuses to save (storage full or blocked), the learner is not told | Fixed |
 
 ### Medium: wrong result, or a group of people is blocked
 

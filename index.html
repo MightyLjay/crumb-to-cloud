@@ -425,6 +425,9 @@ table.res{border-collapse:collapse;width:100%;font-size:14px}
 footer{font-size:14px;color:var(--mute)}
 footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 
+.nosave{position:fixed;z-index:9;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;display:flex;align-items:center;gap:16px;padding:14px 16px;background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:4px;font-size:15px}
+.nosave p{margin:0;flex:1}
+.nosave .btn{flex:none}
 @media(max-width:1000px){.checks{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.mgrid,.two{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(340px,58vh,560px)}}
 @media(max-width:760px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.quiz{grid-template-columns:minmax(0,1fr)}.hx{grid-template-columns:minmax(0,1fr)}.hx pre{min-height:0}}
@@ -567,6 +570,8 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 </section>
 
 <footer class="band"><div class="wrap">A study model. Progress is kept in this browser only. Time estimates are rough and vary from person to person.</div></footer>
+
+<div class="nosave" id="noSave" role="alert" hidden><p>Your progress is not being saved. This browser’s storage is full or turned off, so it will be gone when you close the page.</p><button type="button" class="btn" id="noSaveX">Close</button></div>
 
 <!-- Starter code for the playgrounds and the examples -->
 <script type="text/plain" id="s-html-html">
@@ -1598,7 +1603,7 @@ function load(){const raw=localStorage.getItem(KEY);if(!raw)return blank();
  try{return tidy(JSON.parse(raw))}catch(e){localStorage.setItem(KEY+'-damaged',raw);return blank()}}
 let P=blank();
 try{P=load()}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const save=()=>{const n=$('#noSave');try{localStorage.setItem(KEY,JSON.stringify(P));n.hidden=true;n.dataset.closed=''}catch(e){if(!n.dataset.closed)n.hidden=false}};
 let cur=0,sc=null,mountedFor=null,vizFor=null;
 const JR={on:false,k:0,play:false,timer:0};
 
@@ -2987,6 +2992,7 @@ function start(d){
   P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}save();renderMine();if(onIt)renderQuiz();else refreshQmap();progress();$('#mkMsg').textContent='Deleted.'});
  addEventListener('message',e=>{const m=e.data,fr=$('#chk');if(!m||m.pgc!==1||!fr||e.source!==fr.contentWindow||m.n!==CN)return;clearTimeout(CT);showTests(m.r)});
  setInterval(()=>{rvLabel();renderMeter()},60000);
+ $('#noSaveX').addEventListener('click',()=>{const n=$('#noSave');n.dataset.closed='1';n.hidden=true});
  $('#vizs').addEventListener('click',e=>{const f=e.target.closest('.viz');if(!f)return;const i=+f.dataset.v,pb=e.target.closest('button[data-p]');if(pb){answerViz(i,+pb.dataset.p);return}const b=e.target.closest('button[data-a]');
   if(b){const a=b.dataset.a;if(a==='play'){if(VS.play===i)stopPlay();else playViz(i)}else{stopPlay();stepViz(i,a==='next'?1:-1)}return}
   if(e.target.closest('.art')){stopPlay();stepViz(i,1)}});
