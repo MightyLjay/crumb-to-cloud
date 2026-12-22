@@ -121,3 +121,11 @@ test('the console shows every kind of value', async ({ page }) => {
   await type(page, 'js', 'Promise.reject(new TypeError("late"))');
   await expect(con(page)).toHaveText('Error: Uncaught (in promise) TypeError: late');
 });
+
+test('a value with thousands of parts is cut short instead of freezing the page', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  await type(page, 'js', 'console.log(window); console.log(Array.from({ length: 1e5 }, () => [1])); console.log("done")');
+  await expect(con(page)).toContainText('done');
+  await expect(con(page)).toContainText('…');
+  expect((await con(page).textContent()).length).toBeLessThan(11_000);
+});

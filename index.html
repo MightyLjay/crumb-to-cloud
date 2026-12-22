@@ -2135,7 +2135,7 @@ function guard(js){
 const guardHtml=h=>h.replace(/(<script\b[^>]*>)([\s\S]*?)(?=<\/script)/gi,(_,tag,js)=>tag+guard(js));
 function SHIM(){
  let sent=0;const post=(t,m)=>parent.postMessage({pg:1,t:t,m:m},'*');
- const send=(t,a)=>{if(++sent>500){if(sent===501)post('warn','Only the first 500 lines are shown.');return}
+ let left=0;const send=(t,a)=>{left=400;if(++sent>500){if(sent===501)post('warn','Only the first 500 lines are shown.');return}
   post(t,a.map(x=>typeof x==='string'?x:text(x,[])).join(' ').slice(0,5000))};
  const text=(x,up)=>{try{
   if(typeof x==='string')return JSON.stringify(x);
@@ -2143,11 +2143,12 @@ function SHIM(){
   if(typeof x==='function')return ('function '+x.name).trim();
   if(x===null||typeof x!=='object')return String(x);
   if(up.includes(x))return '[circular]';
+  if(up.length>4||--left<0)return '…';
   if(x instanceof Error)return x.name+': '+x.message;
   if(x instanceof Date)return isNaN(x)?'Invalid Date':x.toISOString();
   if(x instanceof Element)return x.cloneNode().outerHTML.replace(/<\/[^>]*>$/,'');
-  const all=up.concat([x]),to=v=>text(v,all);
-  if(Array.isArray(x))return '['+Array.from(x,to).join(',')+']';
+  const all=up.concat([x]),to=v=>text(v,all),cut=x.length>400;
+  if(Array.isArray(x))return '['+Array.from(cut?x.slice(0,400):x,to).join(',')+(cut?',…':'')+']';
   if(x instanceof Map)return 'Map('+x.size+') {'+[...x].map(([k,v])=>to(k)+' => '+to(v)).join(',')+'}';
   if(x instanceof Set)return 'Set('+x.size+') {'+[...x].map(to).join(',')+'}';
   const kind=Object.getPrototypeOf(x)&&x.constructor&&x.constructor.name;
