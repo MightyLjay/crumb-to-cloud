@@ -34,3 +34,66 @@ test('leaving a stop right after an edit does not give the next stop its credit'
   await expect(page.locator('#out')).not.toHaveAttribute('srcdoc', /class="row"/);
   expect((await progress(page)).chk).toEqual({});
 });
+
+const con = page => page.locator('#con');
+
+// Without the loop guard these freeze the test browser, so give up early.
+test.describe('endless loops', () => {
+  test.describe.configure({ timeout: 12_000 });
+  const LOOPS = {
+    'a loop with no step': ['js', 'for (let i = 0; i < 10;) {}'],
+    'while (true)': ['js', 'while (true) {}'],
+    'do … while (true)': ['js', 'do {} while (true)'],
+    'a loop in a timer': ['js', 'setTimeout(() => { while (true) {} }, 20)'],
+    'a loop of promises': ['js', '(async () => { while (true) await 0; })()'],
+    'a script in the HTML tab': ['html', '<script>while (true) {}</script>'],
+  };
+  for (const [name, [tab, code]] of Object.entries(LOOPS)) {
+    test(`${name} is stopped, and the playground keeps working`, async ({ page }) => {
+      await open(page, { hash: 'js' });
+      await type(page, tab, code);
+      await expect(con(page)).toContainText('Stopped: a loop ran for more than a second');
+      await type(page, tab, tab === 'js' ? 'console.log("alive")' : '<script>console.log("alive")</script>');
+      await expect(con(page)).toContainText('alive');
+    });
+  }
+
+  test('a saved endless loop does not lock the stop after a reload', async ({ page }) => {
+    await open(page, { hash: 'js', saved: { v: 2, code: { js: { js: 'while (true) {}' } } } });
+    await expect(con(page)).toContainText('Stopped:');
+    await page.locator('#next').click();
+    await expect(page.locator('#lTitle')).toHaveText('Shell + Git, zero to hero');
+  });
+});
+
+test('the loop guard leaves normal code alone', async ({ page }) => {
+  const RUNS = {
+    'let n = 0; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) n++ } while (n > 5) n--; console.log(n)': '5',
+    'let t = 0; for (const x of [1, 2, 3]) t += x; for (const k in { a: 1, b: 2 }) t++; console.log(t)': '8',
+    'let i = 0; do i++; while (i < 4); console.log(i)': '4',
+    'let i = 0; for (;;) { if (++i > 6) break } console.log(i)': '7',
+    'console.log("while (true) {", \'for (;;)\', `for (${1 + 1};;)`)': 'while (true) { for (;;) for (2;;)',
+    '// while (true) {\n/* for (;;) */ console.log("comment")': 'comment',
+    'for (let i = 0; /* ) */ i < 2; i++) console.log("row " + i)': 'row 0\nrow 1',
+    'console.log("a\\"b".replace(/"/g, "-")); for (let i = 0; i < 2; i++) console.log(i)': 'a-b\n0\n1',
+    'const re = /a/g; let m, c = 0; while ((m = re.exec("aaa"))) c++; console.log(c)': '3',
+    '"use strict"; console.log((function () { return this === undefined })())': 'true',
+    'console.log(Symbol.for("x") === Symbol.for("x"))': 'true',
+  };
+  await open(page, { hash: 'js' });
+  for (const [code, out] of Object.entries(RUNS)) {
+    await type(page, 'js', code);
+    await expect(con(page), code).toHaveText(out, { useInnerText: true });
+  }
+});
+
+test('a flood of output is cut short', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  await type(page, 'js', 'for (let i = 0; i < 5000; i++) console.log("line " + i)');
+  await expect(con(page)).toContainText('Only the first 500 lines are shown.');
+  await expect(con(page)).toContainText('line 499');
+  await expect(con(page)).not.toContainText('line 500');
+  await type(page, 'js', 'console.log("x".repeat(1e6))');
+  await expect(con(page)).toContainText('xxx');
+  expect((await con(page).textContent()).length).toBeLessThan(6000);
+});

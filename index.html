@@ -2115,10 +2115,31 @@ function renderLessons(){const s=STOPS[cur];
 function progress(){renderMeter();renderTicks();if(!JR.on&&!RV.on)renderPanel();rvLabel();if(sc)sc.mastery(masteryMap())}
 
 /* ---------- playground ---------- */
+/* An endless loop would freeze the preview for good, so every for and while condition also checks the time. */
+function LOOPS(){let from=0;window.__g=()=>{const n=performance.now();if(!from){from=n;setTimeout(()=>{from=0})}if(n-from>1000)throw new Error('Stopped: a loop ran for more than a second. Check that it can end.');return true}}
+function guard(js){
+ const find=/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/.*|\/\*[\s\S]*?\*\/|\b(for|while)\s*\(/g;let out='',at=0,m;
+ while((m=find.exec(js))){if(!m[1])continue;
+  const semi=[];let depth=1,i=find.lastIndex,a=i;
+  while(i<js.length&&depth){const c=js[i];
+   if(c==='"'||c==="'"||c==='`'){for(i++;i<js.length&&js[i]!==c;i++)if(js[i]==='\\')i++}
+   else if(c==='/'&&js[i+1]==='*'){const e=js.indexOf('*/',i+2);i=e<0?js.length:e+1}
+   else if('([{'.includes(c))depth++;else if(')]}'.includes(c))depth--;else if(c===';'&&depth===1)semi.push(i);
+   i++}
+  if(depth)break;let b=i-1;
+  if(m[1]==='for'){if(semi.length!==2)continue;a=semi[0]+1;b=semi[1]}
+  const test=js.slice(a,b),empty=!test.replace(/\/\*[\s\S]*?\*\//g,'').trim();
+  if(empty&&m[1]==='while')continue;
+  out+=js.slice(at,a)+(empty?'__g()':'__g()&&('+test+')');at=b;find.lastIndex=b}
+ return out+js.slice(at)}
+const guardHtml=h=>h.replace(/(<script\b[^>]*>)([\s\S]*?)(?=<\/script)/gi,(_,tag,js)=>tag+guard(js));
 function SHIM(){
- const send=(t,a)=>parent.postMessage({pg:1,t:t,m:a.map(x=>{if(typeof x==='string')return x;try{return JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*');
+ let sent=0;const post=(t,m)=>parent.postMessage({pg:1,t:t,m:m},'*');
+ const send=(t,a)=>{if(++sent>500){if(sent===501)post('warn','Only the first 500 lines are shown.');return}
+  post(t,a.map(x=>{if(typeof x==='string')return x;try{return JSON.stringify(x)}catch(e){return String(x)}}).join(' ').slice(0,5000))};
  console.log=(...a)=>send('log',a);console.info=console.log;console.warn=(...a)=>send('warn',a);console.error=(...a)=>send('err',a);
  addEventListener('error',e=>send('err',[e.message]));
+ addEventListener('unhandledrejection',e=>send('err',['Uncaught (in promise) '+(e.reason&&e.reason.message||e.reason)]));
 }
 const NODE_RUN="\n;try{[{method:'GET',path:'/api/todos'},{method:'POST',path:'/api/todos',body:{title:'Learn SQL'}},{method:'POST',path:'/api/todos',body:{}},{method:'DELETE',path:'/api/todos/1'},{method:'GET',path:'/api/todos'}].forEach(function(r){var res=handle(r);console.log(r.method+' '+r.path+(r.body?' '+JSON.stringify(r.body):'')+'\\n  -> '+res.status+' '+(res.body===undefined?'':JSON.stringify(res.body))+'\\n');});}catch(e){console.error(e.message)}";
 function mountPg(s){
@@ -2129,8 +2150,8 @@ function mountPg(s){
  <iframe id="out" sandbox="allow-scripts" title="Result of your code" ${cfg.mode?'hidden':''}></iframe>
  <pre class="con" id="con" aria-live="polite"></pre><p class="task"><b>Challenge</b> ${fmt(cfg.task)}</p>${CHK[s.id]?'<div class="tbox" id="tests" aria-live="polite"></div><iframe id="chk" sandbox="allow-scripts" hidden aria-hidden="true" tabindex="-1" title="Challenge checker"></iframe>':''}</div>`;
  const ed=$('#ed');ed.value=code()[tab];
- function run(){const f=$('#out'),con=$('#con');if(!f||!con||!ed.isConnected)return;const c=code();con.textContent='';let js=c.js||'';if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
-  f.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:14px;color:#111;background:#fff}'+(c.css||'')+'</style>'+(cfg.html??c.html??'')+'<script>('+SHIM+')()<\/script><script>'+js+'<\/script>';runChk(s.id,cfg,c)}
+ function run(){const f=$('#out'),con=$('#con');if(!f||!con||!ed.isConnected)return;const c=code();con.textContent='';let js=guard(c.js||'');if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
+  f.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:14px;color:#111;background:#fff}'+(c.css||'')+'</style><script>('+LOOPS+')();('+SHIM+')()<\/script>'+guardHtml(cfg.html??c.html??'')+'<script>'+js+'<\/script>';runChk(s.id,cfg,c)}
  ed.addEventListener('input',()=>{(P.code[s.id]||(P.code[s.id]={}))[tab]=ed.value;save();clearTimeout(tm);tm=setTimeout(run,450)});
  ed.addEventListener('keydown',e=>{if(e.key==='Escape'){escNext=true;return}if(e.key==='Tab'&&!e.shiftKey&&!escNext){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}escNext=false});
  box.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;box.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));ed.value=code()[tab]}));
@@ -2797,7 +2818,7 @@ const CHK={
 };
 let CN=0;
 function runChk(id,cfg,c){const ck=CHK[id],fr=$('#chk');if(!ck||!fr)return;const n=++CN;
- fr.srcdoc='<!doctype html><meta charset="utf-8"><style>'+(c.css||'')+'</style>'+(cfg.html??c.html??'')+'<script>'+(cfg.mode==='test'?TEST_LIB:'')+(c.js||'')+'<\/script><script>(function(){var r=null;try{r=(function(){'+ck.f+'})()}catch(e){}parent.postMessage({pgc:1,n:'+n+',r:r},"*")})()<\/script>'}
+ fr.srcdoc='<!doctype html><meta charset="utf-8"><style>'+(c.css||'')+'</style><script>('+LOOPS+')()<\/script>'+guardHtml(cfg.html??c.html??'')+'<script>'+(cfg.mode==='test'?TEST_LIB:'')+guard(c.js||'')+'<\/script><script>(function(){var r=null;try{r=(function(){'+ck.f+'})()}catch(e){}parent.postMessage({pgc:1,n:'+n+',r:r},"*")})()<\/script>'}
 function showTests(r){const s=STOPS[cur],ck=CHK[s.id],el=$('#tests');if(!ck||!el)return;const ok=ck.t.map((_,k)=>!!(r&&r[k])),n=ok.filter(Boolean).length,all=n===ok.length;
  el.innerHTML=`<p class="tsum">${all?'All checks pass. Challenge complete.':`Checks: ${n} of ${ok.length} passing`}</p><ul class="tests">${ck.t.map((t,k)=>`<li class="${ok[k]?'ok':''}">${fmt(t)}<span class="vh">${ok[k]?', passing':', not yet'}</span></li>`).join('')}</ul>`;
  if(all&&!P.chk[s.id]){P.chk[s.id]=true;save();progress()}}
