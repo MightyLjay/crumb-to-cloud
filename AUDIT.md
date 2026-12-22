@@ -49,7 +49,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | --- | --- | --- | --- |
 | M1 | 1583, 2710–2712 | Damaged saved data breaks the page in 13 of 62 cases tried | Fixed |
 | M2 | 2714 | A clock that was once set ahead leaves review dates far in the future, so those questions never come back | Fixed |
-| M3 | 1015–1016 | The two library scripts have no integrity hash, so a changed file on the CDN would run | Open |
+| M3 | 1015–1016 | The two library scripts have no integrity hash, so a changed file on the CDN would run | Fixed |
 | M4 | 460, 1596, 2893 | A library that failed to download is reported as "WebGL is turned off" | Fixed |
 | M5 | 1595 | Losing the graphics context leaves an empty box with labels floating over it | Open |
 | M6 | 2770, 2916 | Deleting your own question during a review ends the review early | Open |
