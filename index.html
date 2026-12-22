@@ -28,7 +28,7 @@ h3{font-size:19px;line-height:1.25;letter-spacing:-.01em}
 p{margin:0 0 12px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-button:disabled{opacity:.4;cursor:default}
+button:disabled,button[aria-disabled=true]{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 code,pre{font-family:"Geist Mono",ui-monospace,Consolas,monospace}
 code{font-size:.92em;overflow-wrap:anywhere}
@@ -2957,6 +2957,8 @@ function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i>=0)select(i)}
 function select(i,o){o=o||{};i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();cur=i;
  renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
  try{if(location.hash.slice(1)!==STOPS[i].id)history.replaceState(null,'','#'+STOPS[i].id)}catch(e){}
+ /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
+ for(const id of['#prev','#prev2'])$(id).setAttribute('aria-disabled',String(i===0));for(const id of['#next','#next2'])$(id).setAttribute('aria-disabled',String(i===STOPS.length-1));
  if(o.scroll)$(o.scroll).scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
 const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
 
@@ -2978,8 +2980,7 @@ function start(d){
  const hi=STOPS.findIndex(s=>s.id===location.hash.slice(1));cur=hi>=0?hi:(Number.isInteger(d.cur)?d.cur:0);
  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({cur,P}));
  renderSteps();
- $('#prev').addEventListener('click',()=>select(cur-1));$('#next').addEventListener('click',()=>select(cur+1));
- $('#prev2').addEventListener('click',()=>select(cur-1));$('#next2').addEventListener('click',()=>select(cur+1));
+ [['#prev',-1],['#prev2',-1],['#next',1],['#next2',1]].forEach(([id,d])=>$(id).addEventListener('click',()=>{if(STOPS[cur+d])select(cur+d)}));
  $('#rv').addEventListener('click',()=>{if(RV.on)rvExit();else rvStart()});
  $('#play').addEventListener('click',()=>{if(JR.on)jExit();else{jGo(0,true);toModel()}});
  $('#reset').addEventListener('click',()=>sc&&sc.reset());

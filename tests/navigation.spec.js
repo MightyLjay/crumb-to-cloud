@@ -79,3 +79,13 @@ test('a picture asks for a prediction once, then goes on', async ({ page }) => {
   await fig.locator('[data-a=next]').click();
   await expect(fig.locator('.pr')).toBeEmpty();
 });
+
+test('Previous is off on the first stop and Next is off on the last', async ({ page }) => {
+  await open(page);
+  for (const id of ['#prev', '#prev2']) await expect(page.locator(id)).toBeDisabled();
+  await page.locator('#ticks button').last().click();
+  for (const id of ['#next', '#next2']) await expect(page.locator(id)).toBeDisabled();
+  for (const id of ['#prev', '#prev2']) await expect(page.locator(id)).toBeEnabled();
+  await page.locator('#next').click({ force: true });
+  await expect(page.locator('#lTitle')).toHaveText('Hero skills, zero to hero');
+});

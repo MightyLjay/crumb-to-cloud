@@ -87,7 +87,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 
 | # | Lines | Problem | Status |
 | --- | --- | --- | --- |
-| L1 | 2895–2896 | Previous and Next look active at the ends but do nothing | Open |
+| L1 | 2895–2896 | Previous and Next look active at the ends but do nothing | Fixed |
 | L2 | 2913 | Blank or repeated answers in your own question are dropped or accepted without a word | Open |
 | L3 | 2786, 2915 | The "Added." message stays when you move to another stop | Open |
 | L4 | 2752, 2779 | Skipping every question ends with "0 of 0" | Fixed |
