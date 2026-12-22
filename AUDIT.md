@@ -13,8 +13,31 @@ The project is one file, `index.html`: a page that teaches the web stack through
 - [x] Rank the findings below
 - [x] Fix clear bugs one at a time, each with a failing test first
 - [x] Add tests for important flows that have none
-- [ ] Have the full diff reviewed from scratch, and fix what that finds
-- [ ] Final full run
+- [x] Have the full diff reviewed from scratch, and fix what that finds
+- [x] Final full run
+
+## Result
+
+| Check | At the start | Now |
+| --- | --- | --- |
+| Lint (ESLint and html-validate) | 22 errors | 0 errors |
+| Tests | None | 165, all passing |
+| Findings fixed | | All 47 below, plus 13 from the second reading |
+
+No rule was switched off and no test was skipped to get there.
+
+### Not verified
+
+- Firefox and Safari. All tests run in Chromium, the engine of Chrome and Edge.
+- Real phones and tablets. Phone sizes were emulated.
+- A real screen reader. The checks were automatic, plus keyboard use.
+- Whether every lesson sentence is up to date. The facts that looked doubtful were checked against MDN and the official documentation.
+
+### Known limits
+
+- The guard against endless loops covers `for` and `while` in the JavaScript tab and in `<script>`. It does not cover a loop written inside an HTML attribute such as `onclick`, or `for…of` over a source that never ends.
+- A loop that needs more than about a second of honest work is stopped too.
+- On narrow screens the camera moves in on the chosen part, so labels of parts far from it can be cut off at the edge of the box.
 
 ## Baseline
 
@@ -99,6 +122,26 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | L8 | 194, 195, 253, 255, 428, 1832, 2240, 2722 | Repeated CSS rules, one unused name and two unused starting values | Fixed |
 | L9 | 456, 535–538 | Missing `role` on the canvas and missing `type` on four inputs | Fixed |
 | L10 | none | No README | Fixed |
+
+### Second reading: found while reviewing the fixes
+
+Line numbers point to `index.html` in commit `e6b020c`. The first six were side effects of the fixes above, or gaps in them.
+
+| # | Lines | Problem | Status |
+| --- | --- | --- | --- |
+| R1 | 2182 | The loop guard stopped heavy loops that do finish, such as adding up 1 to 10 million | Fixed |
+| R2 | 2183–2198 | The loop guard misread patterns and comments in a loop header: valid code failed, and an endless loop after it still froze the preview | Fixed |
+| R3 | 3068 | Deleting your own question in one tab ended a review in another | Fixed |
+| R4 | 3068 | Two tabs on the same playground overwrote each other's code | Fixed |
+| R5 | 2204–2219 | The console printed nothing useful for addresses, patterns and element boxes | Fixed |
+| R6 | 3068 | After storage was cleared in another tab, answers at the last stop moved to other stops | Fixed |
+| R7 | 3004 | "Loading the 3D model…" could stay forever when the page started after a failed download | Fixed |
+| R8 | 2872–2875 | The page promises that missed questions come back first, but the review was shuffled | Fixed |
+| R9 | 1772 | On a phone, 6 of the 15 stops cut off the label of the part you chose | Fixed |
+| R10 | 3042 | A question added after the last one was marked as the current one | Fixed |
+| R11 | 1073, 1109, 1971, 2709, 2712 | Five sentences or picture labels were wrong or did not match | Fixed |
+| R12 | `playwright.config.js` | `npm test` found no tests in a folder with "model" in its path | Fixed |
+| R13 | `tests/` | Five tests could pass while the thing they protect was broken | Fixed |
 
 ### Checked and found safe
 
