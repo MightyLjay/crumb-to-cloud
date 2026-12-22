@@ -116,7 +116,7 @@ function buildScene(s,had){
   const pick=new THREE.Mesh(SG.pick,new THREE.MeshBasicMaterial({visible:false}));pick.userData.id=n.id;g.add(pick);pickables.push(pick);
   const el=document.createElement('button');el.className='nl';el.type='button';
   const nm=document.createElement('span');nm.textContent=n.name;const xn=document.createElement('b'),mt=document.createElement('i');el.append(nm,xn,mt);
-  el.addEventListener('click',()=>tapNode(n.id));
+  el.addEventListener('click',e=>tapLabel(e,n));
   labelsBox.appendChild(el);
   const mat=skin();tmpGeos.push(mat);
   n.v={g,ring,pick,el,xn,mt,mat,fade:0,key:'',top:1,rad:1.7,cubesN:-1,w:el.offsetWidth,h:el.offsetHeight,pop:had&&!had.has(n.id)&&!RM?0:1};refreshNode(n);

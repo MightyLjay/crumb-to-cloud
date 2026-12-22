@@ -18,5 +18,5 @@ function frame(now){
  R.render(scene,cam);
  uiT+=dt;if(uiT>.25||fresh){fresh=false;updHud();if(ls)checkTasks(uiT);if(bd)watchBuild();uiT=0}
  placeLabels();placeHandle();
- for(const z of cur.zl||[]){v3.set(port?z.x1-.5:z.x0+.7,0,port?z.z1-.6:z.z1-.5).project(cam);z.el.style.visibility=v3.z>1?'hidden':'';z.w=z.w||z.el.offsetWidth;z.el.style.transform=`translate(${clamp((v3.x+1)/2*W,10,W-z.w-8).toFixed(1)}px,${clamp((1-v3.y)/2*H,30,H-8).toFixed(1)}px) translateY(-100%)`}
+ for(const z of cur.zl||[]){v3.set(port?z.x1-.5:z.x0+.7,0,port?z.z1-.6:z.z1-.5).project(cam);z.el.style.visibility=v3.z>1||H<330?'hidden':'';z.w=z.w||z.el.offsetWidth;z.el.style.transform=`translate(${clamp((v3.x+1)/2*W,10,W-z.w-8).toFixed(1)}px,${clamp((1-v3.y)/2*H,30,H-8).toFixed(1)}px) translateY(-100%)`}
 }

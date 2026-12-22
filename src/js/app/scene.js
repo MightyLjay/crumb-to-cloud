@@ -11,9 +11,9 @@ const PAL={
  light:{bg:'#f4f4f0',zones:'#eeeee9',edge:'#ffdbe4',compute:'#fdfdfb',data:'#56bd94',async:'#5b6b64',client:'#5b6b64',ext:'#e6e7e2',down:'#c3c4be',tube:'#4a5852',pk:['#ffffff','#7fd6b1','#ffb3c5','#ff5c61'],hemi:'#dcdcd3',shade:.13,flap:'#5b6b64',spot:'#cfeadd',
   k2:{edge:'#f6bccb',compute:'#dfe1db',data:'#3aa079',async:'#7d8c85',client:'#7d8c85',ext:'#c9ccc6'},
   acc:{ink:'#45514c',white:'#ffffff',line:'#b9bcb5',em:'#56bd94',em2:'#a5dfc8',mint:'#dcf3e9',pink:'#ffdbe4',pink2:'#f5a9bd',hair:'#6b5140',red:'#ee8287',kraft:'#dfbd92',wood:'#cda985',steel:'#cbcfca',glass:'#cfeae8',belt:'#68766f',gold:'#f3d07f',skinA:'#9a6b4d',skinB:'#d0a07a',skinC:'#f2d0b1'}},
- dark:{bg:'#071810',zones:'#0b2016',edge:'#f3c4d0',compute:'#dbe8e1',data:'#35b184',async:'#3c5a4d',client:'#b5c9bf',ext:'#8fa399',down:'#3d5148',tube:'#bcd3c8',pk:['#eafff4','#6fe0b4','#ffa9bf','#ff5a5f'],hemi:'#33473e',shade:.42,flap:'#1d3a2d',spot:'#12412e',
-  k2:{edge:'#d596a7',compute:'#b4c6bd',data:'#238a65',async:'#52745f',client:'#8ea99c',ext:'#73877d'},
-  acc:{ink:'#2d483c',white:'#e6f0ea',line:'#8ca096',em:'#35b184',em2:'#86d6b5',mint:'#c3e6d6',pink:'#f3c4d0',pink2:'#e695ab',hair:'#5d4534',red:'#e8777c',kraft:'#c8a071',wood:'#a5835d',steel:'#a3b2aa',glass:'#9dd0cc',belt:'#1f382c',gold:'#e6c06a',skinA:'#8d5f42',skinB:'#c2926c',skinC:'#e6c3a4'}}};
+ dark:{bg:'#071810',zones:'#0b2016',edge:'#f3c4d0',compute:'#dbe8e1',data:'#35b184',async:'#648474',client:'#b5c9bf',ext:'#8fa399',down:'#3d5148',tube:'#bcd3c8',pk:['#eafff4','#6fe0b4','#ffa9bf','#ff5a5f'],hemi:'#33473e',shade:.42,flap:'#1d3a2d',spot:'#12412e',
+  k2:{edge:'#d596a7',compute:'#b4c6bd',data:'#238a65',async:'#7a9a89',client:'#8ea99c',ext:'#73877d'},
+  acc:{ink:'#3a574a',white:'#e6f0ea',line:'#8ca096',em:'#35b184',em2:'#86d6b5',mint:'#c3e6d6',pink:'#f3c4d0',pink2:'#e695ab',hair:'#5d4534',red:'#e8777c',kraft:'#c8a071',wood:'#a5835d',steel:'#a3b2aa',glass:'#9dd0cc',belt:'#426052',gold:'#e6c06a',skinA:'#8d5f42',skinB:'#c2926c',skinC:'#e6c3a4'}}};
 let PC=PAL.light,PKC=[];
 // Each part has its own material, so it can fade towards the floor while another part is in focus.
 const bgU={value:new THREE.Color()};

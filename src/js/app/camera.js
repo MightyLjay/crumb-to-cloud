@@ -2,14 +2,15 @@
 let tw=null,moved=false;ctl.addEventListener('start',()=>{moved=true});
 const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 // In a tall stage the flow runs from top to bottom. The builder does that on every small screen: its labels need the sides.
-const tall=(w,h)=>w/h<.85||!!bd&&innerWidth<600;
+// Some parts of a lesson hide the traffic bar. The model must not turn because of that, so a lesson always counts it as there.
+const tall=(w,h)=>w/(ls?Math.max(1,$('left').clientHeight-57):h)<.85||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
  statBox();
  port=tall(W,H);const el=port?.84:.7,az=port?HP-.2:-.4,hud=$('hud'),hb=hud.offsetTop+hud.offsetHeight,hr=hud.offsetLeft+hud.offsetWidth;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
- const px=port||(ls||bd)&&W<500?26:44,solve=top=>{
-  const L=px,Rr=W-px,T=top,B=H-(tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
+ const px=port||(ls||bd)&&W<500?26:44,solve=(top,left)=>{
+  const L=left||px,Rr=W-px,T=top,B=H-(tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
   for(let i=0;i<24;i++){
@@ -20,9 +21,9 @@ function fitView(){
    const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
    tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u/Math.sin(el));dist*=1+(k-1)*.8;
   }
-  return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit};
+  return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit,dist};
  };
- let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit)v=solve(hb+(ls||bd?34:40));
+ let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
  return v;
 }
 function flyTo(pos,tgt,ms,cb){if(RM||!ms){cam.position.copy(pos);ctl.target.copy(tgt);ctl.update();tw=null;if(cb)cb();return}tw={t:0,ms,p0:cam.position.clone(),p1:pos.clone(),q0:ctl.target.clone(),q1:tgt.clone(),cb}}

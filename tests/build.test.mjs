@@ -13,6 +13,7 @@ window.play=(text,{traffic=300,secs=20,down=[],from=5,up=0}={})=>{const s=buildS
 window.nine=(k,traffic)=>{const s=buildSim(sceneOf(fromLesson(k)),traffic);for(let i=0;i<200;i++)tick(s,.1);return {ok:1-s.err,lat:s.lat,why:troubles(s)}};
 window.shuffled=(i,text,times)=>{const c=CHALLENGES[i],out=[];for(let k=0;k<times;k++){const d=read(text);for(let a=d.parts.length-1;a>0;a--){const b=(k*7+a*3)%(a+1);[d.parts[a],d.parts[b]]=[d.parts[b],d.parts[a]]}const s=buildSim(sceneOf(d,c.traffic),c.traffic),T=s.test=newTest(c,d);for(let j=0;!T.over&&j<9000;j++)tick(s,.1);out.push(T.ok)}return out};
 window.challenge=(i,text,first)=>{const c=CHALLENGES[i],d=text?read(text):c.start,s=buildSim(sceneOf(d,c.traffic),c.traffic),T=s.test=newTest(c,d);if(first)first(s);let k=0;for(;!T.over&&k<9000;k++)tick(s,.1);return {ok:T.ok,over:T.over,secs:Math.round(k/10),res:T.res,cost:T.cost,left:s.nodes.filter(n=>n.down).map(n=>n.id)}};
+window.advice=(i,text)=>{const c=CHALLENGES[i],out=[];for(const traffic of [c.traffic,c.traffic*4,c.traffic*20]){const d=text?read(text):c.start;for(const down of [null,...d.parts.filter(p=>p.t!=='users').map(p=>p.id)]){const s=buildSim(Object.assign(sceneOf(d,traffic),{kit:c.kit}),traffic);if(down)s.N[down].down=true;for(let k=0;k<80;k++)tick(s,.1);out.push(...troubles(s).map(w=>w.fix))}}return [...new Set(out)]};
 `);
 const near = (a, b, tol = .02) => Math.abs(a - b) <= tol;
 const say = (name, r) => process.env.SHOW && step(`${name}: ${JSON.stringify(r).slice(0, 900)}`);
@@ -95,6 +96,9 @@ for (const [i, t] of TRY.entries()) {
   }
   // Only parts on offer (or given) are needed.
   for (const d of t.good) for (const p of d.match(/[a-z]+(?=\d*(\*|>|\s|$))/g)) if (p !== 'users' && !c.kit.includes(p) && !c.start.parts.some(x => x.t === p)) errors.push(`[${c.t}] needs a part it doesn't offer: ${p}`);
+  // Whatever goes wrong, the advice only names parts you can use here.
+  const given = new Set([...c.kit, ...c.start.parts.map(p => p.t)]), words = { cdn: /CDN/, lb: /load balancer/i, cache: /cache/i, replica: /replica/i, queue: /queue/i, worker: /worker/i }, own = d => !Object.keys(words).some(p => !given.has(p) && new RegExp('(^|[ >])' + p + '\\d*(\\*|>| |$)').test(d));
+  for (const d of ['', ...t.good, ...t.bad.map(b => b[0])]) if (own(d)) for (const fix of await pg.evaluate(([i, d]) => window.advice(i, d), [i, d])) for (const p of Object.keys(words)) if (!given.has(p) && words[p].test(fix)) errors.push(`[${c.t}] suggests a ${p}, which isn’t offered: “${fix}”`);
   step(`${c.t}: ${t.good.length} solutions pass, ${t.bad.length} others fail`);
 }
 // The verdict depends on the design, never on the order you placed things in, on what broke before, or on a cold cache.

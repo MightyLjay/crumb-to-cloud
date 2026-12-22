@@ -16,4 +16,8 @@ body.ctrls:not(.learn,.build) .r2{display:flex}
 .chip[aria-pressed=true],.chip[aria-expanded=true]{background:var(--em);color:var(--dk)}
 .chip.on{background:var(--pink);color:var(--dk)}
 #guide,body:is(.learn,.build) #ctl,body.recap #dock{display:none}
-@media(max-width:899px){body:not(.learn,.build) .r1{flex-wrap:wrap}body:not(.learn,.build) #guide{display:block}#guide,#ctl{flex:1 1 40%}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}
+@media(max-width:600px){body:not(.learn,.build) .r1{flex-wrap:wrap}#guide,#ctl{flex:1 1 40%}}
+/* The open sheet lies over the bar, or over a part of it. */
+@media(max-width:899px) and (orientation:portrait){body.sheet:not(.learn,.build) #dock{visibility:hidden}}
+@media(max-width:899px) and (orientation:landscape){body.sheet:not(.learn,.build) #dock{padding-right:calc(48% + 12px)}body.sheet:not(.learn,.build) :is(#ctl,#guide,.r2){display:none!important}}
+@media(max-width:899px){body:not(.learn,.build) #guide{display:block}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}

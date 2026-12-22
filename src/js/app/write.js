@@ -48,12 +48,12 @@ const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
 function renderWrite(){
  const w=ls.w,ex=WRITE[ls.i],[a,b]=ex.code.split(/^ *\u00a4$/m),pad=/^( *)\u00a4$/m.exec(ex.code)[1].length,L=LANGS.js;
  const lines=t=>t.replace(/^\n|\n$/g,'').split('\n').map(l=>`<span class="cl" style="--in:${l.search(/\S|$/)+2}ch">${hl(l,L)||' '}</span>`).join('');
- requestAnimationFrame(()=>{const t=$('wl'),f=$('wf');if(!t)return;grow(t);f.scrollTop+=t.getBoundingClientRect().top-f.getBoundingClientRect().top-(f.clientHeight-t.offsetHeight)/2;showRun()}); // the gap in the middle of the listing
- return `<p>${md(ex.say,'js')}</p>${lang==='js'&&ls.i?'':'<p class="note">This part is always in JavaScript, because your browser can run that for real.</p>'}
- <form id="wf" class="cw"><pre class="code">${lines(a)}</pre><div class="wl" style="--pad:${pad}ch"><textarea id="wl" data-f="wl" rows="1" maxlength="400" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" placeholder="Type the missing line here" aria-label="The missing line">${esc(w.line)}</textarea></div><pre class="code">${lines(b)}</pre></form>
+ requestAnimationFrame(()=>{const t=$('wl'),f=$('wf');if(!t)return;grow(t);f.scrollTop+=t.getBoundingClientRect().top-f.getBoundingClientRect().top-(f.clientHeight-t.offsetHeight)/2;if(!w.seen){w.seen=true;t.scrollIntoView({block:'nearest'})}showRun()}); // the gap in the middle of the listing
+ return `<p id="ws">${md(ex.say,'js')}</p>${lang==='js'&&ls.i?'':'<p class="note">This part is always in JavaScript, because your browser can run that for real.</p>'}
+ <form id="wf" class="cw"><pre class="code">${lines(a)}</pre><div class="wl" style="--pad:${pad}ch"><textarea id="wl" data-f="wl" rows="1" maxlength="400" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" placeholder="Type the missing line here" aria-label="The missing line" aria-describedby="ws">${esc(w.line)}</textarea></div><pre class="code">${lines(b)}</pre></form>
  <div class="acts"><button class="btn go" id="wr" form="wf" data-f="wr">Run it</button><button class="btn" data-hint data-f="hint" ${w.hints>2?'hidden':''}>${w.hints?`Hint ${w.hints+1} of 3`:'Give me a hint'}</button></div>
- <div id="wh" aria-live="polite">${hintsOf()}</div>
- <div id="wv" class="task wv idle" aria-live="polite"></div>`;
+ <div id="wv" class="task wv idle" aria-live="polite"></div>
+ <div id="wh" aria-live="polite">${hintsOf()}</div>`;
 }
 $('pbody').addEventListener('input',e=>{if(e.target.id==='wl'){ls.w.line=oneLine(e.target.value);if(ls.w.line!==e.target.value)e.target.value=ls.w.line;keep(ls.i,ls.w.line);grow(e.target);if(!ls.w.busy)showRun()}});
 $('pbody').addEventListener('keydown',e=>{if(e.target.id==='wl'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();runWrite()}});

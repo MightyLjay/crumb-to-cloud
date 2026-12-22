@@ -1,0 +1,148 @@
+// Taps land on what you see, the keyboard never gets lost, small and short screens show what they should, nobody gets stuck, and the objects have no holes.
+import { open, inside, still, errors, step, finish } from './helpers.mjs';
+
+const url = inside('reach'), no = (where, what) => errors.push(`[${where}] ${what}`);
+const phone = (width, height) => ({ viewport: { width, height }, hasTouch: true, isMobile: true });
+const inPage = { // where things are, as the running app sees them
+  labels: () => window.lab.cur.nodes.map(n => { const r = n.v.el.getBoundingClientRect(); return { id: n.id, name: n.name, hidden: !!n.v.hid || n.v.el.style.visibility === 'hidden', x: r.left, y: r.top, w: r.width, h: r.height }; }),
+  bodies: () => { const { cur, cam, THREE } = window.lab, c = document.querySelector('#gl canvas').getBoundingClientRect(); return cur.nodes.map(n => { const v = new THREE.Vector3(n.d.x, n.v.top * .45, n.d.z).project(cam); return { id: n.id, name: n.name, x: c.left + (v.x + 1) / 2 * c.width, y: c.top + (1 - v.y) / 2 * c.height }; }); },
+  // The part whose label or object you see at a spot.
+  seenAt: ([x, y]) => { const l = document.elementFromPoint(x, y)?.closest('.nl'), n = l && window.lab.cur.nodes.find(n => n.v.el === l); return n ? n.id : null; },
+  part: ([x, y]) => window.lab.partAt({ clientX: x, clientY: y }),
+};
+
+// A tap on a label picks that label, also where labels crowd. A tap just beside a small label picks the closest one. A tap on an object picks the object.
+async function taps() {
+  let count = 0, near = 0;
+  for (const [w, h, hash, part] of [[390, 760, '#web'], [360, 640, '#lesson-10', 2], [360, 640, '#build-4'], [740, 360, '#k8s'], [1440, 900, '#k8s']]) {
+    const tag = `taps ${w}×${h} ${hash}`, { ctx, pg } = await open(phone(w, h), hash, tag, null, url); if (part) { await pg.click(`[data-st="${part}"]`); await pg.waitForTimeout(700); } await pg.click('#play'); await still(pg, tag);
+    const L = (await pg.evaluate(inPage.labels)).filter(l => !l.hidden);
+    for (const l of L) for (const [fx, fy] of [[.5, .15], [.5, .5], [.5, .85], [.08, .5], [.92, .5]]) {
+      const at = [l.x + l.w * fx, l.y + l.h * fy], seen = await pg.evaluate(inPage.seenAt, at), got = await pg.evaluate(inPage.part, at); count++;
+      if (seen && got !== seen) no(tag, `a tap on the label of ${seen} picks ${got}`); if (!seen && !await pg.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#hud'), at)) no(tag, `${l.name}: its label can’t be tapped at ${fx}, ${fy}`);
+    }
+    for (const l of L) for (const dy of [-l.h / 2 - 9, l.h / 2 + 9]) { const at = [l.x + l.w / 2, l.y + l.h / 2 + dy]; if (at[1] < 60) continue; const free = await pg.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', at); if (free) { near++; if (!await pg.evaluate(inPage.part, at)) no(tag, `a tap 9 px from the label of ${l.name} picks nothing`); } }
+    // For real, with a finger: the panel must show the part you tapped.
+    for (const b of (await pg.evaluate(inPage.bodies)).slice(0, 5)) {
+      const want = await pg.evaluate(inPage.seenAt, [b.x, b.y]) || await pg.evaluate(inPage.part, [b.x, b.y]); if (!await pg.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#stage') && !document.elementFromPoint(x, y).closest('#hud, #hd'), [b.x, b.y])) continue;
+      await pg.touchscreen.tap(b.x, b.y); await pg.waitForTimeout(500); const got = await pg.evaluate(() => window.lab.sel); if (got !== want) no(tag, `a finger on ${want} selects ${got}`);
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(500); await still(pg, tag); if (await pg.evaluate(() => window.lab.sel) && !hash.startsWith('#build')) await pg.keyboard.press('Escape');
+    }
+    await ctx.close();
+  }
+  step(`${count} taps on labels and ${near} beside them pick what you see`);
+}
+
+// Dragging in Build moves the object under the finger, not the one whose label is close by.
+async function drags() {
+  const { ctx, pg } = await open({ viewport: { width: 360, height: 640 } }, '#build-4', 'drags', null, url); await pg.click('#play'); await still(pg, 'drags');
+  for (const name of ['Database', 'Email service']) {
+    const b = (await pg.evaluate(inPage.bodies)).find(b => b.name === name), want = await pg.evaluate(inPage.seenAt, [b.x, b.y]) || b.id, spots = () => pg.evaluate(() => Object.fromEntries(window.lab.cur.nodes.map(n => [n.id, [n.d.x, n.d.z].join()]))), was = await spots();
+    await pg.mouse.move(b.x, b.y); await pg.mouse.down(); await pg.mouse.move(b.x + 12, b.y + 14, { steps: 4 }); await pg.mouse.move(b.x + 24, b.y + 34, { steps: 4 }); await pg.mouse.up(); await pg.waitForTimeout(400);
+    const now = await spots(), moved = Object.keys(now).filter(k => now[k] !== was[k]); if (moved.join() !== want) no('drags', `dragging ${name} (${want}) moves ${moved}`); await still(pg, 'drags');
+  }
+  await ctx.close(); step('a drag moves the part under the finger');
+}
+
+// What has the focus is on the screen, has an outline, and nothing lies over it.
+const focus = () => {
+  const e = document.activeElement; if (!e || e === document.body) return { lost: true };
+  const r = e.getBoundingClientRect(), c = getComputedStyle(e), x = Math.min(innerWidth - 2, Math.max(2, r.left + Math.min(r.width / 2, 60))), top = document.elementFromPoint(x, r.top + Math.min(r.height / 2, 20));
+  return { what: (e.id || e.dataset.f || e.innerText || e.tagName).slice(0, 30), tag: e.tagName, shown: c.visibility !== 'hidden' && r.width > 0 && r.top > -2 && r.top < innerHeight - 8, clear: !!top && (top === e || e.contains(top) || e.tagName === 'PRE' || !!e.closest('.nl')), outline: c.outlineStyle !== 'none' };
+};
+async function keys() {
+  let stops = 0, presses = 0;
+  const check = async (pg, where, after) => { const f = await pg.evaluate(focus); if (f.lost) no(where, `after ${after}, the focus is gone`); else if (!f.shown) no(where, `after ${after}, the focus is on “${f.what}”, out of sight`); else if (!f.clear) no(where, `after ${after}, something covers “${f.what}”, which has the focus`); else if (!f.outline) no(where, `after ${after}, “${f.what}” has the focus without an outline`); return f; };
+  const walk = async (pg, where) => { await pg.evaluate(() => document.querySelector('#mode button').focus()); let first = ''; for (let i = 0; i < 60; i++) { await pg.keyboard.press('Tab'); await pg.waitForTimeout(15); if (await pg.evaluate(() => document.activeElement === document.body)) break; const f = await check(pg, where, 'Tab'); if (i && f.what === first) break; first = first || f.what; stops++; } };
+  const press = async (pg, where, sel) => { const e = pg.locator(sel).first(); if (!await e.count()) { no(where, `no ${sel}`); return; } await e.focus(); await pg.keyboard.press('Shift'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(450); presses++; await check(pg, where, `Enter on ${sel}`); };
+  await Promise.all([[1280, 600], [390, 664]].map(async ([width, height]) => {
+    const tag = `keys ${width}×${height}`, { ctx, pg } = await open({ viewport: { width, height } }, '#lesson-6', tag, null, url);
+    for (const p of [0, 1, 2, 3, 4]) { await press(pg, tag, `[data-st="${p}"]`); await walk(pg, `${tag} lesson part ${p + 1}`); }
+    // A lesson from its first button to its last, then a part in the model and back
+    await pg.selectOption('#ls', '0'); await press(pg, tag, '.task [data-do]'); await pg.waitForSelector('.task.ok', { timeout: 15000 }); await check(pg, tag, 'finishing a task');
+    for (const s of ['.nl', '[data-act="fail"]', '[data-act="revive"]', '[data-act="ov"]', '[data-nv="1"]', '[data-nv="1"]', '[data-nv="-1"]', '[data-st="2"]', '[data-kb]', '[data-st="3"]', '[data-hint]', '[data-hint]', '[data-hint]', '#wr', '[data-st="4"]', '[data-run]', '#crumbs button', '[data-nv="1"]']) await press(pg, tag, s);
+    await press(pg, tag, '[data-m="build"]'); await walk(pg, `${tag} build`); for (const s of ['[data-add="cache"]', '[data-join]', '[data-cut]', '[data-b="break"]', '[data-b="break"]', '[data-b="del"]', '[data-b="undo"]', '[data-b="redo"]', '[data-b="reset"]']) await press(pg, tag, s);
+    await pg.selectOption('#bs', '1'); await press(pg, tag, '[data-b="test"]'); await pg.waitForTimeout(600); await check(pg, tag, 'a moment of testing'); await press(pg, tag, '[data-b="test"]');
+    await pg.evaluate(() => localStorage.setItem('sal-sc', 'web')); await press(pg, tag, '[data-m="explore"]'); const small = width < 900; if (small) await press(pg, tag, '#guide'); await walk(pg, `${tag} explore`);
+    if (small) { if (!await pg.evaluate(() => document.getElementById('panel').classList.contains('open'))) await press(pg, tag, '#guide'); } await press(pg, tag, '[data-ex="1"]'); if (small) await press(pg, tag, '#guide'); await press(pg, tag, '[data-ex="0"]');
+    await pg.keyboard.press('Escape'); await press(pg, tag, '.nl:has-text("App servers")'); for (const s of ['[data-act="plus"]', '[data-act="fail"]', '[data-act="revive"]', '[data-act="inside"]']) await press(pg, tag, s); await pg.waitForTimeout(900); await press(pg, tag, '#crumbs button'); await pg.waitForTimeout(700); await check(pg, tag, 'coming back out');
+    if (small) { // Escape closes the sheet, and nothing in it can be reached while it's closed
+      await press(pg, tag, '#guide'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); await check(pg, tag, 'Escape'); const open = await pg.evaluate(() => [document.getElementById('panel').classList.contains('open'), document.activeElement.id, document.getElementById('guide').getAttribute('aria-expanded')].join()); if (open !== 'false,guide,false') no(tag, 'Escape leaves the sheet as ' + open);
+      for (let i = 0; i < 40; i++) { await pg.keyboard.press('Tab'); if (await pg.evaluate(() => document.getElementById('panel').contains(document.activeElement))) { no(tag, 'Tab goes into the closed sheet'); break; } }
+    }
+    await ctx.close();
+  }));
+  step(`${stops} stops with Tab and ${presses} buttons with Enter: the focus is always in sight`);
+}
+
+// A screen reader hears what changes: a finished task, the next step of the code, the result of a test.
+async function spoken() {
+  const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '#lesson-1', 'spoken', null, url), heard = () => pg.innerText('#live');
+  await pg.click('.task [data-do]'); await pg.waitForSelector('.task.ok', { timeout: 15000 }); await pg.waitForTimeout(100); if (!/^Done\. ./.test(await heard())) no('spoken', `a finished task says “${await heard()}”`);
+  await pg.click('[data-st="1"]'); await pg.click('[data-nv="1"]'); await pg.waitForTimeout(100); const said = await heard(), shown = (await pg.innerText('.say p')).trim(); if (!said.startsWith(shown.slice(0, 40)) || /[`*]/.test(said)) no('spoken', `a code step says “${said}” instead of “${shown}”`);
+  await pg.goto(url + '#build-2'); await pg.reload(); await pg.waitForTimeout(900); await pg.click('[data-b="test"]'); await pg.waitForFunction(() => /1,800/.test(document.getElementById('live').textContent), null, { timeout: 25000 }).catch(() => no('spoken', 'the result of a test isn’t read out')); if (!/Not solved/.test(await heard())) no('spoken', `a failed test says “${await heard()}”`);
+  await ctx.close(); step('finished tasks, code steps and test results are read out');
+}
+
+// Every task can be finished with only its own buttons.
+async function unstuck() {
+  let count = 0; const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'unstuck', null, url); await pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); });
+  for (let l = 0; l < 12; l++) for (const kind of ['try', 'change']) {
+    await pg.selectOption('#ls', String(l)); const tab = pg.locator(`[data-p="${kind}"]`); if (!await tab.count()) continue; await tab.click();
+    for (let i = 0; await pg.locator('.task:not(.ok)').count(); i++) {
+      const done = n => pg.waitForFunction(n => window.lab.ls.done.size > n, i, { timeout: n }).then(() => true, () => false), name = (await pg.innerText('.task:not(.ok) p')).slice(0, 40);
+      let ok = false; for (let k = 0; k < 2 && !ok; k++) { const b = pg.locator('.task:not(.ok) .btn:not([data-do="also"])'); if (!await b.count()) break; await b.click(); ok = await done(k || !await pg.locator('.task:not(.ok) [data-do="do"]').count() ? 25000 : 1500); }
+      if (!ok) { no('unstuck', `lesson ${l + 1}, “${name}…”: its buttons don’t finish it`); break; } count++; await pg.waitForTimeout(60);
+    }
+  }
+  await ctx.close(); step(`${count} tasks can be finished with their own buttons`);
+}
+
+// The model faces the same way in every part of a lesson, whatever the window.
+async function steady() {
+  for (const [width, height] of [[1024, 768], [1100, 820], [940, 700], [390, 760]]) {
+    const { ctx, pg } = await open({ viewport: { width, height } }, '#lesson-4', 'steady', null, url), ways = [];
+    for (const p of [0, 1, 2, 3, 4]) { await pg.click(`[data-st="${p}"]`); await pg.waitForTimeout(500); ways.push(await pg.evaluate(() => { const { cur, cam, THREE } = window.lab, at = n => new THREE.Vector3(n.d.x, 0, n.d.z).project(cam), a = at(cur.N.u), b = at(cur.N.ph); return Math.abs(b.x - a.x) * innerWidth > Math.abs(b.y - a.y) * innerHeight ? 'across' : 'down'; })); }
+    if (new Set(ways).size > 1) no(`steady ${width}×${height}`, `the model turns between parts: ${ways}`); await ctx.close();
+  }
+  step('the model keeps facing the same way in a lesson');
+}
+
+// On a phone on its side, a tapped part ends up next to the sheet, not behind it, and names don't cover each other.
+async function side() {
+  let count = 0;
+  for (const hash of ['#web', '#k8s', '#streaming']) {
+    const { ctx, pg } = await open(phone(740, 360), hash, 'side', null, url), all = (await pg.evaluate(inPage.labels)).filter(l => !l.hidden); if (all.length < 5) no('side ' + hash, `only ${all.length} names are left`);
+    all.forEach((a, i) => { for (const b of all.slice(i + 1)) if (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 2 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 2) no('side ' + hash, `${a.name} covers ${b.name}`); });
+    for (const { id } of all) {
+      await pg.evaluate(id => { window.lab.cur.N[id].v.el.click(); }, id); await pg.waitForTimeout(650); const [b, left] = [(await pg.evaluate(inPage.bodies)).find(b => b.id === id), await pg.evaluate(() => document.getElementById('panel').getBoundingClientRect().left)]; count++;
+      if (!(b.x > 20 && b.x < left - 20 && b.y > 60 && b.y < 330)) no('side ' + hash, `${b.name} is at ${Math.round(b.x)}, ${Math.round(b.y)}, and the sheet starts at ${Math.round(left)}`); await pg.click('#pclose'); await pg.waitForTimeout(500);
+    }
+    await ctx.close();
+  }
+  step(`a phone on its side: ${count} parts end up next to the sheet`);
+}
+
+// The objects made in Blender are closed: from no side do you look at the inside of a face.
+async function solid() {
+  const { ctx, pg } = await open({ viewport: { width: 900, height: 700 } }, '#build', 'solid', null, url);
+  const holes = await pg.evaluate(() => {
+    const { THREE: T, R, MESH, compile } = window.lab, S = 220, rt = new T.WebGLRenderTarget(S, S), sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 60), px = new Uint8Array(S * S * 4), out = []; sc.background = new T.Color('#000');
+    const mat = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=gl_FrontFacing?vec4(0.,1.,0.,1.):vec4(1.,0.,0.,1.);}' });
+    for (const name in MESH) {
+      const md = compile(name, 'compute'), me = new T.Mesh(md.geo, mat), d = Math.max(md.top, md.w) * 3.4; let worst = 0; sc.add(me);
+      for (const el of [.06, .3, .65, 1.1]) for (let a = 0; a < 12; a++) {
+        const az = a / 6 * Math.PI; cam.position.set(Math.sin(az) * Math.cos(el) * d, md.top / 2 + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); cam.lookAt(0, md.top / 2, 0); R.setRenderTarget(rt); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, S, S, px);
+        let good = 0, bad = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > 100) bad++; else if (px[i + 1] > 100) good++; if (good < 500) worst = 1; worst = Math.max(worst, bad / (good + bad));
+      }
+      sc.remove(me); out.push([name, worst]);
+    }
+    R.setRenderTarget(null); return out;
+  });
+  for (const [name, share] of holes) if (share > .006) no('solid', `${name}: ${(share * 100).toFixed(1)}% of what you see is the inside of a face`); if (holes.length < 10) no('solid', `only ${holes.length} objects`);
+  await ctx.close(); step(`${holes.length} objects have no holes`);
+}
+
+const only = process.env.ONLY, all = { taps, drags, keys, spoken, unstuck, steady, side, solid }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
+await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const k = queue.shift(), t = Date.now(); await all[k](); if (process.env.SHOW) step(`(${k}: ${Math.round((Date.now() - t) / 1000)} s)`); } }));
+await finish();

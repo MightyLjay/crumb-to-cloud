@@ -14,29 +14,44 @@ function setFades(dt){
   e.off=f>.7;e.fade+=(f-e.fade)*ease;e.mat.opacity=(e.open?.9:.3)*(1-e.fade);if(bd)e.mat.color.set(pick?'#00a86b':PC.tube);if(e.kind==='cb')e.mat.color.set(e.open?'#e5484d':PC.tube);
  }
 }
-select=id=>{if(waits)showWaits(false);sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){$('panel').classList.add('open');peek()}};
+select=id=>{if(waits)showWaits(false);sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){sheet(true);peek()}};
+const sheet=on=>{$('panel').classList.toggle('open',on);document.body.classList.toggle('sheet',on);$('guide').setAttribute('aria-expanded',on)};
 let peeked=false,fresh=false; // fresh: redraw the labels on the next frame instead of waiting
-// Moves closer and aims until the part sits in the strip above the sheet.
+// Moves closer and aims until the part sits in the strip above the sheet, or beside it when the phone lies on its side.
 function peek(){
- const n=cur.N[sel],c=new THREE.Vector3(n.d.x,n.v.top/2,n.d.z),pos=(tw?tw.p1:cam.position).clone(),tgt=(tw?tw.q1:ctl.target).clone(),f=tgt.clone().sub(pos),sin=-f.y/f.length();
+ const side=innerWidth>innerHeight,n=cur.N[sel],c=new THREE.Vector3(n.d.x,n.v.top/2,n.d.z),pos=(tw?tw.p1:cam.position).clone(),tgt=(tw?tw.q1:ctl.target).clone(),f=tgt.clone().sub(pos),sin=-f.y/f.length(),look=f.clone().normalize();
  if(!peeked)pos.addScaledVector(f,.3);f.y=0;f.normalize();const right=new THREE.Vector3(-f.z,0,f.x),q=new THREE.Vector3();
  fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
  for(let i=0;i<8;i++){
   fc.position.copy(pos);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();q.copy(c).project(fc);
-  const u=2*pos.distanceTo(c)*Math.tan(cam.fov*Math.PI/360)/H,dx=q.x/2*W*u,dy=((1-q.y)/2*H-H*.29)*u/sin;
+  const u=2*c.clone().sub(pos).dot(look)*Math.tan(cam.fov*Math.PI/360)/H,dx=(q.x+(side?.46:0))/2*W*u,dy=((1-q.y)/2*H-H*(side?.58:.29))*u/sin;
   for(const v of [pos,tgt])v.addScaledVector(right,dx).addScaledVector(f,-dy);
  }
  peeked=true;flyTo(pos,tgt,350);
 }
-function closeSheet(){$('panel').classList.remove('open');if(waits){showWaits(false);$('h-w').focus({preventScroll:true})}if(peeked){peeked=false;fit(350)}}
+function closeSheet(){
+ const had=$('panel').contains(document.activeElement);sheet(false);if(waits){showWaits(false);$('h-w').focus({preventScroll:true})}else if(had&&mobile()&&!ls&&!bd)$('guide').focus({preventScroll:true});
+ if(peeked){peeked=false;fit(350)}}
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(waits||!ls&&!bd&&$('panel').classList.contains('open'))closeSheet();else if(sel&&!bd){const n=cur.N[sel];select(null);n.v.el.focus({preventScroll:true})}});
 let lastTap={id:null,t:0};
 function tapNode(id){if(bd){tapBuild(id);return}const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;
+const aimAt=e=>{const r=R.domElement.getBoundingClientRect(),x=clamp(e.clientX,r.left,r.right),y=clamp(e.clientY,r.top,r.bottom);mv.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(mv,cam);return {x:x-r.left,y:y-r.top}};
+// Phones move a tap to the button closest to it, and send a click after it, when the labels may have moved. So a label asks which part was under the finger as it came down.
+let cameDown={on:null,id:null};addEventListener('pointerdown',e=>{const on=e.target.closest&&e.target.closest('.nl');cameDown={on,id:on&&partAt(e)}},true);
+const tapLabel=(e,n)=>{if(!e.detail)tapNode(n.id);else if(cameDown.on===n.v.el&&cameDown.id)tapNode(cameDown.id)};
+// The part under a finger. What you see there wins: a label, or else an object. If there's nothing, it's the closest label within reach (44 px high), so small labels are easy to hit.
+function partAt(e){
+ const el=document.elementFromPoint(e.clientX,e.clientY),l=el&&el.closest&&el.closest('.nl'),own=l&&cur.nodes.find(n=>n.v.el===l);if(own)return own.id;
+ const at=aimAt(e),hit=ray.intersectObjects(pickables,false)[0];if(hit)return hit.object.userData.id;
+ let best=null,far=1e9;
+ for(const n of cur.nodes){const v=n.v;if(!v.box||v.hid)continue;const [x,y,w,h]=v.box,dx=Math.abs(at.x-x-w/2),dy=Math.abs(at.y-y-h/2);if(dx>Math.max(44,w)/2||dy>22)continue;const d=Math.hypot(Math.max(0,dx-w/2),Math.max(0,dy-h/2));if(d<far){far=d;best=n.id}}
+ return best;
+}
 R.domElement.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now()}});
 R.domElement.addEventListener('pointerup',e=>{
  if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,quick=performance.now()-pd.t<500;pd=null;
  if(dx*dx+dy*dy>64||!quick)return;
- const r=R.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);
- const hit=ray.intersectObjects(pickables,false)[0];
- if(hit)tapNode(hit.object.userData.id);else if(bd)tapBuild(null,e);else{select(null);closeSheet()}
+ const id=partAt(e);
+ if(id)tapNode(id);else if(bd)tapBuild(null,e);else{select(null);closeSheet()}
 });

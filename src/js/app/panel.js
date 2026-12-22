@@ -1,23 +1,46 @@
 /* ---------- Panel ---------- */
 // Extra detail hides behind a fold. Text with '||' in it shows the part before and folds the part after.
-const opened=new Set(),fold=(id,title,html)=>html?`<details class="more" data-m="${id}" ${opened.has(id)?'open':''}><summary>${title}</summary>${html}</details>`:'';
+const opened=new Set(),fold=(id,title,html)=>html?`<details class="more" data-m="${id}" ${opened.has(id)?'open':''}><summary data-f="m-${id}">${title}</summary>${html}</details>`:'';
 const brief=(t,id,mid='')=>{const [a,b]=t.split('||');return `<p>${md(a)}</p>${mid}${b?fold(id,'Tell me more',`<p>${md(b)}</p>`):''}`};
 $('pbody').addEventListener('toggle',e=>{const m=e.target.dataset.m;if(m)opened[e.target.open?'add':'delete'](m)},true);
+// Read out by a screen reader, never shown.
+const announce=t=>{const e=$('live');e.textContent='';requestAnimationFrame(()=>{e.textContent=t.replace(/[`*]/g,'')})};
+let byKey=false;addEventListener('keydown',()=>{byKey=true},true);addEventListener('pointerdown',()=>{byKey=false},true); // how the last thing was done
+// Redrawing replaces every button. The focus goes back to the same one, or else to the closest thing that's still there.
+const heldIn=()=>{const e=document.activeElement;return $('pbody').contains(e)?{f:e.dataset.f||'',k:e.dataset.kb,i:e.dataset.i}:null};
+function giveBack(h){
+ const b=$('pbody');if(!h||b.contains(document.activeElement))return;
+ const at=q=>[...b.querySelectorAll(q)].filter(x=>x.getClientRects().length&&!x.disabled),task=/^t-/.test(h.f);
+ const e=h.f&&at(`[data-f="${h.f}"]`)[0]||h.k&&at(`[data-kb="${h.k}"]`)[0]||task&&(at(`.task:not(.ok) [data-i="${h.i}"]`)[0]||at('.task.ok').pop())||at('h2')[0]||at('[aria-current]')[0];
+ if(!e)return;if(!e.matches('button,summary,input,select,textarea'))e.tabIndex=-1;e.focus({preventScroll:!byKey||e.dataset.f===h.f&&!!h.f});
+}
+// Another screen: with the keyboard you carry on from its title, not from a button that is gone or that sits below everything new.
+function settle(){
+ const e=document.activeElement,b=$('pbody'),shut=mobile()&&!ls&&!bd&&!$('panel').classList.contains('open');if(!byKey||e&&e!==document.body&&!b.contains(e)&&e.getClientRects().length)return;
+ if(e)e.blur();if($('wl')){$('wl').focus();return}if(!shut)giveBack({f:''});
+ if(!b.contains(document.activeElement))($('crumbs').querySelector('button')||$('guide')).focus({preventScroll:true}); // on a phone the panel can be closed
+}
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
+ const h=heldIn();drawPanel();giveBack(h);
+ const bar=$('pbody').querySelector('.lnav');$('panel').style.scrollPaddingBottom=bar?bar.offsetHeight+10+'px':''; // what gets the focus must not end up behind the bar
+}
+// Keeps the marked line of code in view.
+function keepLine(){
+ const p=$('panel'),on=$('pbody').querySelector('.cl.on');if(!on)return;
+ const r=on.getBoundingClientRect(),q=p.getBoundingClientRect(),bar=$('pbody').querySelector('.lnav').offsetHeight;if(r.bottom>q.bottom-bar-8||r.top<q.top+8)p.scrollTop+=r.top-q.top-60;
+}
+function drawPanel(){
  if(waits){renderWaits();return}
  if(bd){renderBuild();return}
  const b=$('pbody'),d=cur.def,n=sel&&cur.N[sel];
  if(!n&&ls){
-  const p=$('panel'),y=p.scrollTop,f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.f;b.innerHTML=renderLesson();p.scrollTop=y;
-  const on=b.querySelector('.cl.on'),e=f&&b.querySelector(`[data-f="${f}"]`);if(e)e.focus({preventScroll:true});
-  if(on){const r=on.getBoundingClientRect(),q=p.getBoundingClientRect(),bar=b.querySelector('.lnav').offsetHeight;if(r.bottom>q.bottom-bar-8||r.top<q.top+8)p.scrollTop+=r.top-q.top-60}
-  return;
+  const p=$('panel'),y=p.scrollTop;b.innerHTML=renderLesson();p.scrollTop=y;keepLine();return;
  }
  if(!n){
   const [lead,rest]=(d.sum.includes('||')?d.sum:d.sum.replace('. ','.||')).split('||');
   b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>${d.waits?waitChart()+waitList()+waitMore():''}
-  ${d.exps?`<h3>${d.tryit||'Break something'}</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${md(x.d)}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
+  ${d.exps?`<h3>${d.tryit||'Break something'}</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}" data-f="ex${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${md(x.d)}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
   ${fold('how','How it works',`${rest?`<p>${rest}</p>`:''}<ol class="flow">${d.flow.map(x=>`<li>${x}</li>`).join('')}</ol>`)}
   ${(d.folds||[]).map(f=>fold(...f)).join('')}
   ${fold('key','What the letters mean',`<p>${d.key||'Each letter is a request. Green ones are background jobs, pink ones are copies going to a replica, and red ones failed.'}</p>`)}
@@ -26,16 +49,16 @@ function renderPanel(){
  }
  const multi=!ls&&many(n),x=!ls&&cur.exp!=null&&d.exps[cur.exp];
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
- b.innerHTML=`<button class="btn back" data-act="ov">${ls?'← Back to the lesson':'← Back'}</button>
+ b.innerHTML=`<button class="btn back" data-act="ov" data-f="a-ov">${ls?'← Back to the lesson':'← Back'}</button>
  <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${x.d}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
  ${tracing()?sec('What it does','what'):`<div class="ubar"><i id="st-bar"></i></div><p class="note" id="st-note"></p>
  <div class="acts">
-  ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" aria-label="Add an instance">+</button></div>`:''}
-  <button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}">${n.down?'Repair it':'Break it'}</button>
-  ${n.inside&&!stack.length?`<button class="btn" data-act="inside">Look inside</button>`:''}
+  ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" data-f="a-minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" data-f="a-plus" aria-label="Add an instance">+</button></div>`:''}
+  <button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>
+  ${n.inside&&!stack.length?`<button class="btn" data-act="inside" data-f="a-inside">Look inside</button>`:''}
  </div>
  ${sec('What it does','what')}
- ${fold('node','Tell me more',`${ls?'':sec('Why it’s here','why')+sec('Trade-offs','trade')+sec('Numbers to know','nums')}<h3>Right now</h3><div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>${multi?`<div class="acts"><button class="btn" data-act="crash">Crash one of them</button></div>`:''}`)}`}`;
+ ${fold('node','Tell me more',`${ls?'':sec('Why it’s here','why')+sec('Trade-offs','trade')+sec('Numbers to know','nums')}<h3>Right now</h3><div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>${multi?`<div class="acts"><button class="btn" data-act="crash" data-f="a-crash">Crash one of them</button></div>`:''}`)}`}`;
  updPanel();
 }
 function updPanel(){
@@ -68,7 +91,7 @@ function act(a){
  if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one left: use Break it instead')}
  if(a==='fail'){n.down=true;log(`${n.name} failed`)}
  if(a==='revive'){n.down=false;if(n.hit0!=null){n.warm=0;log(`${n.name} is back, but empty: hit rate is warming up`)}else log(`${n.name} is back`)}
- if(a==='inside'){if(mobile())$('panel').classList.remove('open');zoomIn(n);return}
+ if(a==='inside'){if(mobile())sheet(false);zoomIn(n);return}
  renderPanel();
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}

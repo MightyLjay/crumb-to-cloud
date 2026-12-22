@@ -21,8 +21,10 @@ PAGE = HERE.parent / "src" / "js" / "app" / "meshes.js"  # then "npm run build" 
 # The light theme, so the .blend file looks like the lab.
 COLOURS = {"ink": "#45514c", "white": "#ffffff", "line": "#b9bcb5", "steel": "#cbcfca", "em": "#56bd94",
            "pink": "#ffdbe4", "pink2": "#f5a9bd", "wood": "#cda985", "hair": "#6b5140",
+           "red": "#ee8287", "em2": "#a5dfc8", "kraft": "#dfbd92", "glass": "#cfeae8", "belt": "#68766f",
            "skinA": "#9a6b4d", "skinB": "#d0a07a", "skinC": "#f2d0b1"}
-CATEGORIES = {"data": ("#56bd94", "#3aa079"), "compute": ("#fdfdfb", "#dfe1db"), "client": ("#5b6b64", "#7d8c85")}
+CATEGORIES = {"data": ("#56bd94", "#3aa079"), "compute": ("#fdfdfb", "#dfe1db"), "client": ("#5b6b64", "#7d8c85"),
+              "edge": ("#ffdbe4", "#f6bccb"), "async": ("#5b6b64", "#7d8c85")}
 
 
 def linear(hex_colour):
@@ -70,8 +72,10 @@ def move(parts, at=(0, 0, 0), turn=0.0, size=1.0):
 # ---------- Shapes ----------
 
 def soften(path, cut, bend=3):
-    """Replace every corner of a path with a small curve that starts "cut" away from it."""
+    """Replace every corner of a path with a small curve that starts "cut" away from it. Without a bend, the points stay as they are."""
     path = [Vector(p) for p in path]
+    if not bend:
+        return path
     points, last = [path[0]], len(path) - 1
     for i in range(1, last):
         a, b, c = path[i - 1], path[i], path[i + 1]
@@ -271,8 +275,20 @@ def export(name, reach=.7, small=()):
         rays.append((math.cos(a) * math.sqrt(r), math.sin(a) * math.sqrt(r), math.sqrt(1 - r)))
     light = [soft_shadow(tree, p, normal, rays, reach) for p, normal, _ in verts]
 
-    # Leave out what nobody can see: faces buried inside another part.
-    tris = [t for t in tris if max(light[i] for i in t) > .12]
+    # Leave out what nobody can see: faces buried inside another part. The corners can be hidden while the middle is in plain sight, so look there too.
+    def in_sight(t):
+        if max(light[i] for i in t) > .12:
+            return True
+        a, b, c = (verts[i][0] for i in t)
+        normal = (b - a).cross(c - a)
+        if normal.length < 1e-9:
+            return False
+        # The longer the face, the more spots: a gap can be as narrow as .06.
+        n = min(24, max(3, math.ceil(max((b - a).length, (c - b).length, (a - c).length) / .06)))
+        spots = (a * (i / n) + b * (j / n) + c * ((n - i - j) / n) for i in range(1, n) for j in range(1, n - i))
+        return any(soft_shadow(tree, p, normal.normalized(), rays[:40], reach) > .12 for p in spots)
+
+    tris = [t for t in tris if in_sight(t)]
     used = sorted({i for t in tris for i in t})
     place = {old: new for new, old in enumerate(used)}
     names = sorted({verts[i][2] for i in used})

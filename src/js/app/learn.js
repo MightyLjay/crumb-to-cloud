@@ -38,20 +38,20 @@ const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=(
 function listLessons(){$('ls').innerHTML=GROUPS.map(([a,name],g)=>`<optgroup label="${name}">${LESSONS.slice(a,(GROUPS[g+1]||[])[0]).map((l,j)=>`<option value="${a+j}">${doneLessons.has(a+j)?'✓ ':''}${a+j+1}. ${l.t}</option>`).join('')}</optgroup>`).join('');if(ls)$('ls').value=ls.i}
 function setMode(){
  waits=false;$('h-w').setAttribute('aria-expanded',false);
- const c=document.body.classList;c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');$('panel').classList.remove('open');
+ const c=document.body.classList;c.remove('loading');c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');sheet(false);
  $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(ls?'learn':bd?'build':'explore')));
 }
 function goLesson(i,st=0,step=0){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
  const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
  if(runner)runner.stop();
- from=null;bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ from=null;bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
  sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
  $('panel').scrollTop=0;renderPanel();
- const id='lesson-'+(i+1);store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;
+ const id='lesson-'+(i+1);store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
 // keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
 function buildLesson(keep){
@@ -75,7 +75,7 @@ function lookUp(text){
 function checkTasks(dt){
  const list=tasksNow(),t=list&&list[ls.done.size];if(!t)return;
  ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
- ls.hold=0;ls.done.add(ls.done.size);if(sel||waits)return;
+ ls.hold=0;ls.done.add(ls.done.size);announce(`Done. ${t.then.split('||')[0]}`);if(sel||waits)return;
  renderPanel();const c=$('pbody').querySelectorAll('.task.ok');if(c.length)c[c.length-1].scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
 }
 
@@ -85,7 +85,7 @@ for(const [g,o] of [[IM.geometry,20],[flapGeo,21]]){const m=new THREE.Mesh(g,new
 TL.scale.setScalar(2.3);TL.visible=false;scene.add(TL);
 const restOf=id=>{const n=cur.N[id],az=port?HP-.2:-.4,r=n.v.rad+.7;return new THREE.Vector3(n.d.x+Math.sin(az)*r,.75,n.d.z+Math.cos(az)*r)};
 function playStep(){
- const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();
+ const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([sayOf(ls.i,ls.step),st.v?valOf(st.v):''].join(' '));
  fly=st.say?{p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
 }
 function stepTrace(dt){
@@ -113,11 +113,11 @@ const taskBox=list=>list.map((t,i)=>{
  const ok=ls.done.has(i);if(i>ls.done.size)return '';const bt=(k,x,c='')=>`<button class="btn ${c}" data-f="t-${k}${i}" data-do="${k}" data-i="${i}">${x}</button>`;
  const tick='<svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>',key=`${ls.i}${ls.kind}${i}`;
  if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>`;
- return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix?bt('fix',t.fix[0]):''}`:t.b?`<div class="acts">${t.also?bt('also',t.also[0]):''}${bt('run',t.b)}</div>`:''}</div>`}).join('');
+ return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix?bt('fix',t.fix[0]):''}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
 function renderLesson(){
  const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
  const body={
-  try:()=>brief(le.intro,ls.i+'intro',taskBox(le.try)+(ls.i?'':`<div class="pick"><label for="pk">Show the code in</label><select id="pk" data-lang data-f="lang">${langList()}</select><p class="note">Pick any language. The ideas are the same in all of them, and you can switch later.</p></div>`)),
+  try:()=>brief(le.intro,ls.i+'intro',taskBox(le.try)+(le.fold?fold('l'+ls.i,le.fold[0],`<p>${md(le.fold[1])}</p>`):'')+(ls.i?'':`<div class="pick"><label for="pk">Show the code in</label><select id="pk" data-lang data-f="lang">${langList()}</select><p class="note">Pick any language. The ideas are the same in all of them, and you can switch later.</p></div>`)),
   code:()=>codeBox(le,ls.step+1),
   change:()=>{
    const cost=le.extra?`<p class="note">${md(le.extra(ls.k))}</p>`:'',knobs=le.knobs.map(knobBox).join('');
@@ -129,10 +129,10 @@ function renderLesson(){
   ${fold('recap','Tell me more',`${why?`<p>${md(why)}</p>`:''}<h3>In real projects</h3><p>${md([LANGS[lang].real[ls.i+1],le.recap.real].filter(Boolean).join(' '))}</p><button class="btn" data-full="${le.full[0]}">See it in a bigger system</button>`)}`}
  }[kd]();
  const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{code:'Read the code',change:'Now change it',write:'Now write a line',recap:'Recap'}[sts[ls.st+1][0]];
- return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2>${le.t}</h2>
+ return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2 class="lt">${le.t}</h2>
  <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
  ${body}
- <div class="lnav">${st?`<div class="say" aria-live="polite"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st.v))}</code>`:''}</div>`:''}
+ <div class="lnav">${st?`<div class="say"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st.v))}</code>`:''}</div>`:''}
  <div class="nv">${ls.i||ls.st||ls.step?'<button class="btn" data-nv="-1" data-f="prev">Back</button>':'<span></span>'}<span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
 }
 function turn(d){
@@ -146,13 +146,14 @@ $('pbody').addEventListener('click',e=>{
  if(!ls)return;const line=e.target.closest('.cl'),b=e.target.closest('button'),le=LESSONS[ls.i];
  if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
  if(!b)return;const d=b.dataset;
- if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wl').focus({preventScroll:true})}
+ if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
  else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
- else if(d.do){const t=tasksNow()[+d.i];(d.do==='run'?t.run:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
+ else if(d.do){const t=tasksNow()[+d.i];ls.ran.add(+d.i);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
+addEventListener('resize',()=>{if(tracing())keepLine()});
 addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
 $('ls').addEventListener('change',e=>goLesson(+e.target.value));
 $('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(canReturn()&&from.ls)comeBack();else goLesson(+(store('sal-ls')||0))}if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});

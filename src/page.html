@@ -12,10 +12,10 @@
 /* css */
 </style>
 </head>
-<body>
+<body class="loading">
 <header id="top">
  <h1>System architecture lab</h1>
- <div id="mode" role="group" aria-label="Learn, build or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="build" aria-pressed="false">Build</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
+ <div id="mode" role="group" aria-label="Learn, build or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="build" aria-pressed="false">Build</button><button type="button" data-m="explore" aria-pressed="false">Explore</button></div>
  <select id="ls" aria-label="Choose a lesson"></select>
  <select id="bs" aria-label="Choose a challenge"></select>
  <select id="sc" aria-label="Choose a system">
@@ -28,6 +28,8 @@
  <select id="lg" data-lang aria-label="Programming language"></select>
  <nav id="crumbs" aria-label="Way back"></nav>
 </header>
+
+<p id="live" aria-live="polite"></p>
 
 <main id="app">
  <section id="left">
@@ -51,7 +53,7 @@
    <svg id="rub" hidden aria-hidden="true"><path d=""/></svg>
    <button id="hd" type="button" hidden>Connect</button>
    <div id="log" aria-live="polite"></div>
-   <p id="msg">Loading the 3D engine…</p>
+   <p id="msg">Loading the 3D model…</p>
   </div>
 
   <div id="dock">
@@ -61,7 +63,7 @@
     <input id="traffic" type="range" min="0" max="1000" step="1" value="500">
     <output id="tv" for="traffic">–</output>
     <button id="ctl" class="chip" aria-expanded="false" aria-controls="chips">Controls</button>
-    <button id="guide" class="chip">Guide</button>
+    <button id="guide" class="chip" aria-expanded="false" aria-controls="panel">Guide</button>
    </div>
    <div class="r2" id="chips">
     <button id="spd" class="chip">Speed 1×</button>
@@ -76,7 +78,7 @@
 
  <aside id="panel" aria-label="Guide">
   <button id="pclose" class="btn">Close</button>
-  <div id="pbody"><p>Pick a system above, then tap any block in the 3D view to learn what it does.</p></div>
+  <div id="pbody"><h2>Learn how big websites work</h2><p>Break them, fix them and build your own, in 3D.</p></div>
  </aside>
 </main>
 

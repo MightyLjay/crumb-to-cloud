@@ -28,7 +28,7 @@ function goBuild(i,tr){
  bd={i,d,past:h.past,next:h.next,link:null,edge:null,res:null,sure:null,over:null};
  G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);setMode();listBuilds();
  cur=null;rebuild(tr);resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
- const id='build'+(i?'-'+i:'');store('sal-at',id);if(location.hash.slice(1)!==id)location.hash=id;
+ const id='build'+(i?'-'+i:'');store('sal-at',id);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
 const copyOf=d=>JSON.parse(JSON.stringify(d)),alike=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // Something else is about to take the place of the free build. If it was never saved, it goes to the saved systems first.
@@ -41,7 +41,7 @@ function setAside(){
 function takeShop(k){const d=fromLesson(k);setAside();goBuild(0);if(!alike(bd.d,d)){moved=false;change(d,'Here’s your shop from lesson 9.')}}
 // Makes the model again from the design. What was going on carries over, except for what a test broke.
 function rebuild(tr){
- const old=cur,c=chal(),s=buildSim(sceneOf(bd.d),c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
+ const old=cur,c=chal(),s=buildSim({...sceneOf(bd.d),kit:c.kit},c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
  if(old){
   Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off}}});keepWaits(s,old);
   for(const n of s.nodes){const o=old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
@@ -93,11 +93,12 @@ function runTest(){
 }
 function stopTest(why){bd.res=null;rebuild();log(why)}
 let shown='';
+const sayResult=T=>{const i=T.res.length-1,x=T.res[i];if(x)announce(`${T.list[i].t}: ${x.say}${T.over?T.ok?' Solved.':' Not solved yet.':''}`)};
 // A few times a second: how the test is going, and what is going wrong right now.
 function watchBuild(){
  const T=cur.test;if(T&&bd.res){
   if(Math.abs($('tv').dataset.v-cur.traffic)>1)syncSlider();
-  const k=`${T.at} ${T.res.length} ${T.over}`;if(k!==shown){shown=k;if(T.over&&!bd.res.old&&!bd.res.end){bd.res.end=true;bd.res.ok=T.ok;if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}if(!waits)renderPanel();const e=$('pbody').querySelector('.task.ok,.goals .no,.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else if(!sel&&!bd.edge&&!waits){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
+  const k=`${T.at} ${T.res.length} ${T.over}`;if(k!==shown){shown=k;sayResult(T);if(T.over&&!bd.res.old&&!bd.res.end){bd.res.end=true;bd.res.ok=T.ok;if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}if(!waits)renderPanel();const e=$('pbody').querySelector('.task.ok,.goals .no,.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else if(!sel&&!bd.edge&&!waits){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
  }
  const w=$('b-why');if(w){const h=whyNow();if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}}
  const f=$('b-flow');if(f&&bd.edge){const e=cur.edges.find(e=>e.a.id===bd.edge[0]&&e.b.id===bd.edge[1]);if(e){const lost=e.flow*(e.b.pF||0);f.textContent=`${fmt(e.flow)} ${e.kind==='r'?'copies':e.kind==='a'||e.a.q?'jobs':'requests'} a second go along here${lost>.5?`, and ${fmt(lost)} of them fail`:''}.`}}
@@ -114,25 +115,25 @@ const thumbs={};
 // A small picture of a part, drawn once per theme with the same 3D engine.
 function thumb(t){
  const key=t+isDark();if(thumbs[key])return thumbs[key];
- const L=LIB[t],S=176,md=compile(L.obj,L.k),sc=new THREE.Scene(),me=new THREE.Mesh(md.geo,M.solid),c=new THREE.PerspectiveCamera(26,1,.1,100),rt=new THREE.WebGLRenderTarget(S,S,{samples:4});
- rt.texture.encoding=R.outputEncoding;sc.background=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--soft').trim());sc.add(me,hemi.clone(),sun.clone());
+ const L=LIB[t],S=352,md=compile(L.obj,L.k),sc=new THREE.Scene(),me=new THREE.Mesh(md.geo,M.solid),c=new THREE.PerspectiveCamera(26,1,1.5,40),rt=new THREE.WebGLRenderTarget(S,S,{samples:4});
+ rt.texture.encoding=R.outputEncoding;sc.background=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--soft').trim());sc.add(me,hemi.clone(),sun.clone());if(isDark()){const l=new THREE.DirectionalLight(0xffffff,.32);l.position.set(-1,1.5,3);sc.add(l)} // dark parts on a dark button need it
  const h=md.top,w=Math.max(h,md.w*.86);c.position.set(-w*1.15,h/2+w*1.15,w*2.35);c.lookAt(0,h*.47,0);
  R.setRenderTarget(rt);R.render(sc,c);const px=new Uint8Array(S*S*4);R.readRenderTargetPixels(rt,0,0,S,S,px);R.setRenderTarget(null);rt.dispose();
  const cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d'),im=x.createImageData(S,S);for(let y=0;y<S;y++)im.data.set(px.subarray((S-1-y)*S*4,(S-y)*S*4),y*S*4);x.putImageData(im,0,0);
- return thumbs[key]=cv.toDataURL();
+ const out=document.createElement('canvas');out.width=out.height=S/2;const y=out.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(cv,0,0,S/2,S/2); // drawn at twice the size, so thin lines stay smooth
+ return thumbs[key]=out.toDataURL();
 }
 const costNow=()=>{const b=chal().budget,v=costOf(bd.d);return {v,b,over:!!b&&v>b}};
 function goals(){
  const c=chal(),r=bd.res;if(!c.stages)return '';const list=r?r.list:c.stages.map(g=>({t:g.each?'Every part breaks, one at a time':g.t})),at=r&&!r.end?cur.test?cur.test.at:-1:-1;
- return `<ul class="goals${r&&r.old?' old':''}" aria-live="polite">${list.map((g,i)=>{const x=r&&r.res[i],on=i===at&&!x&&!r.old;if(r&&r.end&&!x)return '';return `<li class="${x?x.ok?'ok':'no':on?'on':''}">${x?x.ok?okI:noI:'<i></i>'}<span>${esc(g.t)}${x?`<small>${esc(x.say)}${x.trouble?` ${esc(x.trouble.t)}`:''}</small>${x.trouble&&x.trouble.fix?fold('tfix','What could help?',`<p>${esc(x.trouble.fix)}</p>`):''}`:on?'<small>Trying it…</small>':''}</span></li>`}).join('')}</ul>${r&&r.old&&r.end&&!r.ok?'<p class="note">You changed the design since then. Test it again.</p>':''}`;
+ return `<ul class="goals${r&&r.old?' old':''}">${list.map((g,i)=>{const x=r&&r.res[i],on=i===at&&!x&&!r.old;if(r&&r.end&&!x)return '';return `<li class="${x?x.ok?'ok':'no':on?'on':''}">${x?x.ok?okI:noI:'<i></i>'}<span>${esc(g.t)}${x?`<small>${esc(x.say)}${x.trouble?` ${esc(x.trouble.t)}`:''}</small>${x.trouble&&x.trouble.fix?fold('tfix','What could help?',`<p>${esc(x.trouble.fix)}</p>`):''}`:on?'<small>Trying it…</small>':''}</span></li>`}).join('')}</ul>${r&&r.old&&r.end&&!r.ok?'<p class="note">You changed the design since then. Test it again.</p>':''}`;
 }
 function renderBuild(){
- const b=$('pbody'),p=$('panel'),y=p.scrollTop,at=document.activeElement,had=b.contains(at),f=had&&at.dataset.f,c=chal(),pt=sel&&part(sel),old=b.querySelector('#bsave input'),typed=old&&[old.value,old===at,old.selectionStart,old.selectionEnd];
+ const b=$('pbody'),p=$('panel'),y=p.scrollTop,at=document.activeElement,c=chal(),pt=sel&&part(sel),old=b.querySelector('#bsave input'),typed=old&&[old.value,old===at,old.selectionStart,old.selectionEnd];
  bd.open=!!pt&&(mates(sel).some(q=>!linked(bd.d,sel,q.id)&&!linked(bd.d,q.id,sel))||bd.d.parts.length>1&&!bd.d.links.some(l=>l.includes(sel))); // is there still something to connect it to?
  b.innerHTML=bd.link?linkPanel():pt?partPanel(pt):bd.edge?edgePanel():homePanel(c);
- p.scrollTop=y;const e=f&&b.querySelector(`[data-f="${f}"]`);if(e)e.focus({preventScroll:true});
+ p.scrollTop=y;
  const name=typed&&b.querySelector('#bsave input');if(name){name.value=typed[0];if(typed[1]){name.focus({preventScroll:true});name.setSelectionRange(typed[2],typed[3])}}
- if(had&&!b.contains(document.activeElement)){const h=b.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true})} // the button is gone: carry on from the title
  shown=cur.test?`${cur.test.at} ${cur.test.res.length} ${cur.test.over}`:'';
  $('h-coin').textContent=costNow().b?`${costNow().v}/${costNow().b}`:costNow().v;$('h-coin').classList.toggle('bad',costNow().over);updPanel();watchBuild();
 }
@@ -188,22 +189,20 @@ $('pbody').addEventListener('submit',e=>{
 /* Moving and connecting parts in the model */
 const hd=$('hd'),rub=$('rub'),flat=new THREE.Plane(new THREE.Vector3(0,1,0),0),dp=new THREE.Vector3();
 let grab=null,pull=null; // grab: the part being dragged. pull: the connection being drawn.
-const aim=e=>{const r=R.domElement.getBoundingClientRect(),x=clamp(e.clientX,r.left,r.right),y=clamp(e.clientY,r.top,r.bottom);mv.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(mv,cam);return {x:x-r.left,y:y-r.top}};
-const partAt=e=>{const el=document.elementFromPoint(e.clientX,e.clientY),l=el&&el.closest&&el.closest('.nl');if(l){const n=cur.nodes.find(n=>n.v.el===l);if(n)return n.id}aim(e);const h=ray.intersectObjects(pickables,false)[0];return h?h.object.userData.id:null};
 // The connection closest to a tap, if it's really close.
 function edgeAt(e){
- const m=aim(e);let best=null,far=16;
+ const m=aimAt(e);let best=null,far=16;
  for(const x of cur.edges)for(let k=1;k<24;k++){x.curve.getPoint(k/24,tv);tv.project(cam);const d=Math.hypot((tv.x+1)/2*W-m.x,(1-tv.y)/2*H-m.y);if(d<far){far=d;best=x}}
  return best;
 }
 stage.addEventListener('pointerdown',e=>{
  if(!bd||grab||pull||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
- aim(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
+ aimAt(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
 },true);
 hd.addEventListener('pointerdown',e=>{if(!bd||!sel||e.button)return;e.preventDefault();ctl.enabled=false;pull={id:sel,pid:e.pointerId,sx:e.clientX,sy:e.clientY,on:false}});
 addEventListener('pointermove',e=>{
  const g=grab||pull;if(!g||e.pointerId!==g.pid)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<8)return;g.on=true;if(testing())stopTest('The test stopped, because you changed something.')}
- const m=aim(e);if(pull){pull.at=m;return}
+ const m=aimAt(e);if(pull){pull.at=m;return}
  if(!ray.ray.intersectPlane(flat,dp))return;const at=spotFor(bd.d,dp.x+g.ox,dp.z+g.oz,g.id),n=cur.N[g.id];if(!at||!n)return;g.to=at;n.d.x=at.x;n.d.z=at.z;n.v.g.position.set(at.x,0,at.z);
  for(const x of cur.edges)if(x.a===n||x.b===n)drawEdge(x);if(sel===g.id)placeSel();shadowDirty=true;
 });

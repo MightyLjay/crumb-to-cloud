@@ -9,3 +9,6 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--em);outline-offset:2px}
 h2,h3,p,ol{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Until the script runs, nothing shows that wouldn’t work yet. */
+body.loading :is(#hud,#dock,#pclose,#mode,#top select){visibility:hidden}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* only for screen readers */

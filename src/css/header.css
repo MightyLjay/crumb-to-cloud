@@ -7,4 +7,6 @@
 #mode button[aria-pressed=true]{background-color:var(--em);color:var(--dk)}
 body:is(.learn,.build) :is(#sc,#crumbs),body:not(.learn) #ls,body:not(.build) #bs,body:not(.srv) #lg,#crumbs:empty{display:none}
 @media(max-width:600px){#top{gap:6px 8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}#mode button{padding:0 7px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ls,#sc,#bs{flex:1 1 120px}}
-#crumbs button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}
+@media(min-width:601px) and (max-width:899px){#sc,#ls,#bs{flex:0 1 auto;min-width:0;width:240px}}
+@media(max-width:899px) and (max-height:480px){#top{flex-wrap:nowrap;padding-top:4px;padding-bottom:4px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* a phone on its side */
+#crumbs button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}

@@ -3,7 +3,7 @@
 Work on the branch `write-build-measure`. Nothing here is pushed or merged.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** Phase 5: put in the six new Blender objects and the polish changes, then test every screen size.
+**Next step:** the final pass, from the first lesson to the last, until nothing significant is left.
 
 ## Checklist
 
@@ -34,16 +34,16 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - [x] 5 challenges from easy to hard
 - [x] Tests, browser check, review, 5 weakest things, committed
 
-### Phase 4: Slowest visitors
+### Phase 4: Slowest visitors (commit 8eee1b8)
 - [x] p50, p95 and p99 from simulated requests, beside the average
 - [x] An example where the average looks fine and p99 is terrible
 - [x] Tests, browser check, review, 5 weakest things, committed
 
 ### Phase 5: Polish
-- [ ] Every screen at 360, 390, 768 and 1440 px, tap targets of 44 px
-- [ ] Keyboard, contrast, reduced motion, loading speed, frame rate
-- [ ] Mismatched objects remade in Blender
-- [ ] Tests, browser check, review, 5 weakest things, committed
+- [x] Every screen at 360, 390, 768 and 1440 px, tap targets of 44 px
+- [x] Keyboard, contrast, reduced motion, loading speed, frame rate
+- [x] Mismatched objects remade in Blender
+- [x] Tests, browser check, review, 5 weakest things, committed
 
 ### Final pass
 - [ ] From the first lesson to the last until a full pass finds nothing significant
@@ -80,11 +80,21 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | 4 | The last 3 seconds count, failed requests included | Otherwise the numbers are minutes old when almost nobody gets an answer |
 | 4 | The numbers change at most every 0.7 seconds | Fast enough to react, slow enough to read |
 | 4 | “When the average lies” is a system of its own under Explore, reachable from the waiting times everywhere | Lessons stay short, and you come back to the same spot with your changes and tasks |
+| 5 | Six objects are remade in Blender: vending machine, toll booths, bookshelf, conveyor belt, forklift and mailbox | With the four that were there, everything in Build and most of the lessons now matches |
+| 5 | The others stay as they are | Each one adds 30 to 90 KB to a page that is already 1 MB |
+| 5 | A tap picks what you see under your finger; only next to it, the closest name within 22 px counts | Invisible 44 px edges around the names stole taps from their neighbours |
+| 5 | The bar with Back and Next stays at the bottom of the panel, and so does “Run it” | They were often below the fold |
+| 5 | The model keeps one direction for a whole lesson | It turned around when a part hid the traffic bar |
+| 5 | On a phone on its side the sheet comes in from the right | From below it covered the model completely |
+| 5 | There too, a name without a free spot is hidden until you tap its part or it gets in trouble | Names on top of each other can’t be read |
+| 5 | “Do it for me” takes the place of a button that only starts the problem | Nobody can get stuck in a task |
+| 5 | Without a connection there is a message and a button to try again, and the controls are hidden | Buttons that do nothing are confusing |
 
 ## Known issues
 
-- With retries on, the flow counts several failures for one request, so “Answered” can be lower than what the single requests show (Kubernetes with its orders database down). The formula is older than this work.
+- Not remade in Blender: the delivery truck, warehouse, filing cabinet, robot and clipboard in the lessons, and most objects under Explore. They are still simple shapes.
 
+- With retries on, the flow counts several failures for one request, so “Answered” can be lower than what the single requests show (Kubernetes with its orders database down). The formula is older than this work.
 - The folder `build/` and one section of `README.md` belong to other unfinished work. They stay out of these commits.
 - ESLint 9 no longer gets updates. Version 10 would need a download.
 - Tested in Chromium only. Firefox and Safari word their error messages differently, and trying them needs a download.
@@ -101,3 +111,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Phase 3, the 5 weakest things, all fixed: the next challenge was below the fold; new parts landed on top of others; nothing said how to use a spare server; the verdict could depend on what you broke before; the test wiped a name you were typing.
 - Phase 4: build, lint and all 11 test files pass. `waits` compares single requests with the flow in 45 models (average within 6%, answered within 4 points), with queueing theory at four loads, and every percentile with plain counting. In the example the average is about 100 ms while p99 is about 2.1 s.
 - Phase 4, the 5 weakest things, all fixed: the average came from another calculation than the percentiles; the window wasn’t 3 seconds when requests failed; the box needed two taps after Close on a phone; “See an example” lost your place in the lesson; the numbers and the chart’s scale jumped around. The review’s smaller points are fixed too (a tap on a bar, arrow keys, text that wasn’t exact, an empty chart with reduced motion). Twice as many requests now cost about 0.2 ms per step.
+- Phase 5: build, lint and all 13 test files pass. `polish` goes through all lesson parts, Build and a system on six screens (360, 390, 768 and 1440 px wide, a phone on its side, and 200% zoom) and checks 44 px, contrast, text size and that nothing is covered or cut off. `reach` does 292 taps, 296 stops with Tab and 93 presses of Enter. Both fail on the page as it was before the fixes.
+- Phase 5, speed: 60 frames a second on desktop and phone sizes, also with the processor slowed down four times (95% of the frames within 16.8 ms). On a slow phone line (1.6 Mbit/s) the first text is there after 0.3 s and the model after 3.6 s; it was 2.8 s before the six new objects. The page is 1,004 KB, 447 KB when compressed.
+- Phase 5, review by a fresh pair of eyes: 11 problems, all fixed. The worst were taps that picked the wrong part, keyboard focus that got lost after every click, tasks that couldn’t be finished with their own button, and holes in the conveyor belt and the vending machine.
+- Phase 5, the 5 weakest things, all fixed: taps where names are crowded; everything under 450 px high; the focus after a click; titles, the key sentence and the parts of Build were too small or missing on phones; the main button floated somewhere else in the Code part.

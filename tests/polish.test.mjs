@@ -1,0 +1,118 @@
+// Every lesson part, Build and a system, on four sizes, on a phone on its side and with the page zoomed in: room for a finger, readable text, nothing covered or cut off.
+// Then the keyboard, reduced motion, typing on a small screen, the end of each lesson, and no connection. Where taps land and what the keyboard does is in reach.test.mjs.
+import { open, browser, page, errors, step, finish } from './helpers.mjs';
+
+const SIZES = [[360, 640], [390, 760], [768, 1024], [1440, 900], [740, 360], [640, 360]], found = new Map(), tell = (key, where, what) => { if (!found.has(key)) found.set(key, `[${where}] ${what}`); };
+
+// Runs in the page: controls that are too small, text that is too faint, and things that stick out at the side.
+const look = () => {
+  const out = [], name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + (typeof e.className === 'string' && e.className || e.parentElement.id || e.parentElement.className)) + ` “${(e.getAttribute('aria-label') || e.innerText || '').slice(0, 24).replace(/\n/g, ' ')}”`;
+  const seen = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight; };
+  // A finger needs 44 px. A control may look smaller, as long as a tap next to it still lands on it. So this tries where taps land, from the middle outwards.
+  const panel = document.getElementById('panel'), top = panel.scrollTop;
+  const reach = e => {
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, on = (a, b) => { const h = document.elementFromPoint(a, b); return !!h && (h === e || e.contains(h)); };
+    if (!on(x, y)) { const h = document.elementFromPoint(x, y); return h && panel.contains(h) && !panel.contains(e) ? null : h; } const go = (dx, dy) => { let n = 0; while (n < 40 && on(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
+    return [go(-1, 0) + go(1, 0) + 1, go(0, -1) + go(0, 1) + 1];
+  };
+  for (const e of document.querySelectorAll('button, a[href], input, select, summary')) if (getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length && !e.disabled) {
+    if (e.classList.contains('nl')) continue; // the labels have their own test: reach.test.mjs
+    e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const s = reach(e); // null: under the open sheet, which is fine
+    if (s && !Array.isArray(s)) out.push(['covered ' + name(e).replace(/“.*/, ''), `${name(e)} lies under ${name(s)}`]);
+    else if (s && (s[0] < 43 || s[1] < 43)) out.push(['small ' + name(e).replace(/“.*/, ''), `a finger on ${name(e)} has ${Math.round(s[0])} by ${Math.round(s[1])} px`]);
+  }
+  panel.scrollTop = top;
+  // Text must fit in its button, and a name next to a control must have room for itself.
+  for (const e of document.querySelectorAll('button:not(.nl), .btn')) if (e.getClientRects().length && e.innerText && e.scrollWidth > e.clientWidth + 1) out.push(['sticks out ' + e.innerText, `“${e.innerText.replace(/\n/g, ' ')}” doesn’t fit in its button`]);
+  for (const e of panel.querySelectorAll('.knob > span')) { const a = e.getBoundingClientRect(), b = e.nextElementSibling.getBoundingClientRect(); if (e.scrollWidth > e.clientWidth + 1 || a.right > b.left + 1 || a.width < 1) out.push(['cut ' + e.innerText, `“${e.innerText}” is under its buttons`]); }
+  if (document.documentElement.scrollWidth > innerWidth) out.push(['wide', 'the page scrolls sideways']);
+  const rgb = c => { const m = c.match(/[\d.]+/g).map(Number); return /^color\(/.test(c) ? [m[0] * 255, m[1] * 255, m[2] * 255, m[3] ?? 1] : [m[0], m[1], m[2], m[3] ?? 1]; };
+  const light = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); }, over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), base = rgb(getComputedStyle(document.documentElement).backgroundColor);
+  while (texts.nextNode()) {
+    const e = texts.currentNode.parentElement; if (!texts.currentNode.textContent.trim() || e.closest('script, style, svg, option, [aria-disabled=true], :disabled') || !seen(e)) continue;
+    const c = getComputedStyle(e), layers = []; let fade = 1, solid = false;
+    for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x), b = rgb(s.backgroundColor); if (!solid) fade *= +s.opacity; if (!solid && b[3] > 0) { layers.push(b); solid = b[3] >= 1; } }
+    if (!fade) continue; // a name that waits for a tap
+    let bg = base[3] ? base : [244, 244, 240, 1]; for (const b of layers.reverse()) bg = over(b, bg);
+    const t = rgb(c.color), f = over([t[0], t[1], t[2], t[3] * fade], bg), a = light(f), b = light(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(c.fontSize), big = px >= 24 || px >= 18.66 && +c.fontWeight >= 700;
+    if (k < (big ? 3 : 4.5)) out.push(['faint ' + name(e).replace(/“.*/, ''), `“${texts.currentNode.textContent.trim().slice(0, 30)}” has a contrast of ${k.toFixed(2)}`]);
+    if (px < 13) out.push(['tiny ' + name(e).replace(/“.*/, ''), `“${texts.currentNode.textContent.trim().slice(0, 30)}” is ${px} px`]);
+  }
+  return out;
+};
+const unfold = pg => pg.evaluate(() => document.querySelectorAll('#pbody details').forEach(d => { d.open = true; }));
+
+async function screens([w, h], dark) {
+  const tag = `${w}${dark ? ' dark' : ''}`, { ctx, pg } = await open({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 760, colorScheme: dark ? 'dark' : 'light' }, '#lesson-1', tag);
+  const check = async where => { await pg.waitForTimeout(330); await unfold(pg); for (const [k, m] of await pg.evaluate(look)) tell(k, `${tag}, ${where}`, m); };
+  for (let l = 0; l < 12; l++) {
+    await pg.selectOption('#ls', String(l)); const parts = await pg.locator('[data-st]').count();
+    for (let p = 0; p < parts; p++) { await pg.click(`[data-st="${p}"]`); await check(`lesson ${l + 1} part ${p + 1}`); if (p === 1 && parts > 3) { await pg.click('[data-nv="1"]'); await check(`lesson ${l + 1} code`); } }
+  }
+  await pg.click('[data-m="build"]'); await check('build'); await pg.locator('.nl').nth(1).click(); await check('part'); await pg.click('[data-b="break"]'); await pg.waitForTimeout(600); await check('broken part');
+  await pg.selectOption('#bs', '2'); await check('challenge'); await pg.click('[data-b="test"]'); await pg.waitForFunction(() => document.querySelector('[data-b="test"]')?.textContent === 'Test it', null, { timeout: 25000 }); await check('failed test');
+  await pg.click('[data-m="explore"]'); await check('explore'); await pg.click('#ctl'); await check('controls'); await pg.click('#h-w'); await check('waits'); if (w < 900) await pg.click('#pclose'); else await pg.click('[data-w=close]');
+  await pg.waitForTimeout(400); await pg.locator('.nl').nth(await pg.evaluate(() => [...document.querySelectorAll('.nl')].findIndex((e, i) => i > 1 && e.style.pointerEvents !== 'none'))).click(); await check('component'); // on a low screen, some names hide until there's room await pg.locator('#pbody button', { hasText: 'Look inside' }).click(); await pg.waitForTimeout(900); await check('inside');
+  await ctx.close(); step(`${tag}: controls, text and width`);
+}
+
+// Tab through a screen. Whatever has the focus must show it, and must be on the screen.
+async function keyboard() {
+  const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '#lesson-2', 'keyboard'); let count = 0;
+  const walk = async (where, least) => {
+    await pg.evaluate(() => { document.querySelector('#mode button').focus(); }); const all = new Set();
+    for (let i = 0; i < 70; i++) {
+      await pg.keyboard.press('Tab');
+      const r = await pg.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const c = getComputedStyle(e), b = e.getBoundingClientRect(); e.dataset.tabbed = e.dataset.tabbed || Math.random(); return { id: e.dataset.tabbed, what: e.id || e.innerText || e.dataset.f || e.className || e.tagName, shown: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2, there: b.bottom > 0 && b.top < innerHeight && b.width > 0, named: !!(e.getAttribute('aria-label') || document.getElementById(e.getAttribute('aria-labelledby'))?.innerText || e.innerText || e.labels?.length || e.placeholder) }; });
+      if (!r || all.has(r.id)) break; all.add(r.id);
+      if (!r.shown) errors.push(`[keyboard, ${where}] no outline on “${r.what.slice(0, 30)}”`); if (!r.there) errors.push(`[keyboard, ${where}] the focus is off screen on “${r.what.slice(0, 30)}”`); if (!r.named) errors.push(`[keyboard, ${where}] a control has no name: ${r.what}`);
+    }
+    count += all.size; if (all.size < least) errors.push(`[keyboard, ${where}] only ${all.size} controls can be reached`);
+  };
+  for (const [p, least] of [[0, 14], [1, 12], [2, 14], [3, 12], [4, 12]]) { await pg.click(`[data-st="${p}"]`); await pg.waitForTimeout(300); await walk('part ' + (p + 1), least); }
+  await pg.click('[data-m="build"]'); await pg.waitForTimeout(500); await walk('build', 20); await pg.click('[data-m="explore"]'); await pg.waitForTimeout(700); await walk('explore', 20);
+  await ctx.close(); step(`keyboard: ${count} stops, each with an outline and a name`);
+}
+
+// With reduced motion, the model starts paused, nothing slides or spins, and everything still works.
+async function calm() {
+  const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '#build-1', 'reduced motion');
+  const moving = () => pg.evaluate(() => document.getAnimations().filter(a => a.effect.getComputedTiming().duration > 50).length);
+  if (await pg.getAttribute('#play', 'aria-label') !== 'Play') errors.push('[reduced motion] the model doesn’t start paused');
+  await pg.click('[data-add="app"]'); await pg.click('[data-join="u"]'); await pg.click('[data-b="home"]'); await pg.click('[data-add="db"]'); await pg.click('[data-join="p1"]'); await pg.click('[data-b="home"]'); await pg.click('[data-b="test"]'); await pg.waitForTimeout(150);
+  if (await moving()) errors.push('[reduced motion] something moves during a test');
+  await pg.waitForSelector('.task.ok', { timeout: 20000 }).catch(() => errors.push('[reduced motion] a test doesn’t run'));
+  await pg.click('[data-m="learn"]'); await pg.click('[data-st="1"]'); await pg.click('[data-nv="1"]'); await pg.waitForTimeout(120); if (await moving()) errors.push('[reduced motion] something moves in the code part');
+  await ctx.close(); step('reduced motion: paused at the start, nothing slides, tests still run');
+}
+
+// The missing line on a small phone, with the browser's bars taking their share: the box to type in and Run it are on the screen in every lesson, and nothing covers them.
+async function typing(w, h) {
+  const { ctx, pg } = await open({ viewport: { width: w, height: h }, hasTouch: w < 900, isMobile: w < 900 }, '#lesson-1', 'typing');
+  for (let l = 0; l < 12; l++) {
+    await pg.selectOption('#ls', String(l)); await pg.click('[data-p="write"]'); await pg.waitForTimeout(250);
+    const hidden = await pg.evaluate(() => ['wl', 'wr'].filter(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].some(y => document.elementFromPoint(r.left + 40, y) !== e); }));
+    if (hidden.length) errors.push(`[typing ${w}×${h}] lesson ${l + 1}: ${hidden} isn’t in full view`);
+  }
+  await ctx.close(); step(`${w}×${h}: the missing line and Run it are in view in every lesson`);
+}
+
+// A lesson ends with a shop that works, also when you skipped the exercise.
+async function endings() {
+  const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '#lesson-1', 'endings');
+  for (let l = 0; l < 12; l++) { await pg.selectOption('#ls', String(l)); await pg.click('[data-p="write"]'); await pg.click('[data-p="recap"]'); await pg.waitForTimeout(1300); const red = await pg.evaluate(() => [...document.querySelectorAll('.nl.hot, .nl.down')].map(e => e.innerText.replace(/\n/g, ' '))); if (red.length) errors.push(`[endings] lesson ${l + 1} ends with a problem: ${red}`); }
+  await ctx.close(); step('every recap shows a shop that works');
+}
+
+// Without the 3D engine (no connection), the page says so, and shows no button that does nothing.
+async function offline() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 760 } }), pg = await ctx.newPage(); await pg.route(/^http/, r => r.abort()); await pg.goto(page);
+  if (!/couldn’t load/.test(await pg.innerText('#msg'))) errors.push('[offline] no message'); const dead = await pg.evaluate(() => [...document.querySelectorAll('#hud button, #dock button, #dock input, #top select, #mode button')].filter(e => getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length).map(e => e.id)); if (dead.length) errors.push('[offline] controls that do nothing: ' + dead);
+  await ctx.close(); step('offline: a message instead of dead controls');
+}
+
+const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f();
+await Promise.all([go('small', async () => { await screens(SIZES[0]); await screens(SIZES[4]); await typing(360, 640); await typing(390, 664); }), go('wide', async () => { await screens(SIZES[2], true); await screens(SIZES[5], true); await keyboard(); await calm(); await offline(); await typing(740, 360); await typing(1280, 600); }), go('desk', () => screens(SIZES[3])), go('dark', async () => { await screens(SIZES[3], true); await screens(SIZES[1], true); await endings(); })]);
+errors.push(...found.values());
+await finish();

@@ -16,7 +16,7 @@ function renderWaits(){
 let wNow=null,wAt=0,wOf=null,wMax=0,wLow=0,pick=null; // pick: the visitor you point at
 // All the numbers come from the same requests, at the same moment. Otherwise the average could end up above p99.
 function updWaits(now){
- const s=cur,t=performance.now();if(!now&&wOf===s&&t-wAt<700)return;if(wOf!==s)wMax=0;wAt=t;wOf=s; // slow enough to read
+ const s=cur,t=performance.now();if(!now&&wOf===s&&wNow&&t-wAt<700)return;if(wOf!==s)wMax=0;wAt=t;wOf=s; // slow enough to read
  const w=wNow=s.err>.995?null:waitsOf(s),put=(id,v,f)=>{const e=$(id),x=w?f(v):'–';if(!e)return;if(e.textContent!==x)e.textContent=x;e.classList.toggle('bad',!!w&&v>1000)};
  for(const i of ['h-lat','w-avg'])put(i,w&&w.avg,fms);for(const [p] of PS)for(const i of ['h-'+p,'w-'+p])put(i,w&&w['p'+p],fw);
  if(!$('wc-b'))return;
@@ -31,12 +31,12 @@ function updWaits(now){
  $('wc-p').setAttribute('d',[50,95,99].map(p=>`M${p} 100V${y(w['p'+p])}`).join(''));$('wc-a').setAttribute('d',`M0 ${y(w.avg)}H100`);
  $('wc-m').textContent=fms(wMax).replace('.0 ',' ');$('wc-l').textContent='average';$('wc-l').style.bottom=`calc(${100-y(w.avg)}% + 2px)`;
 }
-function showWaits(on){waits=on;renderPanel();$('panel').scrollTop=0;if(on&&mobile()&&!ls&&!bd)$('panel').classList.add('open');$('h-w').setAttribute('aria-expanded',on);if(on){const b=$('pbody').querySelector('[data-w=close]');if(b)b.focus({preventScroll:true})}}
+function showWaits(on){waits=on;renderPanel();$('panel').scrollTop=0;if(on&&mobile()&&!ls&&!bd)sheet(true);$('h-w').setAttribute('aria-expanded',on);if(on){const b=$('pbody').querySelector('[data-w=close]');if(b)b.focus({preventScroll:true})}}
 const toTitle=()=>{const h=$('pbody').querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}};
 $('h-w').onclick=()=>{
- if(cur.def.waits&&!ls&&!bd){select(null);if(mobile())$('panel').classList.add('open');toTitle();return} // the example has it all on its own page
+ if(cur.def.waits&&!ls&&!bd){select(null);if(mobile())sheet(true);toTitle();return} // the example has it all on its own page
  if(!waits){sel=null;if(bd)bd.link=bd.edge=null;placeSel();fresh=true}showWaits(!waits)};
-$('pbody').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;if(b.dataset.w==='tail'){leaveFor('tail');if(mobile())$('panel').classList.add('open');toTitle()}else{showWaits(false);$('h-w').focus({preventScroll:true})}});
+$('pbody').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;if(b.dataset.w==='tail'){leaveFor('tail');if(mobile())sheet(true);toTitle()}else{showWaits(false);$('h-w').focus({preventScroll:true})}});
 // Point at a bar, tap it, or use the arrow keys, to read one visitor's wait.
 function showPick(){
  const t=$('wc-t'),on=pick!=null&&!!wNow;if(!t)return;t.hidden=!on;if(!on)return;

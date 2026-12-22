@@ -7,6 +7,7 @@
 //   recap  what to remember                         (recap)
 // scene(k, step) returns the model for the knob values k. Hooks read k live; a knob with re:1 rebuilds the model.
 // A task: t text, b button, run(a) what the button does, ok(s,k) when it counts as done, then what it means, fix [label, run].
+// do(a) solves it for you. It takes the place of the button, once that has done its part.
 // A code step: go 'from>to' (or at 'node'), say the words on the letter, t the explanation, v values. LANGS says which lines it points at.
 // Text marks: **new word**, *stress*, `code`, and || (what follows is folded behind “Tell me more”).
 // stat: the number the lesson is about (ok, lat or both; default ok). star: the new part, which stays in colour while the rest fades.
@@ -27,6 +28,8 @@ notify:{label:'Email service',k:'ext',cap:5000,lat:900,what:'Another company’s
 ext:{label:'Reviews service',lat:80,what:'Another company’s service that stores customer reviews. You can ask it things, but you can’t make it hurry.'}
 };
 const nd=(id,t,x,z,o,more)=>({id,t,x,z,o:o||[],...EASY[t],...more});
+// Puts lesson 9's shop together: its parts, and the traffic to go with them.
+const shop=(a,parts,tr)=>{a.set('lb',1);for(const id in parts)a.set(id,parts[id]);a.tr(tr)};
 const MUG='{ name: "Mug", price: 9 }';
 const HIT={1:.3,10:.75,60:.92,600:.98},AGE={0:0,60:.7,3600:.93,86400:.98};
 const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
@@ -86,7 +89,7 @@ const LESSONS=[
    then:'Nobody noticed. B fell off the `ready` list, and the others share its work.'},
   {t:'Keep B broken and turn “Skip broken servers” off.',b:'Do it for me',run:a=>{a.down('b');a.set('health',false)},ok:(s,k)=>!k.health&&s.N.b.down&&s.err>.15,
    then:'Requests still go to the dead server, and they all fail. One line of code made the difference.'},
-  {t:'Everything gets repaired, but 1,700 requests a second are coming. Add servers until nothing is red.',b:'Send them in',run:a=>{a.set('health',true);a.down('b',false);a.tr(1700)},ok:s=>s.traffic>1600&&calm(s),
+  {t:'Everything gets repaired, but 1,700 requests a second are coming. Add servers until nothing is red.',b:'Send them in',run:a=>{a.set('health',true);a.down('b',false);a.tr(1700)},do:a=>a.set('n',4),ok:s=>s.traffic>1600&&calm(s),
    then:'That’s **horizontal scaling**: more machines instead of a bigger one.'}],
  recap:{key:'Two small servers beat one big one: you can add more, and one can fail.',cost:'Every server must be able to take any request, so none of them can keep things to itself.||If server A remembers who is logged in, visitors sent to B are logged out. Lesson 10 is about that.',
   words:[['Load balancer','shares requests out between servers'],['Health check','asking a server “are you OK?” every few seconds'],['Round robin','taking turns in a circle'],['Vertical scaling','a bigger machine'],['Horizontal scaling','more machines'],['Single point of failure','one part that takes everything down']],
@@ -129,6 +132,7 @@ const LESSONS=[
   return tr?{traffic:400,entry:[['u',1]],nodes:[nd('u','users',-8,0,[['road',1]]),road,app(4.5),ph(10.5,1.5)]}
    :{traffic:400,entry:[['u',1]],hook:s=>{s.N.cdn.hit=AGE[k.age]},nodes:[nd('u','users',-11.5,1,[['cdn',1]]),nd('cdn','cdn',-6,1,[['road',0,'m']],{hit:.93}),road,app(5.5),ph(11.5,1.5)]}},
  intro:'A visitor on the other side of the world opens your shop, and every photo has to cross an ocean. Look at **Avg latency** at the top: that’s how long they wait.',
+ fold:['What are p50, p95 and p99?','They show how long the slowest visitors wait: 99 of 100 wait less than **p99**. Tap those numbers to see a picture.'],
  try:[{t:'Try to fix it by making your servers twice as fast.',b:'Make them 2× faster',run:a=>{const n=a.s.N.app;n.capMul=2;n.latMul=.5},ok:s=>s.N.app.latMul<1,
   then:'It hardly changed. Almost all of the wait is the trip, so the files have to move closer.||Even light needs time to cross an ocean. When distance is the problem, faster servers don’t help.'}],
  steps:[
@@ -152,7 +156,7 @@ const LESSONS=[
   real:'Cloudflare, Fastly and Amazon CloudFront. Hosts such as Vercel and Netlify put one in front of your site automatically.'}},
 {t:'Copies of the database',star:['rep'],full:['web','Web app fundamentals'],k:{r:1},
  scene:(k,st)=>st==='try'?{traffic:1900,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:9}),nd('db','db',7.5,0)]}
-  :{traffic:2800,entry:[['u',1]],hook:s=>{const w=s.f.w||.1;s.N.app.split={db:w,rep:1-w};s.N.rep.n=k.r},
+  :{traffic:2800,entry:[['u',1]],hook:s=>{const w=s.f.w||.1;s.N.app.split={db:w,rep:1-w};s.N.rep.n=st==='recap'?Math.max(3,k.r):k.r},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['rep',.9],['db',.1]],{label:'Servers',n:9}),nd('rep','replica',6,-4.6,[],{cap:1500}),nd('db','db',6,4.2,[['rep',1,'r']],{label:'Primary database'})]},
  intro:'Visitors can now see their own orders. Everyone’s list is different, so a cache hardly helps, and the database is full again.',
  try:[{t:'Make the database twice as big, then push Traffic until it’s red again.',also:['Make it 2× bigger',a=>{a.s.N.db.capMul=2}],b:'Do both for me',run:a=>{a.s.N.db.capMul=2;a.tr(3700)},ok:s=>s.N.db.capMul>1&&s.N.db.util>1.02,
@@ -266,15 +270,15 @@ const LESSONS=[
  extra:k=>`Running this costs **${coins(k)} coins** a day. (Prices are made up.)`,
  code:k=>['# compose.yml: the shop you built (shortened)','services:',`  server:   { build: ., scale: ${k.srv} }`,k.lb?'  balancer: { image: nginx }':'',k.cache?'  cache:    { image: redis }':'','  database: { image: postgres }',k.rep?`  replica:  { image: postgres, scale: ${k.rep} }`:'',k.q?'  queue:    { image: redis }':'',k.q?'  worker:   { build: ./worker, scale: 2 }':'',k.cdn?'# The CDN is set up at a provider, not here':''].filter(Boolean).join('\n'),
  after:'This is a **Docker Compose** file: a list of the programs that make up a system, so one command can start them all.',
- tasks:[{t:'Goal 1: serve 1,200 requests a second with nothing red.',b:'Let them in',run:a=>a.tr(1200),hold:2,ok:s=>s.traffic>=1150&&calm(s),
+ tasks:[{t:'Goal 1: serve 1,200 requests a second with nothing red.',b:'Let them in',run:a=>a.tr(1200),do:a=>shop(a,{srv:4},1200),hold:2,ok:s=>s.traffic>=1150&&calm(s),
    then:'You found the first bottleneck, the server, and fixed only that. Many shops never need more than this.'},
-  {t:'Goal 2: you’re in the news. Serve 5,000 a second.',b:'Let them in',run:a=>a.tr(5000),hold:2,ok:s=>s.traffic>=4900&&calm(s),
+  {t:'Goal 2: you’re in the news. Serve 5,000 a second.',b:'Let them in',run:a=>a.tr(5000),do:a=>shop(a,{srv:15,cache:1},5000),hold:2,ok:s=>s.traffic>=4900&&calm(s),
    then:'More servers moved the bottleneck to the database, so you took work away from it.'},
-  {t:'Goal 3: get Avg latency under 80 ms. What are customers still waiting for?',hold:2,ok:s=>s.traffic>=4900&&calm(s)&&s.avg<80,
+  {t:'Goal 3: get Avg latency under 80 ms. What are customers still waiting for?',do:a=>shop(a,{srv:15,cache:1,q:1},5000),hold:2,ok:s=>s.traffic>=4900&&calm(s)&&s.avg<80,
    then:'The email was a big part of it, and so were servers that were almost full.||A queue, a CDN and some spare room all help.'},
-  {t:'Goal 4: crash one server and keep everything running.',b:'Crash one',run:a=>{a.s.f.crash=1},hold:2,ok:s=>s.f.crash&&s.traffic>=4900&&calm(s),
+  {t:'Goal 4: crash one server and keep everything running.',b:'Crash one',run:a=>{a.s.f.crash=1},do:a=>shop(a,{srv:16,cache:1,q:1},5000),hold:2,ok:s=>s.f.crash&&s.traffic>=4900&&calm(s),
    then:'You had a spare. Good systems are built so that losing one part is boring.',fix:['Repair it',a=>{a.s.f.crash=0}]},
-  {t:'Goal 5: the same shop for 130 coins or less. What can you take out?',hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
+  {t:'Goal 5: the same shop for 130 coins or less. What can you take out?',do:a=>shop(a,{srv:8,cache:1,q:1,cdn:1,rep:0},5000),hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
    then:'That’s the job: enough parts to do the work, and not one more. You just did system architecture.'}],
  recap:{key:'Start simple. Find the bottleneck. Fix that one thing. Repeat.',cost:'Every part you add costs money and can break. So ask: do we need this yet?',
   words:[['System architecture','deciding which parts you need and how they talk to each other'],['Docker Compose','one file that starts all the programs of a system together']],

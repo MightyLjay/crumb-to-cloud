@@ -2,10 +2,10 @@
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const page = pathToFileURL(process.env.LAB_PAGE || join(root, 'index.html')).href; // run.mjs tests a copy, so the page can be rebuilt meanwhile
+export const page = pathToFileURL(process.env.LAB_PAGE || join(root, 'index.html')).href; // run.mjs tests a copy, so the page can be rebuilt meanwhile
 export const out = join(root, 'tests', 'out');
 mkdirSync(out, { recursive: true });
 const three = join(root, 'node_modules', 'three');
@@ -20,8 +20,16 @@ export const browser = await chromium.launch({
   args: [...(gpu ? ['--use-angle=d3d11', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'],
 });
 
-// same: open a second tab in that context instead of a fresh browser.
-export async function open(ctxOpts, hash, tag, same) {
+// A copy of the page that lets a test look inside the running app, through window.lab.
+export function inside(name) {
+  const file = join(out, `${name}-inside.html`), html = readFileSync(fileURLToPath(page), 'utf8'), at = 'const ro=new ResizeObserver(resize);ro.observe(stage);';
+  if (html.split(at).length !== 2) throw new Error('the place to look inside is gone');
+  writeFileSync(file, html.replace(at, at + 'window.lab={get cur(){return cur},get sel(){return sel},get ls(){return ls},get size(){return [W,H]},cam,ctl,R,THREE,MESH,compile,get partAt(){return partAt}};'));
+  return pathToFileURL(file).href;
+}
+
+// same: open a second tab in that context instead of a fresh browser. url: another page than the normal one.
+export async function open(ctxOpts, hash, tag, same, url = page) {
   const ctx = same || await browser.newContext(ctxOpts);
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`[${tag}] ${e.message}${(/\.html:\d+/.exec(e.stack) || [''])[0].replace(/.*:/, ' at line ')}`));
@@ -32,7 +40,7 @@ export async function open(ctxOpts, hash, tag, same) {
     if (u.startsWith('file:')) return r.continue();
     return r.abort(); // fonts etc.: not needed for the test
   });
-  await pg.goto(page + hash);
+  await pg.goto(url + hash);
   await pg.waitForSelector('#gl canvas', { timeout: 15000 });
   await pg.waitForTimeout(1500);
   return { ctx, pg };
