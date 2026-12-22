@@ -244,3 +244,15 @@ test('your code is kept per stop, and Reset code brings the starter back', async
   await page.locator('#pgReset').click();
   await expect(page.locator('#ed')).toHaveValue(starter);
 });
+
+test('a script error is announced once, in plain words', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  for (const [code, message] of [
+    ['throw new Error("no stock")', 'Error: no stock'],
+    ['missing()', 'Error: ReferenceError: missing is not defined'],
+    ['while (true) {}', 'Error: Stopped: a loop ran for more than a second. Check that it can end.'],
+  ]) {
+    await page.locator('#ed').fill(code);
+    await expect(page.locator('#con')).toHaveText(message);
+  }
+});
