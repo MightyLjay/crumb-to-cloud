@@ -1,0 +1,36 @@
+const { test, expect } = require('@playwright/test');
+const { open } = require('./app');
+
+const note = page => page.locator('#nogl');
+
+test('lessons work while the 3D libraries are still downloading', async ({ page }) => {
+  await open(page, { model: 'hang' });
+  await expect(note(page)).toContainText('Loading the 3D model');
+  await page.locator('#next').click();
+  await expect(page.locator('#lTitle')).toHaveText('CSS, zero to hero');
+  await page.locator('#play').click();
+  await expect(page.locator('#panel')).toContainText('step 1 of');
+});
+
+test('a font host that never answers does not blank the page', async ({ page }) => {
+  await open(page, { fonts: 'hang' });
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByName('first-contentful-paint').length)).toBe(1);
+  await page.locator('#next').click();
+  await expect(page.locator('#lTitle')).toHaveText('CSS, zero to hero');
+});
+
+test('the model starts by itself when the libraries arrive late', async ({ page }) => {
+  await open(page, { model: 'late', hash: 'sql' });
+  await page.locator('#next').click();
+  await expect(page.locator('#labs .lab')).toHaveCount(15, { timeout: 15_000 });
+  await expect(page.locator('#labs .lab.on')).toContainText('Deploy');
+  await expect(note(page)).toBeHidden();
+  await expect(page.locator('#zoom')).toBeVisible();
+});
+
+test('a model that arrives late joins the journey already playing', async ({ page }) => {
+  await open(page, { model: 'late' });
+  await page.locator('#play').click();
+  await expect(page.locator('#labs .lab')).toHaveCount(15, { timeout: 15_000 });
+  await expect(page.locator('#labs .lab.on')).toHaveCount(3);
+});

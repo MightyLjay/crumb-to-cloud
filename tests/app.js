@@ -8,6 +8,10 @@ const ROOT = path.join(__dirname, '..');
 const URL = 'http://localhost:4173/';
 const KEY = 'webstack-v1';
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
+const LIBS = {
+  'three.min.js': 'node_modules/three/build/three.min.js',
+  'OrbitControls.js': 'node_modules/three/examples/js/controls/OrbitControls.js',
+};
 const SCRIPT = { contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } };
 
 // The page keeps its code in a private block. Tests that check content need to
@@ -22,16 +26,21 @@ function html({ hooks = false } = {}) {
   return page.replace(ANCHOR, () => HOOKS + ANCHOR);
 }
 
-// options: hash, saved (what localStorage holds), hooks, model (load the 3D libraries)
-async function open(page, { hash = '', saved, hooks = false, model = false } = {}) {
+// options: hash, saved (what localStorage holds), hooks,
+//   model: true loads the 3D libraries; 'late' answers after 1.5 s, 'hang' never, 'changed' with altered code
+//   fonts: 'hang' never answers; otherwise the font host is unreachable
+async function open(page, { hash = '', saved, hooks = false, model = false, fonts } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', route => {
+  await page.route('**/*', async route => {
     const url = route.request().url();
     if (url.startsWith(URL)) return route.fulfill({ contentType: 'text/html', body: html({ hooks }) });
-    if (model && url.includes('three.min.js')) return route.fulfill({ ...SCRIPT, body: read('node_modules/three/build/three.min.js') });
-    if (model && url.includes('OrbitControls.js')) return route.fulfill({ ...SCRIPT, body: read('node_modules/three/examples/js/controls/OrbitControls.js') });
-    return route.abort();
+    if (fonts === 'hang' && url.includes('fonts.googleapis.com')) return;
+    const lib = Object.keys(LIBS).find(name => url.endsWith(name));
+    if (!model || !lib) return route.abort();
+    if (model === 'hang') return;
+    if (model === 'late') await new Promise(r => setTimeout(r, 1500));
+    return route.fulfill({ ...SCRIPT, body: read(LIBS[lib]) + (model === 'changed' ? '\nwindow.changed = true;' : '') }).catch(() => {});
   });
   if (saved !== undefined) {
     await page.addInitScript(([k, v]) => {
@@ -41,7 +50,8 @@ async function open(page, { hash = '', saved, hooks = false, model = false } = {
       }
     }, [KEY, typeof saved === 'string' ? saved : JSON.stringify(saved)]);
   }
-  await page.goto(URL + (hash ? '#' + hash : ''));
+  // 'commit': a page that is still waiting for a slow host has not finished loading
+  await page.goto(URL + (hash ? '#' + hash : ''), { waitUntil: 'commit' });
   await expect(page.locator('#ticks button')).toHaveCount(15);
   return { errors };
 }

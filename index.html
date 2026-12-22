@@ -7,7 +7,7 @@
 <meta name="claude:search" content="An interactive 3D model of the languages and skills behind a web app: HTML, CSS, JavaScript, Git, HTTP and JSON, TypeScript, React, Node.js, SQL, deployment, sign-in (authentication), web security, testing, performance and hero skills such as accessibility, clean code and code review, drawn as an exploded building you can turn and click. Each of the 15 parts opens zero-to-hero lessons that start with a real-life scene (a house being built and decorated, a postal service, prefab rooms, a restaurant kitchen, a warehouse, a hotel front desk, a bank, a car factory, a pizza delivery) which follows the step you are reading and can switch its labels from real life to code, then three step-by-step animated diagrams that picture its key ideas (45 in all, such as the DOM tree, the CSS box model, the event loop, a merge conflict, a SQL JOIN, password hashing, session cookies, OAuth, XSS, SQL injection, CSRF, the testing pyramid, Core Web Vitals and caching), a live code playground or simulator (including a sign-in simulator, an attack lab, a test runner and a page-speed lab; playground challenges are checked automatically), and 8 quiz questions per stop in three formats: multiple choice, put in order and type the answer. Answers come back on a spaced-review schedule; a review mode turns the 3D model to the part each question belongs to, like a memory palace, and parts glow as they are mastered. The diagrams ask you to predict the next step before showing it, and you can write your own quiz questions. A request-journey animation follows one tap from button to database and back. Also a full-stack learning roadmap and course map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#54585e,#9da2a9);
@@ -457,9 +457,9 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
     <div class="stage" id="stage">
       <canvas id="gl" aria-label="3D model of the web stack. Use the labels or the scale below to choose a part."></canvas>
       <div class="labs" id="labs"></div>
-      <div class="zoom" id="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button></div>
-      <p class="hint" id="hint">Drag to turn · Ctrl + scroll or pinch to zoom</p>
-      <div class="nogl" id="nogl" hidden><p>The 3D model needs WebGL, which is turned off in this browser. Everything else works: use the scale below to move through the stops.</p></div>
+      <div class="zoom" id="zoom" hidden><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button></div>
+      <p class="hint" id="hint" hidden>Drag to turn · Ctrl + scroll or pinch to zoom</p>
+      <div class="nogl" id="nogl" role="status"><p>Loading the 3D model…</p></div>
     </div>
     <aside class="panel" id="panel" aria-live="polite">
       <p class="kick">Stop 1 of 15 · Markup language</p>
@@ -1014,8 +1014,8 @@ logger.info({ orderId: order.id, userId: user.id }, 'order placed');
 Sentry.captureException(error);
 </script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script defer data-lib src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script defer data-lib src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1738,7 +1738,7 @@ function initScene(){
   hemi.groundColor.setHex(pal.hemiG);hemi.intensity=pal.hi;sun.intensity=pal.si;paintHL()}
  const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
- if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>TEX.forEach(T=>T.paint()));
+ if(document.fonts){const repaint=()=>TEX.forEach(T=>T.paint());document.fonts.ready.then(repaint);document.fonts.addEventListener('loadingdone',repaint)}
 
  // labels
  const labs=$('#labs');
@@ -2943,14 +2943,23 @@ function select(i,o){o=o||{};i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)j
  if(o.scroll)$(o.scroll).scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
 const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
 
+/* The 3D libraries download while the page is already in use. Lessons never wait for them. */
+function whenLibs(go){let done=false;const end=()=>{if(!done){done=true;go()}},check=()=>{if(window.THREE&&THREE.OrbitControls)end()};
+ $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check()}
+const modelNote=t=>{const n=$('#nogl');n.hidden=!t;$('#zoom').hidden=$('#hint').hidden=!!t;if(t)n.firstElementChild.textContent=t+' Everything else works: use the scale below to move through the stops.'};
+function startModel(){
+ try{sc=initScene()}catch(e){console.error(e);sc=null}
+ if(!sc){modelNote('The 3D model needs WebGL, which is turned off in this browser.');return}
+ modelNote('');sc.mastery(masteryMap());
+ if(JR.on){const st=J[JR.k];sc.journey(true);sc.highlight(st.ids);sc.packet(st.pk)}
+ else if(RV.on){const q=QBY(RV.q[RV.i]);if(q)sc.focus(q.s)}
+ else sc.focus(STOPS[cur].id)}
+
 function start(d){
  d=d||{};if(d.P&&typeof d.P==='object')P=tidy(d.P);migrate();remap();
  const hi=STOPS.findIndex(s=>s.id===location.hash.slice(1));cur=hi>=0?hi:(Number.isInteger(d.cur)?d.cur:0);
  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({cur,P}));
  renderSteps();
- try{sc=initScene()}catch(e){console.error(e);sc=null}
- if(!sc){$('#nogl').hidden=false;$('#zoom').hidden=true;$('#hint').hidden=true}
- if(sc)sc.mastery(masteryMap());
  $('#prev').addEventListener('click',()=>select(cur-1));$('#next').addEventListener('click',()=>select(cur+1));
  $('#prev2').addEventListener('click',()=>select(cur-1));$('#next2').addEventListener('click',()=>select(cur+1));
  $('#rv').addEventListener('click',()=>{if(RV.on)rvExit();else rvStart()});
@@ -2999,7 +3008,7 @@ function start(d){
  /* another tab saved: take over its progress, or the next save here would erase it */
  addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;try{P=load()}catch(err){return}
   progress();renderMine();refreshQmap();vzSub();$('#built').checked=!!P.built[STOPS[cur].id];if(STOPS[cur].demo.type==='hero')mountHero()});
- select(cur);renderMeter();rvLabel()}
+ select(cur);renderMeter();rvLabel();whenLibs(startModel)}
 
 const H=window.claude&&window.claude.hot;
 if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
