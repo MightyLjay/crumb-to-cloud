@@ -2131,7 +2131,8 @@ function guard(js){
   const test=js.slice(a,b),empty=!test.replace(/\/\*[\s\S]*?\*\//g,'').trim();
   if(empty&&m[1]==='while')continue;
   out+=js.slice(at,a)+(empty?'__g()':'__g()&&('+test+')');at=b;find.lastIndex=b}
- return out+js.slice(at)}
+ /* text such as a closing script tag inside a string must not end the script this code is placed in */
+ return (out+js.slice(at)).replace(/<\/(script)/gi,'<\\/$1').replace(/<(?=!--)/g,'<\\')}
 const guardHtml=h=>h.replace(/(<script\b[^>]*>)([\s\S]*?)(?=<\/script)/gi,(_,tag,js)=>tag+guard(js));
 function SHIM(){
  let sent=0;const post=(t,m)=>parent.postMessage({pg:1,t:t,m:m},'*');

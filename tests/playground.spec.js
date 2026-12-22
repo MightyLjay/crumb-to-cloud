@@ -129,3 +129,9 @@ test('a value with thousands of parts is cut short instead of freezing the page'
   await expect(con(page)).toContainText('…');
   expect((await con(page).textContent()).length).toBeLessThan(11_000);
 });
+
+test('</script> and <!-- inside a string do not cut the code in half', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  await type(page, 'js', 'const s = "<!-- <script>x</script>"; console.log(s.length, s.slice(-9))');
+  await expect(con(page)).toHaveText('23 </script>');
+});
