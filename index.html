@@ -30,6 +30,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled,button[aria-disabled=true]{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+:is(h2,section,p)[tabindex="-1"]:focus-visible{outline:0}
 code,pre{font-family:"Geist Mono",ui-monospace,Consolas,monospace}
 code{font-size:.92em;overflow-wrap:anywhere}
 pre{margin:0;background:var(--code);color:var(--cink);padding:16px;font-size:14px;line-height:1.6;border-radius:4px;overflow-x:auto;tab-size:2}
@@ -1809,6 +1810,8 @@ function keepFocus(box,draw,fallback){
  draw();if(!had||(box.contains(document.activeElement)&&!document.activeElement.disabled))return;
  focusOn(key&&box.querySelector(`[${key}="${val}"]:not(:disabled)`)||box.querySelector(fallback))}
 function focusOn(el){if(!el)return;if(!el.matches('button,a,input,textarea,select'))el.tabIndex=-1;el.focus({preventScroll:true})}
+/* Scrolls to a section and takes the keyboard there too. */
+function goTo(section,el){$(section).scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});focusOn($(el||section))}
 /* Switches a button off and hands its focus to another one. */
 function off(b,yes,other){const had=document.activeElement===b;b.disabled=yes;if(yes&&had)focusOn(other)}
 function renderMeter(){const m=STOPS.map(s=>mastery(s.id)),pct=Math.round(m.reduce((a,b)=>a+b,0)/m.length*100),all=STOPS.flatMap(s=>s.qs),strong=all.filter(q=>(P.srs[q.id]||{b:0}).b>=3).length,due=dueList().length;
@@ -2847,7 +2850,7 @@ function rvStart(){if(JR.on)jExit();
  const due=shuffle(dueList()).slice(0,20),fresh=[];
  for(let k=0;k<STOPS.length&&fresh.length<5;k++)for(const q of stopQs(STOPS[(cur+k)%STOPS.length].id))if(!P.srs[q.id]&&fresh.length<5)fresh.push(q);
  let list=due.concat(fresh);if(!list.length)list=orderWeak(allQs()).slice(0,8);
- Object.assign(RV,{on:true,q:shuffle(list).map(q=>q.id),i:0,right:0,n:0,again:new Set()});rvLabel();rvShow();toModel()}
+ Object.assign(RV,{on:true,q:shuffle(list).map(q=>q.id),i:0,right:0,n:0,again:new Set()});rvLabel();rvShow();toModel();focusOn($('#panel .qq'))}
 function rvShow(){const id=RV.q[RV.i],q=QBY(id);if(!q){rvEnd();return}const s=byId(q.s),pn=$('#panel');
  if(sc)sc.focus(q.s);
  pn.innerHTML=`<p class="kick">Review · ${RV.i+1} of ${RV.q.length}</p><h2>${esc(s.name)}</h2><p class="tag">${esc(s.tag)}</p>${RV.i===0?'<p class="cap">The model turns to the part each question belongs to. Tying facts to places makes them easier to recall.</p>':''}<div class="rvm">${memHTML(id)}</div><div class="card">${cardHTML(q)}</div><div class="jctl"><button type="button" class="btn ink" data-r="next" hidden>Next</button><button type="button" class="btn" data-r="skip">Skip</button><button type="button" class="btn ghost" data-r="exit">End review</button></div><div class="jbar"><i style="width:${(RV.i/RV.q.length*100).toFixed(1)}%"></i></div>`;
@@ -2968,12 +2971,11 @@ function renderViz(){stopPlay();const s=STOPS[cur],list=VIS[s.id]||[];VS.k=[0,0,
 
 /* ---------- navigation ---------- */
 function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i>=0)select(i)}
-function select(i,o){o=o||{};i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur)$('#mkMsg').textContent='';cur=i;
+function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur)$('#mkMsg').textContent='';cur=i;
  renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
  try{if(location.hash.slice(1)!==STOPS[i].id)history.replaceState(null,'','#'+STOPS[i].id)}catch(e){}
  /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
- for(const id of['#prev','#prev2'])$(id).setAttribute('aria-disabled',String(i===0));for(const id of['#next','#next2'])$(id).setAttribute('aria-disabled',String(i===STOPS.length-1));
- if(o.scroll)$(o.scroll).scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
+ for(const id of['#prev','#prev2'])$(id).setAttribute('aria-disabled',String(i===0));for(const id of['#next','#next2'])$(id).setAttribute('aria-disabled',String(i===STOPS.length-1));}
 const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
 
 /* The 3D libraries download while the page is already in use. Lessons never wait for them. */
@@ -3001,12 +3003,12 @@ function start(d){
  $('#zIn').addEventListener('click',()=>sc&&sc.zoom(.85));$('#zOut').addEventListener('click',()=>sc&&sc.zoom(1.18));
  $('#ticks').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)select(+b.dataset.i)});
  $('#ticks').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();select(cur+(e.key==='ArrowRight'?1:-1));const b=$('#ticks .on');if(b){b.focus();b.scrollIntoView({block:'nearest',inline:'nearest'})}});
- $('#panel').addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){rvNav(r.dataset.r);return}const g=e.target.closest('[data-go]');if(g){$('#lessons').scrollIntoView({behavior:RM?'auto':'smooth'});return}
+ $('#panel').addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){rvNav(r.dataset.r);return}const g=e.target.closest('[data-go]');if(g){goTo('#lessons','#lTitle');return}
   const j=e.target.closest('[data-j]');if(!j)return;const a=j.dataset.j;
   if(a==='exit')jExit();else if(a==='back')jGo(JR.k-1,false);else if(a==='next')jGo(JR.k+1,false);
   else if(JR.play){JR.play=false;clearTimeout(JR.timer);jRender()}else jGo(JR.k===J.length-1?0:JR.k,true)});
- $('#steps').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){jGo(+b.dataset.k,false);toModel()}});
- $('#bars').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)select(+b.dataset.i,{scroll:'#model'})});
+ $('#steps').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){jGo(+b.dataset.k,false);toModel();focusOn($('#panel h2'))}});
+ $('#bars').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){select(+b.dataset.i);goTo('#model','#panel h2')}});
  $('#built').addEventListener('change',e=>{P.built[STOPS[cur].id]=e.target.checked;save();progress()});
  $('#quiz').addEventListener('click',e=>{const m=e.target.closest('[data-qm]');if(m){let k=QZ.list.indexOf(m.dataset.qm);if(k<0){QZ.list.push(m.dataset.qm);k=QZ.list.length-1}QZ.i=k;renderQuiz();focusQ();return}
   const b=e.target.closest('[data-qz]');if(!b)return;const a=b.dataset.qz;
@@ -3026,7 +3028,7 @@ function start(d){
   if(e.target.closest('.art')){stopPlay();stepViz(i,1)}});
  $('#vizs').addEventListener('keydown',e=>{const a=e.target.closest('.art');if(!a||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();stopPlay();stepViz(+a.closest('.viz').dataset.v,1)});
  $('#copy').addEventListener('click',async()=>{const b=$('#copy');try{await navigator.clipboard.writeText($('#exCode').textContent);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($('#exCode'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl+C'}setTimeout(()=>{b.textContent='Copy'},1800)});
- $$('.links a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();$(a.getAttribute('href')).scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}));
+ $$('.links a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const to=a.getAttribute('href');goTo(to,to==='#model'?to:to+' h2')}));
  addEventListener('hashchange',()=>{const i=STOPS.findIndex(s=>s.id===location.hash.slice(1));if(i>=0&&i!==cur)select(i)});
  addEventListener('message',e=>{const m=e.data,f=$('#out'),c=$('#con');if(!m||m.pg!==1||!f||!c||e.source!==f.contentWindow)return;c.textContent+=(m.t==='err'?'Error: ':m.t==='warn'?'Warning: ':'')+m.m+'\n';c.scrollTop=c.scrollHeight});
  addEventListener('claude:export',e=>e.detail.setRows('#ladder',STOPS.map(s=>{const r={Stop:s.name,Kind:s.kind,'What it is':s.what,'Think of it as':s.like,'About (weeks)':String(s.weeks)};

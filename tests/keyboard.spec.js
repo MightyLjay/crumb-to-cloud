@@ -78,3 +78,26 @@ test('Push to main keeps the focus while the pipeline runs', async ({ page }) =>
   await expect(page.locator('#dNote')).toContainText('Live.', { timeout: 8000 });
   await expect(page.locator('#pipe .ok')).toHaveCount(6);
 });
+
+test('links that scroll to a section bring the keyboard along', async ({ page }) => {
+  await open(page);
+  const links = page.getByRole('navigation', { name: 'Sections' });
+  for (const [name, target] of [['Lessons', '#lTitle'], ['Request journey', '#journey h2'], ['Road map', '#road h2'], ['The model', '#model']]) {
+    await press(page, links.getByRole('link', { name }));
+    await expect(page.locator(target), name).toBeFocused();
+  }
+  await press(page, page.getByRole('button', { name: 'Open the HTML lessons' }));
+  await expect(page.locator('#lTitle')).toBeFocused();
+});
+
+test('actions that jump up to the model bring the keyboard along', async ({ page }) => {
+  await open(page);
+  await press(page, page.locator('#steps button').nth(3));
+  await expect(panel(page).locator('h2')).toBeFocused();
+  await expect(panel(page)).toContainText('step 4 of');
+  await press(page, page.locator('#bars button').nth(2));
+  await expect(panel(page).locator('h2')).toHaveText('JavaScript');
+  await expect(panel(page).locator('h2')).toBeFocused();
+  await press(page, page.locator('#rv'));
+  await expect(panel(page).locator('.qq')).toBeFocused();
+});

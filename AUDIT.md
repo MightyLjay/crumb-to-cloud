@@ -59,7 +59,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | M10 | 2791–2793, 2226 | Challenge checks pass some wrong answers and refuse some right ones. The test library has no `it`, `.not`, `toBeCloseTo` or `toBeGreaterThan` | Fixed |
 | M11 | 2800–2801 | The checker keeps the last "All checks pass" when the new code stops it from answering | Fixed |
 | M12 | 1781, 1788, 2097, 2221, 2316–2324, 2782, 2862–2869, 2901, 2908, 2916 | Keyboard focus falls back to the top of the page after many buttons | Fixed |
-| M13 | 2769, 2897, 2903, 2907, 2912, 2925 | Links and buttons that scroll to a section leave keyboard focus behind | Open |
+| M13 | 2769, 2897, 2903, 2907, 2912, 2925 | Links and buttons that scroll to a section leave keyboard focus behind | Fixed |
 | M14 | 222, 302 | Two groups of buttons show no focus ring | Open |
 | M15 | 2732 | After a wrong choice, the right answer is only marked by colour, not said in text | Open |
 | M16 | 2127–2128 | The code tabs do not follow the tab pattern: no arrow keys, no panel, and Reset sits among them | Fixed |
