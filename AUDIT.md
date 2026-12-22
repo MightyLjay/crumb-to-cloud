@@ -63,7 +63,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | M14 | 222, 302 | Two groups of buttons show no focus ring | Fixed |
 | M15 | 2732 | After a wrong choice, the right answer is only marked by colour, not said in text | Fixed |
 | M16 | 2127–2128 | The code tabs do not follow the tab pattern: no arrow keys, no panel, and Reset sits among them | Fixed |
-| M17 | 172, 2383, 2542, focus ring, field borders | Low contrast in five places | Open |
+| M17 | 172, 2383, 2542, focus ring, field borders | Low contrast in five places | Fixed |
 | M18 | 1755–1763 | The model redraws every frame even when the visitor asks for less motion | Fixed |
 
 ### Content: a lesson says something wrong or misleading

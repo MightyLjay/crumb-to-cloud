@@ -12,7 +12,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#54585e,#9da2a9);
 --line:light-dark(#c5c8cd,#2f3237);--card:light-dark(#ffffff,#1b1d20);--soft:light-dark(#f3f4f5,#17181b);
---acc:#ff4f00;--code:light-dark(#141518,#0c0d0e);--cink:#e9eaec;
+--acc:#ff4f00;--ring:light-dark(#d03f00,#ff4f00);--field:light-dark(#767b82,#868c94);--code:light-dark(#141518,#0c0d0e);--cink:#e9eaec;
 --night:#0d0e0f;--nink:#f1f2f3;--nmute:#9ea3aa;--nline:#2c2f33}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -29,7 +29,7 @@ p{margin:0 0 12px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled,button[aria-disabled=true]{opacity:.4;cursor:default}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 :is(h2,section,p)[tabindex="-1"]:focus-visible{outline:0}
 code,pre{font-family:"Geist Mono",ui-monospace,Consolas,monospace}
 code{font-size:.92em;overflow-wrap:anywhere}
@@ -170,10 +170,10 @@ html{scroll-padding-top:16px}
 :is(.viz,.life) svg .ct{fill:var(--cink)}
 :is(.viz,.life) svg .ca{fill:var(--acc)}
 :is(.viz,.life) svg .lk{fill:light-dark(#1f5fd6,#7aa7ff);text-decoration:underline}
-:is(.viz,.life) svg .fd{opacity:.35}
+:is(.viz,.life) svg .fd{opacity:.6}
 :is(.viz,.life) svg .strike{text-decoration:line-through}
 :is(.viz,.life) svg .tya{fill:var(--acc)}
-:is(.viz,.life) svg .tya.gone{opacity:.3;text-decoration:line-through}
+:is(.viz,.life) svg .tya.gone{opacity:.6;text-decoration:line-through}
 :is(.viz,.life) svg .bx{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
 :is(.viz,.life) svg .sf{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
 :is(.viz,.life) svg .ac{fill:var(--acc);stroke:var(--acc);stroke-width:1.5}
@@ -242,7 +242,7 @@ html{scroll-padding-top:16px}
 .pool button:hover{border-color:var(--ink)}
 .orc{margin:6px 0 0;font-size:14px}
 .tyf{display:flex;flex-wrap:wrap;gap:8px}
-.tyf input{flex:1 1 220px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:16px "Geist Mono",ui-monospace,monospace}
+.tyf input{flex:1 1 220px;min-height:44px;padding:8px 12px;border:1px solid var(--field);border-radius:4px;background:var(--card);color:var(--ink);font:16px "Geist Mono",ui-monospace,monospace}
 .tyf.ok input{border-color:var(--ink)}
 .tyf.no input{border-color:var(--acc);text-decoration:line-through;text-decoration-color:var(--acc)}
 .qnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
@@ -258,7 +258,7 @@ html{scroll-padding-top:16px}
 .qmk .full,.qmk form .btn,#mkMsg{grid-column:1/-1}
 @media(max-width:600px){.qmk form{grid-template-columns:minmax(0,1fr)}}
 .qmk label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
-.qmk input,.qmk textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:16px Geist,system-ui,sans-serif;resize:vertical}
+.qmk input,.qmk textarea{min-height:44px;padding:8px 10px;border:1px solid var(--field);border-radius:4px;background:var(--card);color:var(--ink);font:16px Geist,system-ui,sans-serif;resize:vertical}
 .qmk .btn{justify-self:start}
 #mkMsg{margin:0}
 .mine{list-style:none;margin:12px 0 0;padding:0}
@@ -322,7 +322,7 @@ html{scroll-padding-top:16px}
 .dm{display:flex;flex-direction:column;gap:12px}
 .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
 .row label:not(.ck){display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
-select{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink)}
+select{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--field);border-radius:4px;background:var(--soft);color:var(--ink)}
 .pg .tabs{display:flex;gap:4px;align-items:end}
 .pg .tl{display:flex;gap:4px}
 .edh{margin:6px 0 0}
@@ -430,7 +430,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .nosave .btn{flex:none}
 /* these sit in boxes that hide their overflow, so their focus ring goes inside */
 :is(.seg button,.links a,.ticks button,.viz .art,.viz .vc button):focus-visible{outline-offset:-3px}
-.qmap button:is(.now,.miss,.mine):focus-visible,.qmap button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.qmap button:is(.now,.miss,.mine):focus-visible,.qmap button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 @media(max-width:1000px){.checks{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.mgrid,.two{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(340px,58vh,560px)}}
 @media(max-width:760px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.quiz{grid-template-columns:minmax(0,1fr)}.hx{grid-template-columns:minmax(0,1fr)}.hx pre{min-height:0}}
@@ -2627,7 +2627,7 @@ sql:[
 {t:'An index skips the full scan',d:'Without an index the database reads every row. An index keeps the values sorted with pointers to rows, like the index of a book, so it can jump straight there.',
  s:['Find the user whose email is sam@x.io','No index: the database reads every row in turn','An index on email keeps the values sorted, each pointing to its row','Jump straight to the match: a few reads instead of all of them'],
  f:k=>{const em=['lin','ada','tom','sam','bo','eve','kai','ana'];let s=T(8,14,'users table','b');
-  em.forEach((e,i)=>{const y=22+i*22,hit=k===3&&e==='sam';s+=R(8,y,140,20,hit?'ac':'bx',0)+T(16,y+14.5,String(i+1),'mono sm mu')+T(40,y+14.5,e+'@x.io','mono sm'+(hit?' oa':''))});
+  em.forEach((e,i)=>{const y=22+i*22,hit=k===3&&e==='sam';s+=R(8,y,140,20,hit?'ac':'bx',0)+T(16,y+14.5,String(i+1),'mono sm'+(hit?' oa':' mu'))+T(40,y+14.5,e+'@x.io','mono sm'+(hit?' oa':''))});
   if(k===1)s+=RM?R(8,22,140,176,'scan',0):'<rect x="8" y="22" width="140" height="20" class="scan"><animate attributeName="y" values="22;176;22" dur="3s" repeatCount="indefinite"/></rect>';
   if(k>=2){const ix=em.map((e,i)=>[e,i+1]).sort((a,b)=>a[0]<b[0]?-1:1);s+=N(k,2,T(190,14,'index on email','b')+ix.map(([e,n],i)=>{const y=22+i*22,hit=k===3&&e==='sam';return R(190,y,142,20,hit?'ac':'bx',0)+T(198,y+14.5,e+'@x.io','mono sm'+(hit?' oa':''))+T(326,y+14.5,'row '+n,'mono sm'+(hit?' oa':' mu'),'end')}).join(''))}
   if(k===3)s+=Pa('M190 164 C 170 164, 170 98, 150 98','la','aa');
