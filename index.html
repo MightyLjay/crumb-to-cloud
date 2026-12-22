@@ -2182,22 +2182,27 @@ function renderLessons(){const s=STOPS[cur];
 function progress(){renderMeter();renderTicks();if(!JR.on&&!RV.on)renderPanel();rvLabel();if(sc)sc.mastery(masteryMap())}
 
 /* ---------- playground ---------- */
-/* An endless loop would freeze the preview for good, so every for and while condition also checks the time. */
-function LOOPS(){let from=0;window.__g=()=>{const n=performance.now();if(!from){from=n;setTimeout(()=>{from=0})}if(n-from>1000)throw new Error('Stopped: a loop ran for more than a second. Check that it can end.');return true}}
+/* An endless loop would freeze the preview for good, so every for and while condition also checks the time.
+   Reading the clock is slow: fast loops read it once in up to 1,024 passes, slow ones every pass. */
+function LOOPS(){let from=0,last=0,k=0,step=1;
+ window.__g=()=>{if(++k<step)return true;k=0;const n=performance.now();
+  if(!from){from=n;setTimeout(()=>{from=0;step=1})}else step=n-last<4?Math.min(step*2,1024):1;
+  last=n;if(n-from>1000)throw new Error('Stopped: a loop ran for more than a second. Check that it can end.');return true}}
+/* strings, comments and regular expressions: brackets and loops inside them are not code */
+const NOTCODE=/"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/.*|\/\*[\s\S]*?\*\/|(?<=(?:^|[(,=:[!&|?{};+*%~^<>-]|\b(?:return|typeof|case|in|of))\s*)\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\/[a-z]*/.source;
 function guard(js){
- const find=/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/.*|\/\*[\s\S]*?\*\/|\b(for|while)\s*\(/g;let out='',at=0,m;
+ const find=new RegExp(NOTCODE+'|(?<![.$\\w])(for|while)\\s*\\(','g'),skip=new RegExp(NOTCODE,'y');let out='',at=0,m;
  while((m=find.exec(js))){if(!m[1])continue;
   const semi=[];let depth=1,i=find.lastIndex,a=i;
-  while(i<js.length&&depth){const c=js[i];
-   if(c==='"'||c==="'"||c==='`'){for(i++;i<js.length&&js[i]!==c;i++)if(js[i]==='\\')i++}
-   else if(c==='/'&&js[i+1]==='*'){const e=js.indexOf('*/',i+2);i=e<0?js.length:e+1}
-   else if('([{'.includes(c))depth++;else if(')]}'.includes(c))depth--;else if(c===';'&&depth===1)semi.push(i);
+  while(i<js.length&&depth){skip.lastIndex=i;if(skip.test(js)){i=skip.lastIndex;continue}
+   const c=js[i];if('([{'.includes(c))depth++;else if(')]}'.includes(c))depth--;else if(c===';'&&depth===1)semi.push(i);
    i++}
-  if(depth)break;let b=i-1;
+  if(depth)continue;let b=i-1;
   if(m[1]==='for'){if(semi.length!==2)continue;a=semi[0]+1;b=semi[1]}
-  const test=js.slice(a,b),empty=!test.replace(/\/\*[\s\S]*?\*\//g,'').trim();
+  const test=js.slice(a,b),empty=!test.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g,'').trim();
   if(empty&&m[1]==='while')continue;
-  out+=js.slice(at,a)+(empty?'__g()':'__g()&&('+test+')');at=b;find.lastIndex=b}
+  /* the line break ends a comment that the condition may finish with */
+  out+=js.slice(at,a)+(empty?'__g()':'__g()&&('+test+'\n)');at=b;find.lastIndex=b}
  /* text such as a closing script tag inside a string must not end the script this code is placed in */
  return (out+js.slice(at)).replace(/<\/(script)/gi,'<\\/$1').replace(/<(?=!--)/g,'<\\')}
 const guardHtml=h=>h.replace(/(<script\b[^>]*>)([\s\S]*?)(?=<\/script)/gi,(_,tag,js)=>tag+guard(js));

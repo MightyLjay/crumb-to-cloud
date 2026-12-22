@@ -46,6 +46,9 @@ test.describe('endless loops', () => {
     'do … while (true)': ['js', 'do {} while (true)'],
     'a loop in a timer': ['js', 'setTimeout(() => { while (true) {} }, 20)'],
     'a loop of promises': ['js', '(async () => { while (true) await 0; })()'],
+    'a loop with slow work inside': ['js', 'while (true) { JSON.stringify(Array(1e5).fill(1)) }'],
+    'a loop after a header with a comment': ['js', "for (let i = 0; // it's the counter\n i < 3; i++) {}\nwhile (true) {}"],
+    'a loop after a header with a bracket in a pattern': ['js', 'let s = "(a"; while (/\\(/.test(s)) { s = "a" }\nwhile (true) {}'],
     'a script in the HTML tab': ['html', '<script>while (true) {}</script>'],
   };
   for (const [name, [tab, code]] of Object.entries(LOOPS)) {
@@ -254,5 +257,34 @@ test('a script error is announced once, in plain words', async ({ page }) => {
   ]) {
     await page.locator('#ed').fill(code);
     await expect(page.locator('#con')).toHaveText(message);
+  }
+});
+
+test('heavy loops that do finish are not stopped', async ({ page }) => {
+  const RUNS = {
+    'let s = 0; for (let i = 1; i <= 1e7; i++) s += i; console.log(s)': '50000005000000',
+    'let c = 0; for (let n = 2; n < 2e5; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break } if (p) c++ } console.log(c)': '17984',
+    'const a = Array.from({ length: 3000 }, (_, i) => 3000 - i); for (let i = 0; i < a.length; i++) for (let j = 0; j < a.length - 1; j++) if (a[j] > a[j + 1]) [a[j], a[j + 1]] = [a[j + 1], a[j]]; console.log(a[0], a[2999])': '1 3000',
+  };
+  await open(page, { hash: 'js' });
+  for (const [code, out] of Object.entries(RUNS)) {
+    await type(page, 'js', code);
+    await expect(con(page), code).toHaveText(out);
+  }
+});
+
+test('quotes, brackets and comments inside a loop header are read as text', async ({ page }) => {
+  const RUNS = {
+    'let s = \'a"b"\'; while (/"/.test(s)) { s = s.replace(/"/, "") } console.log(s)': 'ab',
+    'let s = "a)b)"; while (/\\)/.test(s)) { s = s.replace(")", "") } console.log(s)': 'ab',
+    'let s = "((x"; while (/[(]/.test(s)) s = s.slice(1); console.log(s)': 'x',
+    'let i = 0; while (i < 3 // stop at 3 :)\n) i++; console.log(i)': '3',
+    'let n = 0; for (let i = 0; // it\'s the counter\n i < 3 // (three)\n; i++) n++; console.log(n)': '3',
+    'const o = { for: (n) => n + 1 }; console.log(o.for(1), 8 / 2 / 2)': '2 2',
+  };
+  await open(page, { hash: 'js' });
+  for (const [code, out] of Object.entries(RUNS)) {
+    await type(page, 'js', code);
+    await expect(con(page), code).toHaveText(out);
   }
 });
