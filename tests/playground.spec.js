@@ -145,3 +145,12 @@ test('running code does not fill the browser history', async ({ page }) => {
   }
   expect(await page.evaluate(() => history.length)).toBe(before);
 });
+
+test('code that stops the checker from answering is not left marked as passing', async ({ page }) => {
+  await open(page, { hash: 'html' });
+  await type(page, ...SOLVED.html);
+  await expect(summary(page)).toContainText('All checks pass');
+  await type(page, 'html', SOLVED.html[1] + '<!-- not closed');
+  await expect(summary(page)).toHaveText('Checks: 0 of 3 passing');
+  await expect(page.locator('#tests')).toContainText('could not finish');
+});
