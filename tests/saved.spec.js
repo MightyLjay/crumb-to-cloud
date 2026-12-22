@@ -147,3 +147,45 @@ test('the page opens when the browser blocks storage completely', async ({ page 
   await expect(page.locator('#lTitle')).toHaveText('CSS, zero to hero');
   expect(errors).toEqual([]);
 });
+
+test('deleting your own questions in another tab only drops those from a review', async ({ page, context }) => {
+  const own = [1, 2].map(n => ({ id: `me-${n}`, s: 'html', t: 'mc', q: `Mine ${n}?`, o: ['yes', 'no'], a: 0, w: '', mine: true }));
+  const srs = Object.fromEntries(['me-1', 'me-2', 'css-0', 'css-1', 'js-0', 'sql-0'].map(id => [id, { b: 1, d: 1000, n: 1, r: 1 }]));
+  await open(page, { hash: 'html', saved: { v: 2, mine: own, srs } });
+  const other = await context.newPage();
+  await open(other, { hash: 'html' });
+  await page.locator('#rv').click();
+  await expect(page.locator('#panel')).toContainText('Review · 1 of 11');
+  for (let left = 2; left > 0; left--) {
+    await other.locator('#mine [data-del]').first().click();
+    await expect(page.locator('#mine li')).toHaveCount(left - 1);
+  }
+  await expect(page.locator('#panel')).toContainText('of 9');
+  let shown = 0;
+  while (await page.locator('#panel [data-r=skip]').isVisible()) { shown++; await page.locator('#panel [data-r=skip]').click(); }
+  expect(shown).toBe(9);
+});
+
+test('two tabs on the same playground do not overwrite each other’s code', async ({ page, context }) => {
+  await open(page, { hash: 'css' });
+  const other = await context.newPage();
+  await open(other, { hash: 'css' });
+  await page.locator('#ed').fill('.row { color: teal }');
+  await expect(other.locator('#ed')).toHaveValue('.row { color: teal }');
+  await other.locator('#ed').press('End');
+  await other.locator('#ed').pressSequentially('/* b */');
+  await expect(page.locator('#ed')).toHaveValue(/teal[^]*b \*\/|b \*\/[^]*teal/);
+  expect((await progress(page)).code.css.css).toContain('teal');
+});
+
+test('answers stay at their stop after storage is cleared in another tab', async ({ page, context }) => {
+  await open(page, { hash: 'hero' });
+  const other = await context.newPage();
+  await open(other, { hash: 'html' });
+  await other.evaluate(() => localStorage.clear());
+  await expect.poll(async () => (await progress(page))?.v).toBe(2);
+  await page.locator('#quiz [data-qm="hero-0"]').click();
+  await page.locator('#quiz .opts button').first().click();
+  await page.reload();
+  expect(Object.keys((await progress(page)).srs)).toEqual(['hero-0']);
+});

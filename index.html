@@ -3049,7 +3049,7 @@ function start(d){
   const blank=['q','a','b'].find(n=>!v(n));if(blank){say('Fill in the question, the right answer and one wrong answer.');f.elements[blank].focus();return}
   if(a===b||a===c||b===c){say('Make every answer different, or there is no single right one.');f.elements[a===b?'b':'c'].focus();return}
   const m={id:'me-'+Date.now().toString(36),s:STOPS[cur].id,t:'mc',q,o:c?[a,b,c]:[a,b],a:0,w,mine:true};P.mine.push(m);save();f.reset();
-  if(QZ.id===m.s)QZ.list.push(m.id);renderMine();refreshQmap();progress();say('Added. It is the last square in this quiz, and it will turn up in your reviews.')});
+  if(QZ.id===m.s&&QZ.i<QZ.list.length)QZ.list.push(m.id);renderMine();refreshQmap();progress();say('Added. It is the last square in this quiz, and it will turn up in your reviews.')});
  $('#mine').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del,k=QZ.list.indexOf(id),onIt=QZ.list[QZ.i]===id;
   P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}save();const at=$$('#mine [data-del]').indexOf(b);renderMine();const left=$$('#mine [data-del]');focusOn(left[at]||left.pop()||$('#mkf').elements.q);if(onIt)renderQuiz();else refreshQmap();progress();rvDrop(id);$('#mkMsg').textContent='Deleted.'});
  addEventListener('message',e=>{const m=e.data,fr=$('#chk');if(!m||m.pgc!==1||!fr||e.source!==fr.contentWindow||m.n!==CN)return;clearTimeout(CT);showTests(m.r)});
@@ -3075,7 +3075,10 @@ function start(d){
   lf.addEventListener('pointercancel',()=>{sx=null})}
  addEventListener('scroll',()=>{if(!lfRaf)lfRaf=requestAnimationFrame(lifeScroll)},{passive:true});
  /* another tab saved: take over its progress, or the next save here would erase it */
- addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;try{P=load()}catch{return}
+ addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;const code=()=>JSON.stringify(P.code[STOPS[cur].id]),old=code();
+  try{P=load()}catch{return}
+  migrate();remap();[...new Set(RV.q)].filter(id=>!QBY(id)).forEach(rvDrop);
+  if(code()!==old&&STOPS[cur].demo.type==='pg')mountPg(STOPS[cur]);
   progress();renderMine();refreshQmap();vzSub();$('#built').checked=!!P.built[STOPS[cur].id];if(STOPS[cur].demo.type==='hero')mountHero()});
  select(cur);renderMeter();rvLabel();whenLibs(startModel)}
 

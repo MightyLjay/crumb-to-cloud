@@ -142,3 +142,14 @@ test('a wrong choice names the right answer in words', async ({ page }) => {
   const plain = q.o[q.a].replace(/`/g, '').replace(/\.$/, '');
   await expect(card(page).locator('.why')).toContainText(`Not quite. The right answer: ${plain}.`);
 });
+
+test('a question added after the last one does not become the current one', async ({ page }) => {
+  await open(page, { hash: 'css' });
+  for (let i = 0; i < 8; i++) await page.locator('#quiz [data-qz=skip]').click();
+  for (const [name, text] of [['q', 'Mine?'], ['a', 'yes'], ['b', 'no']]) await page.locator(`#mkf [name=${name}]`).fill(text);
+  await page.locator('#mkf .btn').click();
+  await expect(page.locator('#quiz .qmap button')).toHaveCount(9);
+  await expect(page.locator('#quiz .qmap [aria-current]')).toHaveCount(0);
+  await page.locator('#quiz .qmap button.mine').click();
+  await expect(page.locator('#quiz .qq')).toHaveText('Mine?');
+});
