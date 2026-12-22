@@ -1,0 +1,51 @@
+// Serves index.html to the browser without a web server or network access.
+// The 3D libraries come from node_modules and are the same bytes the CDNs send.
+const fs = require('fs');
+const path = require('path');
+const { expect } = require('@playwright/test');
+
+const ROOT = path.join(__dirname, '..');
+const URL = 'http://localhost:4173/';
+const KEY = 'webstack-v1';
+const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
+const SCRIPT = { contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } };
+
+// The page keeps its code in a private block. Tests that check content need to
+// read it, so this adds one line that shares the data just before start-up.
+const ANCHOR = 'const H=window.claude&&window.claude.hot;';
+const HOOKS = 'window.__app={STOPS,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,getP:()=>P,getCur:()=>cur};';
+
+function html({ hooks = false } = {}) {
+  const page = read('index.html');
+  if (!hooks) return page;
+  if (page.split(ANCHOR).length !== 2) throw new Error('The start-up line in index.html has changed');
+  return page.replace(ANCHOR, () => HOOKS + ANCHOR);
+}
+
+// options: hash, saved (what localStorage holds), hooks, model (load the 3D libraries)
+async function open(page, { hash = '', saved, hooks = false, model = false } = {}) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', route => {
+    const url = route.request().url();
+    if (url.startsWith(URL)) return route.fulfill({ contentType: 'text/html', body: html({ hooks }) });
+    if (model && url.includes('three.min.js')) return route.fulfill({ ...SCRIPT, body: read('node_modules/three/build/three.min.js') });
+    if (model && url.includes('OrbitControls.js')) return route.fulfill({ ...SCRIPT, body: read('node_modules/three/examples/js/controls/OrbitControls.js') });
+    return route.abort();
+  });
+  if (saved !== undefined) {
+    await page.addInitScript(([k, v]) => {
+      if (window === window.top && !sessionStorage.getItem('seeded')) {
+        localStorage.setItem(k, v);
+        sessionStorage.setItem('seeded', '1');
+      }
+    }, [KEY, typeof saved === 'string' ? saved : JSON.stringify(saved)]);
+  }
+  await page.goto(URL + (hash ? '#' + hash : ''));
+  await expect(page.locator('#ticks button')).toHaveCount(15);
+  return { errors };
+}
+
+const progress = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+
+module.exports = { open, progress, html, KEY, URL };

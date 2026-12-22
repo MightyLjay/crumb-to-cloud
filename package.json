@@ -1,0 +1,19 @@
+{
+  "name": "web-stack-zero-to-hero",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An interactive 3D model that teaches the web stack, from HTML to production.",
+  "scripts": {
+    "lint": "eslint . && html-validate index.html",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-html": "^8.2.1",
+    "globals": "^17.15.1",
+    "html-validate": "^11.30.0",
+    "three": "^0.128.0"
+  }
+}
