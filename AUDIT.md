@@ -65,6 +65,8 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | M16 | 2127–2128 | The code tabs do not follow the tab pattern: no arrow keys, no panel, and Reset sits among them | Fixed |
 | M17 | 172, 2383, 2542, focus ring, field borders | Low contrast in five places | Fixed |
 | M18 | 1755–1763 | The model redraws every frame even when the visitor asks for less motion | Fixed |
+| M19 | 450, 470, 1781, 2697, 2732, 2787, 2862, 2919 | Screen readers hear too much or too little: the whole panel is read again after each answer, answers appear in a line that was hidden, the meter is rewritten every minute, three scale buttons and all pictures have the wrong name, and long code samples cannot be scrolled by keyboard | Fixed |
+| M20 | 2333, 2543 | Moving dots and a scan bar in five pictures never stop | Open |
 
 ### Content: a lesson says something wrong or misleading
 

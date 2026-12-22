@@ -201,6 +201,7 @@ html{scroll-padding-top:16px}
 .opts .right{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .opts .wrong{border-color:var(--acc);text-decoration:line-through;text-decoration-color:var(--acc)}
 .why{font-size:15px;color:var(--mute);margin-top:10px}
+.why:empty{margin:0}
 .why b{color:var(--ink)}
 .why .qe{display:block;margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font-size:14.5px;line-height:1.5}
 .why .qe b{display:block;font-size:13px;font-weight:600}
@@ -429,7 +430,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .nosave p{margin:0;flex:1}
 .nosave .btn{flex:none}
 /* these sit in boxes that hide their overflow, so their focus ring goes inside */
-:is(.seg button,.links a,.ticks button,.viz .art,.viz .vc button):focus-visible{outline-offset:-3px}
+:is(.seg button,.links a,.ticks button,.viz .vc button):focus-visible{outline-offset:-3px}
 .qmap button:is(.now,.miss,.mine):focus-visible,.qmap button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 @media(max-width:1000px){.checks{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.mgrid,.two{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(340px,58vh,560px)}}
@@ -458,6 +459,9 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
   </nav>
 </header>
 
+<p class="vh" id="say" role="status"></p>
+
+<main>
 <section class="band model" id="model" aria-label="3D model">
   <div class="wrap mgrid">
     <div class="stage" id="stage">
@@ -467,7 +471,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
       <p class="hint" id="hint" hidden>Drag to turn · Ctrl + scroll or pinch to zoom</p>
       <div class="nogl" id="nogl" role="status"><p>Loading the 3D model…</p></div>
     </div>
-    <aside class="panel" id="panel" aria-live="polite">
+    <aside class="panel" id="panel" aria-label="About this stop">
       <p class="kick">Stop 1 of 15 · Markup language</p>
       <h2>HTML</h2>
       <p class="tag">The skeleton</p>
@@ -526,7 +530,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
     <div class="two">
       <div>
         <div class="bh"><h3>Real-world example</h3><button type="button" class="btn" id="copy">Copy</button></div>
-        <pre id="exCode"></pre>
+        <pre id="exCode" role="region" aria-label="Example code" tabindex="0"></pre>
       </div>
       <div>
         <div class="bh"><h3 id="tryTitle">Try it</h3></div>
@@ -571,6 +575,8 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
     <div class="bars" id="bars"></div>
   </div>
 </section>
+
+</main>
 
 <footer class="band"><div class="wrap">A study model. Progress is kept in this browser only. Time estimates are rough and vary from person to person.</div></footer>
 
@@ -1029,6 +1035,7 @@ Sentry.captureException(error);
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const plain=s=>String(s).replace(/`/g,'');
 const tx=id=>{const e=document.getElementById(id);return e?e.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'').replace(/<\\\/script>/g,'<\/script>'):''};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LV=['Zero','Rookie','Pro','Hero'];
@@ -1812,16 +1819,19 @@ function keepFocus(box,draw,fallback){
  const el=document.activeElement,had=box.contains(el),key=had&&['data-j','data-i'].find(k=>el.hasAttribute(k)),val=key&&el.getAttribute(key);
  draw();if(!had||(box.contains(document.activeElement)&&!document.activeElement.disabled))return;
  focusOn(key&&box.querySelector(`[${key}="${val}"]:not(:disabled)`)||box.querySelector(fallback))}
+/* Tells a screen reader what changed, without reading the whole panel again. */
+const announce=t=>{$('#say').textContent=t};
 function focusOn(el){if(!el)return;if(!el.matches('button,a,input,textarea,select'))el.tabIndex=-1;el.focus({preventScroll:true})}
 /* Scrolls to a section and takes the keyboard there too. */
 function goTo(section,el){$(section).scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});focusOn($(el||section))}
 /* Switches a button off and hands its focus to another one. */
 function off(b,yes,other){const had=document.activeElement===b;b.disabled=yes;if(yes&&had)focusOn(other)}
 function renderMeter(){const m=STOPS.map(s=>mastery(s.id)),pct=Math.round(m.reduce((a,b)=>a+b,0)/m.length*100),all=STOPS.flatMap(s=>s.qs),strong=all.filter(q=>(P.srs[q.id]||{b:0}).b>=3).length,due=dueList().length;
- $('#mPct').textContent=pct+'%';$('#mBar').style.width=pct+'%';$('#mSub').textContent=`${strong} of ${all.length} answers locked in${due?` · ${due} due for review`:''}`}
+ const put=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+ put('#mPct',pct+'%');$('#mBar').style.width=pct+'%';put('#mSub',`${strong} of ${all.length} answers locked in${due?` · ${due} due for review`:''}`)}
 function renderTicks(){keepFocus($('#ticks'),drawTicks,'.on')}
 function drawTicks(){
- $('#ticks').innerHTML=STOPS.map((s,i)=>{const ms=mastery(s.id),n=Math.round(ms*4);return `<li><button type="button" data-i="${i}" class="${i===cur?'on':''}" ${i===cur?'aria-current="step"':''} aria-label="${esc(s.name)}, ${Math.round(ms*100)}% mastered"><span class="nm">${esc(s.short)}</span><span class="dots">${[0,1,2,3].map(k=>`<i class="${k<n?'f':''}"></i>`).join('')}</span></button></li>`}).join('');
+ $('#ticks').innerHTML=STOPS.map((s,i)=>{const ms=mastery(s.id),n=Math.round(ms*4);return `<li><button type="button" data-i="${i}" class="${i===cur?'on':''}" ${i===cur?'aria-current="step"':''} aria-label="${esc((s.name.includes(s.short)?'':s.short+': ')+s.name)}, ${Math.round(ms*100)}% mastered"><span class="nm">${esc(s.short)}</span><span class="dots">${[0,1,2,3].map(k=>`<i class="${k<n?'f':''}"></i>`).join('')}</span></button></li>`}).join('');
  $('#ptr').style.left=((cur+.5)/STOPS.length*100)+'%'}
 function renderPanel(){keepFocus($('#panel'),drawPanel,'h2')}
 function drawPanel(){const s=STOPS[cur];
@@ -1830,7 +1840,7 @@ function drawPanel(){const s=STOPS[cur];
  <button type="button" class="btn go" data-go="lessons">Open the ${esc(s.short)} lessons</button>`}
 function renderBars(){keepFocus($('#bars'),drawBars,'.on')}
 function drawBars(){let a=0;const MAX=45;
- $('#bars').innerHTML=STOPS.map((s,i)=>{const l=a/MAX*100,w=s.weeks/MAX*100;a+=s.weeks;return `<button type="button" class="bar${i===cur?' on':''}" data-i="${i}"><span class="bn">${esc(s.name)}</span><span class="tr"><i style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%"></i></span><span class="w">${s.id==='hero'?s.weeks+'+ wk':s.weeks+' wk'}</span></button>`}).join('')
+ $('#bars').innerHTML=STOPS.map((s,i)=>{const l=a/MAX*100,w=s.weeks/MAX*100;a+=s.weeks;return `<button type="button" class="bar${i===cur?' on':''}"${i===cur?' aria-current="true"':''} data-i="${i}"><span class="bn">${esc(s.name)}</span><span class="tr"><i style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%"></i></span><span class="w">${s.id==='hero'?s.weeks+'+ wk':s.weeks+' wk'}</span></button>`}).join('')
  +`<div class="bar ax" aria-hidden="true"><span></span><span class="tr">${[0,3,6,9].map(m=>`<em style="left:${(m*4.345/MAX*100).toFixed(2)}%">${m?m+' months':'Start'}</em>`).join('')}</span><span></span></div>`}
 function renderSteps(){$('#steps').innerHTML=J.map((st,k)=>`<li><button type="button" data-k="${k}"><span class="k">Step ${k+1} · ${st.ids.map(id=>esc(byId(id).short)).join(', ')}</span><b>${esc(st.t)}</b><span class="x">${fmt(st.x)}</span><code>${esc(st.c)}</code></button></li>`).join('')}
 const TRY={auth:'Try it: sign in and visit pages',sec:'Try it: attack your own app',perf:'Try it: speed up a page',pg:'Try it: live playground',http:'Try it: send a request',ts:'Try it: be the type checker',sql:'Try it: build a query',git:'Try it: branch and merge',deploy:'Try it: run the pipeline',hero:'Your hero checklist'};
@@ -2134,7 +2144,7 @@ function renderLife(){const L=LIFE[STOPS[cur].id];if(!L)return;LS.k=0;LS.pos=-1;
 function lifeMode(){$('#life').className=`life m${LS.m}`;$$('#lbar [data-m]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.m===LS.m)))}
 function drawLife(){const L=LIFE[STOPS[cur].id],k=LS.k,b=L.s[k],box=$('#life');
  box.innerHTML=`<svg viewBox="0 0 400 280" aria-hidden="true" focusable="false">${L.f(k)}</svg>`;
- box.setAttribute('aria-label',`${L.t}, step ${k+1} of ${L.s.length}: ${b[0]}. ${b[1]}`);
+ box.setAttribute('aria-label',plain(`${L.t}, step ${k+1} of ${L.s.length}: ${b[0]}. ${b[1]}`));
  lifeMode();
  $$('#beats .beat').forEach((x,i)=>x.setAttribute('aria-current',i===k?'step':'false'));
  $('#bPos').textContent=`${k+1} of ${L.s.length}`;
@@ -2407,9 +2417,9 @@ function jDraw(){const st=J[JR.k],last=JR.k===J.length-1;
  <div class="jbar"><i style="width:${((JR.k+1)/J.length*100).toFixed(1)}%"></i></div>`}
 function jGo(k,play){if(RV.on)rvExit();JR.on=true;JR.k=k;JR.play=play;clearTimeout(JR.timer);const st=J[k];
  if(sc){sc.journey(true);sc.highlight(st.ids);sc.packet(st.pk)}
- jRender();$$('#steps button').forEach((b,i)=>b.classList.toggle('on',i===k));$('#play').textContent='Stop the journey';
+ jRender();announce(plain(`Step ${k+1} of ${J.length}. ${st.t}. ${st.x}`));$$('#steps button').forEach((b,i)=>{b.classList.toggle('on',i===k);if(i===k)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});$('#play').textContent='Stop the journey';
  if(play)JR.timer=setTimeout(()=>{if(JR.k<J.length-1)jGo(JR.k+1,true);else{JR.play=false;jRender()}},4300)}
-function jExit(){JR.on=false;JR.play=false;clearTimeout(JR.timer);if(sc){sc.journey(false);sc.focus(STOPS[cur].id)}$$('#steps button').forEach(b=>b.classList.remove('on'));$('#play').textContent='Watch a request travel';renderPanel()}
+function jExit(){JR.on=false;JR.play=false;clearTimeout(JR.timer);if(sc){sc.journey(false);sc.focus(STOPS[cur].id)}$$('#steps button').forEach(b=>{b.classList.remove('on');b.removeAttribute('aria-current')});$('#play').textContent='Watch a request travel';renderPanel()}
 
 /* ---------- See it: three step-by-step pictures per stop ---------- */
 const R=(x,y,w,h,c,rx)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx===undefined?4:rx}" class="${c||'bx'}"/>`;
@@ -2811,9 +2821,9 @@ function cardHTML(q){let body='';
  else if(q.t==='ord'){let o;do{o=shuffle(q.o.map((_,i)=>i))}while(q.o.length>1&&o.every((v,i)=>v===i));
   body=`<p class="cap">Tap the items in order, first to last.</p><ol class="ordl" aria-label="Your order"></ol><div class="pool">${o.map(i=>`<button type="button" data-p="${i}">${fmt(q.o[i])}</button>`).join('')}</div><p class="orc"><button type="button" class="lnk" data-u>Undo the last one</button></p>`}
  else body=`<form class="tyf"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type your answer"><button type="submit" class="btn ink">Check</button></form>`;
- return `<p class="qq" tabindex="-1">${fmt(q.q)}</p>${q.c?`<pre class="qc"><code>${esc(q.c)}</code></pre>`:''}${body}<p class="why" aria-live="polite" hidden></p>`}
+ return `<p class="qq" tabindex="-1">${fmt(q.q)}</p>${q.c?`<pre class="qc"><code>${esc(q.c)}</code></pre>`:''}${body}<p class="why" aria-live="polite"></p>`}
 function bindCard(root,q,done){let over=false,prev;const why=root.querySelector('.why'),W=(q.w?' '+fmt(q.w):'')+(QE[q.id]?`<span class="qe"><b>In real life</b>${fmt(QE[q.id])}</span>`:'');
- const fin=(ok,msg)=>{over=true;why.hidden=false;why.innerHTML=msg;prev=grade(q.id,ok);done(ok,false)};
+ const fin=(ok,msg)=>{over=true;why.innerHTML=msg;prev=grade(q.id,ok);done(ok,false)};
  if(q.t==='mc')root.querySelectorAll('.opts button').forEach(b=>b.addEventListener('click',()=>{if(over)return;const ok=+b.dataset.o===q.a;
   root.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(+x.dataset.o===q.a)x.classList.add('right')});if(!ok)b.classList.add('wrong');
   fin(ok,(ok?'<b>Correct.</b>':'<b>Not quite.</b> The right answer: '+fmt(q.o[q.a]).replace(/\.$/,'')+'.')+W)}));
@@ -2833,7 +2843,7 @@ function bindCard(root,q,done){let over=false,prev;const why=root.querySelector(
 /* ---------- lesson quiz: one question at a time, weakest first ---------- */
 const QZ={id:null,list:[],i:0,res:{}};
 function qmapHTML(id){return stopQs(id).map((q,k)=>{const c=P.srs[q.id],st=strength(q.id),now=QZ.list[QZ.i]===q.id;
- return `<button type="button" data-qm="${esc(q.id)}" class="${now?'now':''}${q.mine?' mine':''}${c&&c.b===0?' miss':''}" aria-label="Question ${k+1}${q.mine?', one you wrote':''}: ${!c?'new':c.b===0?'missed last time':Math.round(st*100)+'% locked in'}"><i style="height:${Math.round(st*100)}%"></i><span>${k+1}</span></button>`}).join('')}
+ return `<button type="button" data-qm="${esc(q.id)}" class="${now?'now':''}${q.mine?' mine':''}${c&&c.b===0?' miss':''}"${now?' aria-current="true"':''} aria-label="Question ${k+1}${q.mine?', one you wrote':''}: ${!c?'new':c.b===0?'missed last time':Math.round(st*100)+'% locked in'}"><i style="height:${Math.round(st*100)}%"></i><span>${k+1}</span></button>`}).join('')}
 function renderQuiz(reset){const s=STOPS[cur],box=$('#quiz');
  if(reset||QZ.id!==s.id){QZ.id=s.id;QZ.list=orderWeak(stopQs(s.id)).map(q=>q.id);QZ.i=0;QZ.res={}}
  const head=`<div class="qmap" role="group" aria-label="Memory map: one square per question, filled as you lock it in">${qmapHTML(s.id)}</div>`;
@@ -2877,7 +2887,7 @@ function rvNav(a){if(a==='exit'){rvExit();return}RV.i++;if(RV.i>=RV.q.length)rvE
 
 /* ---------- write your own questions ---------- */
 function renderMine(){const s=STOPS[cur],mine=P.mine.filter(m=>m.s===s.id);$('#mkFor').textContent=s.name;
- $('#mine').innerHTML=mine.map(m=>`<li><span>${fmt(m.q)}</span><button type="button" data-del="${esc(m.id)}" aria-label="Delete your question: ${esc(m.q)}">Delete</button></li>`).join('')}
+ $('#mine').innerHTML=mine.map(m=>`<li><span>${fmt(m.q)}</span><button type="button" data-del="${esc(m.id)}" aria-label="Delete your question: ${esc(plain(m.q))}">Delete</button></li>`).join('')}
 
 /* ---------- auto-checked challenges ---------- */
 const CHK={
@@ -2949,7 +2959,7 @@ const predOf=i=>(PRED[STOPS[cur].id]||[])[i];
 function drawViz(i){const list=VIS[STOPS[cur].id],v=list&&list[i],fig=document.querySelector(`.viz[data-v="${i}"]`);if(!v||!fig)return;const k=VS.k[i],had=fig.querySelector('figcaption').contains(document.activeElement);let body;
  try{body=v.f(k)}catch(e){console.error(e);body=T(10,30,'This picture could not be drawn.','mu')}
  const p=predOf(i),asking=!!(VS.ask[i]&&p);fig.classList.toggle('asking',asking);
- fig.querySelector('.art').innerHTML=`<svg viewBox="0 0 340 220" role="img" aria-label="${esc(v.t+'. '+v.s[k])}">${body}</svg>`;
+ fig.querySelector('.art').innerHTML=`<svg viewBox="0 0 340 220" role="img" aria-label="${esc(plain(v.t+'. '+v.s[k]))}">${body}</svg>`;
  fig.querySelector('.st').innerHTML=asking?`<b>Predict first.</b> ${fmt(p[1])}`:(VS.fb[i]?VS.fb[i]+' ':'')+`<b>Step ${k+1} of ${v.s.length}.</b> ${fmt(v.s[k])}`;
  fig.querySelector('.pr').innerHTML=asking?p[2].map((o,j)=>`<button type="button" data-p="${j}">${fmt(o)}</button>`).join('')+'<button type="button" class="lnk" data-p="-1">Skip, just show me</button>':'';
  fig.querySelector('.sd').innerHTML=v.s.map((_,j)=>`<i class="${j<=k?'f':''}"></i>`).join('');
@@ -2968,13 +2978,13 @@ function answerViz(i,j){const p=predOf(i);if(!p||!VS.ask[i])return;VS.ask[i]=0;V
  VS.k[i]++;drawViz(i)}
 function vzSub(){const s=STOPS[cur],pr=P.pred;$('#vzSub').textContent=`Three pictures of ${s.name}. Step through with Next or tap a picture. Before one step in each, you predict what happens next.`+(pr.n?` Predictions so far: ${pr.ok} of ${pr.n} right.`:'')}
 function renderViz(){stopPlay();const s=STOPS[cur],list=VIS[s.id]||[];VS.k=[0,0,0];VS.ask=[0,0,0];VS.pd=[0,0,0];VS.fb=['','',''];vzSub();
- $('#vizs').innerHTML=list.map((v,i)=>`<figure class="viz" data-v="${i}"><div class="art" role="button" tabindex="0" aria-label="Next step: ${esc(v.t)}"></div><figcaption><h4>${fmt(v.t)}</h4><p class="d">${fmt(v.d)}</p>${(VE[s.id]||[])[i]?`<p class="ev"><b>In real life</b> ${fmt(VE[s.id][i])}</p>`:''}<p class="st" aria-live="polite"></p><div class="pr" role="group" aria-label="Your prediction"></div><div class="vc"><button type="button" data-a="prev">Back</button><button type="button" data-a="play">Play</button><button type="button" data-a="next">Next</button><span class="sd" aria-hidden="true"></span></div></figcaption></figure>`).join('');
+ $('#vizs').innerHTML=list.map((v,i)=>`<figure class="viz" data-v="${i}"><div class="art"></div><figcaption><h4>${fmt(v.t)}</h4><p class="d">${fmt(v.d)}</p>${(VE[s.id]||[])[i]?`<p class="ev"><b>In real life</b> ${fmt(VE[s.id][i])}</p>`:''}<p class="st" aria-live="polite"></p><div class="pr" role="group" aria-label="Your prediction"></div><div class="vc"><button type="button" data-a="prev">Back</button><button type="button" data-a="play">Play</button><button type="button" data-a="next">Next</button><span class="sd" aria-hidden="true"></span></div></figcaption></figure>`).join('');
  list.forEach((_,i)=>drawViz(i))}
 
 
 /* ---------- navigation ---------- */
 function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i>=0)select(i)}
-function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur)$('#mkMsg').textContent='';cur=i;
+function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur){$('#mkMsg').textContent='';announce(`${STOPS[i].name}. Stop ${i+1} of ${STOPS.length}.`)}cur=i;
  renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
  try{if(location.hash.slice(1)!==STOPS[i].id)history.replaceState(null,'','#'+STOPS[i].id)}catch(e){}
  /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
@@ -3029,7 +3039,6 @@ function start(d){
  $('#vizs').addEventListener('click',e=>{const f=e.target.closest('.viz');if(!f)return;const i=+f.dataset.v,pb=e.target.closest('button[data-p]');if(pb){answerViz(i,+pb.dataset.p);return}const b=e.target.closest('button[data-a]');
   if(b){const a=b.dataset.a;if(a==='play'){if(VS.play===i)stopPlay();else playViz(i)}else{stopPlay();stepViz(i,a==='next'?1:-1)}return}
   if(e.target.closest('.art')){stopPlay();stepViz(i,1)}});
- $('#vizs').addEventListener('keydown',e=>{const a=e.target.closest('.art');if(!a||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();stopPlay();stepViz(+a.closest('.viz').dataset.v,1)});
  $('#copy').addEventListener('click',async()=>{const b=$('#copy');try{await navigator.clipboard.writeText($('#exCode').textContent);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($('#exCode'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl+C'}setTimeout(()=>{b.textContent='Copy'},1800)});
  $$('.links a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const to=a.getAttribute('href');goTo(to,to==='#model'?to:to+' h2')}));
  addEventListener('hashchange',()=>{const i=STOPS.findIndex(s=>s.id===location.hash.slice(1));if(i>=0&&i!==cur)select(i)});
