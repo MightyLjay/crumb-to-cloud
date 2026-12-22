@@ -357,7 +357,7 @@ table.res{border-collapse:collapse;width:100%;font-size:14px}
 .gitw line,.gitw path{stroke:var(--ink);stroke-width:2;fill:none}
 .gitw circle{fill:var(--card);stroke:var(--ink);stroke-width:2}
 .gitw circle.hd{fill:var(--acc);stroke:var(--acc)}
-.gitw text{font:500 13px Geist,system-ui,sans-serif;fill:var(--mute)}
+.gitw text{font:500 13px Geist,system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--soft);stroke-width:6px;stroke-linejoin:round}
 .gitw text.cur{fill:var(--ink)}
 .term{font-size:13px;min-height:120px}
 .btns .btn{min-height:44px}
@@ -1902,7 +1902,7 @@ f:k=>{const {B,O,c,o}=ctx(k);let s='';
  s+=B(2,R(30,34,84,74,'dash')+R(38,42,68,58,c(2,'al thick','bx thick'))+R(45,49,54,44,'sf')+R(53,57,38,28,'bx')+D(P('M55 83L67 70L76 78L82 72L89 83Z','ac')));
  s+=O(2,[[54,'Picture','content',86,70],[84,'Mat','padding',96,90],[114,'Frame','border',106,96],[144,'Space around','margin',114,104]].map(([y,r,cd,px,py])=>N(121,y-4,px,py,'lm')+C(px,py,2,'dot')+L(124,y,r,cd,'start',1)).join(''));
  s+=xs.map(x=>ch(x,cc,rr)).join('')+R(xs[1]-15,172,26,11,'ink',2)+T(xs[1]-2,181,'VIP','ik sm b');
- s+=O(3,R(24,178,236,66,'ao')+[[62,122],[154,214]].map(([a,b])=>N(a,198,b,198,'la')+N(a,192,a,204,'la')+N(b,192,b,204,'la')).join(''));
+ s+=O(3,R(24,168,236,76,'ao')+[[62,122],[154,214]].map(([a,b])=>N(a,198,b,198,'la')+N(a,192,a,204,'la')+N(b,192,b,204,'la')).join(''));
  const bub=x=>P('M280 26H396V140H350L340 154L334 140H280Z','bx')+x;
  if(k<4)s+=man(338,236);
  s+=O(0,bub(L(290,52,'All chairs','.chair','start',1)+L(290,86,'The VIP one','.vip','start',1)+L(290,120,'The lamp','#lamp','start',1)));
@@ -1952,7 +1952,7 @@ f:k=>{const {B,O,c,o}=ctx(k);let s='';
 
 http:{t:'The postal service',s:[
  ["Address the letter","On the envelope: where it goes and what you want, like “please send me the menu”.","A request has a method and a URL: `GET /api/menu`. GET asks for something; POST sends something new."],
- ["Stickers on the envelope","Stickers add instructions: “reply in English”, plus your member card so they know who you are.","Headers carry extra details: `Accept: application/json`, `Authorization: Bearer <token>`."],
+ ["Stickers on the envelope","Stickers add instructions: “reply in English”, plus your member card so they know who you are.","Headers carry extra details: `Accept-Language: en`, `Authorization: Bearer <token>`."],
  ["A form inside","To place an order, you put a filled-in order form inside the envelope.","A POST request carries a body, usually JSON: `{\"dish\": \"pizza\", \"qty\": 2}`"],
  ["The reply is stamped","The reply comes back stamped: delivered, no such address, or the office had a problem.","Status codes: `200` OK, `201` created, `404` not found, `500` server error."],
  ["The office forgets you","The office does not remember your last letter, so you attach your member card every time.","HTTP is stateless. A cookie or token travels with every request so the server knows who you are."]],
@@ -1963,7 +1963,7 @@ f:k=>{const {O,c,o}=ctx(k);let s='';
  s+=O(2,R(134,100,64,48,'al',2)+D(N(142,112,190,112,'lm')+N(142,122,184,122,'lm')+N(142,132,188,132,'lm'))+L(167,80,'Order form','{"dish":"pizza"}','middle',1)+A('M226 172H284'));
  s+=R(112,136,110,70,k===3?'bx fd':c(0,'al'),2)+P('M112 136L167 166L222 136',k===3?'ln fd':'ln');
  if(k!==3)s+=L(167,186,post?'Place an order':'Send the menu',post?'POST /orders':'GET /api/menu','middle',o(0)||o(2));
- s+=O(1,R(118,141,22,12,'ac',2)+R(144,141,16,12,'ink',2)+L(167,84,'Reply in English','Accept: json','middle',1)+L(167,114,'Member card','Authorization','middle',1)+A('M214 104V132'));
+ s+=O(1,R(118,141,22,12,'ac',2)+R(144,141,16,12,'ink',2)+L(167,84,'Reply in English','Accept-Language','middle',1)+L(167,114,'Member card','Authorization','middle',1)+A('M214 104V132'));
  s+=O(3,[[120,'200','Delivered','OK'],[200,'404','No address','Not Found'],[285,'500','Office trouble','Server Error']].map(([x,n,r,cd],i)=>C(x,40,15,i?'bx':'al')+T(x,44,n,'mono b sm')+L(x,76,r,cd,'middle',!i)).join('')+R(226,204,46,28,'al',2)+P('M226 204L249 218L272 204','ln')+C(262,224,5,'ac')+A('M324 222H278'));
  s+=O(4,R(184,146,32,20,'al',3)+N(188,153,212,153,'ln')+N(188,159,204,159,'lm')+L(200,118,'Member card','cookie','middle',1)+P('M300 74H378V100H346L340 108L334 100H300Z','bx')+T(339,91,'Who are you?','sm'));
  return s}},
@@ -1977,9 +1977,9 @@ ts:{t:'Labels and an inspector',s:[
 f:k=>{const {B,O,c,o}=ctx(k);let s='';
  s+=N(8,236,392,236)+R(10,200,242,8,'ink')+D([24,64,104,144,184,224].map(x=>C(x,214,4,'bx')).join('')+N(20,218,20,236)+N(242,218,242,236));
  const box=(x,cl,r,cd,on)=>R(x,150,56,50,cl)+D(N(x,162,x+56,162,'lm'))+L(x+28,182,r,cd,'middle',on);
- s+=box(12,c(0,'al'),'Numbers','number',o(0))+box(71,c(0,'al'),'Words','string',o(0));
+ s+=box(12,c(0,'al'),'Number','number',o(0))+box(71,c(0,'al'),'Words','string',o(0));
  s+=B(2,box(130,c(2,'al'),'Order','User',o(2)));
- if(k===1)s+=G('nw',P('M193 150V140Q193 132 201 132L209 132Q213 140 225 142Q237 144 237 150Z','bx')+box(189,'al','Numbers','number',1)+C(243,152,9,'ac')+P('M239 148L247 156M247 148L239 156','xk')+N(254,120,254,200,'la thick')+L(130,126,'Stopped before it ships','Type error','middle',1));
+ if(k===1)s+=G('nw',P('M193 150V140Q193 132 201 132L209 132Q213 140 225 142Q237 144 237 150Z','bx')+box(189,'al','Number','number',1)+C(243,152,9,'ac')+P('M239 148L247 156M247 148L239 156','xk')+N(254,120,254,200,'la thick')+L(130,126,'Stopped before it ships','Type error','middle',1));
  s+=B(3,box(189,c(3,'al'),'Status','Status',o(3)));
  s+=R(258,124,60,112,'bx')+R(268,136,40,28,'sf')+D(C(288,150,6,'ink')+C(301,157,5,'ln')+N(304,161,309,166))+L(288,104,'Inspector','type checker','middle',o(1));
  s+=R(324,182,48,42,'bx')+R(372,196,22,28,'bx')+D(R(376,200,12,10,'sf'))+C(338,228,7,'bx')+C(384,228,7,'bx')+L(394,258,'To the customer','plain JavaScript','end',o(4));
@@ -1990,7 +1990,7 @@ f:k=>{const {B,O,c,o}=ctx(k);let s='';
 
 react:{t:'Prefab rooms',s:[
  ["Design a room once","A factory draws one blueprint for a kitchen, then builds that kitchen whenever a house needs one.","A component is a function that returns UI: `function Kitchen() { return <div>…</div> }`"],
- ["Same room, different options","Each house orders the same kitchen with its own options: colour and number of stools.","Props pass options in: `<Kitchen color=\"blue\" seats={3} />`. Same component, different data."],
+ ["Same room, different options","Each house orders the same kitchen with its own options: colour and number of stools.","Props pass options in: `<Kitchen color=\"orange\" seats={2} />`. Same component, different data."],
  ["A room with a memory","One kitchen gets a counter on the wall: “Guests: 2”. It belongs to that room alone.","State is a component's own memory: `const [guests, setGuests] = useState(2);`"],
  ["Only that room is refitted","A guest arrives, the counter goes up, and the crew refits only that kitchen. The other houses are not touched.","`setGuests(3)` re-renders that component. React compares the old and new output and updates only what changed."],
  ["After the refit, make a call","Once the kitchen is updated, someone phones the caterer for more food.","`useEffect(() => { fetch('/api/food') }, [guests])` runs after the update, for work outside the UI."]],
@@ -2022,7 +2022,7 @@ f:k=>{const {B,O,c,o}=ctx(k);let s='';
  s+=O(0,man(104,236)+R(108,196,10,12,'al')+A('M110 146H134')+A('M134 162H110')+L(64,70,'Orders in, dishes out','request → response','middle',1));
  s+=B(1,R(150,176,60,60,c(1,'al'))+D(R(164,158,32,18,'sf'))+R(236,182,84,54,c(1,'al'))+D(C(256,192,6,'ln')+C(300,192,6,'ln'))+L(180,258,'Menu desk','GET /menu','middle',o(1))+L(278,258,'Stove','POST /orders','middle',o(1)));
  s+=O(1,A('M132 150C150 140 166 140 176 154')+A('M132 156C190 150 250 156 272 178'));
- s+=O(2,R(136,98,50,28,'al',3)+P('M150 112l6 6 12-12','la')+R(100,104,12,16,'sf')+P('M102 108l8 8M110 108l-8 8','ln')+A('M134 112H116')+L(161,80,'Ticket check','middleware','middle',1));
+ s+=O(2,R(136,98,50,28,'al',3)+P('M150 112l6 6 12-12','la')+R(100,104,12,16,'sf')+P('M102 108l8 8M110 108l-8 8','ln')+A('M134 112H116')+L(174,80,'Ticket check','middleware','middle',1));
  s+=B(3,[244,270,296].map(x=>R(x,164,20,18,c(3,'al'),2)+D(P(`M${x+6} 158q-4-5 0-10M${x+13} 158q-4-5 0-10`,'lm'))).join('')+man(352,236));
  s+=O(3,A('M338 176A16 16 0 1 1 340 190')+L(352,120,'One chef','event loop','middle',1));
  s+=O(4,`<ellipse cx="123" cy="134" rx="13" ry="4" class="al"/>`+P('M114 133a9 8 0 0 1 18 0','al')+A('M240 176C220 150 170 136 140 136')+L(64,70,'Plate out, #201','201 + JSON','middle',1));
@@ -2313,7 +2313,7 @@ function mountGit(){
    if(anc(m,f)){S0.h.main=f;return 'Fast-forward: main had no new commits of its own, so Git just slid the main label up to feature.'}
    const n=S0.c.length;S0.c.push({lane:0,p:[m,f]});S0.h.main=n;return 'Merged. The new commit has two parents, joining both timelines.'},
   reset(){reset();return 'A fresh repository with one commit.'}};
- const draw=()=>{const svg=$('#gSvg'),X=i=>30+i*54,Yl=l=>40+l*50;svg.setAttribute('width',Math.max(320,X(S0.c.length-1)+110));let e='',n='',t='';
+ const draw=()=>{const svg=$('#gSvg'),X=i=>76+i*54,Yl=l=>40+l*50;svg.setAttribute('width',Math.max(320,X(S0.c.length-1)+110));let e='',n='',t='';
   S0.c.forEach((c,i)=>c.p.forEach(p=>{const a=S0.c[p],x1=X(p),y1=Yl(a.lane),x2=X(i),y2=Yl(c.lane);e+=y1===y2?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`:`<path d="M${x1} ${y1} C ${x1+32} ${y1}, ${x2-32} ${y2}, ${x2} ${y2}"/>`}));
   S0.c.forEach((c,i)=>{const hd=S0.h[S0.cur]===i;n+=`<circle cx="${X(i)}" cy="${Yl(c.lane)}" r="${hd?10:8}" class="${hd?'hd':''}"/>`});
   Object.entries(S0.h).forEach(([b,i])=>{const c=S0.c[i],below=b==='feature';t+=`<text x="${X(i)}" y="${Yl(c.lane)+(below?30:-18)}" text-anchor="middle" class="${b===S0.cur?'cur':''}">${b}${b===S0.cur?' (you are here)':''}</text>`});
@@ -2375,10 +2375,10 @@ function mountSec(){
   if(safe)pv=`<p class="cmt">${esc(c)}</p><p class="cap">Shown exactly as typed. Nothing in it runs.</p>`;
   else if(ci===0)pv='<p class="cmt">Nice lamp!</p><p class="cap">Plain text looks the same either way, which is why this bug hides until someone tries something else.</p>';
   else if(ci===1)pv='<p class="cmt"><b>Great</b> lamp</p><p class="cap">The tags were read as HTML. Harmless here, but it means any HTML gets in.</p>';
-  else pv='<p class="cmt"><span class="bimg" aria-hidden="true"></span> (a broken image)</p><p class="xss"><b>steal() ran</b> in the browser of everyone who opened this page, and sent their session cookie to the attacker.</p>';
+  else pv='<p class="cmt"><span class="bimg" aria-hidden="true"></span> (a broken image)</p><p class="xss"><b>steal() ran</b> in the browser of everyone who opened this page. It can now act as them: read their messages, place orders, change their email.</p>';
   $('#sPrev').innerHTML=pv;
   let sql,res;
-  if(safe){sql=`db.query(\n  'SELECT * FROM users WHERE email = $1 AND password_hash = $2',\n  [${JSON.stringify(e)}, hash]\n)`;res=ei===0?'Finds Ada, but only if her password matches.':'No user has that exact email, so nobody gets in. The quotes and dashes are just characters.'}
+  if(safe){sql=`db.query(\n  'SELECT * FROM users WHERE email = $1',\n  [${JSON.stringify(e)}]\n)\n// then: argon2.verify(user.password_hash, password)`;res=ei===0?'Finds Ada. Her password is then checked against the stored hash.':'No user has that exact email, so nobody gets in. The quotes and dashes are just characters.'}
   else{sql=`"SELECT * FROM users WHERE email = '" + email + "' AND password_hash = '" + hash + "'"\n\n-- what the database runs:\nSELECT * FROM users WHERE email = '${e}' AND password_hash = '9f3c…'`;
    res=ei===0?'Works for honest input, which is why the bug goes unnoticed.':ei===1?'`OR 1=1` is true for every row, and `--` turns the password check into a comment. The attacker is signed in as the first user, often the admin.':'The quote ends the text, `;` starts a second command, and the users table is deleted.'}
   $('#sSql').textContent=sql;
@@ -2484,12 +2484,12 @@ css:[
   return s+T(170,186,'.row { display: flex; }','mono mu','middle')+T(170,208,['justify-content: flex-start;','justify-content: center;','justify-content: space-between;','align-items: center;','flex-direction: column;'][k],'mono b','middle')}},
 {t:'When rules clash, the more specific one wins',d:'Each selector gets a score: ids beat classes, and classes beat element names. Only when scores tie does the rule written last win.',
  s:['Three rules set the colour of the same button','button: one element name, the weakest score','.btn: one class beats any number of element names','#buy: one id beats any number of classes, so blue wins','Inline styles and !important beat all three, so save them for emergencies'],
- f:k=>{const rows=[['button { color: gray }',0,0,1,'#8a8f96'],['.btn { color: red }',0,1,0,'#d92d20'],['#buy { color: blue }',1,0,0,'#2f6fe4']];
+ f:k=>{const rows=[['button { color: gray }',0,0,1,'light-dark(#63676e,#a7acb3)'],['.btn { color: red }',0,1,0,'light-dark(#c4261a,#ff8478)'],['#buy { color: blue }',1,0,0,'light-dark(#1f5fd6,#7aa7ff)']];
   let s=['ids','classes','elements'].map((h,i)=>T(212+i*48,20,h,'sm mu','middle')).join('');
   rows.forEach((r,i)=>{const y=30+i*42,sh=k>i;s+=R(6,y,328,34,k>=3&&i===2?'ao':'bx')+T(16,y+21.5,r[0],'mono');
    [1,2,3].forEach(j=>{const on=sh&&r[j]>0;s+=R(196+(j-1)*48,y+5,32,24,on?'ac':'sf',3)+(sh?T(212+(j-1)*48,y+21.5,String(r[j]),'mono'+(on?' oa':''),'middle'):'')})});
   const w=k?rows[Math.min(k,3)-1]:null;
-  s+=T(8,183,'Result','mu')+`<rect x="62" y="164" width="116" height="28" rx="4" style="fill:${w?w[4]:'#b9bdc3'}"/>`+T(120,182.5,'Add to cart','wt b','middle');
+  s+=T(8,183,'Result','mu')+R(62,164,116,28)+`<text x="120" y="182.5" class="b" text-anchor="middle"${w?` style="fill:${w[4]}"`:''}>Add to cart</text>`;
   return s+N(k,4,T(8,213,'Inline style="…" and !important beat all three','sm mu'))}}
 ],
 js:[
@@ -2543,8 +2543,8 @@ http:[
   if(k===5)s+=R(14,126,60,10,'ink',2)+R(14,144,48,6,'sf',2)+R(14,156,56,6,'sf',2)+R(14,168,40,6,'sf',2);
   s+=T(292,84,'Server','b','middle')+R(250,92,84,96,k===4?'al':'bx')+[0,1,2,3].map(i=>R(260,102+i*20,64,12,'sf',2)+Ci(316,108+i*20,2.5,'dot')).join('');
   s+=R(128,8,84,40,k===1?'al':'bx')+T(170,33,'DNS','b','middle');
-  s+=sg(1,Pa('M48 92 C 48 52, 80 28, 126 28','la','aa')+T(170,70,'203.0.113.10','mono sm b','middle'));
-  s+=sg(2,Ln(92,116,248,116,'la')+Ln(92,122,248,122,'la')+R(161,111,18,15,'ink',2)+Pa('M164 111 v-4 a6 6 0 0 1 12 0 v4')+T(170,100,'encrypted','sm mu','middle'));
+  s+=sg(1,Pa('M82 92 C 82 52, 96 28, 126 28','la','aa')+T(170,70,'203.0.113.10','mono sm b','middle'));
+  s+=sg(2,Ln(92,116,248,116,'la')+Ln(92,122,248,122,'la')+R(161,111,18,15,'ink',2)+Pa('M164 111 v-4 a6 6 0 0 1 12 0 v4')+T(170,97,'encrypted','sm mu','middle'));
   s+=sg(3,Ln(92,146,246,146,'la','aa')+T(170,140,'GET / HTTP/1.1','mono sm','middle')+(k===3?Mv('M92 146 H246',1.2):''));
   return s+sg(4,Ln(248,174,94,174,'la','aa')+T(170,168,'200 OK + HTML','mono sm','middle')+(k===4?Mv('M248 174 H94',1.2):''))}},
 {t:'Every part of a URL has a job',d:'Protocol, domain, path, query and fragment. Reading URLs fluently makes APIs, routing and debugging much easier.',
@@ -2597,7 +2597,7 @@ react:[
 {t:'State changes, React updates only what changed',d:'React re-runs your component to get a new description of the UI, compares it with the previous one, and touches only the DOM nodes that differ.',
  s:['count is 0: React renders the UI','You click Add: setCount(1)','React renders again and compares the old tree with the new one','Only the span’s text changes in the real DOM'],
  f:k=>{const tree=(ox,val,hl,lbl)=>{let s=T(ox+75,14,lbl,'sm mu','middle')+R(ox+53,24,44,22)+T(ox+75,39.5,'div','mono sm','middle');
-   [[25,'h1','Shop'],[75,'button','Add'],[125,'span',val]].forEach(([dx,t,v],i)=>{const on=hl===i;s+=Ln(ox+75,46,ox+dx,78)+R(ox+dx-26,78,52,22,on?'ac':'bx')+T(ox+dx,93.5,t,'mono sm'+(on?' oa':''),'middle')+T(ox+dx,124,'"'+v+'"','mono sm','middle')});return s};
+   [[25,'h1','Shop'],[75,'button','Add'],[125,'span',val]].forEach(([dx,t,v],i)=>{const on=hl===i;s+=Ln(ox+75,46,ox+dx,78)+R(ox+dx-23,78,46,22,on?'ac':'bx')+T(ox+dx,93.5,t,'mono sm'+(on?' oa':''),'middle')+T(ox+dx,124,'"'+v+'"','mono sm','middle')});return s};
   let s=tree(4,'0',k===1?1:-1,'before')+N(k,2,Ln(156,62,178,62,'ln','ah')+tree(178,'1',k===3?2:-1,'after'));
   s+=R(110,148,120,30,k===1?'ac':'bx')+T(170,167.5,'count: '+(k>=1?1:0),'mono'+(k===1?' oa':''),'middle');
   return s+N(k,3,T(170,204,'Only this text is updated in the page','sm b','middle'))}},
@@ -2615,16 +2615,16 @@ node:[
  f:k=>{let s=T(8,22,'POST /api/cart','mono b')+Ln(8,74,62,74,'ln','ah')+T(10,64,'request','sm mu');
   [['logger','logs it'],['auth','login?'],['json','parse'],['handler','reply']].forEach(([n,sub],i)=>{const x=66+i*68,on=k===i+1||(k===5&&i===1),off=k===5&&i>1;s+=R(x,52,58,44,on?'ac':(off?'sf':'bx'))+T(x+29,78.5,n,'mono sm'+(on?' oa':'')+(off?' fd':''),'middle')+T(x+29,114,sub,'sm mu'+(off?' fd':''),'middle');if(i)s+=Ln(x-9,74,x-2,74,'ln','ah')});
   if(k<5)s+=Mv(`M8 74 H${k?66+(k-1)*68+29:62}`,1.2);
-  if(k===4)s+=Pa('M299 96 V150 H14','la','aa')+T(156,170,'201 Created','mono b','middle');
-  if(k===5)s+=Pa('M163 96 V150 H14','la','aa')+T(88,170,'401 Unauthorized','mono b','middle');
+  if(k===4)s+=Pa('M299 119 V150 H14','la','aa')+T(156,170,'201 Created','mono b','middle');
+  if(k===5)s+=Pa('M163 119 V150 H14','la','aa')+T(88,170,'401 Unauthorized','mono b','middle');
   return s+(k>=1&&k<=3?T(8,206,'Each one calls next() to pass the request on','sm mu'):k===5?T(8,206,'json and the handler never run','sm mu'):'')}},
 {t:'One thread, never waiting idle',d:'Node handles many requests on a single thread. While one request waits for the database, it starts on the next instead of sitting blocked.',
- s:['Three requests arrive at the same moment','Blocking: each one waits for the database before the next can start','Non-blocking Node starts all three and waits for them together','Same work, finished in about a third of the time'],
+ s:['Three requests arrive at the same moment','Blocking: each one waits for the database before the next can start','Non-blocking Node starts all three and waits for them together','Same work, finished in less than half the time'],
  f:k=>{const bar=(x,y)=>R(x,y,6,16,'ac',1)+R(x+6,y,70,16,'sf',1)+T(x+41,y+12,'DB wait','sm mu','middle')+R(x+76,y,6,16,'ac',1);
   let s=T(8,62,'Blocking','b')+T(8,148,'Node','b')+Ln(80,198,330,198,'lm','ah')+T(330,214,'time','sm mu','end');
   if(k===0)s+=T(80,110,'three requests arrive at once','sm mu');
   s+=N(k,1,[0,1,2].map(i=>bar(80+i*82,36+i*22)).join(''))+N(k,2,[0,1,2].map(i=>bar(80+i*8,122+i*22)).join(''));
-  return s+N(k,3,Ln(326,30,326,104,'la')+T(320,116,'done','sm b','end')+Ln(178,116,178,190,'la')+T(184,186,'done, about 3× sooner','sm b'))}},
+  return s+N(k,3,Ln(326,30,326,104,'la')+T(320,116,'done','sm b','end')+Ln(178,116,178,190,'la')+T(184,186,'done, about 2.5× sooner','sm b'))}},
 {t:'Keep the layers apart',d:'Routes handle HTTP, services hold the business rules, and the data layer talks to the database. Each layer only talks to the one below it.',
  s:['Route: reads the request and sends the response','Service: applies the rules, such as “stock must be above 0”','Data: runs SQL with parameters','Database: stores the rows'],
  f:k=>[['Route','HTTP in and out',"app.post('/api/cart', …)"],['Service','business rules','if (stock < 1) throw …'],['Data','SQL, safely','db.query(sql, [id])'],['Database','stores rows','cart_items table']].map(([n,d,c],i)=>{const y=6+i*53;return R(6,y,328,44,k===i?'al':'bx')+T(16,y+20,n,'b')+T(16,y+36,d,'sm mu')+T(326,y+27,c,'mono sm','end')+(i<3?Ln(60,y+45,60,y+52,'ln','ah'):'')}).join('')}
@@ -2693,7 +2693,7 @@ auth:[
  s:['You send your email and password once, over HTTPS','The server checks them and stores a session: id 7f3a belongs to Ada','The answer sets a cookie: `session=7f3a`','Every later request carries the cookie, and the server looks up who you are','Signing out deletes the session, so the same cookie now gets 401'],
  f:k=>{const out=k===4;let s=R(8,8,100,204)+T(58,28,'Browser','b','middle')+R(232,8,100,204)+T(282,28,'Server','b','middle');
   s+=R(16,152,84,50,'sf')+T(58,170,'cookie jar','sm mu','middle')+N(k,2,T(58,190,'session=7f3a','mono sm'+(out?' strike mu':''),'middle'));
-  s+=R(240,152,84,50,'sf')+T(282,170,'sessions','sm mu','middle')+N(k,1,T(282,190,out?'7f3a deleted':'7f3a → Ada','mono sm'+(k===1||out?' b':''),'middle'));
+  s+=R(240,152,84,50,'sf')+T(282,170,'sessions','sm mu','middle')+N(k,1,T(282,190,out?'deleted':'7f3a → Ada','mono sm'+(k===1||out?' b':''),'middle'));
   s+=Ln(108,44,230,44,k===0?'la':'ln',k===0?'aa':'ah')+T(170,38,'POST /login','mono sm','middle')+T(170,58,'email + password','sm mu','middle');
   s+=N(k,2,Ln(232,88,110,88,k===2?'la':'ln',k===2?'aa':'ah')+T(170,82,'200 OK','mono sm','middle')+T(170,102,'Set-Cookie:','mono sm','middle')+T(170,116,'session=7f3a','mono sm','middle'));
   return s+N(k,3,Ln(108,138,230,138,k>=3?'la':'ln',k>=3?'aa':'ah')+T(170,132,'GET /account','mono sm','middle')+T(170,152,'Cookie:','mono sm','middle')+T(170,166,'session=7f3a','mono sm','middle')
@@ -2703,7 +2703,7 @@ auth:[
  f:k=>{const X=[50,170,290];let s=[['Visitor',0],['Your app',1],['Google',2]].map(([n,i])=>R(X[i]-40,6,80,24)+T(X[i],22,n,'sm b','middle')+Ln(X[i],30,X[i],214,'dash')).join('');
   const ar=(i,j,y,l,st)=>N(k,st,Ln(X[i]+(j>i?2:-2),y,X[j]+(j>i?-4:4),y,k===st?'la':'ln',k===st?'aa':'ah')+T((X[i]+X[j])/2,y-6,l,'mono sm','middle'));
   const bx=(i,y,l,st)=>N(k,st,R(X[i]-40,y-14,80,26,k===st?'ac':'bx')+T(X[i],y+3.5,l,'sm b'+(k===st?' oa':''),'middle'));
-  s+=bx(0,52,'Sign in',0)+ar(0,2,88,'redirect to Google',1)+bx(2,122,'you agree',2)+ar(2,1,158,'?code=4b1x',3);
+  s+=bx(0,52,'Sign in',0)+ar(0,2,88,'redirect to Google',1).replace('<text',R(106,74,128,12,'ik',0)+'<text')+bx(2,122,'you agree',2)+ar(2,1,158,'?code=4b1x',3);
   return s+N(k,4,Ln(172,186,286,186,'la','aa')+T(230,180,'swap the code','mono sm','middle')+Ln(288,202,174,202,'la','aa')+T(230,216,'ada@example.com','mono sm','middle'))}}
 ],
 sec:[
@@ -2740,7 +2740,7 @@ test:[
 {t:'Red, green, refactor',d:'In test-driven development you write the test first and watch it fail, write just enough code to pass, then tidy the code while the test keeps you safe.',
  s:['Red: write a test for code that doesn’t exist yet, and watch it fail','Green: write the simplest code that makes it pass','Refactor: tidy the code; the test still passes, so nothing broke','Repeat with the next small behaviour'],
  f:k=>{const C=[[70,58,'Red','✗ 1 failed'],[270,58,'Green','✓ 1 passed'],[170,150,'Refactor','✓ still passing']],hl=i=>k===i||k===3;
-  let s=C.map(([x,y,n,r],i)=>N(k,i,Ci(x,y,32,k===i?'ac':'bx')+T(x,y+4.5,n,'b'+(k===i?' oa':''),'middle')+T(x,y+50,r,'mono sm','middle'))).join('');
+  let s=C.map(([x,y,n,r],i)=>N(k,i,Ci(x,y,32,k===i?'ac':'bx')+T(x,y+4.5,n,'b'+(k===i?' oa':''),'middle')+T(x,i<2?y-40:y+50,r,'mono sm','middle'))).join('');
   s+=N(k,1,Pa('M106 52H230',hl(1)?'la':'ln',hl(1)?'aa':'ah')+T(168,44,'make it pass','sm mu','middle'));
   s+=N(k,2,Pa('M254 94L202 126',hl(2)?'la':'ln',hl(2)?'aa':'ah')+T(246,128,'tidy up','sm mu'));
   return s+N(k,3,Pa('M138 126L86 94','la','aa')+T(94,128,'next test','sm b','end'))}}
@@ -2754,11 +2754,11 @@ perf:[
   if(k===i||k===3){const x=sc(v);s+=`<polygon points="${x-6},${y} ${x+6},${y} ${x},${y+9}" class="ac"/>`+T(x+9,y+6,'example: '+vl,'sm b')}
   return s}).join('')},
 {t:'The waterfall: what loads, and when',d:'The browser downloads the HTML first, then the files it points to. A big script without `defer` holds up the first paint; deferring it and shrinking the main image brings the main content forward.',
- s:['The browser downloads the HTML','It finds the CSS, a big script and the main image, and downloads them together','Nothing is painted until the CSS and the blocking script are done, so the main image shows at 3.6 s','Add `defer` and shrink the image: the main image shows at 1.4 s'],
+ s:['The browser downloads the HTML','It finds the CSS, a big script and the main image, and downloads them together','Nothing is painted until the CSS and the blocking script are done, and the big image arrives last, so it shows at 3.6 s','Add `defer` and shrink the image: the main image shows at 1.4 s'],
  f:k=>{const fx=k===3,X=90,W=60,sx=t=>X+t*W;
   const rows=[['page.html',0,.4,0],['styles.css',.4,fx?.8:.9,1],['app.js',.4,fx?1.8:2.6,1],[fx?'hero.avif':'hero.jpg',.4,fx?1.2:3.4,1]];
   let s=rows.map(([n,a,b,st],i)=>{const y=28+i*30,blk=i===2&&!fx&&k>=2;return N(k,st,T(8,y+14,n,'mono sm')+R(sx(a),y,Math.max(3,(b-a)*W),20,blk?'ac':i===2&&fx?'sf':'ink',2)
-   +(i===2?T(sx(b)+6,y+14,fx?'defer':'900 KB','mono sm mu'):i===3?T(sx(b)+6,y+14,fx?'180 KB':'2.4 MB','mono sm mu'):''))}).join('');
+   +(i===2?T(sx(b)+6,y+14,fx?'defer':'900 KB','mono sm mu'):i===3?T(fx?sx(1.4)+6:sx(b)-6,y+14,fx?'180 KB':'2.4 MB','mono sm '+(fx?'mu':'ik'),fx?'start':'end'):''))}).join('');
   s+=Ln(X,152,X+4*W,152,'lm')+[0,1,2,3,4].map(t=>Ln(sx(t),148,sx(t),156,'lm')+T(sx(t),170,t+' s','sm mu','middle')).join('');
   if(k===2)s+=R(8,190,12,12,'ac',2)+T(26,200,'blocks the first paint','sm mu');
   if(k===3)s+=R(8,190,12,12,'sf',2)+T(26,200,'deferred: runs once the HTML is read','sm mu');
@@ -2941,7 +2941,7 @@ react:[[2,"A Card wants to add itself to the cart. How does it tell App?",["It e
  [2,"React has compared the two trees. What changes in the real page?",["The whole page is rebuilt","Only the span’s text","Nothing until a reload"],1],
  [2,"The list was sorted. Where does the tick go?",["It stays with Shelf, matched by its key","It stays in the second row","It disappears"],0]],
 node:[[1,"`logger` called `next()`. Who gets the request now?",["The handler","`auth`, the next middleware","The browser"],1],
- [1,"Node starts the next request while the first waits. The total time…",["Stays the same","Drops to about a third","Triples"],1],
+ [1,"Node starts the next request while the first waits. The total time…",["Stays the same","Drops to less than half","Triples"],1],
  [1,"The service needs data. Who does it ask?",["The route","The data layer","The browser"],1]],
 sql:[[2,"The first row has `product_id` 2. Which product is that?",["Desk lamp","Oak shelf","Wall hook"],1],
  [1,"Lin (id 2) has no orders. In an inner JOIN, Lin…",["Appears with an empty total","Is left out","Appears twice"],1],
