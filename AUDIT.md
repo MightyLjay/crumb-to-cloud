@@ -55,7 +55,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | M6 | 2770, 2916 | Deleting your own question during a review ends the review early | Open |
 | M7 | 2133, 2800 | Each run of the playground adds 2 entries to the browser history, so Back stops working | Open |
 | M8 | 2133, 2800 | `</script>` inside a string cuts the learner's code in half | Open |
-| M9 | 2118 | The console prints `{}` for errors and Maps, nothing for `undefined`, `null` for `NaN`, and hides rejected promises | Open |
+| M9 | 2118 | The console prints `{}` for errors and Maps, nothing for `undefined`, `null` for `NaN`, and hides rejected promises | Fixed |
 | M10 | 2791–2793, 2226 | Challenge checks pass some wrong answers and refuse some right ones. The test library has no `it`, `.not`, `toBeCloseTo` or `toBeGreaterThan` | Open |
 | M11 | 2800–2801 | The checker keeps the last "All checks pass" when the new code stops it from answering | Open |
 | M12 | 1781, 1788, 2097, 2221, 2316–2324, 2782, 2862–2869, 2901, 2908, 2916 | Keyboard focus falls back to the top of the page after many buttons | Open |

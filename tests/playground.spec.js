@@ -97,3 +97,27 @@ test('a flood of output is cut short', async ({ page }) => {
   await expect(con(page)).toContainText('xxx');
   expect((await con(page).textContent()).length).toBeLessThan(6000);
 });
+
+test('the console shows every kind of value', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  const PRINTS = {
+    'console.log("text", 1, true, null)': 'text 1 true null',
+    'console.log({ a: 1, b: "two" }, [1, "x"])': '{"a":1,"b":"two"} [1,"x"]',
+    'console.log(undefined, NaN, Infinity, 10n)': 'undefined NaN Infinity 10n',
+    'console.log([NaN, undefined], { a: undefined })': '[NaN,undefined] {"a":undefined}',
+    'console.log(new Error("no stock"))': 'Error: no stock',
+    'console.log(new Map([["a", 1]]), new Set([1, 2]))': 'Map(1) {"a" => 1} Set(2) {1,2}',
+    'console.log(function add() {}, () => 1)': 'function add function',
+    'const o = { n: 1 }; o.me = o; console.log(o)': '{"n":1,"me":[circular]}',
+    'console.log(document.querySelector("#add"))': '<button id="add">',
+    'console.log(new Date(0), Symbol("s"))': '1970-01-01T00:00:00.000Z Symbol(s)',
+    'console.log(Promise.resolve(1))': 'Promise {}',
+    'console.log({ toJSON() { throw 1 } }.x, Object.create(null))': 'undefined {}',
+  };
+  for (const [code, out] of Object.entries(PRINTS)) {
+    await type(page, 'js', code);
+    await expect(con(page), code).toHaveText(out);
+  }
+  await type(page, 'js', 'Promise.reject(new TypeError("late"))');
+  await expect(con(page)).toHaveText('Error: Uncaught (in promise) TypeError: late');
+});

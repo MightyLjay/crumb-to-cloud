@@ -2136,10 +2136,25 @@ const guardHtml=h=>h.replace(/(<script\b[^>]*>)([\s\S]*?)(?=<\/script)/gi,(_,tag
 function SHIM(){
  let sent=0;const post=(t,m)=>parent.postMessage({pg:1,t:t,m:m},'*');
  const send=(t,a)=>{if(++sent>500){if(sent===501)post('warn','Only the first 500 lines are shown.');return}
-  post(t,a.map(x=>{if(typeof x==='string')return x;try{return JSON.stringify(x)}catch(e){return String(x)}}).join(' ').slice(0,5000))};
+  post(t,a.map(x=>typeof x==='string'?x:text(x,[])).join(' ').slice(0,5000))};
+ const text=(x,up)=>{try{
+  if(typeof x==='string')return JSON.stringify(x);
+  if(typeof x==='bigint')return x+'n';
+  if(typeof x==='function')return ('function '+x.name).trim();
+  if(x===null||typeof x!=='object')return String(x);
+  if(up.includes(x))return '[circular]';
+  if(x instanceof Error)return x.name+': '+x.message;
+  if(x instanceof Date)return isNaN(x)?'Invalid Date':x.toISOString();
+  if(x instanceof Element)return x.cloneNode().outerHTML.replace(/<\/[^>]*>$/,'');
+  const all=up.concat([x]),to=v=>text(v,all);
+  if(Array.isArray(x))return '['+Array.from(x,to).join(',')+']';
+  if(x instanceof Map)return 'Map('+x.size+') {'+[...x].map(([k,v])=>to(k)+' => '+to(v)).join(',')+'}';
+  if(x instanceof Set)return 'Set('+x.size+') {'+[...x].map(to).join(',')+'}';
+  const kind=Object.getPrototypeOf(x)&&x.constructor&&x.constructor.name;
+  return (kind&&kind!=='Object'?kind+' ':'')+'{'+Object.keys(x).map(k=>JSON.stringify(k)+':'+to(x[k])).join(',')+'}'}catch(e){return '[object]'}};
  console.log=(...a)=>send('log',a);console.info=console.log;console.warn=(...a)=>send('warn',a);console.error=(...a)=>send('err',a);
  addEventListener('error',e=>send('err',[e.message]));
- addEventListener('unhandledrejection',e=>send('err',['Uncaught (in promise) '+(e.reason&&e.reason.message||e.reason)]));
+ addEventListener('unhandledrejection',e=>send('err',['Uncaught (in promise)',e.reason]));
 }
 const NODE_RUN="\n;try{[{method:'GET',path:'/api/todos'},{method:'POST',path:'/api/todos',body:{title:'Learn SQL'}},{method:'POST',path:'/api/todos',body:{}},{method:'DELETE',path:'/api/todos/1'},{method:'GET',path:'/api/todos'}].forEach(function(r){var res=handle(r);console.log(r.method+' '+r.path+(r.body?' '+JSON.stringify(r.body):'')+'\\n  -> '+res.status+' '+(res.body===undefined?'':JSON.stringify(res.body))+'\\n');});}catch(e){console.error(e.message)}";
 function mountPg(s){
