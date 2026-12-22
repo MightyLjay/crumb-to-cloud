@@ -82,7 +82,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | C8 | 1093, 2655 | `defer` is described as waiting until the page shows. It waits until the HTML has been read | Open |
 | C9 | 1029, 1037, 1052, 1068, 1181 | Smaller mistakes about `<dialog>`, `const`, Vite, normalising and preview links | Open |
 | C10 | 1498, 1532, 1534, 1558 | Typed questions refuse good answers such as `201 Created` and `Tab key` | Fixed |
-| C11 | 674, 690, 852–854, 2011, 2303, 2426 | Mistakes in code samples and demos: repeated ids, a table that does not exist, the wrong package, a tip for a box already ticked | Open |
+| C11 | 674, 690, 852–854, 2011, 2303, 2426 | Mistakes in code samples and demos: repeated ids, a table that does not exist, the wrong package, a tip for a box already ticked | Fixed |
 | C12 | 2383 | The CSS picture draws `color` as a background | Open |
 
 ### Low: small interface problems and tidying

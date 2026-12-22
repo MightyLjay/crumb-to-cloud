@@ -619,6 +619,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 
 .card {
   flex: 1;
+  box-sizing: border-box;
   padding: 28px 16px;
   border-radius: 12px;
   background: #ff4f00;
@@ -677,6 +678,7 @@ render();
 // A tiny server. Every request goes through handle().
 // Below the editor you'll see five test requests and the answers.
 const todos = [{ id: 1, title: 'Learn Node', done: false }];
+let nextId = 2;
 
 function handle(req) {
   if (req.method === 'GET' && req.path === '/api/todos') {
@@ -687,7 +689,7 @@ function handle(req) {
     if (!req.body || !req.body.title) {
       return { status: 400, body: { error: 'title is required' } };
     }
-    const todo = { id: todos.length + 1, title: req.body.title, done: false };
+    const todo = { id: nextId++, title: req.body.title, done: false };
     todos.push(todo);
     return { status: 201, body: todo };
   }
@@ -703,7 +705,7 @@ function handle(req) {
   <article>
     <h1>Desk lamp, oak and brass</h1>
     <img src="/images/lamp.jpg" alt="Oak desk lamp with a brass shade"
-         width="600" height="400" loading="lazy">
+         width="600" height="400">
     <p>Price: <strong>$30</strong></p>
     <button type="button" class="buy">Add to cart</button>
   </article>
@@ -866,6 +868,11 @@ CREATE TABLE products (
   id    SERIAL PRIMARY KEY,
   name  TEXT NOT NULL,
   price NUMERIC(10, 2) NOT NULL CHECK (price >= 0)
+);
+
+CREATE TABLE users (
+  id    SERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL
 );
 
 CREATE TABLE cart_items (
@@ -2066,7 +2073,7 @@ auth:{t:'The hotel front desk',s:[
  ["Tap the card at every door","Each door reads your card, so you never say the secret word again.","The browser sends the cookie with each request, and middleware such as `requireLogin` checks it."],
  ["Some doors stay shut","Your card opens your room, not the staff room. The hotel knows who you are; you are just not allowed in.","Authorisation: a signed-in member asking for `/admin` gets `403 Forbidden`. Unknown visitors get `401`."]],
 f:k=>{const {B,O,c,o}=ctx(k);let s=N(8,236,392,236);
- s+=man(70,182)+R(20,182,130,54,'bx')+R(14,176,142,8,'sf')+L(85,258,'Front desk','POST /login','middle',o(0)||o(1));
+ s+=man(70,182)+R(20,182,130,54,'bx')+R(14,176,142,8,'sf')+L(85,258,'Front desk',o(0)?'POST /signup':'POST /login','middle',o(0)||o(1));
  s+=R(98,160,44,16,k<=1?'al':'sf',2)+P('M110 172a10 7 0 0 1 20 0M114 172a6 4 0 0 1 12 0','lm')+L(112,100,'Fingerprint book','password_hash','middle',o(0));
  s+=R(262,150,40,86,c(3,'al'))+C(294,196,1.8,'ink')+T(282,170,'12','sm mu')+R(306,182,8,16,c(3,'ac','ink'),1)+L(292,258,'Your room','/account','middle',o(3));
  s+=R(334,150,40,86,c(4,'al'))+C(342,196,1.8,'ink')+R(330,130,48,16,'sf',2)+T(354,142,'Staff','sm')+L(354,64,'Staff room','403 Forbidden','middle',o(4));
@@ -2400,7 +2407,7 @@ function mountPerf(){
   $('#pfW').setAttribute('aria-label',`Loading waterfall. The main image shows after ${r.lcp.toFixed(1)} seconds.`);
   $('#pfW').innerHTML=r.rows.map(f=>`<span class="fn">${esc(f.n)}</span><span class="tr"><i class="${f.blk?'blk':''}${f.lazy?' lz':''}${f.ch?' ch':''}" style="left:${pc(f.a)};width:max(3px,${pc(f.b-f.a)})"></i><b style="left:${pc(r.lcp)}"></b></span>`).join('')
    +`<span></span><span class="ax">${[0,2,4,6,8,10].map(i=>`<em style="left:${pc(i)}">${i} s</em>`).join('')}</span>`;
-  const tip=!on.img?'The 2.4 MB image is the biggest file, and it is the main content. Compress it first.':!on.js?'The big script blocks the first paint and makes taps slow. Split and defer it.':!on.lazy?'Photos far down the page still share the connection with the main image. Lazy-load them.':!on.dim?'Images without a width and height push the text down as they arrive. Give them both.':!on.cdn?'Every trip still crosses an ocean. A CDN serves copies from nearby.':!on.cache?'All three are good. Tick the last box to see a repeat visit.':'A repeat visit reuses almost everything, so the page is nearly instant.';
+  const tip=on.cache?'A repeat visit reuses almost everything, so the page is nearly instant. Untick the last box to see a first visit.':!on.img?'The 2.4 MB image is the biggest file, and it is the main content. Compress it first.':!on.js?'The big script blocks the first paint and makes taps slow. Split and defer it.':!on.lazy?'Photos far down the page still share the connection with the main image. Lazy-load them.':!on.dim?'Images without a width and height push the text down as they arrive. Give them both.':!on.cdn?'Every trip still crosses an ocean. A CDN serves copies from nearby.':'All three are good. Tick the last box to see a repeat visit.';
   $('#pfN').innerHTML=`<b>Downloaded up front: ${r.kb>=1000?(r.kb/1000).toFixed(1)+' MB':r.kb+' KB'}.</b> ${tip}`};
  $('#pfDm').addEventListener('change',e=>{const i=e.target.closest('[data-o]');if(!i)return;on[i.dataset.o]=i.checked;draw()});draw()}
 /* ---------- hero checklist ---------- */
@@ -2525,7 +2532,7 @@ git:[
  s:['A command you will type often','git: the program to run','commit: the subcommand, what git should do','-m: an option, short for “message”','"Add cart": the value given to -m'],
  f:k=>{const ps=['git','commit','-m','"Add cart"'],c=chips(ps,(340-chipsW(ps))/2,30,k?[k-1]:[]);let s=c.s;
   if(k){const p=c.pos[k-1];s+=N(k,k,br(p[0],p[0]+p[1],68,['program','subcommand','option','value'][k-1]))}
-  const q=['npm','install','express','--save-dev'],d=chips(q,(340-chipsW(q))/2,140,[]);
+  const q=['npm','install','vitest','--save-dev'],d=chips(q,(340-chipsW(q))/2,140,[]);
   return s+T(170,128,'Same shape, another tool','mu','middle')+d.s+d.pos.map((p,i)=>T(p[0]+p[1]/2,194,['program','subcommand','package','option'][i],'sm mu','middle')).join('')}}
 ],
 http:[

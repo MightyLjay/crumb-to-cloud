@@ -35,3 +35,36 @@ test('the Git example works when you follow it', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the SQL example runs from top to bottom', () => {
+  const db = new DatabaseSync(':memory:');
+  const statements = sample('x-sql').split(';').map(s => s.trim()).filter(Boolean);
+  for (const sql of statements) expect(() => db.prepare(sql).all(), sql).not.toThrow();
+  const tables = [...sample('x-sql').matchAll(/REFERENCES (\w+)/g)].map(m => m[1]);
+  for (const t of tables) expect(sample('x-sql'), `${t} is created first`).toContain(`CREATE TABLE ${t} `);
+  db.close();
+});
+
+test('the starter server never gives two to-dos the same id', async ({ page }) => {
+  await open(page, { hash: 'node' });
+  const starter = await page.locator('#ed').inputValue();
+  await page.locator('#ed').fill(`${starter}
+const add = () => handle({ method: 'POST', path: '/api/todos', body: { title: 'x' } });
+add(); todos.shift(); add();
+console.log('repeated ids:', todos.length - new Set(todos.map(t => t.id)).size);`);
+  await expect(page.locator('#con')).toContainText('repeated ids: 0');
+});
+
+test('the speed tip names what is still missing, and a repeat visit never blames the image', async ({ page }) => {
+  await open(page, { hash: 'perf' });
+  const box = name => page.locator(`#pfDm [data-o=${name}]`);
+  const tip = page.locator('#pfN');
+  for (const [name, words] of [['img', 'Compress'], ['js', 'Split and defer'], ['lazy', 'Lazy-load'], ['dim', 'width and height'], ['cdn', 'CDN serves']]) {
+    await expect(tip, name).toContainText(words);
+    await box(name).check();
+  }
+  await expect(tip).toContainText('Tick the last box');
+  await box('img').uncheck();
+  await box('cache').check();
+  await expect(tip).toContainText('A repeat visit reuses almost everything');
+});
