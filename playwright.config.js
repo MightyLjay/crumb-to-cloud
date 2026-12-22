@@ -7,7 +7,7 @@ module.exports = defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   timeout: 30_000,
-  workers: 7,
+  workers: '60%',
   reporter: [['list']],
   projects: [
     { name: 'page', testIgnore: /model/, use },
