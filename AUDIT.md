@@ -90,7 +90,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | L1 | 2895–2896 | Previous and Next look active at the ends but do nothing | Open |
 | L2 | 2913 | Blank or repeated answers in your own question are dropped or accepted without a word | Open |
 | L3 | 2786, 2915 | The "Added." message stays when you move to another stop | Open |
-| L4 | 2752, 2779 | Skipping every question ends with "0 of 0" | Open |
+| L4 | 2752, 2779 | Skipping every question ends with "0 of 0" | Fixed |
 | L5 | 2773 | The lesson quiz does not update after answering the same question in a review | Open |
 | L6 | 1789 | Road map months overlap on a 320 px screen | Open |
 | L7 | 1840, 1915, 1917, 1960, 2209, 2437, 2438, 2491, 2509, 2510, 2542, 2586, 2597, 2634, 2652 | Lines and labels cross text in 15 drawings, and the Git demo cuts off a label | Open |

@@ -105,3 +105,10 @@ test('deleting a question that waits its turn only shortens the review', async (
   await expect(panel(page)).toContainText('Review · 1 of 7');
   await expect(panel(page).locator('.qq')).toHaveText(shown);
 });
+
+test('skipping every question does not claim a score', async ({ page }) => {
+  await open(page);
+  await page.locator('#rv').click();
+  for (let i = 0; i < 5; i++) await panel(page).locator('[data-r=skip]').click();
+  await expect(panel(page)).not.toContainText('0 of 0');
+});

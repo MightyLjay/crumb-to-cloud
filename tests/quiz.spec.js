@@ -127,3 +127,9 @@ test('answers survive a reload', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#quiz [data-qm="html-0"]')).toHaveAttribute('aria-label', 'Question 1: 33% locked in');
 });
+
+test('skipping every question does not claim a score', async ({ page }) => {
+  await open(page, { hash: 'css' });
+  for (let i = 0; i < 8; i++) await page.locator('#quiz [data-qz=skip]').click();
+  await expect(page.locator('#quiz')).not.toContainText('0 of 0');
+});
