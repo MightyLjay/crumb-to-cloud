@@ -57,6 +57,7 @@ function applyTheme(){
  if(cur)for(const e of cur.edges)if(e.mat)e.mat.color.set(PC.tube);
  PKC=PC.pk.map(c=>new THREE.Color(c));
  if(cur)for(const n of cur.nodes)if(n.v)n.v.key='';
+ if(bd)renderPanel(); // the pictures of the parts
 }
 applyTheme();
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -82,22 +83,33 @@ function queueCubes(n){
 const pct=n=>n.util>2?'over 200%':Math.round(n.util*100)+'%';
 const qTxt=n=>n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s behind':'flowing';
 
+// Draws one connection. It's called again when one of its parts moves.
+function drawEdge(e){
+ const old=e.obj;if(old){world.remove(old);old.geometry.dispose();tmpGeos.splice(tmpGeos.indexOf(old.geometry),1)}
+ const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B),dash=e.kind==='a'||e.kind==='r';
+ const C=A.clone().add(B).multiplyScalar(.5);C.y+=1.2+dist*.12;e.curve=new THREE.QuadraticBezierCurve3(A,C,B);
+ const g=dash?new THREE.BufferGeometry().setFromPoints(e.curve.getPoints(40)):new THREE.TubeGeometry(e.curve,36,.045,6,false);tmpGeos.push(g);
+ if(!old){e.mat=(dash?M.dashE:M.tube).clone();e.mat.color.set(PC.tube);tmpGeos.push(e.mat)}
+ e.obj=dash?new THREE.Line(g,e.mat).computeLineDistances():new THREE.Mesh(g,e.mat);world.add(e.obj);
+}
+// The floor you build on: a sheet of dots that fades out at its sides.
+function dots(){
+ const w=BOARD.x1-BOARD.x0+4,h=BOARD.z1-BOARD.z0+4,u=32,c=document.createElement('canvas');c.width=w*u;c.height=h*u;const x=c.getContext('2d');x.fillStyle=PC.k2.client;
+ for(let i=0;i<=w;i++)for(let j=0;j<=h;j++){const a=Math.min(1,Math.min(i,w-i,j,h-j)/4);if(a<=0)continue;x.globalAlpha=a*.5;x.beginPath();x.arc(i*u,j*u,2.6,0,7);x.fill()}
+ const t=new THREE.CanvasTexture(c);t.anisotropy=8;const g=new THREE.PlaneGeometry(w,h),m=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false});tmpGeos.push(g,m,t);
+ const me=new THREE.Mesh(g,m);me.rotation.x=-Math.PI/2;me.position.set((BOARD.x0+BOARD.x1)/2,.003,(BOARD.z0+BOARD.z1)/2);return me;
+}
 let pickables=[];
 function buildScene(s,had){
  scene.remove(world);tmpGeos.forEach(g=>g.dispose());tmpGeos=[];world=new THREE.Group();scene.add(world);labelsBox.textContent='';pickables=[];
  for(let i=0;i<MAXP;i++)if(P[i].on){P[i].on=false;free.push(i);IM.setMatrixAt(i,Z)}IM.instanceMatrix.needsUpdate=true;
  s.zl=[];moved=false;
- {const xs=s.nodes.map(n=>n.d.x),zs=s.nodes.map(n=>n.d.z),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,r=Math.hypot(Math.max(...xs)-cx,Math.max(...zs)-cz)+5,c=sun.shadow.camera;
+ {const g=s.def.yard,xs=g?[BOARD.x0,BOARD.x1]:s.nodes.map(n=>n.d.x),zs=g?[BOARD.z0,BOARD.z1]:s.nodes.map(n=>n.d.z),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,r=Math.hypot(Math.max(...xs)-cx,Math.max(...zs)-cz)+5,c=sun.shadow.camera;
  sun.target.position.set(cx,0,cz);sun.position.set(cx-16,34,cz+12);Object.assign(c,{left:-r,right:r,top:r,bottom:-r,near:1,far:90});c.updateProjectionMatrix();shadowDirty=true}
  (s.def.zones||[]).forEach(([label,x0,z0,x1,z1],i)=>{const a=x0+.18,b=x1-.18,c=-z1+.18,d=-z0-.18,r=1.1,sh=new THREE.Shape();sh.moveTo(a+r,c);sh.lineTo(b-r,c);sh.quadraticCurveTo(b,c,b,c+r);sh.lineTo(b,d-r);sh.quadraticCurveTo(b,d,b-r,d);sh.lineTo(a+r,d);sh.quadraticCurveTo(a,d,a,d-r);sh.lineTo(a,c+r);sh.quadraticCurveTo(a,c,a+r,c);const g=new THREE.ShapeGeometry(sh);tmpGeos.push(g);const me=new THREE.Mesh(g,M.zone);me.rotation.x=-Math.PI/2;me.position.y=.004+i*.001;world.add(me);
   const el=document.createElement('div');el.className='zl';el.textContent=label;labelsBox.appendChild(el);s.zl.push({el,x0,z0,x1,z1})});
- for(const e of s.edges){
-  const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B);
-  const C=A.clone().add(B).multiplyScalar(.5);C.y+=1.2+dist*.12;e.curve=new THREE.QuadraticBezierCurve3(A,C,B);
-  if(e.kind==='a'||e.kind==='r'){const g=new THREE.BufferGeometry().setFromPoints(e.curve.getPoints(40));tmpGeos.push(g);const mt=e.mat=M.dashE.clone();mt.color.set(PC.tube);tmpGeos.push(mt);const l=new THREE.Line(g,mt);l.computeLineDistances();world.add(l)}
-  else{const g=new THREE.TubeGeometry(e.curve,36,.045,6,false);tmpGeos.push(g);const mt=e.mat=M.tube.clone();mt.color.set(PC.tube);tmpGeos.push(mt);world.add(new THREE.Mesh(g,mt))}
-  e.fade=0;
- }
+ if(s.def.yard)world.add(dots());
+ for(const e of s.edges){e.obj=null;drawEdge(e);e.fade=0}
  for(const n of s.nodes){
   const g=new THREE.Group();g.position.set(n.d.x,0,n.d.z);world.add(g);
   const ring=new THREE.Mesh(SG.ring,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);

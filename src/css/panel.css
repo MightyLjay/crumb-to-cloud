@@ -35,14 +35,14 @@
 .stepper button{width:44px;height:44px;border:0;background:transparent;font-size:20px;font-weight:800;color:var(--ink)}
 .stepper output{min-width:30px;text-align:center;font-weight:800}
 .back{margin-bottom:12px}
-body.learn #hx,body.tracing #dock,body.tracing #hud,body.tracing .nl i{display:none}
-body.learn #panel{padding-bottom:0}
-@media(min-width:900px){body.learn #app{grid-template-columns:minmax(0,1fr) 460px}}
-@media(max-width:899px){body.learn #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body.learn #panel{position:static;transform:none;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body.learn #pclose{display:none}}
+body:is(.learn,.build) #hx,body.tracing #dock,body.tracing #hud,body.tracing .nl i{display:none}
+body:is(.learn,.build) #panel{padding-bottom:0}
+@media(min-width:900px){body:is(.learn,.build) #app{grid-template-columns:minmax(0,1fr) 460px}}
+@media(max-width:899px){body:is(.learn,.build) #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body:is(.learn,.build) #panel{position:static;transform:none;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body:is(.learn,.build) #pclose{display:none}}
 @media(max-width:899px) and (orientation:portrait){body.learn.writing #app{grid-template-rows:minmax(0,35fr) minmax(0,65fr)}} /* typing needs more room than looking */
-@media(max-width:899px) and (orientation:landscape){body.learn #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body.learn #panel{border-top:0;border-left:1px solid var(--line)}}
-@media(max-width:899px){body.learn #hud{padding:5px 12px;top:8px;left:8px}body.learn #hud>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body.learn #hud b{font-size:15px}}
-@media(max-width:600px){body.learn #panel .lvl,body.learn #pbody>h2{display:none}body.learn #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}#pbody>.more>summary{min-height:38px}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
+@media(max-width:899px) and (orientation:landscape){body:is(.learn,.build) #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body:is(.learn,.build) #panel{border-top:0;border-left:1px solid var(--line)}}
+@media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #hud>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
+@media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.learn,.build) #pbody>h2{display:none}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
 .stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:18px}
 .stg button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid var(--line);background:transparent;color:var(--mute);font-weight:600;font-size:15px}
 .stg button.dn{border-color:var(--mute)}
@@ -84,7 +84,7 @@ body.learn #panel{padding-bottom:0}
 .found{margin-top:10px;font-size:15px!important;font-weight:700}
 #panel .key{padding:20px;border-radius:14px;background:var(--pink);color:var(--dk);font-size:22px;line-height:1.25;font-weight:800}
 #pbody dl{margin:6px 0 0;display:grid;gap:8px}#pbody dl div{display:block}#pbody dt{display:inline;font-weight:800}#pbody dt::after{content:': '}#pbody dd{display:inline;margin:0}
-#pbody .btn:is([data-full],[data-run]){margin-top:16px}
+#pbody .btn:is([data-full],[data-run],[data-keep]){margin-top:16px}
 .lnav{position:sticky;bottom:0;z-index:2;margin:20px -22px 0;padding:12px 22px max(12px,env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line)}
 .say{min-height:146px;padding-bottom:10px}
 .say>code{display:inline-block;margin-top:8px}

@@ -5,7 +5,7 @@ function spawn(e){
  P[i]={on:true,e,t:0,dur:1.1+e.curve.v0.distanceTo(e.curve.v2)*.035,err,burst:-1};IM.setColorAt(i,PKC[err?3:c]);IM.instanceColor.needsUpdate=true;
 }
 function stepPackets(dt){
- const vs=G.play?Math.sqrt(G.speed):0,dv=dt*vs;
+ const vs=G.play?Math.sqrt(pace()):0,dv=dt*vs;
  if(vs)for(const e of cur.edges){if(e.flow<=0||e.off)continue;e.acc+=dv*(.35+1.5*Math.sqrt(e.flow/cur.maxF));let k=0;while(e.acc>=1&&k<4){e.acc-=1;k++;spawn(e)}if(e.acc>3)e.acc=0}
  dum.quaternion.copy(cam.quaternion);
  for(let i=0;i<MAXP;i++){const p=P[i];if(!p.on)continue;

@@ -1,6 +1,6 @@
 /* ---------- Simulation ---------- */
 const G={play:!RM,speed:1,daily:false,auto:false};
-let cur=null,stack=[],scId='web',sel=null,ls=null;
+let cur=null,stack=[],scId='web',sel=null,ls=null,bd=null;
 const clockH=t=>(6+t/120*24)%24;
 const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,1):1;
 const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);

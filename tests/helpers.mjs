@@ -20,8 +20,9 @@ export const browser = await chromium.launch({
   args: [...(gpu ? ['--use-angle=d3d11', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'],
 });
 
-export async function open(ctxOpts, hash, tag) {
-  const ctx = await browser.newContext(ctxOpts);
+// same: open a second tab in that context instead of a fresh browser.
+export async function open(ctxOpts, hash, tag, same) {
+  const ctx = same || await browser.newContext(ctxOpts);
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`[${tag}] ${e.message}${(/\.html:\d+/.exec(e.stack) || [''])[0].replace(/.*:/, ' at line ')}`));
   await pg.route('**/*', r => {

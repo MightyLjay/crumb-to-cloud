@@ -10,10 +10,10 @@
 .ib{width:44px;height:44px;border-radius:10px;border:0;background:var(--soft);display:grid;place-items:center;flex:none;padding:0}
 .ib svg{width:18px;height:18px;fill:currentColor}
 .r2{display:none;flex-wrap:wrap;gap:8px;padding:8px 0 4px}
-body.ctrls:not(.learn) .r2{display:flex}
+body.ctrls:not(.learn,.build) .r2{display:flex}
 #evs{display:contents}
 .chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);font-weight:600;white-space:nowrap}
 .chip[aria-pressed=true],.chip[aria-expanded=true]{background:var(--em);color:var(--dk)}
 .chip.on{background:var(--pink);color:var(--dk)}
-#guide,body.learn #ctl,body.recap #dock{display:none}
-@media(max-width:899px){body:not(.learn) .r1{flex-wrap:wrap}body:not(.learn) #guide{display:block}#guide,#ctl{flex:1 1 40%}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}
+#guide,body:is(.learn,.build) #ctl,body.recap #dock{display:none}
+@media(max-width:899px){body:not(.learn,.build) .r1{flex-wrap:wrap}body:not(.learn,.build) #guide{display:block}#guide,#ctl{flex:1 1 40%}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}

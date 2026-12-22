@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>System architecture lab</title>
-<meta name="description" content="An interactive 3D lab for learning system architecture from scratch. Twelve beginner lessons grow one online shop from a single server to load balancer, cache, CDN, replicas, queue, timeouts, shards, logins, database indexes and rate limits: break the model, follow one request through real code line by line in JavaScript, TypeScript, Python, Java, Kotlin, C#, Go, PHP, Ruby or Rust, change the code and watch what happens. Then explore models of a web app, a sharded backend, video streaming, chat, ride hailing and Kubernetes microservices; tap a component to learn it, zoom inside it, push traffic, kill nodes and watch requests flow, queues fill and latency climb over time. Every component is drawn as an everyday object that works the same way: a toll plaza, a vending machine, a bank vault, a conveyor belt. Also a system design simulator or distributed systems playground.">
+<meta name="description" content="An interactive 3D lab for learning system architecture from scratch. Twelve beginner lessons grow one online shop from a single server to load balancer, cache, CDN, replicas, queue, timeouts, shards, logins, database indexes and rate limits: break the model, follow one request through real code line by line in JavaScript, TypeScript, Python, Java, Kotlin, C#, Go, PHP, Ruby or Rust, change the code, write the missing line yourself and watch what happens. Then build your own system in a sandbox with five challenges, and explore models of a web app, a sharded backend, video streaming, chat, ride hailing and Kubernetes microservices; tap a component to learn it, zoom inside it, push traffic, kill nodes and watch requests flow, queues fill and latency climb over time. Every component is drawn as an everyday object that works the same way: a toll plaza, a vending machine, a bank vault, a conveyor belt. Also a system design simulator or distributed systems playground.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -22,13 +22,13 @@ h2,h3,p,ol{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line)}
 #top h1{margin:0;font-size:18px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
-#sc,#ls,#lg,.pick select{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%}
+#sc,#ls,#bs,#lg,.pick select{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%;text-overflow:ellipsis}
 #crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px;color:var(--mute)}
-#mode{display:flex;border-radius:10px;background:var(--soft);padding:3px}
-#mode button{min-height:38px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-weight:700}
-#mode button[aria-pressed=true]{background:var(--em);color:var(--dk)}
-body.learn #sc,body.learn #crumbs,body:not(.learn) #ls,body:not(.srv) #lg,#crumbs:empty{display:none}
-@media(max-width:600px){#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ls,#sc{flex:1 1 150px}}
+#mode{display:flex;border-radius:10px;background:var(--soft)}
+#mode button{min-height:44px;padding:0 14px;border:3px solid transparent;border-radius:11px;background:transparent padding-box;color:var(--mute);font-weight:700}
+#mode button[aria-pressed=true]{background-color:var(--em);color:var(--dk)}
+body:is(.learn,.build) :is(#sc,#crumbs),body:not(.learn) #ls,body:not(.build) #bs,body:not(.srv) #lg,#crumbs:empty{display:none}
+@media(max-width:600px){#top{gap:6px 8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}#mode button{padding:0 7px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ls,#sc,#bs{flex:1 1 120px}}
 #crumbs button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}
 #app{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
 #left{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
@@ -46,7 +46,7 @@ body.learn #sc,body.learn #crumbs,body:not(.learn) #ls,body:not(.srv) #lg,#crumb
 .nl.sel:not(.hot,.down,.warm){background:var(--ink);color:var(--panel)}.nl.sel:not(.hot,.down,.warm) :is(b,i){color:var(--panel)}.nl.sel{z-index:2}
 .zl{position:absolute;left:0;top:0;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap;pointer-events:none}
 #hud{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:7px 14px;background:var(--panel);border-radius:12px;box-shadow:0 1px 4px #1d262218;max-width:calc(100% - 24px)}
-#hud[data-all="0"] .x,body.learn #hud .x{display:none}
+#hud[data-all="0"] .x,body:is(.learn,.build) #hud .x{display:none}
 #hud span{display:block;font-size:13px;color:var(--mute);line-height:1.25}
 #hud b{display:block;font-size:18px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 #hud b.bad{color:var(--bad)}
@@ -74,13 +74,13 @@ body.learn #sc,body.learn #crumbs,body:not(.learn) #ls,body:not(.srv) #lg,#crumb
 .ib{width:44px;height:44px;border-radius:10px;border:0;background:var(--soft);display:grid;place-items:center;flex:none;padding:0}
 .ib svg{width:18px;height:18px;fill:currentColor}
 .r2{display:none;flex-wrap:wrap;gap:8px;padding:8px 0 4px}
-body.ctrls:not(.learn) .r2{display:flex}
+body.ctrls:not(.learn,.build) .r2{display:flex}
 #evs{display:contents}
 .chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);font-weight:600;white-space:nowrap}
 .chip[aria-pressed=true],.chip[aria-expanded=true]{background:var(--em);color:var(--dk)}
 .chip.on{background:var(--pink);color:var(--dk)}
-#guide,body.learn #ctl,body.recap #dock{display:none}
-@media(max-width:899px){body:not(.learn) .r1{flex-wrap:wrap}body:not(.learn) #guide{display:block}#guide,#ctl{flex:1 1 40%}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}
+#guide,body:is(.learn,.build) #ctl,body.recap #dock{display:none}
+@media(max-width:899px){body:not(.learn,.build) .r1{flex-wrap:wrap}body:not(.learn,.build) #guide{display:block}#guide,#ctl{flex:1 1 40%}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}
 #panel{background:var(--panel);overflow-y:auto;border-left:1px solid var(--line);padding:20px 22px 28px;overscroll-behavior:contain}
 #pclose{display:none;float:right}
 @media(max-width:899px){#panel{position:fixed;left:0;right:0;bottom:0;max-height:62%;z-index:30;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -10px 30px #0004;padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}#panel.open{transform:none}#pclose{display:inline-block}}
@@ -118,14 +118,14 @@ body.ctrls:not(.learn) .r2{display:flex}
 .stepper button{width:44px;height:44px;border:0;background:transparent;font-size:20px;font-weight:800;color:var(--ink)}
 .stepper output{min-width:30px;text-align:center;font-weight:800}
 .back{margin-bottom:12px}
-body.learn #hx,body.tracing #dock,body.tracing #hud,body.tracing .nl i{display:none}
-body.learn #panel{padding-bottom:0}
-@media(min-width:900px){body.learn #app{grid-template-columns:minmax(0,1fr) 460px}}
-@media(max-width:899px){body.learn #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body.learn #panel{position:static;transform:none;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body.learn #pclose{display:none}}
+body:is(.learn,.build) #hx,body.tracing #dock,body.tracing #hud,body.tracing .nl i{display:none}
+body:is(.learn,.build) #panel{padding-bottom:0}
+@media(min-width:900px){body:is(.learn,.build) #app{grid-template-columns:minmax(0,1fr) 460px}}
+@media(max-width:899px){body:is(.learn,.build) #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body:is(.learn,.build) #panel{position:static;transform:none;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body:is(.learn,.build) #pclose{display:none}}
 @media(max-width:899px) and (orientation:portrait){body.learn.writing #app{grid-template-rows:minmax(0,35fr) minmax(0,65fr)}} /* typing needs more room than looking */
-@media(max-width:899px) and (orientation:landscape){body.learn #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body.learn #panel{border-top:0;border-left:1px solid var(--line)}}
-@media(max-width:899px){body.learn #hud{padding:5px 12px;top:8px;left:8px}body.learn #hud>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body.learn #hud b{font-size:15px}}
-@media(max-width:600px){body.learn #panel .lvl,body.learn #pbody>h2{display:none}body.learn #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}#pbody>.more>summary{min-height:38px}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
+@media(max-width:899px) and (orientation:landscape){body:is(.learn,.build) #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body:is(.learn,.build) #panel{border-top:0;border-left:1px solid var(--line)}}
+@media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #hud>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
+@media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.learn,.build) #pbody>h2{display:none}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
 .stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:18px}
 .stg button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid var(--line);background:transparent;color:var(--mute);font-weight:600;font-size:15px}
 .stg button.dn{border-color:var(--mute)}
@@ -167,7 +167,7 @@ body.learn #panel{padding-bottom:0}
 .found{margin-top:10px;font-size:15px!important;font-weight:700}
 #panel .key{padding:20px;border-radius:14px;background:var(--pink);color:var(--dk);font-size:22px;line-height:1.25;font-weight:800}
 #pbody dl{margin:6px 0 0;display:grid;gap:8px}#pbody dl div{display:block}#pbody dt{display:inline;font-weight:800}#pbody dt::after{content:': '}#pbody dd{display:inline;margin:0}
-#pbody .btn:is([data-full],[data-run]){margin-top:16px}
+#pbody .btn:is([data-full],[data-run],[data-keep]){margin-top:16px}
 .lnav{position:sticky;bottom:0;z-index:2;margin:20px -22px 0;padding:12px 22px max(12px,env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line)}
 .say{min-height:146px;padding-bottom:10px}
 .say>code{display:inline-block;margin-top:8px}
@@ -182,13 +182,47 @@ body.learn #panel{padding-bottom:0}
 .hints{margin:12px 0 0;padding-left:22px;display:grid;gap:8px}.hints:empty{display:none}.hints li::marker{font-weight:800;color:var(--go)}
 .wv.idle:empty{display:none}.wv.idle{background:none;padding:0}.wv.no>p:first-child>b{color:var(--bad)}
 .hints li,.stuck{scroll-margin:12px 0 90px}.stuck{margin-top:10px!important}
+body.build #gl,body.build .nl{touch-action:none}
+#hd{position:absolute;left:0;top:0;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--em);color:var(--dk);font-weight:700;font-size:15px;box-shadow:0 1px 4px #1d262230;touch-action:none;cursor:crosshair;z-index:2}
+#hd[hidden]{display:none}
+#rub{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rub path{fill:none;stroke:var(--em);stroke-width:3;stroke-dasharray:7 6;stroke-linecap:round}
+.kit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.kit button{display:grid;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
+.kit img{width:min(88px,100%);height:auto;aspect-ratio:1;mix-blend-mode:normal}
+.kit b{font-size:14px;font-weight:700;text-align:center}.kit small{font-size:13px;color:var(--mute)}
+.kit button:hover{box-shadow:inset 0 0 0 2px var(--em)}
+.goals{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:2px}
+.goals li{display:flex;gap:10px;padding:7px 0;font-weight:600;font-size:16px;line-height:1.4}
+.goals li>span{flex:1}.goals small{display:block;font-size:15px;font-weight:400;color:var(--mute)}.goals .no small{color:var(--ink)}
+.goals svg,.fine svg{flex:none;width:20px;height:20px;margin-top:1px;fill:none;stroke:var(--em);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.goals svg.x{stroke:var(--bad)}
+.goals i{flex:none;width:20px;height:20px;border:2px solid var(--mute);border-radius:50%;margin-top:1px}
+.goals .on i{border-color:var(--em);border-top-color:transparent;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.goals.old{opacity:.6}
+.goals .more,.why .more{margin:0;border:0}.goals .more>summary,.why .more>summary{min-height:44px}.goals .more>:last-child,.why .more>:last-child{margin-bottom:6px!important}
+.why{margin-top:12px;padding:11px 14px 0;border-radius:12px;background:var(--soft);box-shadow:inset 4px 0 0 var(--red)}.why.soft{box-shadow:inset 4px 0 0 var(--amber)}.why>p{font-weight:600}.why>p:last-child{padding-bottom:11px}
+.fine{margin-top:12px;color:var(--mute);font-weight:600}.fine svg{margin:0 7px -4px 0}
+.cn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cn button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 14px;border:0;border-radius:999px;background:var(--soft);font-weight:600;font-size:15px}
+.cn i{font:700 20px/1 inherit;font-style:normal;width:22px;height:22px;display:grid;place-items:center;color:var(--mute)}
+.cn.can button{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}.cn.can i{color:var(--go)}
+.bt{justify-content:flex-start}.bt span{flex:1}.bt .btn{padding:0 12px;white-space:nowrap}.bt .btn.go{padding:0 18px}.bt [aria-disabled=true]{opacity:.45}
+.svd{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}#bsave+.svd{margin-top:12px}.svd span{flex:1;font-weight:600;overflow-wrap:anywhere}.svd small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+#pbody #bsave{margin-top:2px}
+@media(max-width:600px){.kit b{font-size:13px}.kit button{padding-bottom:7px}.kit img{width:64px}.bt{gap:6px}.bt .btn{padding:0 10px;font-size:15px}.bt .btn.go{padding:0 14px}}
+.ph{display:flex;align-items:center;gap:12px}.ph .btn{font-size:20px}#panel .ph h2{margin:0}#panel .ph+p{margin-top:14px}
+body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build #pbody>*{flex:none}body.build #pbody>.lnav{margin-top:auto}body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:20px}
+@media(max-width:899px){body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:12px}}
+@media(max-width:899px) and (orientation:portrait){body.build #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:899px){.bt{gap:6px}.bt .btn{padding:0 10px}.bt .btn.go{padding:0 14px}}
+@media(max-width:600px){body.build #hud{gap:2px 10px;padding:5px 10px}}
 </style>
 </head>
 <body>
 <header id="top">
  <h1>System architecture lab</h1>
- <div id="mode" role="group" aria-label="Learn or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
+ <div id="mode" role="group" aria-label="Learn, build or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="build" aria-pressed="false">Build</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
  <select id="ls" aria-label="Choose a lesson"></select>
+ <select id="bs" aria-label="Choose a challenge"></select>
  <select id="sc" aria-label="Choose a system">
   <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
   <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
@@ -208,6 +242,7 @@ body.learn #panel{padding-bottom:0}
    <div id="hud" data-all="0" aria-live="off">
     <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
     <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
+    <div id="h-d" hidden><span>Coins</span><b id="h-coin">–</b></div>
     <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
     <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
     <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
@@ -215,6 +250,8 @@ body.learn #panel{padding-bottom:0}
     <p id="hsub"></p>
    </div>
    <div id="tag" hidden></div>
+   <svg id="rub" hidden aria-hidden="true"><path d=""/></svg>
+   <button id="hd" type="button" hidden>Connect</button>
    <div id="log" aria-live="polite"></div>
    <p id="msg">Loading the 3D engine…</p>
   </div>
@@ -1571,6 +1608,215 @@ function verdict(ex,x){
  if(x.r){const why=ex.judge(x.r);return {ok:!why,why}}
  return {ok:false,why:explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
 }
+/* ---------- Build your own system: parts, rules and challenges ---------- */
+// A design is {parts:[{id,t,x,z,n}], links:[[from,to]]}. Everything it does comes out of tick(): this file only says where each kind of request goes.
+// to: what a part may send requests to. price: coins a day. x, z: where a new one lands. many: how many can stand in one spot.
+const KIT={
+ users:{to:['cdn','lb','app']},
+ cdn:{price:5,to:['lb','app'],x:-7.5,more:{hit:.95}},
+ lb:{price:5,to:['app'],x:-3.5,more:{bal:true}},
+ app:{price:10,to:['cache','db','replica','queue','notify'],x:1.5,many:16},
+ cache:{price:8,to:[],x:7.5,z:-4.5,more:{hit:.9}},
+ db:{price:20,to:['replica'],x:7.5},
+ replica:{price:20,to:[],x:13,many:6,more:{label:'Replica'}},
+ queue:{price:2,to:['worker'],x:1.5,z:5},
+ worker:{price:3,to:['notify'],x:7.5,z:5,many:8,more:{label:'Worker',cap:400}},
+ notify:{price:0,to:[],x:13,z:5}
+};
+const BOARD={x0:-15,x1:17,z0:-10,z1:10,gap:3.4,max:24}; // the floor you build on, how close two parts may stand, and how many fit
+// The part of the floor to look at: all the parts, with some room to add more.
+const yard=d=>{const v=(k,m,a)=>m(a,...d.parts.map(p=>p[k]+(a<0?-1.7:1.7)));return {x0:v('x',Math.min,-12.7),x1:v('x',Math.max,10),z0:v('z',Math.min,-5),z1:v('z',Math.max,5)}};
+// The free spot closest to where you want a part.
+function spotFor(d,x,z,not,gap=BOARD.gap){
+ const free=(x,z)=>x>=BOARD.x0&&x<=BOARD.x1&&z>=BOARD.z0&&z<=BOARD.z1&&d.parts.every(p=>p.id===not||Math.hypot(p.x-x,p.z-z)>=gap);let best=null,far=1e9;
+ x=clamp(Math.round(x*2)/2,BOARD.x0,BOARD.x1);z=clamp(Math.round(z*2)/2,BOARD.z0,BOARD.z1);if(free(x,z))return {x,z};
+ for(let a=BOARD.x0;a<=BOARD.x1;a+=.5)for(let b=BOARD.z0;b<=BOARD.z1;b+=.5){const f=Math.hypot((a-x)*1.6,b-z);if(f<far&&free(a,b)){far=f;best={x:a,z:b}}} // sideways first: requests flow along x
+ return best;
+}
+// Reads a design from storage. Anything that isn't a proper design gives null.
+function readDesign(o){
+ if(!o||!Array.isArray(o.parts)||!Array.isArray(o.links))return null;const d={parts:[],links:[]},num=(v,a,b)=>Number.isFinite(v)?clamp(v,a,b):0;
+ for(const p of o.parts.slice(0,BOARD.max)){
+  if(!p||typeof p.id!=='string'||!/^(u|p\d{1,4})$/.test(p.id)||!Object.hasOwn(KIT,p.t)||(p.id==='u')!==(p.t==='users')||d.parts.some(q=>q.id===p.id))continue;
+  const n=KIT[p.t].many?Math.round(num(p.n,1,KIT[p.t].many))||1:1,at=spotFor(d,num(p.x,BOARD.x0,BOARD.x1),num(p.z,BOARD.z0,BOARD.z1));if(at)d.parts.push({id:p.id,t:p.t,...at,...(n>1?{n}:null)});
+ }
+ if(!d.parts.some(p=>p.id==='u'))return null;
+ for(const l of o.links){if(!Array.isArray(l)||!typeIn(d,l[0])||!typeIn(d,l[1]))continue;const r=pair(d,l[0],l[1]);if(Array.isArray(r)&&r[0]===l[0]&&!linked(d,...r))d.links.push(r)}
+ return d;
+}
+const linked=(d,a,b)=>d.links.some(l=>l[0]===a&&l[1]===b);
+// What visitors ask for: photos, pages (which read from the database) and orders (which write to it, and send an email).
+const MIX={photo:.5,read:.4,order:.1},TAKEOVER=3; // seconds before a replica takes over from a broken database
+const typeIn=(d,id)=>(d.parts.find(p=>p.id===id)||{}).t;
+const low=x=>x.replace(/^(?!CDN)./,c=>c.toLowerCase()); // a name in the middle of a sentence
+const nameIn=(d,p)=>{const own=(KIT[p.t].more||{}).label||EASY[p.t].label,like=d.parts.filter(q=>q.t===p.t);return like.length>1?`${own} ${like.indexOf(p)+1}`:own};
+const costOf=d=>d.parts.reduce((a,p)=>a+(KIT[p.t].price||0)*(p.n||1),0);
+// Joins two parts. The order you pick them in doesn't matter: requests only ever go one way. Gives [from, to], or the reason why not.
+function pair(d,a,b){
+ const A=typeIn(d,a),B=typeIn(d,b);
+ if(a===b)return 'Pick another part to connect it with.';
+ if(KIT[A].to.includes(B))return [a,b];if(KIT[B].to.includes(A))return [b,a];
+ return WHYNOT[`${A} ${B}`]||WHYNOT[`${B} ${A}`]||(A===B?`Two of these have nothing to tell each other.`:`${EASY[A].label} and ${low(EASY[B].label)} have nothing to tell each other. A server usually sits in between.`);
+}
+const WHYNOT={
+ 'users db':'Visitors never talk to the database directly, or anyone could read everything. Put a server in between.',
+ 'users cache':'Only your servers use the cache. Connect the visitors to a server.',
+ 'users replica':'Visitors never talk to a database directly. Put a server in between.',
+ 'users queue':'Visitors talk to a server, and the server puts jobs on the queue.',
+ 'users worker':'Workers only take jobs from a queue. Visitors never see them.',
+ 'users notify':'Your servers send the emails, not the visitors.',
+ 'lb db':'A load balancer only passes requests on. Asking a database is a server’s job.',
+ 'lb cache':'A load balancer only passes requests on. A server looks things up in the cache.',
+ 'lb lb':'One load balancer is enough on this path. A second one is useful as a spare: connect the visitors to both.',
+ 'app app':'These servers don’t need each other. Put a load balancer in front, and they share the work.',
+ 'worker db':'Many real workers use a database. These only send emails, so they don’t need one.',
+ 'app worker':'The server doesn’t call the worker. It puts a job on a queue, and the worker takes it from there.',
+ 'cache db':'The cache never asks the database itself. The server looks in the cache first, and asks the database when it isn’t there.',
+ 'cache replica':'The cache never asks a database itself. The server does, when the cache has no copy.',
+ 'db db':'Two databases don’t copy each other. For a copy, add a replica. Connected to the same server, each keeps half of the customers.',
+ 'queue notify':'A queue only keeps jobs. A worker takes them out and does them.',
+ 'queue db':'A queue only keeps jobs. Your server saves the order, and then adds the job.',
+ 'db notify':'A database doesn’t send anything. Your servers or workers send the emails.'
+};
+const sceneOf=(d,traffic)=>({traffic,entry:[['u',1]],yard:yard(d),hook:(s,dt)=>{if(s.test)stepTest(s.test,s,dt);route(s,dt)},
+ nodes:d.parts.map(p=>nd(p.id,p.t,p.x,p.z,d.links.filter(l=>l[0]===p.id).map(l=>[l[1],1,p.t==='app'&&typeIn(d,l[1])==='queue'?'a':p.t==='db'?'r':'s']),{...KIT[p.t].more,label:nameIn(d,p),n:p.n||1,inside:null}))});
+// Decides, for every part, which share of its requests goes where. T holds how much of each kind reaches a part, for one request from outside.
+function route(s,dt){
+ const T=new Map(s.nodes.map(n=>[n,{photo:0,read:0,order:0,copy:0,mail:0}])),is=(n,t)=>n.d.t===t,off=s.f.off=s.f.off||{};
+ for(const n of s.nodes){
+  Object.assign(n,{split:{},fail:0,note:'',say:'',flag:false,miss:null,capMul:1,direct:0,spare:false});off[n.id]=n.down?(off[n.id]||0)+dt:0;for(const e of n.outs)n.split[e.b.id]=0;
+  if(n.hurt){n.flag=true;n.note=`${n.hurt} broken`;n.say=`${n.hurt} of ${n.n+n.hurt} is broken.`}
+ }
+ // The replica that takes over from a broken database: the one that most servers can reach.
+ const reach=r=>r.ins.filter(e=>is(e.a,'app')).length,lead=db=>off[db.id]>TAKEOVER?db.outs.map(e=>e.b).filter(r=>!r.down).sort((a,b)=>reach(b)-reach(a))[0]||null:null;
+ for(const n of s.topo){
+  const t=T.get(n),tot=t.photo+t.read+t.order+t.copy+t.mail,kept=n.down?n.bypass?1:0:n.capT>0&&n.in>0?Math.min(1,n.capT/n.in):1;
+  const outs=k=>n.outs.filter(e=>is(e.b,k)),works=list=>{const up=list.filter(e=>!e.b.down);return up.length?up:list},sent=[];
+  const send=(e,kind,amount)=>sent.push([e,kind,amount]),spread=(list,kind,amount)=>{const all=list.reduce((a,e)=>a+e.b.n,0);for(const e of list)send(e,kind,amount*e.b.n/all)};
+  // Visitors know one address, and the CDN does too. It leads to one part: the others are spares, for when that one breaks.
+  const door=what=>{
+   const list=['cdn','lb','app'].flatMap(outs),to=works(list)[0];if(!to)return false;
+   for(const e of list)if(e!==to)e.b.spare=true;for(const k of ['photo','read','order'])send(to,k,what[k]);if(is(to.b,'app'))to.b.direct+=what.photo+what.read+what.order;return true};
+  let lost=0;
+  if(is(n,'users')){for(const k in MIX)t[k]=MIX[k];if(!door(t)){lost=1;n.miss='alone'}}
+  else if(is(n,'cdn')){const left=t.photo*(n.down?1:1-n.hit*n.warm);if(!door({...t,photo:left})){lost=left+t.read+t.order;n.miss='nowhere'}}
+  else if(is(n,'lb')){for(const e of n.outs)e.frac=e.b.n;for(const k of ['photo','read','order'])spread(works(n.outs),k,t[k]);if(!n.outs.length)n.miss='noservers';else if(n.outs.every(e=>e.b.down))n.miss='alldown'}
+  else if(is(n,'app')){
+   // What comes in through a load balancer is shared out. What comes in directly lands on one server.
+   if(n.n>1&&n.direct>0){n.capMul=tot/(n.n*n.direct+tot-n.direct);n.flag=true;const all=n.direct>tot*.999;n.note=all?`only 1 of ${n.n} works`:'uneven';n.say=all?`Only 1 of ${n.n} works, because visitors know one address.`:'Some visitors come in past the load balancer, and they all land on the same server.'}
+   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down&&e.b.ins.some(x=>is(x.a,'db')));let reads=t.read,safe=0;
+   if(caches.length){spread(caches,'read',t.read);reads=caches.reduce((a,e)=>a+t.read*e.b.n/caches.length*(e.b.down?1:1-e.b.hit*e.b.warm),0)}
+   if(reps.length)spread(reps,'read',reads);else if(dbs.length)spread(dbs,'read',reads);else{lost+=reads;n.miss='nodata'}
+   for(const e of dbs){const to=e.b.down&&lead(e.b),alt=to&&n.outs.find(x=>x.b===to)||e;send(alt,'order',t.order/dbs.length);if(!alt.b.down)safe+=(1-(alt.b.pF||0))/dbs.length}
+   if(!dbs.length){lost+=t.order;n.miss=reps.length?'readonly':'nodata'}
+   const q=outs('queue'),m=outs('notify'),mail=t.order*safe;if(q.length)spread(works(q),'mail',mail);else if(m.length)spread(works(m),'mail',mail); // no email for an order that wasn’t saved
+  }
+  else if(is(n,'db')){for(const e of n.outs)send(e,'copy',t.order)}
+  else if(is(n,'replica')){if(!n.ins.some(e=>is(e.a,'db'))){n.fail=1;n.note='no data';n.say='It’s empty, because no database copies its data to it.'}else if(reach(n)&&n.ins.some(e=>is(e.a,'db')&&e.a.down&&lead(e.a)===n)){n.note='took over';n.say='It took over from the broken database.'}}
+  else if(is(n,'queue')){const w=works(n.outs),all=w.reduce((a,e)=>a+e.b.n,0);for(const e of n.outs)e.frac=w.includes(e)?e.b.n/all:0;for(const e of w)send(e,'mail',t.mail*e.b.n/all);if(!n.outs.length){n.flag=true;n.note='nobody takes jobs out';n.say='Nobody takes the jobs out.';n.miss='noworker'}}
+  else if(is(n,'worker')){if(!n.outs.length){n.fail=1;n.note='can’t send emails';n.say='It has no way to send an email.';n.miss='nomail'}else if(n.outs.every(e=>e.b.down))n.capMul=0;else spread(works(n.outs),'mail',t.mail)} // no answer from the email service: the job stays in the queue
+  n.spare=n.spare&&!tot;if(n.spare&&!n.down&&!n.hurt){n.note='spare';n.say='A spare: it takes over when the one before it breaks.'+(is(n,'app')?' With a load balancer in front, both work.':'')}
+  if(tot||is(n,'users')){
+   const all=is(n,'users')?1:tot;if(lost)n.fail=Math.min(1,lost/all);
+   for(const [e,kind,amount] of sent){n.split[e.b.id]+=n.fail<1?amount/all/(1-n.fail):0;T.get(e.b)[kind]+=amount*kept}
+  }
+ }
+ s.f.mix=T;s.f.lead=lead;
+}
+// What is going wrong, worst first: {id: the part, t: what happens, fix: what could help}. Read from the simulation, never from the design alone.
+function troubles(s){
+ const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
+ const help=n=>{
+  if(is(n,'app'))return s.nodes.some(x=>x!==n&&is(x,'app')&&x.spare)&&n.direct?'Visitors know one address, and it leads here. Put a load balancer in front of all your servers.':'More servers behind a load balancer share the work. A CDN takes the photos away from them.';
+  if(is(n,'replica'))return 'Add another replica, or put a cache in front.';if(is(n,'notify'))return 'Send fewer emails at once, with a queue.';if(!is(n,'db'))return '';
+  const m=s.f.mix.get(n),all=m.read+m.order;if(all&&n.in*m.order/all>n.capT)return 'The orders alone are too many, and replicas can’t take those. A second database can share them.';
+  return n.ins.some(e=>is(e.a,'app')&&to(e.a,'cache').length)?'Replicas can answer the reads that are left.':'Take reads away from it: a cache answers the popular ones, and replicas can answer the rest.'};
+ for(const n of s.nodes){
+  const lost=n.drop*(n.sr||0),on=n.in>0;
+  if(n.miss==='alone')add(n,1e9,'Visitors have nowhere to go yet.','Add a server, and connect the visitors to it.');
+  else if(n.miss==='noservers'&&on)add(n,n.in,`${n.name} has no servers to send anyone to.`,'Connect it to a server.');
+  else if(n.miss==='alldown'&&on&&!n.down)add(n,n.in,n.outs.length>1?`Every server behind ${the(n)} is broken, so nobody gets an answer.`:`${n.outs[0].b.name} is broken, so nobody gets an answer.`,'Have servers in more than one spot, so one can break.');
+  else if(n.miss==='nowhere'&&on)add(n,lost,`${n.name} only has the photos. Everything else gets lost there.`,'Connect it to a load balancer or a server.');
+  else if(n.miss==='nodata'&&on)add(n,lost,`${n.name} has no database, so pages and orders fail.`,'Add a database, and connect them.');
+  else if(n.miss==='readonly'&&on)add(n,lost,`Orders fail at ${the(n)}, because replicas only answer reads.`,`Connect ${the(n)} to the database itself too.`);
+  else if(n.miss==='noworker'&&on)add(n,.5,'Jobs go into the queue, and nobody takes them out.','Add a worker, and connect them.');
+  else if(n.miss==='nomail'&&on)add(n,.4,`${n.name} has no way to send an email.`,'Connect it to the email service.');
+  if(is(n,'replica')&&!n.ins.some(e=>is(e.a,'db'))&&n.ins.length)add(n,.2,`${n.name} is empty, because no database copies its data to it.`,'Connect it to the database.');
+  if(n.down&&is(n,'queue')&&on)add(n,.5,`${n.name} is broken, so the emails get lost.`,'Repair it, or give your servers a second queue.');
+  else if(n.down&&!n.bypass&&lost>.5){
+   const lead=is(n,'db')&&s.f.lead(n),far=lead&&n.ins.map(e=>e.a).filter(a=>is(a,'app')&&!to(a,'replica').includes(lead));
+   if(far&&far.length&&far.length<n.ins.length)add(n,lost,`${lead.name} took over from ${the(n)}, but ${far.map(the).join(' and ')} can’t reach it.`,'Connect them.');
+   else add(n,lost,`${n.name} is broken, and nothing takes its place.`,is(n,'db')?!lead&&to(n,'replica').some(r=>!r.down)?'A replica takes over in a few seconds.':'A replica can take over, if your servers are connected to it too.':is(n,'lb')?'Give visitors a second load balancer.':is(n,'notify')?'Put the emails on a queue, so customers don’t notice.':'Have more than one of them.');
+  }
+  else if(!n.down&&n.util>1&&!n.q){
+   // What a worker takes from a queue includes jobs that were waiting. Only the new ones say whether it can keep up.
+   const queues=n.ins.filter(e=>e.a.q),come=queues.length?queues.reduce((a,e)=>a+e.a.in*e.frac,0):n.in,many=n.n>1&&n.capMul===1,what=queues.length?'jobs':'requests',can=fmt(n.capT);
+   if(queues.length&&(come<=n.capT||!n.capT)){if(n.capT)add(n,.1,`${n.name} is catching up: ${fmt(queues.reduce((a,e)=>a+e.bl,0))} jobs were waiting.`,'It gets there by itself. More workers are faster.')}
+   else add(n,Math.max(lost,.6),`${n.name} is full: `+(fmt(come)===can?`more than ${can} ${what} a second come in, and that’s all ${many?'they':'it'} can take.`:`${fmt(come)} ${what} a second come in, and ${many?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.say} ${n.note==='uneven'?'Send everyone to the load balancer.':'Put a load balancer in front.'}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
+  }
+  else if(is(n,'app')&&n.capMul<1&&on)add(n,.3,n.note==='uneven'?n.say:`Only one of the ${n.n} servers gets visitors, because they know one address.`,n.note==='uneven'?'Connect the visitors to the load balancer only.':'Put a load balancer in front.');
+  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>e.b.down||!e.b.capMul)&&n.bl>5)add(n,.2,`${fmt(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
+ }
+ const apps=s.nodes.filter(n=>is(n,'app')&&n.in>0&&!n.down),slow=apps.find(n=>n.outs.some(e=>is(e.b,'notify')&&e.flow>0&&!e.b.down)),key=n=>to(n,'db').map(x=>x.id).sort().join(),own=apps.filter(key),odd=own.find(n=>key(n)!==key(own[0]));
+ if(slow)add(slow,.1,'Everyone who orders waits almost a second for the email to go out.','Put the email on a queue, and let a worker send it.');
+ if(odd)add(odd,.45,cap(`${the(own[0])} and ${the(odd)} save orders in different databases, so each knows only a part of them.`),'Connect both to the same databases.');
+ return out.sort((a,b)=>b.lost-a.lost);
+}
+/* The test: a list of stages. Each one sets the traffic or breaks something, waits until things settle, and then measures. */
+const TEST={settle:4,measure:4,back:2};
+const stagesFor=(c,d)=>c.stages.flatMap(g=>g.each?d.parts.filter(p=>KIT[p.t].price&&d.links.some(l=>l.includes(p.id))).map(p=>({...g,part:p.id,t:g.each(nameIn(d,p),p.n||1)})):[g]);
+const newTest=(c,d)=>({list:stagesFor(c,d),cost:costOf(d),at:0,t:0,m:null,res:[],over:false,ok:false});
+function stepTest(T,s,dt){
+ if(T.over)return;const g=T.list[T.at],n=g.part&&s.N[g.part];
+ if(!T.m){T.m={n:0,ok:0,lat:0,mail:0,order:0};T.t=0;if(g.tr)s.traffic=g.tr;
+  if(n||!T.at)for(const x of s.nodes){x.warm=1;for(const e of x.outs)e.bl=0} // full caches and empty queues, so the order of the stages makes no difference
+  if(n){if(n.n>1){n.n--;n.hurt=1}else n.down=true;T.broke=n.id}}
+ T.t+=dt;
+ if(T.t>TEST.settle&&T.t<=TEST.settle+TEST.measure+1e-6){const m=T.m,mail=s.nodes.filter(x=>x.d.t==='notify');m.n++;m.ok+=1-s.err;m.lat+=s.lat;m.mail+=mail.reduce((a,x)=>a+x.served,0);m.order+=s.Rs*MIX.order}
+ const end=TEST.settle+TEST.measure;
+ if(!T.done&&T.t>end){
+  const m=T.m,r={ok:m.ok/m.n,lat:m.lat/m.n,mail:m.order?m.mail/m.order:0,cost:T.cost},why=g.need(r);T.done=true;
+  T.res.push({t:g.t,ok:!why,say:why||g.good(r),trouble:why?troubles(s)[0]||null:null});
+  if(why)T.fail=true; // what broke stays broken, so you can look at it
+  else if(n){if(n.down){n.down=false;if(n.hit0!=null)n.warm=0}else{n.n++;n.hurt=0}T.broke=null}
+ }
+ if(T.done&&(T.fail||T.t>end+(n?TEST.back:0))){T.done=false;T.m=null;T.at++;if(T.fail||T.at>=T.list.length){T.over=true;T.ok=!T.fail}}
+}
+const pcOk=v=>`${v>.9995?100:Math.min(99.9,v*100).toFixed(v>.99?1:0)}%`;
+const answered=least=>r=>r.ok<.005?'Nobody got an answer.':r.ok<least?`Only ${pcOk(r.ok)} of the visitors got an answer.`:'',okLine=r=>`${pcOk(r.ok)} answered`;
+const p0=(id,t,x,z,n)=>({id,t,x,z,...(n>1?{n}:null)});
+const CHALLENGES=[
+{t:'Open the shop',say:'Visitors are at the door, and there’s no shop yet. Build one that answers 300 requests a second.',
+ kit:['app','db'],start:{parts:[p0('u','users',-11,0)],links:[]},traffic:300,
+ stages:[{t:'300 requests a second',tr:300,need:answered(.99),good:okLine}],
+ win:'That’s the smallest shop there is: a server that does the work, and a database that remembers.'},
+{t:'Sale day',say:'It’s going well: 1,800 requests a second are on their way, and your one server can take 500.',
+ kit:['lb','app','db'],start:{parts:[p0('u','users',-11,0),p0('p1','app',1.5,0),p0('p2','db',7.5,0)],links:[['u','p1'],['p1','p2']]},traffic:300,
+ stages:[{t:'A normal day, 300 a second',tr:300,need:answered(.99),good:okLine},{t:'The sale, 1,800 a second',tr:1800,need:answered(.99),good:okLine}],
+ win:'One address in front, and as many servers behind it as you need.'},
+{t:'Everybody’s looking',say:'You’re on TV: 6,000 requests a second, and you may spend 120 coins a day. More servers alone won’t fit.',budget:120,
+ kit:['cdn','lb','app','cache','db','replica'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,0)],links:[['u','p1'],['p1','p2'],['p2','p3']]},traffic:1800,
+ stages:[{t:'6,000 a second, for 120 coins or less',tr:6000,need:r=>answered(.99)(r)||(r.cost>120?`Everyone got an answer, but this costs ${r.cost} coins a day. You have 120.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`}],
+ win:'You didn’t make the shop stronger, you gave it less to do. The CDN hands out the photos, and the cache answers most of the rest.'},
+{t:'The slow email',say:'Everyone who orders waits almost a second, until the “thank you” email is out. Nobody should wait for that, and every email must still go out.',
+ kit:['cdn','lb','app','cache','db','replica','queue','worker'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,-2),p0('p4','notify',13,5)],links:[['u','p1'],['p1','p2'],['p2','p3'],['p2','p4']]},traffic:1000,
+ stages:[{t:'1,000 a second, answered fast',tr:1000,need:r=>answered(.99)(r)||(r.lat>80?`Visitors wait ${fms(r.lat)} on average. It has to be under 80 ms.`:''),good:r=>`${fms(r.lat)} on average`},
+  {t:'Every order gets its email',need:r=>r.mail<.95?`Only ${pcOk(r.mail)} of the emails go out.`:'',good:r=>r.mail>1.01?'all sent, and the waiting ones too':'all sent'},
+  {t:'The email service breaks down',part:'p4',need:r=>answered(.99)(r),good:okLine}],
+ win:'The customer gets an answer as soon as the order is safe. The email has all the time in the world, even when its service is down.'},
+{t:'Nothing may stop it',say:'Something always breaks. Build a shop for 3,000 requests a second that survives losing any part, for 170 coins a day or less.',budget:170,
+ kit:['cdn','lb','app','cache','db','replica','queue','worker'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,6),p0('p3','cache',7.5,-4.5),p0('p4','db',7.5,.5)],links:[['u','p1'],['p1','p2'],['p2','p3'],['p2','p4']]},traffic:3000,
+ stages:[{t:'3,000 a second, for 170 coins or less',tr:3000,need:r=>answered(.99)(r)||(r.cost>170?`This costs ${r.cost} coins a day. You have 170.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`},
+  {each:(name,n)=>n<2?`${name} breaks`:/\d$/.test(name)?`One of ${n} in ${low(name)} breaks`:`One of the ${n} ${low(name)}s breaks`,need:answered(.99),good:okLine}],
+ win:'No part is so important that losing it stops the shop. Architects call that having no **single point of failure**.'}
+];
+// The shop from lesson 9, as a design.
+const fromLesson=k=>{const P=[p0('u','users',-11,0),p0('p1','app',1.5,0,k.srv),p0('p2','db',7.5,0),p0('p3','notify',13,5)],L=[['p1','p2']],add=(id,t,x,z,n)=>P.push(p0(id,t,x,z,n));let door='p1';
+ if(k.lb){add('p4','lb',-3.5,0);L.push(['p4','p1']);door='p4'}if(k.cdn){add('p5','cdn',-7.5,0);L.push(['p5',door]);door='p5'}L.push(['u',door]);
+ if(k.cache){add('p6','cache',7.5,-4.5);L.push(['p1','p6'])}if(k.rep){add('p7','replica',13,-1.5,k.rep);L.push(['p1','p7'],['p2','p7'])}
+ if(k.q){add('p8','queue',1.5,5);add('p9','worker',7.5,5,2);L.push(['p1','p8'],['p8','p9'],['p9','p3'])}else L.push(['p1','p3']);return {parts:P,links:L}};
+const FREE={t:'Free build',say:'No goal and no budget. Build what you like, send traffic, and break things.',kit:['cdn','lb','app','cache','db','replica','queue','worker','notify'],traffic:300,
+ start:{parts:[p0('u','users',-11,0),p0('p1','app',1.5,0),p0('p2','db',7.5,0)],links:[['u','p1'],['p1','p2']]}};
 /* ---------- Languages ---------- */
 // The same programs in ten languages. The model and the letter's trip never change; only the code and a few explanations do.
 // code[lesson](k): the listing. A line can end with ' ¤' and the numbers of the steps that point at it; '*' marks a line the knobs change.
@@ -3032,7 +3278,7 @@ function spike(s){s.spikeEnd=s.t+15;log('Traffic spike: 5× for 15 s')}
 function main(){
 /* ---------- Simulation ---------- */
 const G={play:!RM,speed:1,daily:false,auto:false};
-let cur=null,stack=[],scId='web',sel=null,ls=null;
+let cur=null,stack=[],scId='web',sel=null,ls=null,bd=null;
 const clockH=t=>(6+t/120*24)%24;
 const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,1):1;
 const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);
@@ -3273,6 +3519,7 @@ function applyTheme(){
  if(cur)for(const e of cur.edges)if(e.mat)e.mat.color.set(PC.tube);
  PKC=PC.pk.map(c=>new THREE.Color(c));
  if(cur)for(const n of cur.nodes)if(n.v)n.v.key='';
+ if(bd)renderPanel(); // the pictures of the parts
 }
 applyTheme();
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -3298,22 +3545,33 @@ function queueCubes(n){
 const pct=n=>n.util>2?'over 200%':Math.round(n.util*100)+'%';
 const qTxt=n=>n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s behind':'flowing';
 
+// Draws one connection. It's called again when one of its parts moves.
+function drawEdge(e){
+ const old=e.obj;if(old){world.remove(old);old.geometry.dispose();tmpGeos.splice(tmpGeos.indexOf(old.geometry),1)}
+ const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B),dash=e.kind==='a'||e.kind==='r';
+ const C=A.clone().add(B).multiplyScalar(.5);C.y+=1.2+dist*.12;e.curve=new THREE.QuadraticBezierCurve3(A,C,B);
+ const g=dash?new THREE.BufferGeometry().setFromPoints(e.curve.getPoints(40)):new THREE.TubeGeometry(e.curve,36,.045,6,false);tmpGeos.push(g);
+ if(!old){e.mat=(dash?M.dashE:M.tube).clone();e.mat.color.set(PC.tube);tmpGeos.push(e.mat)}
+ e.obj=dash?new THREE.Line(g,e.mat).computeLineDistances():new THREE.Mesh(g,e.mat);world.add(e.obj);
+}
+// The floor you build on: a sheet of dots that fades out at its sides.
+function dots(){
+ const w=BOARD.x1-BOARD.x0+4,h=BOARD.z1-BOARD.z0+4,u=32,c=document.createElement('canvas');c.width=w*u;c.height=h*u;const x=c.getContext('2d');x.fillStyle=PC.k2.client;
+ for(let i=0;i<=w;i++)for(let j=0;j<=h;j++){const a=Math.min(1,Math.min(i,w-i,j,h-j)/4);if(a<=0)continue;x.globalAlpha=a*.5;x.beginPath();x.arc(i*u,j*u,2.6,0,7);x.fill()}
+ const t=new THREE.CanvasTexture(c);t.anisotropy=8;const g=new THREE.PlaneGeometry(w,h),m=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false});tmpGeos.push(g,m,t);
+ const me=new THREE.Mesh(g,m);me.rotation.x=-Math.PI/2;me.position.set((BOARD.x0+BOARD.x1)/2,.003,(BOARD.z0+BOARD.z1)/2);return me;
+}
 let pickables=[];
 function buildScene(s,had){
  scene.remove(world);tmpGeos.forEach(g=>g.dispose());tmpGeos=[];world=new THREE.Group();scene.add(world);labelsBox.textContent='';pickables=[];
  for(let i=0;i<MAXP;i++)if(P[i].on){P[i].on=false;free.push(i);IM.setMatrixAt(i,Z)}IM.instanceMatrix.needsUpdate=true;
  s.zl=[];moved=false;
- {const xs=s.nodes.map(n=>n.d.x),zs=s.nodes.map(n=>n.d.z),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,r=Math.hypot(Math.max(...xs)-cx,Math.max(...zs)-cz)+5,c=sun.shadow.camera;
+ {const g=s.def.yard,xs=g?[BOARD.x0,BOARD.x1]:s.nodes.map(n=>n.d.x),zs=g?[BOARD.z0,BOARD.z1]:s.nodes.map(n=>n.d.z),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,r=Math.hypot(Math.max(...xs)-cx,Math.max(...zs)-cz)+5,c=sun.shadow.camera;
  sun.target.position.set(cx,0,cz);sun.position.set(cx-16,34,cz+12);Object.assign(c,{left:-r,right:r,top:r,bottom:-r,near:1,far:90});c.updateProjectionMatrix();shadowDirty=true}
  (s.def.zones||[]).forEach(([label,x0,z0,x1,z1],i)=>{const a=x0+.18,b=x1-.18,c=-z1+.18,d=-z0-.18,r=1.1,sh=new THREE.Shape();sh.moveTo(a+r,c);sh.lineTo(b-r,c);sh.quadraticCurveTo(b,c,b,c+r);sh.lineTo(b,d-r);sh.quadraticCurveTo(b,d,b-r,d);sh.lineTo(a+r,d);sh.quadraticCurveTo(a,d,a,d-r);sh.lineTo(a,c+r);sh.quadraticCurveTo(a,c,a+r,c);const g=new THREE.ShapeGeometry(sh);tmpGeos.push(g);const me=new THREE.Mesh(g,M.zone);me.rotation.x=-Math.PI/2;me.position.y=.004+i*.001;world.add(me);
   const el=document.createElement('div');el.className='zl';el.textContent=label;labelsBox.appendChild(el);s.zl.push({el,x0,z0,x1,z1})});
- for(const e of s.edges){
-  const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B);
-  const C=A.clone().add(B).multiplyScalar(.5);C.y+=1.2+dist*.12;e.curve=new THREE.QuadraticBezierCurve3(A,C,B);
-  if(e.kind==='a'||e.kind==='r'){const g=new THREE.BufferGeometry().setFromPoints(e.curve.getPoints(40));tmpGeos.push(g);const mt=e.mat=M.dashE.clone();mt.color.set(PC.tube);tmpGeos.push(mt);const l=new THREE.Line(g,mt);l.computeLineDistances();world.add(l)}
-  else{const g=new THREE.TubeGeometry(e.curve,36,.045,6,false);tmpGeos.push(g);const mt=e.mat=M.tube.clone();mt.color.set(PC.tube);tmpGeos.push(mt);world.add(new THREE.Mesh(g,mt))}
-  e.fade=0;
- }
+ if(s.def.yard)world.add(dots());
+ for(const e of s.edges){e.obj=null;drawEdge(e);e.fade=0}
  for(const n of s.nodes){
   const g=new THREE.Group();g.position.set(n.d.x,0,n.d.z);world.add(g);
   const ring=new THREE.Mesh(SG.ring,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);
@@ -3330,33 +3588,36 @@ function buildScene(s,had){
 /* ---------- Camera ---------- */
 let tw=null,moved=false;ctl.addEventListener('start',()=>{moved=true});
 const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
+// In a tall stage the flow runs from top to bottom. The builder does that on every small screen: its labels need the sides.
+const tall=(w,h)=>w/h<.85||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
- port=W/H<.85;const el=port?.84:.7,az=port?HP-.2:-.4,hud=$('hud'),hb=hud.offsetTop+hud.offsetHeight,hr=hud.offsetLeft+hud.offsetWidth;
+ port=tall(W,H);const el=port?.84:.7,az=port?HP-.2:-.4,hud=$('hud'),hb=hud.offsetTop+hud.offsetHeight,hr=hud.offsetLeft+hud.offsetWidth;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
- const px=port||ls&&W<500?26:44,solve=top=>{
-  const L=px,Rr=W-px,T=top,B=H-(tracing()?78:port||ls&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
+ const px=port||(ls||bd)&&W<500?26:44,solve=top=>{
+  const L=px,Rr=W-px,T=top,B=H-(tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
   for(let i=0;i<24;i++){
    fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
-   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
+   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls||bd?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
+   const g=cur.def.yard;if(g)for(const [x,z] of [[g.x0,g.z0],[g.x1,g.z0],[g.x0,g.z1],[g.x1,g.z1]]){fv.set(x,0,z).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
    const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
    tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u/Math.sin(el));dist*=1+(k-1)*.8;
   }
   return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit};
  };
- let v=solve(port?hb+22:ls?40:54);if(!port&&v.hit)v=solve(hb+(ls?34:40));
+ let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit)v=solve(hb+(ls||bd?34:40));
  return v;
 }
 function flyTo(pos,tgt,ms,cb){if(RM||!ms){cam.position.copy(pos);ctl.target.copy(tgt);ctl.update();tw=null;if(cb)cb();return}tw={t:0,ms,p0:cam.position.clone(),p1:pos.clone(),q0:ctl.target.clone(),q1:tgt.clone(),cb}}
 function fit(ms){const v=fitView();flyTo(v.pos,v.tgt,ms)}
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||(w===W&&h===H))return;const was=port;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(cur&&cur.nodes[0].v&&((w/h<.85)!==was||!moved))fit(0)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||(w===W&&h===H))return;const was=port;W=w;H=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(cur&&cur.nodes[0].v&&(tall(w,h)!==was||!moved))fit(0)}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 /* ---------- Scenes, zoom ---------- */
 function loadScenario(id,tr){
- if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=null;fly=null;setMode();
+ if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=bd=null;fly=null;setMode();
  cur=buildSim(SC[id],SC[id].traffic);if(tr)cur.traffic=tr;
  buildScene(cur);resize();fit(0);afterSwap();
  store('sal-sc',id);store('sal-at',id);
@@ -3385,17 +3646,17 @@ const mobile=()=>innerWidth<900;
 // Focus: the part you're learning about keeps its colour and the rest fades back. Anything in trouble never fades.
 const trouble=n=>n.down||n.flag||n.util>.75||n.pF>.01;
 function setFades(dt){
- const tr=tracing(),star=ls&&ls.kind==='change'&&(LESSONS[ls.i].star||[]).filter(id=>cur.N[id]),on=sel?[sel]:tr?ls.path:star&&star.length?star:null,far=sel?.78:tr?.7:.5,ease=RM?1:Math.min(1,dt*7),has=id=>on.includes(id);
+ const tr=tracing(),wire=bd&&bd.link,star=ls&&ls.kind==='change'&&(LESSONS[ls.i].star||[]).filter(id=>cur.N[id]),on=wire?[wire,...mates(wire).map(p=>p.id)]:bd?null:sel?[sel]:tr?ls.path:star&&star.length?star:null,far=wire?.7:sel?.78:tr?.7:.5,ease=RM?1:Math.min(1,dt*7),has=id=>on.includes(id);
  for(const n of cur.nodes){
-  const f=!on||has(n.id)||!tr&&trouble(n)?0:sel&&cur.edges.some(e=>e.a===n&&e.b.id===sel||e.b===n&&e.a.id===sel)?.35:far;
+  const f=!on||has(n.id)||!tr&&!wire&&trouble(n)?0:sel&&!wire&&cur.edges.some(e=>e.a===n&&e.b.id===sel||e.b===n&&e.a.id===sel)?.35:far;
   n.v.far=f>.4;n.v.fade+=(f-n.v.fade)*ease;n.v.mat.userData.f.value=n.v.fade;
  }
  for(const e of cur.edges){
-  const f=!on||(tr?has(e.a.id)&&has(e.b.id):has(e.a.id)||has(e.b.id))?0:sel||tr?.8:.4;
-  e.off=f>.7;e.fade+=(f-e.fade)*ease;e.mat.opacity=(e.open?.9:.3)*(1-e.fade);if(e.kind==='cb')e.mat.color.set(e.open?'#e5484d':PC.tube);
+  const f=!on||(tr?has(e.a.id)&&has(e.b.id):has(e.a.id)||has(e.b.id))?0:sel||tr?.8:.4,pick=bd&&bd.edge&&bd.edge[0]===e.a.id&&bd.edge[1]===e.b.id;
+  e.off=f>.7;e.fade+=(f-e.fade)*ease;e.mat.opacity=(e.open?.9:.3)*(1-e.fade);if(bd)e.mat.color.set(pick?'#00a86b':PC.tube);if(e.kind==='cb')e.mat.color.set(e.open?'#e5484d':PC.tube);
  }
 }
-select=id=>{sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls){$('panel').classList.add('open');peek()}};
+select=id=>{sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){$('panel').classList.add('open');peek()}};
 let peeked=false,fresh=false; // fresh: redraw the labels on the next frame instead of waiting
 // Moves closer and aims until the part sits in the strip above the sheet.
 function peek(){
@@ -3411,7 +3672,7 @@ function peek(){
 }
 function closeSheet(){$('panel').classList.remove('open');if(peeked){peeked=false;fit(350)}}
 let lastTap={id:null,t:0};
-function tapNode(id){const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
+function tapNode(id){if(bd){tapBuild(id);return}const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;
 R.domElement.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now()}});
 R.domElement.addEventListener('pointerup',e=>{
@@ -3419,7 +3680,7 @@ R.domElement.addEventListener('pointerup',e=>{
  if(dx*dx+dy*dy>64||!quick)return;
  const r=R.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);
  const hit=ray.intersectObjects(pickables,false)[0];
- if(hit)tapNode(hit.object.userData.id);else{select(null);closeSheet()}
+ if(hit)tapNode(hit.object.userData.id);else if(bd)tapBuild(null,e);else{select(null);closeSheet()}
 });
 /* ---------- Panel ---------- */
 // Extra detail hides behind a fold. Text with '||' in it shows the part before and folds the part after.
@@ -3428,6 +3689,7 @@ const brief=(t,id,mid='')=>{const [a,b]=t.split('||');return `<p>${md(a)}</p>${m
 $('pbody').addEventListener('toggle',e=>{const m=e.target.dataset.m;if(m)opened[e.target.open?'add':'delete'](m)},true);
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
+ if(bd){renderBuild();return}
  const b=$('pbody'),d=cur.def,n=sel&&cur.N[sel];
  if(!n&&ls){
   const p=$('panel'),y=p.scrollTop,f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.f;b.innerHTML=renderLesson();p.scrollTop=y;
@@ -3461,14 +3723,14 @@ function renderPanel(){
 }
 function updPanel(){
  const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
- $('st-l').textContent=fmt(n.in)+'/s';
+ $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
  $('st-c').textContent=n.q?'buffer':n.down?'0':(n.capT>1e8||!isFinite(n.capT))?'huge':fmt(n.capT)+'/s';
  $('st-t').textContent=n.down?'–':fms(n.E);
  $('st-u').textContent=n.q?(n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s':'none'):n.down?'down':pct(n);
- const sn=$('st-n');if(sn)sn.textContent=n.n;
+ const sn=$('st-n');if(sn)sn.textContent=n.n+(n.hurt||0);
  const u=n.down?1:Math.min(n.util,1),bar=$('st-bar');bar.style.width=(u*100)+'%';bar.style.background=n.down||n.util>1||n.pF>.01?'var(--red)':n.util>.75?'var(--amber)':'var(--em)';
  const t=[];
- if(n.down)t.push(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.');
+ if(n.say)t.push(n.say);if(n.down)t.push(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.');
  else if(n.drop>1)t.push(`Overloaded: dropping ${fmt(n.drop)} requests/s.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
  if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
@@ -3493,16 +3755,17 @@ function act(a){
  renderPanel();
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}
- if(b.dataset.ex!=null&&!ls){runExp(+b.dataset.ex);return}if(b.dataset.act)act(b.dataset.act)});
+ if(b.dataset.ex!=null&&!ls&&!bd){runExp(+b.dataset.ex);return}if(b.dataset.act&&!bd)act(b.dataset.act)});
 function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile())closeSheet();if(!G.play)setPlay(true)}
 function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buildSim(def,cur.base);cur.traffic=keep;cur.parent=par;sel=null;buildScene(cur);afterSwap()}
 /* ---------- Dock ---------- */
-const rate=v=>fmt(v)+(ls?'/s':' rps'),lo=()=>cur.base/10,hi=()=>cur.base*20;
-const showRate=()=>{const t=$('traffic');t.style.setProperty('--p',t.value/10+'%');t.setAttribute('aria-valuetext',$('tv').textContent=rate(cur.traffic))};
+const rate=v=>fmt(v)+(ls||bd?'/s':' rps'),lo=()=>cur.base/10,hi=()=>cur.base*20;
+const showRate=()=>{const t=$('traffic');t.style.setProperty('--p',t.value/10+'%');t.setAttribute('aria-valuetext',$('tv').textContent=rate(cur.traffic));$('tv').dataset.v=cur.traffic};
 function syncSlider(){$('traffic').value=Math.round(1000*Math.log(cur.traffic/lo())/Math.log(hi()/lo()));showRate()}
 setTraffic=v=>{cur.traffic=clamp(v,lo(),hi());syncSlider()};
-$('traffic').addEventListener('input',e=>{if(ls&&!G.play)setPlay(true);cur.traffic=lo()*Math.pow(hi()/lo(),e.target.value/1000);showRate()});
+$('traffic').addEventListener('input',e=>{if((ls||bd)&&!G.play)setPlay(true);if(testing())stopTest('The test stopped, because you changed the traffic.');cur.traffic=lo()*Math.pow(hi()/lo(),e.target.value/1000);showRate()});
 const pauseI='<svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg>',playI='<svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg>';
+const pace=()=>testing()?4:ls||bd?1:G.speed; // the speed button is only there in Explore
 function setPlay(v){G.play=v;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play')}
 setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. Press play to run the simulation.');
 $('play').onclick=()=>setPlay(!G.play);
@@ -3519,10 +3782,10 @@ fireEvent=i=>{const e=cur.def.events[i];if(e.secs){if(cur.timers.some(x=>x.ev===
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tg){const id=b.dataset.tg;cur.tog[id]=!cur.tog[id];b.setAttribute('aria-pressed',cur.tog[id]);const t=cur.def.toggles.find(x=>x.id===id);log(`${t.label}: ${cur.tog[id]?'on':'off'}`)}
  else if(b.dataset.ev!=null)fireEvent(+b.dataset.ev)});
-function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=zoomOut;const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(scId==='server'&&from){const b=document.createElement('button');b.textContent=`← Lesson ${from.i+1}`;b.onclick=()=>goLesson(from.i,from.st,from.step);c.append(b)}}
+function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=zoomOut;const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(!bd&&scId==='server'&&from){const b=document.createElement('button');b.textContent=`← Lesson ${from.i+1}`;b.onclick=()=>goLesson(from.i,from.st,from.step);c.append(b)}}
 $('sc').addEventListener('change',e=>loadScenario(e.target.value));
 const lessonOf=h=>{const m=/^lesson-(\d+)$/.exec(h||'');return m&&LESSONS[m[1]-1]?m[1]-1:-1};
-addEventListener('hashchange',()=>{const h=location.hash.slice(1),i=lessonOf(h);if(i>=0){if(!ls||ls.i!==i)goLesson(i)}else if(SC[h]&&(ls||h!==scId))loadScenario(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1),i=lessonOf(h),b=buildOf(h);if(i>=0){if(!ls||ls.i!==i)goLesson(i)}else if(b>=0){if(!bd||bd.i!==b)goBuild(b)}else if(SC[h]&&(ls||bd||h!==scId))loadScenario(h)});
 /* ---------- Lessons view ---------- */
 // ls: the open lesson. i lesson, st part of the lesson, kind its name in STEPS, k knob values, done finished tasks, step the code step, w the line being written.
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -3554,14 +3817,14 @@ const doneLessons=new Set((store('sal-done')||'').split(',').filter(Boolean).map
 const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&({try:LESSONS[ls.i].try,change:LESSONS[ls.i].tasks})[ls.kind];
 function listLessons(){$('ls').innerHTML=GROUPS.map(([a,name],g)=>`<optgroup label="${name}">${LESSONS.slice(a,(GROUPS[g+1]||[])[0]).map((l,j)=>`<option value="${a+j}">${doneLessons.has(a+j)?'✓ ':''}${a+j+1}. ${l.t}</option>`).join('')}</optgroup>`).join('');if(ls)$('ls').value=ls.i}
 function setMode(){
- const c=document.body.classList;c.toggle('learn',!!ls);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&scId==='server');$('panel').classList.remove('open');
- $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='learn')===!!ls));
+ const c=document.body.classList;c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');$('panel').classList.remove('open');
+ $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(ls?'learn':bd?'build':'explore')));
 }
 function goLesson(i,st=0,step=0){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
  const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
  if(runner)runner.stop();
- ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
@@ -3641,7 +3904,7 @@ function renderLesson(){
    const ask=le.ask?`<form class="ask"><input name="who" maxlength="20" autocomplete="off" placeholder="Your name" aria-label="A name" value="${esc(ls.name||'')}"><button class="btn" data-f="ask">Find the shard</button></form>${ls.found.length?`<p class="found">${ls.found.map(esc).join('<br>')}</p>`:''}`:'';
    return `<p>${md(le.say)}</p>${ask}<div class="cbox">${codeBox(le,0,true)}${knobs}</div>${taskBox(le.tasks)}`},
   write:renderWrite,
-  recap:()=>{const [cost,why]=le.recap.cost.split('||');return `<p class="key">${le.recap.key}</p><h3>What it costs</h3><p>${md(cost)}</p><h3>New words</h3>${wordList(le.recap.words)}${ls.i?'':`<button class="btn" data-run>See inside a ${LANGS[lang].name} server</button>`}
+  recap:()=>{const [cost,why]=le.recap.cost.split('||');return `<p class="key">${le.recap.key}</p><h3>What it costs</h3><p>${md(cost)}</p><h3>New words</h3>${wordList(le.recap.words)}${le.parts?'<button class="btn" data-keep>Keep building on this shop</button>':''}${ls.i?'':`<button class="btn" data-run>See inside a ${LANGS[lang].name} server</button>`}
   ${fold('recap','Tell me more',`${why?`<p>${md(why)}</p>`:''}<h3>In real projects</h3><p>${md([LANGS[lang].real[ls.i+1],le.recap.real].filter(Boolean).join(' '))}</p><button class="btn" data-full="${le.full[0]}">See it in a bigger system</button>`)}`}
  }[kd]();
  const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{code:'Read the code',change:'Now change it',write:'Now write a line',recap:'Recap'}[sts[ls.st+1][0]];
@@ -3664,13 +3927,14 @@ $('pbody').addEventListener('click',e=>{
  if(!b)return;const d=b.dataset;
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wl').focus({preventScroll:true})}
  else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)loadScenario(d.full);else if(d.run!=null){from={i:ls.i,st:ls.st,step:ls.step};loadScenario('server')}
+ else if(d.keep!=null)takeShop({...ls.k});
  else if(d.do){const t=tasksNow()[+d.i];(d.do==='run'?t.run:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
-$('pbody').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
+$('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
 addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
 $('ls').addEventListener('change',e=>goLesson(+e.target.value));
-$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(from&&scId==='server')goLesson(from.i,from.st,from.step);else goLesson(+(store('sal-ls')||0))}if(m==='explore'&&ls)loadScenario(store('sal-sc')||'web')});
+$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(from&&scId==='server')goLesson(from.i,from.st,from.step);else goLesson(+(store('sal-ls')||0))}if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});
 /* ---------- Write a line ---------- */
 // ls.w: line (what's typed), hints (how many are open), busy, quiet (the learner didn't ask for this run), ran (the line that ran last),
 // x (what that gave back), v (the verdict on it), blank (nothing was typed), shown (the verdict is on screen).
@@ -3730,6 +3994,257 @@ function renderWrite(){
 }
 $('pbody').addEventListener('input',e=>{if(e.target.id==='wl'){ls.w.line=oneLine(e.target.value);if(ls.w.line!==e.target.value)e.target.value=ls.w.line;keep(ls.i,ls.w.line);grow(e.target);if(!ls.w.busy)showRun()}});
 $('pbody').addEventListener('keydown',e=>{if(e.target.id==='wl'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();runWrite()}});
+/* ---------- Build your own system ---------- */
+// bd: the open build. i: 0 is the free build, 1 to 5 the challenges. d the design, past and next for undo, link the part you're connecting, edge the picked connection.
+// mine: what's in storage, checked. at: the last build, d: the design of each, w: what undo brings back after a reload, ok: solved challenges, saved: named copies.
+function readMine(){
+ let o={};try{o=JSON.parse(store('sal-build'))||{}}catch(e){o={}}
+ const each=x=>{const d={};for(let i=0;i<=CHALLENGES.length;i++){const y=readDesign(x&&x[i]);if(y)d[i]=y}return d};
+ return {at:clamp(+o.at||0,0,CHALLENGES.length),d:each(o.d),w:each(o.w),ok:new Set((Array.isArray(o.ok)?o.ok:[]).filter(i=>CHALLENGES[i-1])),saved:(Array.isArray(o.saved)?o.saved:[]).map(x=>({n:String(x&&x.n||'').slice(0,30),d:readDesign(x&&x.d)})).filter(x=>x.n&&x.d).slice(0,30)};
+}
+const mine=readMine();let bdSafe=true;
+// Another tab may have saved something meanwhile. So every change starts from what is in storage now.
+function keepBuild(edit){
+ if(bdSafe)Object.assign(mine,readMine());edit(mine);
+ try{localStorage.setItem('sal-build',JSON.stringify({at:mine.at,d:mine.d,w:mine.w,ok:[...mine.ok],saved:mine.saved}));bdSafe=true}
+ catch(e){if(bdSafe)log('This browser can’t keep your work. It’s gone when you close the page.');bdSafe=false}
+}
+addEventListener('storage',e=>{
+ if(e.key!=='sal-build'||!e.newValue)return;Object.assign(mine,readMine());if(!bd)return;listBuilds();const d=mine.d[bd.i];
+ if(d&&!alike(d,readDesign(bd.d))&&!(grab||pull)){bd.past.push(bd.d);bd.next=[];bd.d=d;bd.res=null;bd.link=null;rebuild();log('This build was changed in another tab. Undo brings back what you had here.')}else renderPanel();
+});
+const chal=()=>CHALLENGES[bd.i-1]||FREE,part=id=>bd.d.parts.find(p=>p.id===id),fixed=p=>!chal().kit.includes(p.t),testing=()=>!!(bd&&cur.test&&!cur.test.over);
+const buildOf=h=>{const m=/^build(?:-(\d))?$/.exec(h||'');return m&&(!m[1]||CHALLENGES[m[1]-1])?+(m[1]||0):-1};
+function listBuilds(){$('bs').innerHTML=`<option value="0">Free build</option><optgroup label="Challenges">${CHALLENGES.map((c,i)=>`<option value="${i+1}">${mine.ok.has(i+1)?'✓ ':''}${i+1}. ${c.t}</option>`).join('')}</optgroup>`;if(bd)$('bs').value=bd.i}
+const trail=[]; // undo and redo of the other builds, while the page is open
+function goBuild(i,tr){
+ if(runner)runner.stop();ls=null;fly=null;stack=[];sel=null;const c=CHALLENGES[i-1]||FREE;
+ keepBuild(m=>{m.at=i});
+ const d=mine.d[i]||copyOf(c.start),h=trail[i]&&alike(readDesign(trail[i].d),readDesign(d))?trail[i]:{past:mine.w[i]?[mine.w[i]]:[],next:[]};
+ bd={i,d,past:h.past,next:h.next,link:null,edge:null,res:null,sure:null,over:null};
+ G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);setMode();listBuilds();
+ cur=null;rebuild(tr);resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
+ const id='build'+(i?'-'+i:'');store('sal-at',id);if(location.hash.slice(1)!==id)location.hash=id;
+}
+const copyOf=d=>JSON.parse(JSON.stringify(d)),alike=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Something else is about to take the place of the free build. If it was never saved, it goes to the saved systems first.
+function setAside(){
+ const d=mine.d[0];if(!d||alike(d,FREE.start)||mine.saved.some(x=>alike(x.d,d)))return;
+ if(mine.saved.length>=30){log('You have 30 saved systems, the most that fit, so this one isn’t set aside. Undo brings it back.');return}
+ let k=1;while(mine.saved.some(x=>x.n===`Unsaved ${k}`))k++;keepBuild(m=>m.saved.unshift({n:`Unsaved ${k}`,d:copyOf(d)}));
+}
+// Lesson 9 ends here: the shop you made there, ready to build on.
+function takeShop(k){const d=fromLesson(k);setAside();goBuild(0);if(!alike(bd.d,d)){moved=false;change(d,'Here’s your shop from lesson 9.')}}
+// Makes the model again from the design. What was going on carries over, except for what a test broke.
+function rebuild(tr){
+ const old=cur,c=chal(),s=buildSim(sceneOf(bd.d),c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
+ if(old){
+  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off}}});
+  for(const n of s.nodes){const o=old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
+ }else if(tr)s.traffic=tr;
+ cur=s;if(sel&&!s.N[sel])sel=null;bd.link=null;if(bd.edge&&!linked(bd.d,...bd.edge))bd.edge=null;
+ buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;tick(s,.001);syncSlider();fresh=true;renderPanel();
+ if(old&&Object.keys(s.def.yard).some(k=>s.def.yard[k]!==old.def.yard[k])&&!moved)fit(450);
+ if(held)s.N[sel||'u'].v.el.focus({preventScroll:true});
+}
+// Every change goes through here, so it can be undone and is saved.
+function change(d,say){
+ if(testing())log('The test stopped, because you changed something.');
+ bd.past.push(bd.d);if(bd.past.length>200)bd.past.shift();bd.next=[];put(d);if(say)log(say);
+}
+function put(d){bd.d=d;trail[bd.i]={d,past:bd.past,next:bd.next};keepBuild(m=>{m.d[bd.i]=d;const w=bd.past[bd.past.length-1];if(w)m.w[bd.i]=w;else delete m.w[bd.i]});if(bd.res)bd.res.old=true;rebuild()}
+function step(from,to,none){if(!bd[from].length){log(none);return}if(testing())log('The test stopped, because you changed something.');bd[to].push(bd.d);put(bd[from].pop())}
+const undo=()=>step('past','next','Nothing to undo.'),redo=()=>step('next','past','Nothing to redo.');
+function addPart(t){
+ const d=copyOf(bd.d),K=KIT[t];if(d.parts.length>=BOARD.max){log(`The floor is full: ${BOARD.max} parts is the most.`);return}
+ const at=spotFor(d,K.x,K.z||0,null,5)||spotFor(d,K.x,K.z||0); // some room around it, if there is any
+ if(!at){log('There’s no room left. Move or delete a part first.');return}
+ const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;bd.edge=null;change(d);$('panel').scrollTop=0;
+}
+function removePart(id){
+ const p=part(id);if(!p)return;if(fixed(p)){log(p.t==='users'?'Visitors stay. Without them there’s nothing to build for.':'This part belongs to the challenge, so it stays.');return}
+ const name=nameIn(bd.d,p),d=copyOf(bd.d);d.parts=d.parts.filter(q=>q.id!==id);d.links=d.links.filter(l=>!l.includes(id));sel=null;change(d,`${name} is gone. Undo brings it back.`);
+}
+function setCount(id,by){
+ const p=part(id),max=p&&KIT[p.t].many,n=p&&(p.n||1)+by;if(!max||n<1)return;if(n>max){log(`${max} is the most you can have in one spot.`);return}
+ const d=copyOf(bd.d);const q=d.parts.find(q=>q.id===id);if(n>1)q.n=n;else delete q.n;change(d);
+}
+function join(a,b){
+ const r=pair(bd.d,a,b);bd.link=null;if(typeof r==='string'){log(r);fresh=true;renderPanel();return}
+ if(linked(bd.d,...r)){log('Those two are already connected.');renderPanel();return}
+ const d=copyOf(bd.d);d.links.push(r);change(d);
+}
+function cut(a,b){const d=copyOf(bd.d);d.links=d.links.filter(l=>!(l[0]===a&&l[1]===b));bd.edge=null;change(d,'Connection removed.')}
+function breakPart(id){
+ if(testing())stopTest('The test stopped, because you changed something.');const n=cur.N[id];
+ if(n.hurt){n.n+=n.hurt;n.hurt=0}else{n.down=!n.down;if(!n.down&&n.hit0!=null)n.warm=0}
+ if(cur.test)cur.test.broke=null;log(`${n.name} ${n.down?'is broken now':'works again'}.`);if(!G.play)setPlay(true);renderPanel()}
+const moveTo=(id,x,z)=>{const at=spotFor(bd.d,x,z,id),p=part(id);if(!at||at.x===p.x&&at.z===p.z)return;const d=copyOf(bd.d);Object.assign(d.parts.find(q=>q.id===id),at);change(d)};
+
+/* The test */
+function runTest(){
+ const c=chal();if(!c.stages)return;if(testing()){stopTest('Test stopped.');return}
+ sel=null;bd.edge=null;if(cur.test||cur.nodes.some(n=>n.hurt))rebuild();for(const n of cur.nodes)n.down=false;
+ cur.test=newTest(c,bd.d);cur.f.off={};bd.res={list:cur.test.list,res:cur.test.res,ok:false,old:false};placeSel();if(!G.play)setPlay(true);renderPanel();$('panel').scrollTop=0;
+}
+function stopTest(why){bd.res=null;rebuild();log(why)}
+let shown='';
+// A few times a second: how the test is going, and what is going wrong right now.
+function watchBuild(){
+ const T=cur.test;if(T&&bd.res){
+  if(Math.abs($('tv').dataset.v-cur.traffic)>1)syncSlider();
+  const k=`${T.at} ${T.res.length} ${T.over}`;if(k!==shown){shown=k;if(T.over&&!bd.res.old&&!bd.res.end){bd.res.end=true;bd.res.ok=T.ok;if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}renderPanel();const e=$('pbody').querySelector('.task.ok,.goals .no,.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else if(!sel&&!bd.edge){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
+ }
+ const w=$('b-why');if(w){const h=whyNow();if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}}
+ const f=$('b-flow');if(f&&bd.edge){const e=cur.edges.find(e=>e.a.id===bd.edge[0]&&e.b.id===bd.edge[1]);if(e){const lost=e.flow*(e.b.pF||0);f.textContent=`${fmt(e.flow)} ${e.kind==='r'?'copies':e.kind==='a'||e.a.q?'jobs':'requests'} a second go along here${lost>.5?`, and ${fmt(lost)} of them fail`:''}.`}}
+}
+function whyNow(){
+ if(testing())return '';const list=troubles(cur);
+ if(!list.length)return cur.err<.005&&!(bd.res&&bd.res.ok&&!bd.res.old)?`<p class="fine">${okI}Everyone gets an answer.</p>`:'';
+ return list.slice(0,2).map((x,i)=>`<div class="why${x.lost<.5?' soft':''}"><p>${esc(x.t)}</p>${x.fix?fold('fix'+i,'What could help?',`<p>${esc(x.fix)}</p>`):''}</div>`).join('');
+}
+const okI='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>',noI='<svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+
+/* The panel */
+const thumbs={};
+// A small picture of a part, drawn once per theme with the same 3D engine.
+function thumb(t){
+ const key=t+isDark();if(thumbs[key])return thumbs[key];
+ const L=LIB[t],S=176,md=compile(L.obj,L.k),sc=new THREE.Scene(),me=new THREE.Mesh(md.geo,M.solid),c=new THREE.PerspectiveCamera(26,1,.1,100),rt=new THREE.WebGLRenderTarget(S,S,{samples:4});
+ rt.texture.encoding=R.outputEncoding;sc.background=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--soft').trim());sc.add(me,hemi.clone(),sun.clone());
+ const h=md.top,w=Math.max(h,md.w*.86);c.position.set(-w*1.15,h/2+w*1.15,w*2.35);c.lookAt(0,h*.47,0);
+ R.setRenderTarget(rt);R.render(sc,c);const px=new Uint8Array(S*S*4);R.readRenderTargetPixels(rt,0,0,S,S,px);R.setRenderTarget(null);rt.dispose();
+ const cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d'),im=x.createImageData(S,S);for(let y=0;y<S;y++)im.data.set(px.subarray((S-1-y)*S*4,(S-y)*S*4),y*S*4);x.putImageData(im,0,0);
+ return thumbs[key]=cv.toDataURL();
+}
+const costNow=()=>{const b=chal().budget,v=costOf(bd.d);return {v,b,over:!!b&&v>b}};
+function goals(){
+ const c=chal(),r=bd.res;if(!c.stages)return '';const list=r?r.list:c.stages.map(g=>({t:g.each?'Every part breaks, one at a time':g.t})),at=r&&!r.end?cur.test?cur.test.at:-1:-1;
+ return `<ul class="goals${r&&r.old?' old':''}" aria-live="polite">${list.map((g,i)=>{const x=r&&r.res[i],on=i===at&&!x&&!r.old;if(r&&r.end&&!x)return '';return `<li class="${x?x.ok?'ok':'no':on?'on':''}">${x?x.ok?okI:noI:'<i></i>'}<span>${esc(g.t)}${x?`<small>${esc(x.say)}${x.trouble?` ${esc(x.trouble.t)}`:''}</small>${x.trouble&&x.trouble.fix?fold('tfix','What could help?',`<p>${esc(x.trouble.fix)}</p>`):''}`:on?'<small>Trying it…</small>':''}</span></li>`}).join('')}</ul>${r&&r.old&&r.end&&!r.ok?'<p class="note">You changed the design since then. Test it again.</p>':''}`;
+}
+function renderBuild(){
+ const b=$('pbody'),p=$('panel'),y=p.scrollTop,at=document.activeElement,had=b.contains(at),f=had&&at.dataset.f,c=chal(),pt=sel&&part(sel),old=b.querySelector('#bsave input'),typed=old&&[old.value,old===at,old.selectionStart,old.selectionEnd];
+ bd.open=!!pt&&(mates(sel).some(q=>!linked(bd.d,sel,q.id)&&!linked(bd.d,q.id,sel))||bd.d.parts.length>1&&!bd.d.links.some(l=>l.includes(sel))); // is there still something to connect it to?
+ b.innerHTML=bd.link?linkPanel():pt?partPanel(pt):bd.edge?edgePanel():homePanel(c);
+ p.scrollTop=y;const e=f&&b.querySelector(`[data-f="${f}"]`);if(e)e.focus({preventScroll:true});
+ const name=typed&&b.querySelector('#bsave input');if(name){name.value=typed[0];if(typed[1]){name.focus({preventScroll:true});name.setSelectionRange(typed[2],typed[3])}}
+ if(had&&!b.contains(document.activeElement)){const h=b.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true})} // the button is gone: carry on from the title
+ shown=cur.test?`${cur.test.at} ${cur.test.res.length} ${cur.test.over}`:'';
+ $('h-coin').textContent=costNow().b?`${costNow().v}/${costNow().b}`:costNow().v;$('h-coin').classList.toggle('bad',costNow().over);updPanel();watchBuild();
+}
+const bar=(main='')=>`<div class="lnav"><div class="nv bt"><button class="btn" data-b="undo" data-f="undo" ${bd.past.length?'':'aria-disabled="true"'}>Undo</button><button class="btn" data-b="redo" data-f="redo" ${bd.next.length?'':'aria-disabled="true"'}>Redo</button><button class="btn" data-b="reset" data-f="reset">Start over</button><span></span>${main}</div></div>`;
+function homePanel(c){
+ const won=bd.res&&bd.res.end&&bd.res.ok&&!bd.res.old,on=testing(),kit=c.kit.map(t=>`<button data-add="${t}" data-f="add-${t}"><img src="${thumb(t)}" alt="" width="88" height="88"><b>${(KIT[t].more||{}).label||EASY[t].label}</b><small>${KIT[t].price?KIT[t].price+' coins':'free'}</small></button>`).join('');
+ return `<p class="lvl">${bd.i?`Challenge ${bd.i} of ${CHALLENGES.length}`:'Build your own system'}</p><h2>${c.t}</h2><p>${md(c.say)}</p>${goals()}
+ ${won?`<div class="task ok"><p>${okI}Solved, for ${costNow().v} coins a day.</p><p>${md(c.win)}</p></div>`:''}${bd.res&&bd.res.end&&!bd.res.ok&&!bd.res.old?'':'<div id="b-why"></div>'}
+ ${on?'':`<h3>Add a part</h3><div class="kit">${kit}</div><p class="note">Drag a part to move it. Tap it to connect it, break it or delete it.</p>`}
+ ${fold('mine',`My saved systems${mine.saved.length?` (${mine.saved.length})`:''}`,`<form class="ask" id="bsave"><input name="n" maxlength="30" autocomplete="off" placeholder="Name this system" aria-label="A name for this system"><button class="btn" data-f="save">Save</button></form>${mine.saved.map((x,i)=>`<div class="svd"><span>${esc(x.n)}<small>${x.d.parts.length} parts, ${costOf(x.d)} coins</small></span><button class="btn" data-open="${i}" data-f="open${i}">Open</button><button class="btn warn" data-drop="${i}" data-f="drop${i}">${bd.sure===x.n?'Really delete?':'Delete'}</button></div>`).join('')}<p class="note">${bdSafe?'What you build is kept in this browser as you go. Save a copy here to come back to it later.':'This browser doesn’t let the page keep anything, so your work is gone when you close it.'}</p>`)}
+ ${fold('bhow','How this model works',`<p>Of every 10 requests, 5 ask for a photo, 4 read from the database and 1 is an order. The simulation sends each one along your connections, so nothing here is decided in advance.</p><p>The numbers are small on purpose, so you reach the limits quickly. Real servers and databases can take far more. Prices are made up.</p><p>A test starts each round with full caches and empty queues.</p>`)}
+ ${bar(won?`<button class="btn go" data-b="next" data-f="next">${CHALLENGES[bd.i]?'Next':'Free build'}</button>`:c.stages?`<button class="btn ${on?'':'go'}" data-b="test" data-f="test">${on?'Stop the test':'Test it'}</button>`:'')}`;
+}
+const chips=(list,at,sign,word)=>list.map(q=>`<button data-${at}="${q.id}" data-f="${at}-${q.id}" aria-label="${word} ${nameIn(bd.d,q)}">${nameIn(bd.d,q)}<i aria-hidden="true">${sign}</i></button>`).join('');
+const mates=id=>bd.d.parts.filter(q=>q.id!==id&&Array.isArray(pair(bd.d,id,q.id)));
+function partPanel(p){
+ const K=KIT[p.t],n=cur.N[p.id],all=mates(p.id),has=all.filter(q=>linked(bd.d,p.id,q.id)||linked(bd.d,q.id,p.id)),can=all.filter(q=>!has.includes(q)),like=n.like;
+ return `<div class="ph"><button class="btn" data-b="home" data-f="home" aria-label="Back to all parts">←</button><h2>${n.name}</h2></div>
+ ${has.length||p.t==='users'?'<div class="ubar"><i id="st-bar"></i></div><p class="note" id="st-note"></p>':''}
+ <h3>Connected to</h3>${has.length?`<div class="cn">${chips(has,'cut','×','Disconnect')}</div>`:'<p>Nothing yet, so it does nothing.</p>'}
+ ${can.length?`<h3>Connect to</h3><div class="cn can">${chips(can,'join','+','Connect to')}</div>`:has.length?'':`<p class="note">Add ${nextTo(p.t)} first, and then connect them.</p>`}
+ <div class="acts">${K.many?`<div class="stepper" role="group" aria-label="How many"><button data-b="minus" data-f="minus" aria-label="One fewer" ${(p.n||1)<2?'disabled':''}>−</button><output id="st-n">${p.n||1}</output><button data-b="plus" data-f="plus" aria-label="One more" ${(p.n||1)>=K.many?'disabled':''}>+</button></div>`:''}
+ ${p.t==='users'?'':`<button class="btn ${n.down||n.hurt?'go':''}" data-b="break" data-f="break">${n.down||n.hurt?'Repair it':'Break it'}</button>`}${fixed(p)?'':'<button class="btn warn" data-b="del" data-f="del">Delete</button>'}</div>
+ ${fold('part','What it does',`<p>${n.d.what||n.L.what}</p>${like?`<p class="like"><b>Works like ${like[0]}.</b> ${like[1]}</p>`:''}<p class="note">${K.price?`${K.price} coins a day${K.many?' each':''}. `:''}${n.cap<1e5?`${K.many?'Each one takes':'It takes'} ${fmt(n.cap)} requests a second.`:''}</p>`)}
+ <span id="st-l" hidden></span><span id="st-c" hidden></span><span id="st-t" hidden></span><span id="st-u" hidden></span>${bar()}`;
+}
+// Names what a lonely part needs next to it.
+const nextTo=t=>{const list=chal().kit.filter(k=>k!==t&&(KIT[t].to.includes(k)||KIT[k].to.includes(t))).slice(0,2).map(k=>'a '+(((KIT[k].more||{}).label)||EASY[k].label).toLowerCase().replace('cdn','CDN'));return list.join(' or ')||'another part'};
+const linkPanel=()=>`<div class="ph"><button class="btn" data-b="nolink" data-f="home" aria-label="Cancel">←</button><h2>Connect ${esc(cur.N[bd.link].name)} to…</h2></div><p>Tap a part in the model, or pick one here.</p><div class="cn can">${chips(mates(bd.link).filter(q=>!linked(bd.d,bd.link,q.id)&&!linked(bd.d,q.id,bd.link)),'join','+','Connect to')}</div>${bar()}`;
+const edgePanel=()=>`<div class="ph"><button class="btn" data-b="home" data-f="home" aria-label="Back to all parts">←</button><h2>${esc(cur.N[bd.edge[0]].name)} to ${esc(cur.N[bd.edge[1]].name).replace(/^(?!CDN)./,c=>c.toLowerCase())}</h2></div><p id="b-flow"></p><div class="acts"><button class="btn warn" data-b="cut" data-f="cut">Remove this connection</button></div>${bar()}`;
+let hitAt={t:0};
+$('pbody').addEventListener('click',e=>{
+ if(!bd)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.b;
+ // The first click of a double click may have put another button under the mouse. The second one isn't meant for that.
+ if(e.detail){const h=hitAt,now=performance.now();hitAt={f:d.f,t:now,x:e.clientX,y:e.clientY};if(h.f!==d.f&&now-h.t<350&&Math.hypot(h.x-e.clientX,h.y-e.clientY)<12){hitAt.f=h.f;return}}
+ if(d.add){addPart(d.add);return}
+ if(d.join){join(bd.link||sel,d.join);return}
+ if(d.cut){const r=pair(bd.d,sel,d.cut);cut(...r);return}
+ if(d.open){const x=mine.saved[+d.open];if(bd.i)goBuild(0);setAside();sel=null;change(copyOf(x.d),`Opened “${x.n}”. Undo brings back what you had.`);$('panel').scrollTop=0;return}
+ if(d.drop){const n=mine.saved[+d.drop].n;if(bd.sure!==n){bd.sure=n;renderPanel();return}bd.sure=null;keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
+ if(!a)return;
+ if(b.getAttribute('aria-disabled')==='true'){log(a==='undo'?'Nothing to undo.':'Nothing to redo.');return}
+ ({undo,redo,test:runTest,home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
+  reset:()=>{if(alike(readDesign(bd.d),readDesign(chal().start))){log('This is the start already.');return}if(!bd.i)setAside();sel=null;change(copyOf(chal().start),'Back to the start. Undo brings back what you had.')},next:()=>goBuild(CHALLENGES[bd.i]?bd.i+1:0)})[a]();
+});
+$('pbody').addEventListener('submit',e=>{
+ if(e.target.id!=='bsave')return;const n=e.target.n.value.trim().slice(0,30);if(!n){log('Give it a name first.');e.target.n.focus();return}
+ const old=mine.saved.findIndex(x=>x.n===n);if(old<0&&mine.saved.length>=30){log('That’s 30 saved systems. Delete one first.');return}
+ const x={n,d:copyOf(bd.d)};if(old>=0&&bd.over!==n&&!alike(mine.saved[old].d,readDesign(bd.d))){bd.over=n;log(`You already have “${n}”. Press Save again to replace it.`);return}
+ bd.over=null;keepBuild(m=>{m.saved=[x,...m.saved.filter(y=>y.n!==n)].slice(0,30)});e.target.n.value='';if(bdSafe)log(`Saved “${n}”.`);renderPanel();
+});
+
+/* Moving and connecting parts in the model */
+const hd=$('hd'),rub=$('rub'),flat=new THREE.Plane(new THREE.Vector3(0,1,0),0),dp=new THREE.Vector3();
+let grab=null,pull=null; // grab: the part being dragged. pull: the connection being drawn.
+const aim=e=>{const r=R.domElement.getBoundingClientRect(),x=clamp(e.clientX,r.left,r.right),y=clamp(e.clientY,r.top,r.bottom);mv.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(mv,cam);return {x:x-r.left,y:y-r.top}};
+const partAt=e=>{const el=document.elementFromPoint(e.clientX,e.clientY),l=el&&el.closest&&el.closest('.nl');if(l){const n=cur.nodes.find(n=>n.v.el===l);if(n)return n.id}aim(e);const h=ray.intersectObjects(pickables,false)[0];return h?h.object.userData.id:null};
+// The connection closest to a tap, if it's really close.
+function edgeAt(e){
+ const m=aim(e);let best=null,far=16;
+ for(const x of cur.edges)for(let k=1;k<24;k++){x.curve.getPoint(k/24,tv);tv.project(cam);const d=Math.hypot((tv.x+1)/2*W-m.x,(1-tv.y)/2*H-m.y);if(d<far){far=d;best=x}}
+ return best;
+}
+stage.addEventListener('pointerdown',e=>{
+ if(!bd||grab||pull||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
+ aim(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
+},true);
+hd.addEventListener('pointerdown',e=>{if(!bd||!sel||e.button)return;e.preventDefault();ctl.enabled=false;pull={id:sel,pid:e.pointerId,sx:e.clientX,sy:e.clientY,on:false}});
+addEventListener('pointermove',e=>{
+ const g=grab||pull;if(!g||e.pointerId!==g.pid)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<8)return;g.on=true;if(testing())stopTest('The test stopped, because you changed something.')}
+ const m=aim(e);if(pull){pull.at=m;return}
+ if(!ray.ray.intersectPlane(flat,dp))return;const at=spotFor(bd.d,dp.x+g.ox,dp.z+g.oz,g.id),n=cur.N[g.id];if(!at||!n)return;g.to=at;n.d.x=at.x;n.d.z=at.z;n.v.g.position.set(at.x,0,at.z);
+ for(const x of cur.edges)if(x.a===n||x.b===n)drawEdge(x);if(sel===g.id)placeSel();shadowDirty=true;
+});
+const letGo=e=>{
+ const g=grab||pull;if(!g||e.pointerId!==g.pid)return;ctl.enabled=true;grab=pull=null;
+ if(e.type==='pointercancel'){if(g.on)rebuild();return}
+ if('ox' in g){if(g.on){noTap=performance.now();if(g.to){const p=part(g.id);if(p&&(p.x!==g.to.x||p.z!==g.to.z)){const d=copyOf(bd.d);Object.assign(d.parts.find(q=>q.id===g.id),g.to);change(d)}}}return}
+ if(!g.on){bd.link=bd.link?null:g.id;fresh=true;log(bd.link?'Now tap the part to connect it to.':'Never mind.');renderPanel();return}
+ const to=partAt(e);noTap=performance.now();if(to&&to!==g.id)join(g.id,to);else log('Let go on top of another part to connect them.');
+};
+let noTap=0;addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
+hd.addEventListener('click',e=>{if(!e.detail&&bd&&sel){bd.link=sel;renderPanel();const b=$('pbody').querySelector('[data-join]');if(b)b.focus()}}); // the keyboard
+function tapBuild(id,e){
+ if(performance.now()-noTap<50)return;
+ if(bd.link){if(id===bd.link||!id){bd.link=null;fresh=true;renderPanel()}else join(bd.link,id);return}
+ bd.edge=null;const x=!id&&e&&edgeAt(e);if(x)bd.edge=[x.a.id,x.b.id];select(id);
+}
+// Keeps the Connect button under the selected part, and draws the line you're pulling.
+function placeHandle(){
+ const n=bd&&sel&&!grab&&!testing()&&cur.N[sel],show=!!n&&!bd.link&&bd.open&&W>600; // on a small screen it would cover the neighbours, and the panel right below has the same buttons
+ hd.hidden=!show;
+ if(show){
+  // Below the part, or beside or above it when a label is there.
+  v3.set(n.d.x,0,n.d.z);const r=n.v.rad*H/(2*cam.position.distanceTo(v3)*Math.tan(cam.fov*Math.PI/360)),w=hd.offsetWidth,h=hd.offsetHeight;v3.project(cam);const cx=(v3.x+1)/2*W,cy=(1-v3.y)/2*H;let best=null,cost=1e9;
+  [[cx-w/2,cy+r*.62],[cx+r,cy-h/2],[cx-r-w,cy-h/2],[cx-w/2,cy+r*.62+h*.8]].forEach(([x,y],i)=>{
+   x=clamp(x,6,W-w-6);y=clamp(y,6,H-h-4);let c=i*40+(i===hd.side?-60:0);for(const o of cur.nodes){const b=o.v.box;if(b)c+=Math.max(0,Math.min(x+w,b[0]+b[2])-Math.max(x,b[0]))*Math.max(0,Math.min(y+h,b[1]+b[3])-Math.max(y,b[1]))}
+   if(c<cost){cost=c;best=[x,y,i]}});
+  hd.side=best[2];hd.style.transform=`translate(${best[0].toFixed(1)}px,${best[1].toFixed(1)}px)`;
+ }
+ const a=pull&&pull.on&&pull.at&&cur.N[pull.id];rub.toggleAttribute('hidden',!a);
+ if(a){v3.set(a.d.x,.9,a.d.z).project(cam);rub.firstElementChild.setAttribute('d',`M${((v3.x+1)/2*W).toFixed(1)} ${((1-v3.y)/2*H).toFixed(1)}L${pull.at.x.toFixed(1)} ${pull.at.y.toFixed(1)}`)}
+}
+addEventListener('keydown',e=>{
+ const k=e.key,z=(e.ctrlKey||e.metaKey)&&!e.altKey;if(!bd||e.target.closest('input:not([type=range]),select,textarea')||e.target.type==='range'&&!z)return;
+ if(grab&&grab.on||pull&&pull.on){if(k==='Escape'){ctl.enabled=true;grab=pull=null;noTap=performance.now();rebuild()}return} // one thing at a time
+ if(z&&k.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?redo:undo)();return}if(z&&k.toLowerCase()==='y'){e.preventDefault();redo();return}if(z||e.altKey)return;
+ if(k==='Escape'){if(bd.link){bd.link=null;fresh=true;renderPanel()}else if(sel||bd.edge){bd.edge=null;select(null)}return}
+ if((k==='Delete'||k==='Backspace')&&(sel||bd.edge)){e.preventDefault();if(sel)removePart(sel);else cut(...bd.edge);return}
+ const way={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[k];
+ if(way&&sel&&(e.target===document.body||e.target.closest('.nl,#hd,canvas'))){
+  e.preventDefault();const f=ctl.target.clone().sub(cam.position);f.y=0;f.normalize();const x=-f.z*way[0]+f.x*way[1],z=f.x*way[0]+f.z*way[1],p=part(sel),big=Math.abs(x)>Math.abs(z);
+  for(let s=1;s<=8;s++){const nx=p.x+(big?Math.sign(x)*s:0),nz=p.z+(big?0:Math.sign(z)*s),at=spotFor(bd.d,nx,nz,p.id);if(at&&at.x===nx&&at.z===nz){moveTo(sel,nx,nz);break}} // jumps over a part in the way
+ }
+});
+$('bs').addEventListener('change',e=>goBuild(+e.target.value));
 /* ---------- HUD ---------- */
 $('hx').onclick=()=>{const on=$('hud').dataset.all==='0';$('hud').dataset.all=on?'1':'0';$('hx').setAttribute('aria-expanded',on);updHud()};
 function drawSpark(){
@@ -3741,16 +4256,16 @@ function drawSpark(){
  x.strokeStyle=ink;x.lineWidth=1.6;x.beginPath();Hs.forEach((v,i)=>{const y=h-2-(v[0]/mx)*(h-4);i?x.lineTo((off+i)*st,y):x.moveTo((off+i)*st,y)});x.stroke();
 }
 function updHud(){
- const s=cur,st=ls?LESSONS[ls.i].stat||'ok':'both';$('h-rps').textContent=fmt(s.rate)+' rps';
- $('h-a').hidden=st==='lat'&&s.err<.005;$('h-b').hidden=st==='ok';
- const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':ls?Math.min(99,Math.round(ok)):ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
- $('h-lat').textContent=fms(s.lat);$('h-lat').classList.toggle('bad',s.lat>1000);
+ const s=cur,st=ls?LESSONS[ls.i].stat||'ok':'both',lean=ls||bd;$('h-rps').textContent=fmt(s.rate)+' rps';
+ $('h-a').hidden=st==='lat'&&s.err<.005;$('h-b').hidden=st==='ok';$('h-d').hidden=!bd;
+ const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':lean?Math.min(99,Math.round(ok)):ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
+ $('h-lat').textContent=s.err>.995?'–':fms(s.lat);$('h-lat').classList.toggle('bad',s.lat>1000);
  const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(n.k==='client'||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
  if(dn){$('h-hl').textContent='Failed';$('h-hot').textContent=dn.name;$('h-hot').classList.add('bad')}
  else if(best){$('h-hl').textContent='Busiest';$('h-hot').textContent=`${best.name} ${best.q?qTxt(best):pct(best)}`;$('h-hot').classList.toggle('bad',best.util>1)}
  const sub=[];if(s.deg>.001)sub.push(`${(s.deg*100).toFixed(0)}% degraded (fallback answers)`);if(G.daily){const h=clockH(s.t);sub.push(`Simulated time ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')}`)}
  if(s.spikeEnd>s.t)sub.push('Spike in progress');if(!sub.length&&$('hud').dataset.all==='1')sub.push('latency line, errors in red, last 60 s');
- $('hsub').textContent=ls?'':sub.join(', ').replace(/^./,c=>c.toUpperCase());
+ $('hsub').textContent=lean?'':sub.join(', ').replace(/^./,c=>c.toUpperCase());
  drawSpark();
  document.querySelectorAll('#evs .chip.ev').forEach(b=>{const e=cur.def.events[+b.dataset.ev];b.classList.toggle('on',!!(e&&e.secs&&cur.timers.some(x=>x.ev===e)))});
  $('spike').classList.toggle('on',s.spikeEnd>s.t);
@@ -3774,7 +4289,7 @@ function spawn(e){
  P[i]={on:true,e,t:0,dur:1.1+e.curve.v0.distanceTo(e.curve.v2)*.035,err,burst:-1};IM.setColorAt(i,PKC[err?3:c]);IM.instanceColor.needsUpdate=true;
 }
 function stepPackets(dt){
- const vs=G.play?Math.sqrt(G.speed):0,dv=dt*vs;
+ const vs=G.play?Math.sqrt(pace()):0,dv=dt*vs;
  if(vs)for(const e of cur.edges){if(e.flow<=0||e.off)continue;e.acc+=dv*(.35+1.5*Math.sqrt(e.flow/cur.maxF));let k=0;while(e.acc>=1&&k<4){e.acc-=1;k++;spawn(e)}if(e.acc>3)e.acc=0}
  dum.quaternion.copy(cam.quaternion);
  for(let i=0;i<MAXP;i++){const p=P[i];if(!p.on)continue;
@@ -3801,13 +4316,16 @@ function placeLabels(){
   if(port){
    const mid=(l.y+l.b)/2+l.h/2+3,opt=[[l.x+l.r+l.w/2+3,mid],[l.x-l.r-l.w/2-3,mid],[l.x,l.y]];let best=1e12;
    opt.forEach(([x,y],k)=>{const cx=fit(x),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===v.side?-60:0)+k;
-    for(const o of L)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);for(const o of done)c+=6*over(x0-3,y0-3,l.w+6,l.h+6,o.cx-o.w/2,o.yy-o.h,o.w,o.h);
+    for(const o of L)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);for(const o of done)c+=6*over(x0-3,y0-3,l.w+6,l.h+6,o.cx-o.w/2,o.yy-o.h,o.w,o.h);c+=9*over(x0,y0,l.w,l.h,0,0,hr,hb);
     if(c<best){best=c;side=k;l.cx=cx;l.yy=y}});
   }
-  if(!port&&l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60)l.cx=hr+l.w/2;
+  if(!port&&l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
   for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
+  // Pushed up behind the stats box: go below it instead, and down past the labels that are already there.
+  if(l.yy>0&&l.yy-l.h<hb&&l.cx-l.w/2<hr){l.yy=hb+l.h;for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy+l.h+4;hit=true}}}
   done.push(l);v.side=side;
   const tx=l.cx-l.x,ty=l.yy-l.y,ease=(a,t)=>a==null||Math.abs(t-a)<.6?t:a+(t-a)*.25;v.ox=ease(v.ox,tx);v.oy=ease(v.oy,ty);if(inX)v.ox=fit(l.x+v.ox)-l.x;
+  v.box=[l.x+v.ox-l.w/2,l.y+v.oy-l.h,l.w,l.h];
   v.el.style.transform=`translate(${(l.x+v.ox).toFixed(1)}px,${(l.y+v.oy).toFixed(1)}px) translate(-50%,-100%)`;
   v.el.style.setProperty('--s',(side===2&&v.oy<-4?-v.oy:0).toFixed(1)+'px');v.el.style.setProperty('--dx',(-v.ox).toFixed(1)+'px');
  }
@@ -3817,7 +4335,7 @@ const v3=new THREE.Vector3();let acc=0,last=performance.now(),uiT=0;
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.1,(now-last)/1000);last=now;
- if(G.play&&!tw&&!tracing()&&!(ls&&ls.w&&!ls.w.x)){acc+=dt*G.speed;let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}}
+ if(G.play&&!tw&&!tracing()&&!(ls&&ls.w&&!ls.w.x)){acc+=dt*pace();let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}}
  if(tw){tw.t+=dt*1000;const k=Math.min(1,tw.t/tw.ms),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1){const cb=tw.cb;tw=null;if(cb)cb()}}
  ctl.update();
  for(const n of cur.nodes){
@@ -3830,21 +4348,21 @@ function frame(now){
  if(!tracing())stepPackets(dt);stepTrace(dt);
  if(shadowDirty){R.shadowMap.needsUpdate=true;shadowDirty=false}
  R.render(scene,cam);
- uiT+=dt;if(uiT>.25||fresh){fresh=false;updHud();if(ls)checkTasks(uiT);uiT=0}
- placeLabels();
+ uiT+=dt;if(uiT>.25||fresh){fresh=false;updHud();if(ls)checkTasks(uiT);if(bd)watchBuild();uiT=0}
+ placeLabels();placeHandle();
  for(const z of cur.zl||[]){v3.set(port?z.x1-.5:z.x0+.7,0,port?z.z1-.6:z.z1-.5).project(cam);z.el.style.visibility=v3.z>1?'hidden':'';z.w=z.w||z.el.offsetWidth;z.el.style.transform=`translate(${clamp((v3.x+1)/2*W,10,W-z.w-8).toFixed(1)}px,${clamp((1-v3.y)/2*H,30,H-8).toFixed(1)}px) translateY(-100%)`}
 }
 /* ---------- Boot ---------- */
 function boot(d){
- d=d||{};lang=[d.lang,store('sal-lang')].find(x=>LANGS[x])||'js';$('lg').innerHTML=langList();listLessons();const ok=h=>SC[h]||lessonOf(h)>=0,id=[d.at,location.hash.slice(1),store('sal-at')].find(ok)||'lesson-1';
+ d=d||{};lang=[d.lang,store('sal-lang')].find(x=>LANGS[x])||'js';$('lg').innerHTML=langList();listLessons();const ok=h=>Object.hasOwn(SC,h)||lessonOf(h)>=0||buildOf(h)>=0,id=[d.at,location.hash.slice(1),store('sal-at')].find(ok)||'lesson-1';
  if(d.daily){G.daily=true;$('daily').setAttribute('aria-pressed','true')}
  if(d.auto)setAuto(true);if(d.speed){G.speed=d.speed;$('spd').textContent=`Speed ${G.speed}×`}if(d.play!=null&&!RM)setPlay(!!d.play);
- if(lessonOf(id)>=0)goLesson(lessonOf(id),d.st||0,d.step||0);else loadScenario(id,d.tr);
+ if(lessonOf(id)>=0)goLesson(lessonOf(id),d.st||0,d.step||0);else if(buildOf(id)>=0)goBuild(buildOf(id),d.tr);else loadScenario(id,d.tr);
  if(d.inside&&cur.N[d.inside])zoomIn(cur.N[d.inside],true);
  requestAnimationFrame(frame);
 }
 const hot=window.host&&window.host.hot;
-if(hot)hot.snapshot(()=>({lang,at:ls?'lesson-'+(ls.i+1):scId,st:ls?ls.st:0,step:ls?ls.step:0,tr:(stack[0]?stack[0].sim:cur).traffic,inside:stack[0]?stack[0].id:null,daily:G.daily,auto:G.auto,speed:G.speed,play:G.play}));
+if(hot)hot.snapshot(()=>({lang,at:ls?'lesson-'+(ls.i+1):bd?'build'+(bd.i?'-'+bd.i:''):scId,st:ls?ls.st:0,step:ls?ls.step:0,tr:(stack[0]?stack[0].sim:cur).traffic,inside:stack[0]?stack[0].id:null,daily:G.daily,auto:G.auto,speed:G.speed,play:G.play}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
 }
 if(!window.THREE||!THREE.OrbitControls){msgEl.textContent='The 3D engine couldn’t load. Check your connection and reload the page.'}

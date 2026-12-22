@@ -1,0 +1,94 @@
+# Progress
+
+Work on the branch `write-build-measure`. Nothing here is pushed or merged.
+Read this file first after a break: it says what is done, why, and what comes next.
+
+**Next step:** finish Phase 4 (fix what the review finds, commit), then Phase 5.
+
+## Checklist
+
+### Start
+- [x] New branch, code reread
+- [x] Baseline: all 3 test files pass on the old page (22 December 2026)
+- [x] Page split into `src/`, with a build and a linter; the joined page behaves the same (commit 2acca99)
+
+### Phase 1: Write the missing line (commit 2acca99)
+- [x] Sandbox: a Web Worker with a time limit and its own clock
+- [x] One exercise in each of the nine lessons, judged by behaviour, with 3 hints
+- [x] The model breaks and recovers from what the code really did
+- [x] Tests: right answers, other right answers, wrong answers, endless loops
+- [x] Tried in a browser as a beginner, screenshots checked
+- [x] Review by a fresh pair of eyes, problems fixed
+- [x] The 5 weakest things fixed, checks repeated, committed
+
+### Phase 2: New lessons (commit 7ed5388)
+- [x] Login and sessions
+- [x] Database indexes
+- [x] Rate limiting
+- [x] Code in all ten languages, facts verified
+- [x] Tests, browser check, review, 5 weakest things, committed
+
+### Phase 3: Build your own system
+- [x] Place, connect, move, delete; undo, reset, save
+- [x] The simulation says what fails and why
+- [x] 5 challenges from easy to hard
+- [x] Tests, browser check, review, 5 weakest things, committed
+
+### Phase 4: Slowest visitors
+- [ ] p50, p95 and p99 from simulated requests, beside the average
+- [ ] An example where the average looks fine and p99 is terrible
+- [ ] Tests, browser check, review, 5 weakest things, committed
+
+### Phase 5: Polish
+- [ ] Every screen at 360, 390, 768 and 1440 px, tap targets of 44 px
+- [ ] Keyboard, contrast, reduced motion, loading speed, frame rate
+- [ ] Mismatched objects remade in Blender
+- [ ] Tests, browser check, review, 5 weakest things, committed
+
+### Final pass
+- [ ] From the first lesson to the last until a full pass finds nothing significant
+
+## Decisions
+
+| When | Decision | Why |
+|---|---|---|
+| Start | The source lives in `src/`; `npm run build` joins it into the same single `index.html` | The page still opens with a double-click, and each part is small enough to work on |
+| Start | The build joins files in order, without a bundler | Nothing to install, and the result stays readable |
+| Start | ESLint 9.39.5, checked against the joined script | It was already on this computer, so nothing was downloaded |
+| Start | New lessons become 10, 11 and 12, after “Grow your own shop” | Lesson numbers, links and saved progress stay valid |
+| 1 | Tests draw with the graphics card on Windows, and up to 3 files run at once on a copy of the page | A full run takes about 5 minutes instead of 12, and the page can be rebuilt meanwhile |
+| 1 | The exercise is always JavaScript, also when another language is picked | It’s the only one a browser runs by itself |
+| 1 | The clock and the random numbers in the sandbox are fixed | The same line always gets the same verdict, and “4 seconds” pass at once |
+| 1 | What you type is kept while typing (`sal-write`) | A reload or a look at another lesson loses nothing |
+| 1 | After a right answer that differs, the lesson’s own line is shown | You see that there’s more than one way |
+| 1 | On phones the traffic slider hides while you write | The box you type in is visible without scrolling |
+| 2 | The lesson picker has two groups, “Grow a shop” and “Go further” | Twelve lessons in one list are a lot |
+| 2 | A part can refuse a share of one sender’s requests (`e.no`) | The rate limiter turns away the script and not the visitors |
+| 2 | The limit in lesson 12 must be 100, as asked: 200 gets “it works, but…” | Anything else would make the task text untrue |
+| 3 | “Build” is a third mode, with a free build and 5 challenges | It’s a place of its own, and lessons stay as they are |
+| 3 | You start from lesson 9: its shop can be carried over with one button | The user asked for it, and the parts are the same |
+| 3 | Of 10 requests, 5 ask for a photo, 4 read, 1 is an order | The finished shop of lesson 9 then carries 5,000 a second here too |
+| 3 | Visitors and the CDN know one address; a second server or balancer next to it is a spare | That’s how it is without DNS tricks, and it makes the load balancer worth having |
+| 3 | A test starts each round with full caches and empty queues | The verdict depends on the design, not on what you did before |
+| 3 | Every change starts from what is in storage, and other tabs follow | Two open tabs can’t erase each other’s work |
+| 3 | The second click of a double click is ignored when another button moved under the mouse | Connect turned into Disconnect in the same spot |
+| 3 | What breaks during a failed test stays broken until the next change | You can look at the failure while you read why |
+| 3 | On phones the builder’s flow runs from top to bottom | Labels need the sides |
+| 3 | A free build that was never saved is set aside before something replaces it | Nothing a learner made is lost |
+
+## Known issues
+
+- The folder `build/` and one section of `README.md` belong to other unfinished work. They stay out of these commits.
+- ESLint 9 no longer gets updates. Version 10 would need a download.
+- Tested in Chromium only. Firefox and Safari word their error messages differently, and trying them needs a download.
+- The listings in Java, Kotlin, C#, Go, PHP, Ruby and Rust are checked for syntax, not compiled.
+- The tiny database in lesson 11 understands `CREATE INDEX` and the one question of the lesson, nothing else.
+- In the builder on a phone, the objects are small (about 30 px), because the whole floor has to fit in half a screen. Pinching zooms in.
+
+## Evidence
+
+- Baseline: `lessons`, `languages` and `smoke` tests all pass on commit cd16ef7.
+- Phase 1: 7 test files pass. Review found real problems (a learner’s error text ran as HTML, verdicts could belong to an older line…), all fixed or decided.
+- Phase 2: build, lint and all 7 test files pass on commit 7ed5388. `write` tries 61 right and 130 wrong lines. Review found 23 problems, all fixed.
+- Phase 3: build, lint and all 9 test files pass. `build` checks 45 designs against what their parts should do, and 14 right and 22 wrong solutions of the challenges. Review tried about 100,000 random designs without a crash and found 25 problems: two ways to lose work, wrong shares behind a load balancer, silent failures, reasons that weren’t true. All fixed, each with a test.
+- Phase 3, the 5 weakest things, all fixed: the next challenge was below the fold; new parts landed on top of others; nothing said how to use a spare server; the verdict could depend on what you broke before; the test wiped a name you were typing.

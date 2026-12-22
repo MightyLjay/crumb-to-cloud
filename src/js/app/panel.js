@@ -5,6 +5,7 @@ const brief=(t,id,mid='')=>{const [a,b]=t.split('||');return `<p>${md(a)}</p>${m
 $('pbody').addEventListener('toggle',e=>{const m=e.target.dataset.m;if(m)opened[e.target.open?'add':'delete'](m)},true);
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
+ if(bd){renderBuild();return}
  const b=$('pbody'),d=cur.def,n=sel&&cur.N[sel];
  if(!n&&ls){
   const p=$('panel'),y=p.scrollTop,f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.f;b.innerHTML=renderLesson();p.scrollTop=y;
@@ -38,14 +39,14 @@ function renderPanel(){
 }
 function updPanel(){
  const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
- $('st-l').textContent=fmt(n.in)+'/s';
+ $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
  $('st-c').textContent=n.q?'buffer':n.down?'0':(n.capT>1e8||!isFinite(n.capT))?'huge':fmt(n.capT)+'/s';
  $('st-t').textContent=n.down?'–':fms(n.E);
  $('st-u').textContent=n.q?(n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s':'none'):n.down?'down':pct(n);
- const sn=$('st-n');if(sn)sn.textContent=n.n;
+ const sn=$('st-n');if(sn)sn.textContent=n.n+(n.hurt||0);
  const u=n.down?1:Math.min(n.util,1),bar=$('st-bar');bar.style.width=(u*100)+'%';bar.style.background=n.down||n.util>1||n.pF>.01?'var(--red)':n.util>.75?'var(--amber)':'var(--em)';
  const t=[];
- if(n.down)t.push(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.');
+ if(n.say)t.push(n.say);if(n.down)t.push(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.');
  else if(n.drop>1)t.push(`Overloaded: dropping ${fmt(n.drop)} requests/s.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
  if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
@@ -70,6 +71,6 @@ function act(a){
  renderPanel();
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}
- if(b.dataset.ex!=null&&!ls){runExp(+b.dataset.ex);return}if(b.dataset.act)act(b.dataset.act)});
+ if(b.dataset.ex!=null&&!ls&&!bd){runExp(+b.dataset.ex);return}if(b.dataset.act&&!bd)act(b.dataset.act)});
 function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile())closeSheet();if(!G.play)setPlay(true)}
 function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buildSim(def,cur.base);cur.traffic=keep;cur.parent=par;sel=null;buildScene(cur);afterSwap()}

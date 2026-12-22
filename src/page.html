@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>System architecture lab</title>
-<meta name="description" content="An interactive 3D lab for learning system architecture from scratch. Twelve beginner lessons grow one online shop from a single server to load balancer, cache, CDN, replicas, queue, timeouts, shards, logins, database indexes and rate limits: break the model, follow one request through real code line by line in JavaScript, TypeScript, Python, Java, Kotlin, C#, Go, PHP, Ruby or Rust, change the code and watch what happens. Then explore models of a web app, a sharded backend, video streaming, chat, ride hailing and Kubernetes microservices; tap a component to learn it, zoom inside it, push traffic, kill nodes and watch requests flow, queues fill and latency climb over time. Every component is drawn as an everyday object that works the same way: a toll plaza, a vending machine, a bank vault, a conveyor belt. Also a system design simulator or distributed systems playground.">
+<meta name="description" content="An interactive 3D lab for learning system architecture from scratch. Twelve beginner lessons grow one online shop from a single server to load balancer, cache, CDN, replicas, queue, timeouts, shards, logins, database indexes and rate limits: break the model, follow one request through real code line by line in JavaScript, TypeScript, Python, Java, Kotlin, C#, Go, PHP, Ruby or Rust, change the code, write the missing line yourself and watch what happens. Then build your own system in a sandbox with five challenges, and explore models of a web app, a sharded backend, video streaming, chat, ride hailing and Kubernetes microservices; tap a component to learn it, zoom inside it, push traffic, kill nodes and watch requests flow, queues fill and latency climb over time. Every component is drawn as an everyday object that works the same way: a toll plaza, a vending machine, a bank vault, a conveyor belt. Also a system design simulator or distributed systems playground.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,8 +15,9 @@
 <body>
 <header id="top">
  <h1>System architecture lab</h1>
- <div id="mode" role="group" aria-label="Learn or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
+ <div id="mode" role="group" aria-label="Learn, build or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="build" aria-pressed="false">Build</button><button type="button" data-m="explore" aria-pressed="true">Explore</button></div>
  <select id="ls" aria-label="Choose a lesson"></select>
+ <select id="bs" aria-label="Choose a challenge"></select>
  <select id="sc" aria-label="Choose a system">
   <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option></optgroup>
   <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
@@ -36,6 +37,7 @@
    <div id="hud" data-all="0" aria-live="off">
     <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
     <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
+    <div id="h-d" hidden><span>Coins</span><b id="h-coin">–</b></div>
     <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
     <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
     <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
@@ -43,6 +45,8 @@
     <p id="hsub"></p>
    </div>
    <div id="tag" hidden></div>
+   <svg id="rub" hidden aria-hidden="true"><path d=""/></svg>
+   <button id="hd" type="button" hidden>Connect</button>
    <div id="log" aria-live="polite"></div>
    <p id="msg">Loading the 3D engine…</p>
   </div>
