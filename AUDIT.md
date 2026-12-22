@@ -47,7 +47,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 
 | # | Lines | Problem | Status |
 | --- | --- | --- | --- |
-| M1 | 1583, 2710–2712 | Damaged saved data breaks the page in 13 of 62 cases tried | Open |
+| M1 | 1583, 2710–2712 | Damaged saved data breaks the page in 13 of 62 cases tried | Fixed |
 | M2 | 2714 | A clock that was once set ahead leaves review dates far in the future, so those questions never come back | Open |
 | M3 | 1015–1016 | The two library scripts have no integrity hash, so a changed file on the CDN would run | Open |
 | M4 | 460, 1596, 2893 | A library that failed to download is reported as "WebGL is turned off" | Open |

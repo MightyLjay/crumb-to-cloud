@@ -1581,8 +1581,22 @@ const J=[
 
 const KEY='webstack-v1';
 const blank=()=>({quiz:{},built:{},hero:{},code:{},srs:{},chk:{},mine:[],pred:{n:0,ok:0}});
+const DAY=864e5,INT=[0,1,3,7,16,35];
+/* Saved data can be damaged or from an older version: keep every part that still makes sense. */
+const kind=v=>Array.isArray(v)?'list':v===null?'null':typeof v;
+const isText=v=>typeof v==='string',isQ=m=>kind(m)==='object'&&isText(m.id)&&isText(m.q)&&Array.isArray(m.o)&&m.o.length>1&&m.o.every(isText)&&isText(m.o[m.a])&&STOPS.some(s=>s.id===m.s);
+function tidy(s){const p=blank();if(kind(s)!=='object')return p;
+ for(const k in s)if(!(k in p)||kind(s[k])===kind(p[k]))p[k]=s[k];
+ for(const k in p.quiz)if(!Array.isArray(p.quiz[k]))delete p.quiz[k];
+ for(const k in p.code){if(kind(p.code[k])!=='object'){delete p.code[k];continue}for(const t in p.code[k])if(!isText(p.code[k][t]))delete p.code[k][t]}
+ for(const k in p.srs){const c=p.srs[k];if(kind(c)!=='object'||!Number.isFinite(c.b)||!Number.isFinite(c.d)){delete p.srs[k];continue}c.b=Math.max(0,Math.min(5,Math.round(c.b)))}
+ p.mine=p.mine.filter(isQ).map(m=>Object.assign(m,{t:'mc'}));
+ if(!Number.isFinite(p.pred.n)||!Number.isFinite(p.pred.ok))p.pred=blank().pred;
+ return p}
+function load(){const raw=localStorage.getItem(KEY);if(!raw)return blank();
+ try{return tidy(JSON.parse(raw))}catch(e){localStorage.setItem(KEY+'-damaged',raw);return blank()}}
 let P=blank();
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')P=Object.assign(blank(),s)}catch(e){}
+try{P=load()}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 let cur=0,sc=null,mountedFor=null,vizFor=null;
 const JR={on:false,k:0,play:false,timer:0};
@@ -2737,7 +2751,6 @@ hero:[
 ]};
 
 /* ---------- memory model: spaced review ---------- */
-const DAY=864e5,INT=[0,1,3,7,16,35];
 const QBY=id=>QIX[id]||P.mine.find(m=>m.id===id);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>String(s).toLowerCase().replace(/[`'"“”‘’]/g,'').replace(/;+\s*$/,'').replace(/\s+/g,'');
@@ -2790,7 +2803,7 @@ function bindCard(root,q,done){let over=false,prev;const why=root.querySelector(
 /* ---------- lesson quiz: one question at a time, weakest first ---------- */
 const QZ={id:null,list:[],i:0,res:{}};
 function qmapHTML(id){return stopQs(id).map((q,k)=>{const c=P.srs[q.id],st=strength(q.id),now=QZ.list[QZ.i]===q.id;
- return `<button type="button" data-qm="${q.id}" class="${now?'now':''}${q.mine?' mine':''}${c&&c.b===0?' miss':''}" aria-label="Question ${k+1}${q.mine?', one you wrote':''}: ${!c?'new':c.b===0?'missed last time':Math.round(st*100)+'% locked in'}"><i style="height:${Math.round(st*100)}%"></i><span>${k+1}</span></button>`}).join('')}
+ return `<button type="button" data-qm="${esc(q.id)}" class="${now?'now':''}${q.mine?' mine':''}${c&&c.b===0?' miss':''}" aria-label="Question ${k+1}${q.mine?', one you wrote':''}: ${!c?'new':c.b===0?'missed last time':Math.round(st*100)+'% locked in'}"><i style="height:${Math.round(st*100)}%"></i><span>${k+1}</span></button>`}).join('')}
 function renderQuiz(reset){const s=STOPS[cur],box=$('#quiz');
  if(reset||QZ.id!==s.id){QZ.id=s.id;QZ.list=orderWeak(stopQs(s.id)).map(q=>q.id);QZ.i=0;QZ.res={}}
  const head=`<div class="qmap" role="group" aria-label="Memory map: one square per question, filled as you lock it in">${qmapHTML(s.id)}</div>`;
@@ -2828,7 +2841,7 @@ function rvNav(a){if(a==='exit'){rvExit();return}RV.i++;if(RV.i>=RV.q.length)rvE
 
 /* ---------- write your own questions ---------- */
 function renderMine(){const s=STOPS[cur],mine=P.mine.filter(m=>m.s===s.id);$('#mkFor').textContent=s.name;
- $('#mine').innerHTML=mine.map(m=>`<li><span>${fmt(m.q)}</span><button type="button" data-del="${m.id}" aria-label="Delete your question: ${esc(m.q)}">Delete</button></li>`).join('')}
+ $('#mine').innerHTML=mine.map(m=>`<li><span>${fmt(m.q)}</span><button type="button" data-del="${esc(m.id)}" aria-label="Delete your question: ${esc(m.q)}">Delete</button></li>`).join('')}
 
 /* ---------- auto-checked challenges ---------- */
 const CHK={
@@ -2930,7 +2943,7 @@ function select(i,o){o=o||{};i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)j
 const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
 
 function start(d){
- d=d||{};if(d.P&&typeof d.P==='object')P=Object.assign(blank(),d.P);migrate();remap();
+ d=d||{};if(d.P&&typeof d.P==='object')P=tidy(d.P);migrate();remap();
  const hi=STOPS.findIndex(s=>s.id===location.hash.slice(1));cur=hi>=0?hi:(Number.isInteger(d.cur)?d.cur:0);
  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({cur,P}));
  renderSteps();
