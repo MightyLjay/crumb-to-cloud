@@ -1623,7 +1623,7 @@ function initScene(){
  const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,300);
  const CENTER=new THREE.Vector3(-1,3.6,0),DIR=new THREE.Vector3(15,11,19).normalize();
  const ctl=new THREE.OrbitControls(cam,cv);
- ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.enablePan=false;ctl.rotateSpeed=.7;ctl.maxPolarAngle=Math.PI*.47;ctl.minDistance=9;ctl.target.copy(CENTER);
+ ctl.enableDamping=!RM;ctl.dampingFactor=.08;ctl.enablePan=false;ctl.rotateSpeed=.7;ctl.maxPolarAngle=Math.PI*.47;ctl.minDistance=9;ctl.target.copy(CENTER);
  let moved=false;ctl.addEventListener('start',()=>{moved=true});
  const hemi=new THREE.HemisphereLight(0xffffff,0x9aa0a6,.75);S.add(hemi);
  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-10,20,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -1732,30 +1732,30 @@ function initScene(){
  // theme
  const PAL={light:{slab:0xf6f6f7,slab2:0xdcdfe3,dark:0x1d1e21,edge:0x24262a,wire:0x1d1e21,ground:0xd5d8dc,grid:0xaeb2b8,ring:0x8d9299,hemiG:0xa3a8ae,hi:.78,si:.72},
   dark:{slab:0x3a3d43,slab2:0x2b2e33,dark:0x0d0e10,edge:0xc3c8cf,wire:0xe6e8eb,ground:0x222428,grid:0x3a3d42,ring:0x6b7078,hemiG:0x1a1b1d,hi:.62,si:.7}};
- let pal=PAL.light,HL=new Set();
+ let pal=PAL.light,HL=new Set(),dirty=true;
  const LB=[];
  let MAS={};const WARM=new THREE.Color(ACC);
  function paintHL(){for(const id in G){const o=G[id],on=HL.has(id),m=MAS[id]||0;if(on){o.body.color.setHex(ACC);o.body.emissive.setHex(ACC);o.body.emissiveIntensity=.28}else{o.body.color.setHex(pal[o.role]).lerp(WARM,m*.38);o.body.emissive.setHex(m>0?ACC:0);o.body.emissiveIntensity=m*.1}}
-  LB.forEach(l=>l.id&&l.el.classList.toggle('on',HL.has(l.id)))}
+  LB.forEach(l=>l.id&&l.el.classList.toggle('on',HL.has(l.id)));dirty=true}
  function theme(){const r=document.documentElement.dataset.theme;const dk=r?r==='dark':matchMedia('(prefers-color-scheme: dark)').matches;pal=PAL[dk?'dark':'light'];
   M.ground.color.setHex(pal.ground);M.slab2.color.setHex(pal.slab2);M.dark.color.setHex(pal.dark);M.edge.color.setHex(pal.edge);M.wire.color.setHex(pal.wire);M.grid.color.setHex(pal.grid);
   hemi.groundColor.setHex(pal.hemiG);hemi.intensity=pal.hi;sun.intensity=pal.si;paintHL()}
  const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
- if(document.fonts){const repaint=()=>TEX.forEach(T=>T.paint());document.fonts.ready.then(repaint);document.fonts.addEventListener('loadingdone',repaint)}
+ if(document.fonts){const repaint=()=>{TEX.forEach(T=>T.paint());dirty=true};document.fonts.ready.then(repaint);document.fonts.addEventListener('loadingdone',repaint)}
 
  // labels
  const labs=$('#labs');
  for(const s of STOPS){const[x,y,z,a]=ANCH[s.id];const el=document.createElement('button');el.type='button';el.className='lab '+a;el.innerHTML=`${esc(s.name)}<small>${esc(s.role)}</small><span class="lm" aria-hidden="true"><i></i></span>`;el.addEventListener('click',()=>onPick(s.id));labs.appendChild(el);LB.push({id:s.id,el,p:s.id==='http'?A.getPoint(.72).add(new THREE.Vector3(0,.2,0)):new THREE.Vector3(x,y,z)})}
  for(const[t,x,y,z]of[['In the browser',-6,.5,3.1],['On the server',10.6,.5,-1.9]]){const el=document.createElement('span');el.className='zone';el.textContent=t;labs.appendChild(el);LB.push({el,p:new THREE.Vector3(x,y,z)})}
  cv.addEventListener('webglcontextlost',()=>{labs.hidden=true;modelNote('The browser paused the 3D model to free up memory. It comes back by itself, or when you reload the page.')});
- cv.addEventListener('webglcontextrestored',()=>{labs.hidden=false;modelNote('')});
+ cv.addEventListener('webglcontextrestored',()=>{labs.hidden=false;modelNote('');dirty=true});
  const v=new THREE.Vector3();
  function place(){const w=stage.clientWidth,h=stage.clientHeight;for(const L of LB){v.copy(L.p);if(L.id&&G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;L.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;L.el.style.visibility=v.z<1?'':'hidden'}}
 
  // sizing
  let FITD=30;
- function fit(){const w=stage.clientWidth||600,h=stage.clientHeight||400;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ function fit(){dirty=true;const w=stage.clientWidth||600,h=stage.clientHeight||400;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   const vf=THREE.MathUtils.degToRad(cam.fov/2),hf=Math.atan(Math.tan(vf)*cam.aspect);const nar=w<560;CENTER.x=nar?-3.4:-1;FITD=Math.max((nar?12.2:16)/Math.tan(hf),(nar?7:8.6)/Math.tan(vf));ctl.maxDistance=FITD*1.7}
  const want=CENTER.clone(),dv=new THREE.Vector3();
  function resetView(){cam.position.copy(CENTER).addScaledVector(DIR,FITD);ctl.target.copy(CENTER);want.copy(CENTER);moved=false}
@@ -1773,7 +1773,7 @@ function initScene(){
  stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)e.stopPropagation()},{capture:true});
 
  // loop
- const clk=new THREE.Clock();let jon=false,jpk=null,jp=1;
+ const clk=new THREE.Clock();let jon=false,jpk=null,jp=1,frames=0,last='';R.shadowMap.autoUpdate=false;
  const ease=p=>p<.5?2*p*p:1-((-2*p+2)**2)/2;
  function loop(){requestAnimationFrame(loop);if(!vis)return;const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
   if(!RM){g1.rotation.y+=dt*.6;g2.rotation.y-=dt*.6*.8/.52;g3.rotation.y+=dt*.6*.8/.36;atom.rotation.z+=dt*.5;NDL.rotation.z=-.8+.25*Math.sin(t*1.3);LEDS.forEach((m,k)=>m.color.setHex(Math.sin(t*3+k*1.7)>.2?ACC:pal.dark))}
@@ -1781,9 +1781,14 @@ function initScene(){
   PK.forEach(p=>{p.m.visible=!jon;if(!jon){let u=((RM?0:t*.11)+p.o)%1;if(p.dir<0)u=1-u;p.m.position.copy(A.getPoint(u))}});
   PKB.visible=!jon;if(!jon)PKB.position.copy(B.getPoint(RM?.5:(t*.3)%1));
   JP.visible=jon&&!!jpk;if(JP.visible){jp=Math.min(1,jp+dt/1.5);const[seg,f,to]=jpk;const u=f+(to-f)*(RM?1:ease(jp));JP.position.copy((seg==='A'?A:B).getPoint(u))}
-  for(const id in G){if(id==='deploy'||id==='hero')continue;const o=G[id],tg=HL.has(id)?.22:0;o.g.position.y+=(tg-o.g.position.y)*.12}
-  dv.subVectors(want,ctl.target).multiplyScalar(.06);ctl.target.add(dv);cam.position.add(dv);
-  ctl.update();R.render(S,cam);place()}
+  for(const id in G){if(id==='deploy'||id==='hero')continue;const o=G[id],tg=HL.has(id)?.22:0;o.g.position.y+=(tg-o.g.position.y)*(RM?1:.12)}
+  dv.subVectors(want,ctl.target).multiplyScalar(RM?1:.06);ctl.target.add(dv);cam.position.add(dv);
+  ctl.update();
+  /* With reduced motion a still model is not drawn again. */
+  if(RM){const now=[cam.position,ctl.target,JP.position].map(p=>p.toArray().map(n=>n.toFixed(3))).join()+JP.visible+Object.values(G).map(o=>o.g.position.y.toFixed(3));if(now===last&&!dirty)return;last=now}
+  /* Shadows cost the most and change little, so they follow at a third of the speed. */
+  if(dirty||RM||++frames%3===0)R.shadowMap.needsUpdate=true;
+  dirty=false;R.render(S,cam);place()}
  theme();loop();
 
  return{

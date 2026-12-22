@@ -72,3 +72,32 @@ test('without WebGL the page says so and every lesson still works', async ({ pag
   await page.locator('#rv').click();
   await expect(page.locator('#panel')).toContainText('Review · 1 of 5');
 });
+
+const countDraws = page => page.addInitScript(() => {
+  window.draws = 0;
+  for (const Type of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    const real = Type.prototype.drawElements;
+    Type.prototype.drawElements = function (...a) { window.draws++; return real.apply(this, a); };
+  }
+});
+
+test('with reduced motion the model only draws when something changes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await countDraws(page);
+  await open(page, { model: true });
+  const start = await spot(page, 'Deploy');
+  await page.waitForTimeout(500);
+  const draws = () => page.evaluate(() => window.draws);
+  const idle = await draws();
+  expect(idle).toBeGreaterThan(0);
+  await page.waitForTimeout(700);
+  expect(await draws()).toBe(idle);
+
+  await page.locator('#zIn').click();
+  expect(away(await spot(page, 'Deploy'), start)).toBeGreaterThan(5);
+  const zoomed = await draws();
+  expect(zoomed).toBeGreaterThan(idle);
+  await page.locator('#next').click();
+  await expect(label(page, 'CSS')).toHaveClass(/\bon\b/);
+  await expect.poll(draws).toBeGreaterThan(zoomed);
+});
