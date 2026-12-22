@@ -22,7 +22,7 @@ Progress is kept in this browser only (`localStorage`, key `webstack-v1`). Clear
 
 ## Test it
 
-You need Node.js 24.8 or newer (or 22.22 and later in version 22).
+You need Git, and Node.js 24.8 or newer (or 22.22 and later in version 22).
 
 ```sh
 npm install
@@ -46,12 +46,15 @@ Everything is in `index.html`, in this order:
 1. Styles, with light and dark colours together (`light-dark()`)
 2. The page's HTML
 3. Code examples and playground starters, in `<script type="text/plain">` blocks
-4. The lesson data: `STOPS` (lessons), `QX` (extra questions), `LIFE` (scenes), `VIS` (pictures)
-5. The 3D model, the demos, the playground and the quiz
+4. The lessons (`STOPS`) and extra questions (`QX`)
+5. The 3D model and the everyday scenes (`LIFE`)
+6. The playground and the demos
+7. The pictures (`VIS`)
+8. The quiz, the reviews and navigation
 
 Two things to know before you edit:
 
-- Never write a literal `</script` or `<!--` inside the page's own script. The browser would end the script there.
+- Never write a literal `</script` inside the page's own script: the browser ends the script there. Avoid `<!--` too: when `<script` follows it, the browser misses the real end and nothing runs.
 - The learner's code runs in a sandboxed `<iframe>` that cannot reach the page or its saved data. Keep `allow-same-origin` out of its `sandbox` attribute.
 
 `AUDIT.md` lists the problems found in the last full check, what was fixed, and the open questions.

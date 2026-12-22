@@ -15,14 +15,14 @@ const LIBS = {
 const SCRIPT = { contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } };
 
 // The page keeps its code in a private block. Tests that check content need to
-// read it, so this adds one line that shares the data just before start-up.
-const ANCHOR = 'const H=window.claude&&window.claude.hot;';
+// read it, so this adds one line that shares the data before start-up.
+const ANCHOR = '/* ---------- navigation ---------- */';
 const HOOKS = 'window.__app={STOPS,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,getP:()=>P,getCur:()=>cur};';
 
 function html({ hooks = false } = {}) {
   const page = fs.readFileSync(process.env.PAGE || path.join(ROOT, 'index.html'), 'utf8'); // PAGE tests another copy
   if (!hooks) return page;
-  if (page.split(ANCHOR).length !== 2) throw new Error('The start-up line in index.html has changed');
+  if (page.split(ANCHOR).length !== 2) throw new Error('The navigation comment in index.html has changed');
   return page.replace(ANCHOR, () => HOOKS + ANCHOR);
 }
 
@@ -58,4 +58,12 @@ async function open(page, { hash = '', saved, hooks = false, model = false, font
 
 const progress = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
 
-module.exports = { open, progress, html, KEY, URL };
+// Runs the automatic accessibility checker and returns what it finds.
+const AXE = require.resolve('axe-core/axe.min.js');
+async function axe(page) {
+  if (!await page.evaluate(() => !!window.axe)) await page.addScriptTag({ path: AXE });
+  const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'], resultTypes: ['violations'] }));
+  return found.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')}`));
+}
+
+module.exports = { open, axe, progress, html, KEY, URL };

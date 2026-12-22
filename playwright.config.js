@@ -10,8 +10,8 @@ module.exports = defineConfig({
   workers: '60%',
   reporter: [['list']],
   projects: [
-    { name: 'page', testIgnore: /model/, use },
+    { name: 'page', testIgnore: /model\.spec\.js$/, use },
     // Test browsers draw 3D on the processor, so these run one at a time in a small window.
-    { name: 'model', testMatch: /model/, workers: 1, use: { ...use, viewport: { width: 940, height: 800 } } },
+    { name: 'model', testMatch: /model\.spec\.js$/, workers: 1, use: { ...use, viewport: { width: 940, height: 800 } } },
   ],
 });

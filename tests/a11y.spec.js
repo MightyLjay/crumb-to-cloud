@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { open } = require('./app');
+const { open, axe } = require('./app');
 
 const ring = locator => locator.evaluate(e => {
   const s = getComputedStyle(e);
@@ -73,18 +73,13 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-const AXE = require.resolve('axe-core/axe.min.js');
-async function axe(page) {
-  await page.addScriptTag({ path: AXE });
-  const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'], resultTypes: ['violations'] }));
-  return found.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')}`));
-}
-
 for (const id of ['html', 'css', 'js', 'git', 'http', 'ts', 'react', 'node', 'sql', 'deploy', 'auth', 'sec', 'test', 'perf', 'hero']) {
   test(`the automatic accessibility check finds nothing at the ${id} stop`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: id.length % 2 ? 'dark' : 'light' });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
     await open(page, { hash: id });
-    expect(await axe(page)).toEqual([]);
+    expect(await axe(page), 'light').toEqual([]);
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+    expect(await axe(page), 'dark').toEqual([]);
   });
 }
 

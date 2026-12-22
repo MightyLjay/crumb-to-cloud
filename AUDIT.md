@@ -20,7 +20,7 @@ The project is one file, `index.html`: a page that teaches the web stack through
 
 | Check | Result before any fix |
 | --- | --- |
-| README, CLAUDE.md | None |
+| README | None |
 | Install | Nothing to install |
 | Build | None needed: the browser runs `index.html` as it is |
 | Type-check | None: the page is plain JavaScript |
@@ -110,15 +110,15 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 - Every combination in the HTTP, TypeScript, security, SQL, speed and sign-in demos gives the right result. The 1,280 SQL results were compared with SQLite.
 - No sideways scrolling or cut-off text at 320, 360, 375, 414, 768, 1024, 1280 and 1920 px, at all 15 stops.
 
-## Questions for you
+## Open questions
 
 These are product choices, so nothing was changed.
 
 1. Should the 3D model have a pause button? It moves all the time, and accessibility rules ask for a way to stop that. It already stays still for visitors who ask their system for less motion.
 2. Should there be Turn left and Turn right buttons? Turning the model needs a mouse or a finger today.
 3. Should "Reset code" and "Delete" ask first, or offer Undo? Both throw work away at once.
-4. Do you want a way to download progress and load it again? It lives in one browser, so clearing browser data erases it.
-5. Do you want a Content Security Policy (a list of what the page may load)? It adds a safety net, but would also stop `fetch()` in the learner's own code.
-6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10, and today only the SQL stop touches on it (each customer can open only their own rows).
+4. Should there be a way to download progress and load it again? It lives in one browser, so clearing browser data erases it.
+5. Should the page have a Content Security Policy (a list of what the page may load)? It adds a safety net, but would also stop `fetch()` in the learner's own code.
+6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10, and the Sign-in and SQL stops touch on it, but the Security stop does not name it.
 7. When should the shared copy of the page get these fixes? It still has the version from before the audit.
-8. If this goes to GitHub, should it be private or public? Your commits carry your email address.
+8. If this goes to GitHub, should it be private or public? The commits carry the author's email address.

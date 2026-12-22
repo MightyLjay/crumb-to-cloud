@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { open } = require('./app');
+const { open, axe } = require('./app');
 
 const label = (page, name) => page.locator('#labs .lab', { hasText: name });
 // Labels follow the model, so their place on the stage tells us what the camera does.
@@ -100,4 +100,11 @@ test('with reduced motion the model only draws when something changes', async ({
   await page.locator('#next').click();
   await expect(label(page, 'CSS')).toHaveClass(/\bon\b/);
   await expect.poll(draws).toBeGreaterThan(zoomed);
+});
+
+test('the automatic accessibility check finds nothing with the model running', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, { model: true });
+  await expect(page.locator('#labs .lab')).toHaveCount(15);
+  expect(await axe(page)).toEqual([]);
 });

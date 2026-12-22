@@ -41,7 +41,12 @@ test('the SQL example runs from top to bottom', () => {
   const statements = sample('x-sql').split(';').map(s => s.trim()).filter(Boolean);
   for (const sql of statements) expect(() => db.prepare(sql).all(), sql).not.toThrow();
   const tables = [...sample('x-sql').matchAll(/REFERENCES (\w+)/g)].map(m => m[1]);
-  for (const t of tables) expect(sample('x-sql'), `${t} is created first`).toContain(`CREATE TABLE ${t} `);
+  // SQLite accepts a reference to a table that comes later; PostgreSQL does not.
+  for (const t of tables) {
+    const made = sample('x-sql').indexOf(`CREATE TABLE ${t} `);
+    expect(made, `${t} is created`).toBeGreaterThanOrEqual(0);
+    expect(made, `${t} is created first`).toBeLessThan(sample('x-sql').indexOf(`REFERENCES ${t}(`));
+  }
   db.close();
 });
 

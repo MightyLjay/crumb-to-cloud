@@ -38,7 +38,7 @@ test('a first review offers five new questions and ends with a score', async ({ 
   await expect(page.locator('#rv')).toHaveText('Start a review');
 });
 
-test('due questions come first, and a remembered one moves out to three days', async ({ page }) => {
+test('a review adds five new questions to the due ones, and a remembered one moves out to three days', async ({ page }) => {
   await open(page, { hooks: true, saved: due(['sql-0', 'git-2']) });
   await expect(page.locator('#rv')).toHaveText('Review: 2 due');
   await page.locator('#rv').click();
@@ -110,7 +110,8 @@ test('skipping every question does not claim a score', async ({ page }) => {
   await open(page);
   await page.locator('#rv').click();
   for (let i = 0; i < 5; i++) await panel(page).locator('[data-r=skip]').click();
-  await expect(panel(page)).not.toContainText('0 of 0');
+  await expect(panel(page).locator('h2')).toHaveText('You skipped them all');
+  await expect(panel(page)).not.toContainText(/\d of \d/);
 });
 
 test('answering in a review also updates the lesson quiz on the page', async ({ page }) => {

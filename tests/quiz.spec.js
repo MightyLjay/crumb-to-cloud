@@ -131,7 +131,7 @@ test('answers survive a reload', async ({ page }) => {
 test('skipping every question does not claim a score', async ({ page }) => {
   await open(page, { hash: 'css' });
   for (let i = 0; i < 8; i++) await page.locator('#quiz [data-qz=skip]').click();
-  await expect(page.locator('#quiz')).not.toContainText('0 of 0');
+  await expect(page.locator('#quiz .qq')).toHaveText('Round done. You skipped every question.');
 });
 
 test('a wrong choice names the right answer in words', async ({ page }) => {

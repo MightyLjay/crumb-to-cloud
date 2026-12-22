@@ -101,9 +101,8 @@ test('the months under the road map never touch each other', async ({ page }) =>
 
 test('a question you wrote lines up with the others in the question map', async ({ page }) => {
   await open(page, { hash: 'html', saved: { v: 2, mine: [{ id: 'me-1', s: 'html', t: 'mc', q: 'Mine?', o: ['Yes', 'No'], a: 0, w: '', mine: true }] } });
-  const tops = await page.locator('.qmap button').evaluateAll(all => all.map(b => Math.round(b.getBoundingClientRect().top)));
-  expect(tops.length).toBeGreaterThan(8);
   const own = page.locator('.qmap button.mine');
   await expect(own).toHaveCount(1);
-  await expect(own).toHaveCSS('margin-top', await page.locator('.qmap button').first().evaluate(b => getComputedStyle(b).marginTop));
+  const [mine, before] = await own.evaluate(b => [b, b.previousElementSibling].map(e => e.getBoundingClientRect().top));
+  expect(mine).toBe(before);
 });
