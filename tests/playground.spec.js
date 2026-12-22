@@ -115,6 +115,8 @@ test('the console shows every kind of value', async ({ page }) => {
     'console.log(document.querySelector("#add"))': '<button id="add">',
     'console.log(new Date(0), Symbol("s"))': '1970-01-01T00:00:00.000Z Symbol(s)',
     'console.log(Promise.resolve(1))': 'Promise {}',
+    'console.log(/ab+c/gi, new URL("https://a.b/c"))': '/ab+c/gi "https://a.b/c"',
+    'console.log(new DOMRect(1, 2, 3, 4))': '{"x":1,"y":2,"width":3,"height":4,"top":2,"right":4,"bottom":6,"left":1}',
     'console.log({ toJSON() { throw 1 } }.x, Object.create(null))': 'undefined {}',
   };
   for (const [code, out] of Object.entries(PRINTS)) {

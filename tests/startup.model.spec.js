@@ -41,6 +41,11 @@ test('a blocked 3D library is reported as a download problem, not as missing Web
   await expect(note(page)).not.toContainText('WebGL');
 });
 
+test('a download that failed before the page started is still reported', async ({ page }) => {
+  await open(page, { slowStart: true });
+  await expect(note(page)).toContainText('could not be downloaded');
+});
+
 test('a library that was changed on its host does not run', async ({ page }) => {
   await open(page, { model: 'changed' });
   await expect(note(page)).toContainText('could not be downloaded');

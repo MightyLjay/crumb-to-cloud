@@ -2219,6 +2219,8 @@ function SHIM(){
   if(up.length>4||--left<0)return '…';
   if(x instanceof Error)return x.name+': '+x.message;
   if(x instanceof Date)return isNaN(x)?'Invalid Date':x.toISOString();
+  if(x instanceof RegExp)return String(x);
+  if(typeof x.toJSON==='function')return text(x.toJSON(),up.concat([x]));
   if(x instanceof Element)return x.cloneNode().outerHTML.replace(/<\/[^>]*>$/,'');
   const all=up.concat([x]),to=v=>text(v,all),cut=x.length>400;
   if(Array.isArray(x))return '['+Array.from(cut?x.slice(0,400):x,to).join(',')+(cut?',…':'')+']';
@@ -3012,7 +3014,7 @@ const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.t
 
 /* The 3D libraries download while the page is already in use. Lessons never wait for them. */
 function whenLibs(go){let done=false;const end=()=>{if(!done){done=true;go()}},check=()=>{if(window.THREE&&THREE.OrbitControls)end()};
- $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check()}
+ $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check();if(document.readyState==='complete')end()}
 const modelNote=t=>{const n=$('#nogl');n.hidden=!t;$('#zoom').hidden=$('#hint').hidden=!!t;if(t)n.firstElementChild.textContent=t+' Everything else works: use the scale below to move through the stops.'};
 function startModel(){
  if(!window.THREE||!THREE.OrbitControls){modelNote('The 3D model could not be downloaded. Check your connection, then reload the page.');return}
