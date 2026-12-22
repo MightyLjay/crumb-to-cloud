@@ -46,3 +46,18 @@ test('a library that was changed on its host does not run', async ({ page }) => 
   await expect(note(page)).toContainText('could not be downloaded');
   expect(await page.evaluate(() => window.changed)).toBeUndefined();
 });
+
+test('losing the graphics context shows a message until it comes back', async ({ page }) => {
+  await open(page, { model: true });
+  await expect(page.locator('#labs .lab')).toHaveCount(15);
+  await page.evaluate(() => {
+    const gl = document.querySelector('#gl');
+    window.lose = (gl.getContext('webgl2') || gl.getContext('webgl')).getExtension('WEBGL_lose_context');
+    window.lose.loseContext();
+  });
+  await expect(note(page)).toBeVisible();
+  await expect(page.locator('#labs')).toBeHidden();
+  await page.evaluate(() => window.lose.restoreContext());
+  await expect(note(page)).toBeHidden();
+  await expect(page.locator('#labs')).toBeVisible();
+});

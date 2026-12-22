@@ -1743,6 +1743,8 @@ function initScene(){
  const labs=$('#labs');
  for(const s of STOPS){const[x,y,z,a]=ANCH[s.id];const el=document.createElement('button');el.type='button';el.className='lab '+a;el.innerHTML=`${esc(s.name)}<small>${esc(s.role)}</small><span class="lm" aria-hidden="true"><i></i></span>`;el.addEventListener('click',()=>onPick(s.id));labs.appendChild(el);LB.push({id:s.id,el,p:s.id==='http'?A.getPoint(.72).add(new THREE.Vector3(0,.2,0)):new THREE.Vector3(x,y,z)})}
  for(const[t,x,y,z]of[['In the browser',-6,.5,3.1],['On the server',10.6,.5,-1.9]]){const el=document.createElement('span');el.className='zone';el.textContent=t;labs.appendChild(el);LB.push({el,p:new THREE.Vector3(x,y,z)})}
+ cv.addEventListener('webglcontextlost',()=>{labs.hidden=true;modelNote('The browser paused the 3D model to free up memory. It comes back by itself, or when you reload the page.')});
+ cv.addEventListener('webglcontextrestored',()=>{labs.hidden=false;modelNote('')});
  const v=new THREE.Vector3();
  function place(){const w=stage.clientWidth,h=stage.clientHeight;for(const L of LB){v.copy(L.p);if(L.id&&G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;L.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;L.el.style.visibility=v.z<1?'':'hidden'}}
 
