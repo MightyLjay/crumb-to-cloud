@@ -207,3 +207,40 @@ test('the test playground knows the usual test words', async ({ page }) => {
   await expect(con(page)).toContainText('expected about 2, received 1');
   await expect(con(page)).toContainText('expected anything but 1, received 1');
 });
+
+test('the code tabs work with the arrow keys and name the editor', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  const tabs = page.locator('#demo [role=tablist]');
+  await expect(tabs.locator('button:not([role=tab])')).toHaveCount(0);
+  await tabs.getByRole('tab', { name: 'JS' }).click();
+  await expect(tabs.getByRole('tab', { name: 'HTML' })).toHaveAttribute('tabindex', '-1');
+  await page.keyboard.press('ArrowRight');
+  await expect(tabs.getByRole('tab', { name: 'HTML' })).toBeFocused();
+  await expect(tabs.getByRole('tab', { name: 'HTML' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'HTML' }).locator('#ed')).toHaveValue(/<button id="add">/);
+  await page.keyboard.press('Home');
+  await expect(tabs.getByRole('tab').first()).toBeFocused();
+});
+
+test('Tab indents in the editor, and Escape then Tab leaves it', async ({ page }) => {
+  await open(page, { hash: 'css' });
+  await expect(page.locator('.edh')).toContainText('Escape');
+  await page.locator('#ed').fill('');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#ed')).toHaveValue('  ');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#ed')).not.toBeFocused();
+  await expect(page.locator('#ed')).toHaveValue('  ');
+});
+
+test('your code is kept per stop, and Reset code brings the starter back', async ({ page }) => {
+  await open(page, { hash: 'css' });
+  const starter = await page.locator('#ed').inputValue();
+  await type(page, 'css', '.row { display: grid }');
+  await page.reload();
+  await page.locator('[role=tab][data-t="css"]').click();
+  await expect(page.locator('#ed')).toHaveValue('.row { display: grid }');
+  await page.locator('#pgReset').click();
+  await expect(page.locator('#ed')).toHaveValue(starter);
+});

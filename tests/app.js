@@ -16,7 +16,7 @@ const ANCHOR = 'const H=window.claude&&window.claude.hot;';
 const HOOKS = 'window.__app={STOPS,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,getP:()=>P,getCur:()=>cur};';
 
 function html({ hooks = false } = {}) {
-  const page = read('index.html');
+  const page = fs.readFileSync(process.env.PAGE || path.join(ROOT, 'index.html'), 'utf8'); // PAGE tests another copy
   if (!hooks) return page;
   if (page.split(ANCHOR).length !== 2) throw new Error('The start-up line in index.html has changed');
   return page.replace(ANCHOR, () => HOOKS + ANCHOR);

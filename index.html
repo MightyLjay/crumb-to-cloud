@@ -324,9 +324,11 @@ html{scroll-padding-top:16px}
 .row label:not(.ck){display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 select{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink)}
 .pg .tabs{display:flex;gap:4px;align-items:end}
-.pg [role=tab]{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-bottom:0;background:var(--soft);border-radius:4px 4px 0 0;font:500 14px "Geist Mono",monospace}
+.pg .tl{display:flex;gap:4px}
+.edh{margin:6px 0 0}
+.pg [role=tab]{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-bottom:0;background:var(--soft);border-radius:4px 4px 0 0;font:500 14px "Geist Mono",monospace}
 .pg [aria-selected=true]{background:var(--code);color:var(--cink);border-color:var(--code)}
-.pg .rst{margin-left:auto;min-height:40px;background:none;border:0;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.pg .rst{margin-left:auto;min-height:44px;background:none;border:0;text-decoration:underline;text-underline-offset:3px;font-size:14px}
 #ed{display:block;width:100%;height:240px;resize:vertical;background:var(--code);color:var(--cink);border:0;padding:14px;font:15px/1.55 "Geist Mono",ui-monospace,monospace;border-radius:0 4px 4px 4px;tab-size:2;white-space:pre;overflow:auto}
 #out{display:block;width:100%;height:200px;border:1px solid var(--line);background:#fff;border-radius:4px}
 .con{min-height:44px;max-height:170px;overflow:auto;font-size:13px;padding:10px 12px;white-space:pre-wrap;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
@@ -2164,16 +2166,18 @@ const freshFrame=id=>{const old=$(id),f=old.cloneNode();f.removeAttribute('srcdo
 function mountPg(s){
  const cfg=s.demo,box=$('#demo');let tab=cfg.tabs[0],tm=0,escNext=false;
  const code=()=>{const o=P.code[s.id]||{},c={};for(const t of cfg.tabs)c[t]=o[t]??tx(`s-${s.id}-${t}`);return c};
- box.innerHTML=`<div class="pg dm${cfg.mode?' node':''}"><div class="tabs" role="tablist">${cfg.tabs.map(t=>`<button type="button" role="tab" data-t="${t}" aria-selected="${t===tab}">${t.toUpperCase()}</button>`).join('')}<button type="button" class="rst" id="pgReset">Reset code</button></div>
- <div><textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor. Tab inserts spaces; press Escape, then Tab, to leave."></textarea></div>
+ box.innerHTML=`<div class="pg dm${cfg.mode?' node':''}"><div class="tabs"><div class="tl" role="tablist" aria-label="Your code">${cfg.tabs.map(t=>`<button type="button" role="tab" id="tab-${t}" aria-controls="edp" data-t="${t}">${t.toUpperCase()}</button>`).join('')}</div><button type="button" class="rst" id="pgReset">Reset code</button></div>
+ <div id="edp" role="tabpanel"><textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor" aria-describedby="edh"></textarea><p class="cap edh" id="edh">Tab adds spaces. Press Escape, then Tab, to leave the editor.</p></div>
  <iframe id="out" sandbox="allow-scripts" title="Result of your code" ${cfg.mode?'hidden':''}></iframe>
  <pre class="con" id="con" aria-live="polite"></pre><p class="task"><b>Challenge</b> ${fmt(cfg.task)}</p>${CHK[s.id]?'<div class="tbox" id="tests" aria-live="polite"></div><iframe id="chk" sandbox="allow-scripts" hidden aria-hidden="true" tabindex="-1" title="Challenge checker"></iframe>':''}</div>`;
- const ed=$('#ed');ed.value=code()[tab];
+ const ed=$('#ed'),tabs=$$('#demo [role=tab]');
+ const openTab=t=>{tab=t;tabs.forEach(x=>{const on=x.dataset.t===t;x.setAttribute('aria-selected',String(on));x.tabIndex=on?0:-1});$('#edp').setAttribute('aria-labelledby','tab-'+t);ed.value=code()[t]};openTab(tab);
  function run(){if(!ed.isConnected)return;const f=freshFrame('#out'),con=$('#con');const c=code();con.textContent='';let js=guard(c.js||'');if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
   f.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:14px;color:#111;background:#fff}'+(c.css||'')+'</style><script>('+LOOPS+')();('+SHIM+')()<\/script>'+guardHtml(cfg.html??c.html??'')+'<script>'+js+'<\/script>';runChk(s.id,cfg,c)}
  ed.addEventListener('input',()=>{(P.code[s.id]||(P.code[s.id]={}))[tab]=ed.value;save();clearTimeout(tm);tm=setTimeout(run,450)});
  ed.addEventListener('keydown',e=>{if(e.key==='Escape'){escNext=true;return}if(e.key==='Tab'&&!e.shiftKey&&!escNext){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}escNext=false});
- box.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;box.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));ed.value=code()[tab]}));
+ tabs.forEach((b,i)=>{b.addEventListener('click',()=>openTab(b.dataset.t));
+  b.addEventListener('keydown',e=>{const n=tabs.length,k={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key];if(k===undefined)return;e.preventDefault();openTab(tabs[k].dataset.t);tabs[k].focus()})});
  $('#pgReset').addEventListener('click',()=>{delete P.code[s.id];save();ed.value=code()[tab];run()});
  run()}
 
