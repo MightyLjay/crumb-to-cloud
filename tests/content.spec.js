@@ -51,3 +51,47 @@ test('every picture has a prediction with a valid answer, asked before its last 
     });
   }
 });
+
+test('nothing in a picture moves for more than five seconds', async ({ page }) => {
+  await open(page, { hooks: true });
+  const long = await page.evaluate(() => {
+    const { VIS, LIFE } = window.__app, out = [], box = document.createElement('div');
+    const check = (name, svg) => {
+      box.innerHTML = `<svg>${svg}</svg>`;
+      for (const a of box.querySelectorAll('animate, animateMotion, animateTransform')) {
+        const total = parseFloat(a.getAttribute('dur')) * (a.getAttribute('repeatCount') === 'indefinite' ? Infinity : +(a.getAttribute('repeatCount') || 1));
+        if (total > 5) out.push(name);
+      }
+    };
+    for (const id in VIS) VIS[id].forEach((v, i) => v.s.forEach((_, k) => check(`${id} picture ${i + 1} step ${k + 1}`, v.f(k))));
+    for (const id in LIFE) LIFE[id].s.forEach((_, k) => check(`${id} scene step ${k + 1}`, LIFE[id].f(k)));
+    return out;
+  });
+  expect(long).toEqual([]);
+});
+
+test('typed questions show a well-written answer and accept other right ones', async ({ page }) => {
+  test.setTimeout(45_000);
+  await open(page, { hooks: true });
+  const accepted = {
+    'http-3': ['201', '201 Created'],
+    'http-7': ['GET', 'get'],
+    'sql-4': ['ORDER BY', 'order by'],
+    'sql-7': ['COUNT', 'count'],
+    'deploy-5': ['A', 'a', 'A record'],
+    'deploy-7': ['YAML', 'yml', '.yml', '.yaml'],
+    'auth-3': ['HttpOnly', 'HTTP-only'],
+    'sec-5': ['SameSite', 'samesite=lax'],
+    'hero-3': ['Tab', 'Tab key', 'the tab key'],
+  };
+  for (const [id, answers] of Object.entries(accepted)) {
+    expect((await page.evaluate(id => window.__app.QIX[id].a, id))[0]).toBe(answers[0]);
+    await page.evaluate(id => { location.hash = id.split('-')[0]; }, id);
+    for (const answer of answers) {
+      await page.locator(`#quiz [data-qm="${id}"]`).click();
+      await page.locator('#quiz .tyf input').fill(answer);
+      await page.locator('#quiz .tyf input').press('Enter');
+      await expect(page.locator('#quiz .why'), `${id}: ${answer}`).toContainText('Correct.');
+    }
+  }
+});

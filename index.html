@@ -1512,11 +1512,11 @@ git:[
  {t:'type',q:"Which command creates a branch called `feature` and switches to it?",a:['git switch -c feature','git checkout -b feature'],w:"`git switch -c feature` does both in one step. Older tutorials use `git checkout -b feature`."},
  {t:'mc',q:"In the shell, what does `cd ..` do?",o:['Goes up one folder','Deletes the folder','Lists the files'],a:0,w:"`..` means the parent folder. `ls` lists the files."}],
 http:[
- {t:'type',q:"Which status code means “Created”?",a:['201'],w:"201 Created usually answers a successful POST, often with the new item in the body."},
+ {t:'type',q:"Which status code means “Created”?",a:['201','201 created'],w:"201 Created usually answers a successful POST, often with the new item in the body."},
  {t:'ord',q:"Order the parts of a URL from left to right.",o:['`https://`','`shop.example.com`','`/products/42`','`?color=oak`','`#reviews`'],w:"Protocol, domain, path, query, fragment."},
  {t:'mc',q:"Which header tells the server that the body is JSON?",o:['`Accept: text/html`','`Content-Type: application/json`','`Cache-Control: no-store`'],a:1,w:"`Content-Type` describes the body you send. `Accept` says what you would like back."},
  {t:'mc',q:"What does this return?",c:"JSON.parse('{\"qty\": 2, \"tags\": [\"oak\"]}')",o:['A string','An object with `qty` and `tags`','An error'],a:1,w:"`JSON.parse` turns JSON text into a real object. `JSON.stringify` goes the other way."},
- {t:'type',q:"Which method reads data without changing anything on the server?",a:['get'],w:"GET is safe to repeat and easy to cache. POST, PUT, PATCH and DELETE change data."}],
+ {t:'type',q:"Which method reads data without changing anything on the server?",a:['GET'],w:"GET is safe to repeat and easy to cache. POST, PUT, PATCH and DELETE change data."}],
 ts:[
  {t:'mc',q:"Does this compile?",c:"function greet(name: string) {\n  return 'Hi ' + name;\n}\ngreet(42);",o:['Yes','No: 42 is not a string','Only without strict mode'],a:1,w:"TypeScript reports: Argument of type 'number' is not assignable to parameter of type 'string'."},
  {t:'type',q:"Which symbol makes a property optional, as in `nick_: string`? Type the symbol.",a:['?','nick?'],w:"`nick?: string` means the property may be missing, so its type is `string | undefined`."},
@@ -1537,18 +1537,18 @@ node:[
  {t:'type',q:"Which object holds environment variables in Node? Type it with the dot.",a:['process.env'],w:"For example `process.env.PORT` or `process.env.DATABASE_URL`."}],
 sql:[
  {t:'ord',q:"Order these clauses as you write them in a query.",o:['`SELECT`','`FROM`','`WHERE`','`ORDER BY`','`LIMIT`'],w:"`SELECT name FROM products WHERE price < 50 ORDER BY price LIMIT 10`"},
- {t:'type',q:"Which two words sort the results?",a:['order by'],w:"Add `DESC` for largest first."},
+ {t:'type',q:"Which two words sort the results?",a:['ORDER BY'],w:"Add `DESC` for largest first."},
  {t:'mc',q:"How many rows does this return?",c:"-- products: lamp $30, shelf $85, hook $12\nSELECT name FROM products\nWHERE price < 50;",o:['1','2','3'],a:1,w:"The lamp ($30) and the hook ($12) are under 50."},
  {t:'mc',q:"What does a transaction guarantee?",o:['All of its changes happen, or none do','Queries run faster','The data is encrypted'],a:0,w:"Moving money is the classic case: the debit and the credit both happen, or neither does."},
- {t:'type',q:"Fill the gap to count rows: `SELECT ___(*) FROM users`",a:['count'],w:"Combine it with `GROUP BY` to count per group."}],
+ {t:'type',q:"Fill the gap to count rows: `SELECT ___(*) FROM users`",a:['COUNT'],w:"Combine it with `GROUP BY` to count per group."}],
 deploy:[
  {t:'ord',q:"Order the steps of a CI/CD pipeline.",o:['Push to GitHub','Install dependencies','Run the tests','Build','Deploy'],w:"If any step fails, the deploy stops and the live site stays as it was."},
  {t:'mc',q:"Which file usually describes a Docker image?",o:['`Dockerfile`','`docker.json`','`.env`'],a:0,w:"A `Dockerfile` lists the base image, the files to copy and the command that starts the app."},
- {t:'type',q:"Which DNS record points a name at an IPv4 address? Type the record type.",a:['a','a record'],w:"An A record maps a name to an IPv4 address. AAAA does the same for IPv6."},
+ {t:'type',q:"Which DNS record points a name at an IPv4 address? Type the record type.",a:['A','A record'],w:"An A record maps a name to an IPv4 address. AAAA does the same for IPv6."},
  {t:'mc',q:"What is a preview deploy?",o:['A temporary live copy of a branch, to check before merging','A screenshot of the site','A paid hosting plan'],a:0,w:"Hosts such as Vercel and Netlify make one for every pull request."},
- {t:'type',q:"Which file format do GitHub Actions workflows use? Type its short name.",a:['yaml','yml'],w:"Workflows live in `.github/workflows/*.yml`."}],
+ {t:'type',q:"Which file format do GitHub Actions workflows use? Type its short name.",a:['YAML','yml','.yaml','.yml'],w:"Workflows live in `.github/workflows/*.yml`."}],
 auth:[
- {t:'type',q:"Which cookie flag stops scripts in the page from reading the cookie? Type the flag.",a:['httponly'],w:"`HttpOnly` cookies still travel with every request, but `document.cookie` cannot see them, so an injected script cannot steal the session."},
+ {t:'type',q:"Which cookie flag stops scripts in the page from reading the cookie? Type the flag.",a:['HttpOnly','http-only'],w:"`HttpOnly` cookies still travel with every request, but `document.cookie` cannot see them, so an injected script cannot steal the session."},
  {t:'ord',q:"Order what happens when you sign in.",o:['You send your email and password over HTTPS','The server hashes the password and compares it with the stored hash','The server creates a session and sends `Set-Cookie`','Your browser sends the cookie with every later request'],w:"The password crosses the network once. After that, the cookie does the talking."},
  {t:'mc',q:"What does this middleware do when nobody is signed in?",c:"function requireLogin(req, res, next) {\n  if (!req.session.userId) {\n    return res.status(401).json({ error: 'Sign in first' });\n  }\n  next();\n}",o:['Answers 401 and stops','Runs the route anyway','Sends the visitor to Google'],a:0,w:"Returning before `next()` ends the request there. Signed-in visitors go on to the route."},
  {t:'mc',q:"What is a password hash?",o:['A one-way fingerprint: easy to make, practically impossible to turn back','Encryption you can undo with a key','A compressed copy of the password'],a:0,w:"The server hashes what you type and compares fingerprints, so it never needs to keep the password itself."},
@@ -1556,7 +1556,7 @@ auth:[
 sec:[
  {t:'mc',q:"`comment` comes from a user. Which line is safe from XSS?",c:"el.innerHTML = comment;   // A\nel.textContent = comment; // B",o:['A','B','Both'],a:1,w:"`textContent` always shows plain text. `innerHTML` parses HTML, so a hidden script can run."},
  {t:'mc',q:"Someone types the second line into the email box. What does the glued-together query do?",c:"const sql = \"SELECT * FROM users WHERE email = '\" + email + \"'\";\n// email:  ' OR '1'='1",o:['Finds no user','Matches every user, because `1=1` is always true','Throws a type error'],a:1,w:"The quote ends the string early, and the rest becomes SQL. Parameters keep the input as plain data."},
- {t:'type',q:"Which cookie attribute stops other sites’ forms from sending your session cookie? Type its name.",a:['samesite','samesite=lax','samesite=strict'],w:"`SameSite=Lax`, the default in modern browsers, keeps cookies off most requests that start on other sites. That blocks CSRF."},
+ {t:'type',q:"Which cookie attribute stops other sites’ forms from sending your session cookie? Type its name.",a:['SameSite','samesite=lax','samesite=strict'],w:"`SameSite=Lax`, the default in modern browsers, keeps cookies off most requests that start on other sites. That blocks CSRF."},
  {t:'ord',q:"Order the defences for a comment form, from where the text arrives to where it is shown.",o:['Check the request comes from a signed-in user','Validate the text on the server','Save it with a parameterised query','Escape it when showing it on the page'],w:"Defence in depth: each layer catches what the one before it might miss."},
  {t:'mc',q:"What does a Content Security Policy do?",o:['Tells the browser which sources of script it may run','Encrypts the page','Checks passwords'],a:0,w:"A header such as `Content-Security-Policy: script-src 'self'` blocks injected scripts even if an XSS bug slips through."}],
 test:[
@@ -1572,7 +1572,7 @@ perf:[
  {t:'ord',q:"Order what the browser does to show a page.",o:['Download the HTML','Read it and request the CSS, scripts and images','Work out the layout','Paint the pixels'],w:"Anything that holds up an early step, such as a big script without `defer`, delays every step after it."},
  {t:'mc',q:"A page runs one query for a list of 50 products, then one more query for each product. What is this called?",o:['The N+1 problem','A cache miss','Code splitting'],a:0,w:"Fetch them together with a `JOIN` or `WHERE id IN (…)`, and the page waits for 1 trip instead of 51."}],
 hero:[
- {t:'type',q:"Which key moves keyboard focus to the next link, field or button? Type its name.",a:['tab','the tab key'],w:"Tab moves forward and Shift+Tab moves back. If you can’t reach something with Tab, many people can’t use it at all."},
+ {t:'type',q:"Which key moves keyboard focus to the next link, field or button? Type its name.",a:['Tab','tab key','the tab key'],w:"Tab moves forward and Shift+Tab moves back. If you can’t reach something with Tab, many people can’t use it at all."},
  {t:'mc',q:"Which input has a name a screen reader can read?",c:"<!-- A -->\n<input placeholder=\"Email\">\n\n<!-- B -->\n<label for=\"em\">Email</label>\n<input id=\"em\" type=\"email\">",o:['A','B','Both'],a:1,w:"A placeholder disappears as you type and is not a reliable name. A `<label>` is read aloud, and clicking it focuses the field."},
  {t:'type',q:"What is the minimum contrast ratio for normal text under WCAG AA? Type it like `3:1`.",a:['4.5:1','4.5'],w:"4.5:1 for normal text, 3:1 for large text."},
  {t:'ord',q:"Order a healthy pull request, first to last.",o:['Make a small branch for one change','Open a pull request that says what changed and why','CI runs the tests and a teammate reviews','Fix the comments, then merge'],w:"Small pull requests get faster and better reviews."},
@@ -2428,7 +2428,8 @@ const Ln=(x1,y1,x2,y2,c,m)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" c
 const Pa=(d,c,m)=>`<path d="${d}" class="${c||'ln'}"${m?` marker-end="url(#${m})"`:''}/>`;
 const Ci=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" class="${c||'bx'}"/>`;
 const N=(k,n,s)=>k<n?'':k===n?`<g class="nw">${s}</g>`:`<g>${s}</g>`;
-const Mv=(d,dur)=>RM?'':`<circle r="5" class="dot"><animateMotion dur="${dur||1.4}s" repeatCount="indefinite" path="${d}"/></circle>`;
+/* a dot that travels a path three times and rests at its end */
+const Mv=(d,dur)=>RM?'':`<circle r="5" class="dot"><animateMotion dur="${dur||1.4}s" repeatCount="3" fill="freeze" path="${d}"/></circle>`;
 const cwid=p=>p.length*7.9+16,chipsW=ps=>ps.reduce((a,p)=>a+cwid(p),0)+(ps.length-1)*6;
 function chips(ps,x,y,H){let s='';const pos=[];ps.forEach((p,i)=>{const w=cwid(p),on=H.includes(i);s+=R(x,y,w,32,on?'ac':'bx')+T(x+w/2,y+20.5,p,'mono'+(on?' oa':''),'middle');pos.push([x,w]);x+=w+6});return{s,pos}}
 const br=(x1,x2,y,l)=>Pa(`M${x1} ${y} v7 H${x2} v-7`,'la')+T((x1+x2)/2,y+26,l,'b','middle');
@@ -2638,7 +2639,7 @@ sql:[
  s:['Find the user whose email is sam@x.io','No index: the database reads every row in turn','An index on email keeps the values sorted, each pointing to its row','Jump straight to the match: a few reads instead of all of them'],
  f:k=>{const em=['lin','ada','tom','sam','bo','eve','kai','ana'];let s=T(8,14,'users table','b');
   em.forEach((e,i)=>{const y=22+i*22,hit=k===3&&e==='sam';s+=R(8,y,140,20,hit?'ac':'bx',0)+T(16,y+14.5,String(i+1),'mono sm'+(hit?' oa':' mu'))+T(40,y+14.5,e+'@x.io','mono sm'+(hit?' oa':''))});
-  if(k===1)s+=RM?R(8,22,140,176,'scan',0):'<rect x="8" y="22" width="140" height="20" class="scan"><animate attributeName="y" values="22;176;22" dur="3s" repeatCount="indefinite"/></rect>';
+  if(k===1)s+=RM?R(8,22,140,176,'scan',0):'<rect x="8" y="22" width="140" height="20" class="scan"><animate attributeName="y" values="22;176;22" dur="4s"/></rect>';
   if(k>=2){const ix=em.map((e,i)=>[e,i+1]).sort((a,b)=>a[0]<b[0]?-1:1);s+=N(k,2,T(190,14,'index on email','b')+ix.map(([e,n],i)=>{const y=22+i*22,hit=k===3&&e==='sam';return R(190,y,142,20,hit?'ac':'bx',0)+T(198,y+14.5,e+'@x.io','mono sm'+(hit?' oa':''))+T(326,y+14.5,'row '+n,'mono sm'+(hit?' oa':' mu'),'end')}).join(''))}
   if(k===3)s+=Pa('M190 164 C 170 164, 170 98, 150 98','la','aa');
   return s+T(8,214,['','Reads all 8 rows: slow when there are millions','Sorted, like the index at the back of a book','Found in a few steps'][k],'sm mu')}}
@@ -2666,7 +2667,7 @@ deploy:[
   s+=SV.map(([y,l],i)=>{const nw=k===3&&i===3;return R(240,y,94,34,nw?'ao':(k===1?'al':'bx'))+T(248,y+14,nw?'new server':'server','sm b')+R(248,y+21,78,6,'sf',2)+R(248,y+21,Math.max(4,78*l),6,l>.9?'ac':'ink',2)}).join('');
   if(k===1)s+=T(287,150,'overloaded','sm b','middle');
   const to=y=>k===1?`L240 112`:`L118 110 L190 110 L240 ${y+17}`;
-  return s+Mv(`M36 75 ${to(SV[Math.min(1,SV.length-1)][0])}`,1.3)+Mv(`M36 145 ${to(SV[SV.length-1][0])}`,1.7)}}
+  return s+Mv(`M36 75 ${to(SV[Math.min(1,SV.length-1)][0])}`,1.3)+Mv(`M36 145 ${to(SV[SV.length-1][0])}`,1.6)}}
 ],
 auth:[
 {t:'Passwords are stored as hashes',d:'The server runs each password through a slow, one-way function and keeps only the result. At sign-in it hashes what you typed and compares the two results.',

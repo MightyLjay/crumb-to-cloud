@@ -66,7 +66,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | M17 | 172, 2383, 2542, focus ring, field borders | Low contrast in five places | Fixed |
 | M18 | 1755–1763 | The model redraws every frame even when the visitor asks for less motion | Fixed |
 | M19 | 450, 470, 1781, 2697, 2732, 2787, 2862, 2919 | Screen readers hear too much or too little: the whole panel is read again after each answer, answers appear in a line that was hidden, the meter is rewritten every minute, three scale buttons and all pictures have the wrong name, and long code samples cannot be scrolled by keyboard | Fixed |
-| M20 | 2333, 2543 | Moving dots and a scan bar in five pictures never stop | Open |
+| M20 | 2333, 2543 | Moving dots and a scan bar in five pictures never stop | Fixed |
 
 ### Content: a lesson says something wrong or misleading
 
@@ -81,7 +81,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | C7 | 1085, 1409 | OWASP Top 10 is described as the most common risks. It lists the most critical ones | Open |
 | C8 | 1093, 2655 | `defer` is described as waiting until the page shows. It waits until the HTML has been read | Open |
 | C9 | 1029, 1037, 1052, 1068, 1181 | Smaller mistakes about `<dialog>`, `const`, Vite, normalising and preview links | Open |
-| C10 | 1498, 1532, 1534, 1558 | Typed questions refuse good answers such as `201 Created` and `Tab key` | Open |
+| C10 | 1498, 1532, 1534, 1558 | Typed questions refuse good answers such as `201 Created` and `Tab key` | Fixed |
 | C11 | 674, 690, 852–854, 2011, 2303, 2426 | Mistakes in code samples and demos: repeated ids, a table that does not exist, the wrong package, a tip for a box already ticked | Open |
 | C12 | 2383 | The CSS picture draws `color` as a background | Open |
 
