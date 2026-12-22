@@ -15,10 +15,3 @@ for (const id of IDS) {
     expect(errors).toEqual([]);
   });
 }
-
-test('the 3D model starts and labels every stop', async ({ page }) => {
-  const { errors } = await open(page, { model: true });
-  await expect(page.locator('#labs .lab')).toHaveCount(15);
-  await expect(page.locator('#nogl')).toBeHidden();
-  expect(errors).toEqual([]);
-});

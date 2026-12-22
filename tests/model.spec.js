@@ -3,21 +3,29 @@ const { open } = require('./app');
 
 const label = (page, name) => page.locator('#labs .lab', { hasText: name });
 // Labels follow the model, so their place on the stage tells us what the camera does.
-async function spot(page, name) {
-  const read = () => label(page, name).evaluate(e => {
-    const [, x, y] = e.style.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px/);
-    return { x: +x, y: +y };
-  });
-  let last;
-  await expect.poll(async () => {
-    const now = await read();
-    const still = last && away(now, last) < 0.2;
+// Waits until the label has kept its place for five drawn frames.
+const spot = (page, name) => label(page, name).evaluate(async e => {
+  const read = () => e.style.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px/).slice(1).map(Number);
+  let last = read(), still = 0;
+  for (let k = 0; still < 5 && k < 600; k++) {
+    await new Promise(requestAnimationFrame);
+    const now = read();
+    still = k > 1 && Math.hypot(now[0] - last[0], now[1] - last[1]) < 0.1 ? still + 1 : 0;
     last = now;
-    return still;
-  }, { intervals: [200], timeout: 15_000 }).toBe(true);
-  return last;
-}
+  }
+  return { x: last[0], y: last[1] };
+});
+// A page that is still drawing can keep the test browser from closing.
+test.afterEach(({ page }) => page.goto('about:blank'));
+
 const away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+test('the 3D model starts and labels every stop', async ({ page }) => {
+  const { errors } = await open(page, { model: true });
+  await expect(page.locator('#labs .lab')).toHaveCount(15);
+  await expect(page.locator('#nogl')).toBeHidden();
+  expect(errors).toEqual([]);
+});
 
 test('a label opens its stop and lights up', async ({ page }) => {
   await open(page, { model: true });
@@ -40,10 +48,16 @@ test('the zoom buttons move the camera and Reset the view puts it back', async (
 test('dragging turns the model without choosing a stop', async ({ page }) => {
   await open(page, { model: true });
   const start = await spot(page, 'Deploy');
-  const box = await page.locator('#gl').boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 40);
+  // Start on the model itself, not on one of the labels over it.
+  const [x, y] = await page.locator('#gl').evaluate(gl => {
+    const { left, right, top, bottom } = gl.getBoundingClientRect();
+    for (let y = top + 10; y < Math.min(bottom, innerHeight); y += 20) {
+      for (let x = left + 10; x < right - 170; x += 20) if (document.elementFromPoint(x, y) === gl) return [x, y];
+    }
+  });
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 160, box.y + box.height - 40, { steps: 6 });
+  await page.mouse.move(x + 160, y, { steps: 6 });
   await page.mouse.up();
   expect(away(await spot(page, 'Deploy'), start)).toBeGreaterThan(5);
   await expect(page.locator('#panel')).toContainText('Stop 1 of 15');
