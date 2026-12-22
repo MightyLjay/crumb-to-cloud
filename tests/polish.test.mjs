@@ -33,7 +33,7 @@ const look = () => {
     const e = texts.currentNode.parentElement; if (!texts.currentNode.textContent.trim() || e.closest('script, style, svg, option, [aria-disabled=true], :disabled') || !seen(e)) continue;
     const c = getComputedStyle(e), layers = []; let fade = 1, solid = false;
     for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x), b = rgb(s.backgroundColor); if (!solid) fade *= +s.opacity; if (!solid && b[3] > 0) { layers.push(b); solid = b[3] >= 1; } }
-    if (!fade) continue; // a name that waits for a tap
+    if (e.closest('.nl')?.style.pointerEvents === 'none') continue; // a name without room is hidden until a tap, and can be caught while it fades
     let bg = base[3] ? base : [244, 244, 240, 1]; for (const b of layers.reverse()) bg = over(b, bg);
     const t = rgb(c.color), f = over([t[0], t[1], t[2], t[3] * fade], bg), a = light(f), b = light(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(c.fontSize), big = px >= 24 || px >= 18.66 && +c.fontWeight >= 700;
     if (k < (big ? 3 : 4.5)) out.push(['faint ' + name(e).replace(/“.*/, ''), `“${texts.currentNode.textContent.trim().slice(0, 30)}” has a contrast of ${k.toFixed(2)}`]);

@@ -1,5 +1,5 @@
 /* ---------- Dock ---------- */
-const rate=v=>fmt(v)+(ls||bd?'/s':' rps'),lo=()=>cur.base/10,hi=()=>cur.base*20;
+const rate=v=>fmt(v)+'/s',lo=()=>cur.base/10,hi=()=>cur.base*20;
 const showRate=()=>{const t=$('traffic');t.style.setProperty('--p',t.value/10+'%');t.setAttribute('aria-valuetext',$('tv').textContent=rate(cur.traffic));$('tv').dataset.v=cur.traffic};
 function syncSlider(){$('traffic').value=Math.round(1000*Math.log(cur.traffic/lo())/Math.log(hi()/lo()));showRate()}
 setTraffic=v=>{cur.traffic=clamp(v,lo(),hi());syncSlider()};

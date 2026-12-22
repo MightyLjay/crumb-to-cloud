@@ -30,7 +30,7 @@ await Promise.all([
   play('smallest shop', 'users>app app>db', {}, r => r.ok < .999 && 'loses requests' || r.why.length && 'complains' || !near(r.served.db, 150, 2) && 'the database gets the wrong share'),
   play('nothing there', 'users', {}, r => r.ok > .01 && 'answers without a server' || worst(r, 'nowhere to go')),
   play('no database', 'users>app', {}, r => !near(r.ok, .5) && 'only photos should work' || worst(r, 'no database')),
-  play('one server too few', 'users>app app>db', { traffic: 1000 }, r => !near(r.ok, .5) && 'should answer half' || worst(r, 'is full: 1k')),
+  play('one server too few', 'users>app app>db', { traffic: 1000 }, r => !near(r.ok, .5) && 'should answer half' || worst(r, 'is full: 1,000')),
   play('three without a balancer', 'users>app*3 app>db', { traffic: 1000 }, r => !near(r.ok, .5) && 'only one should work' || !/load balancer/.test(r.why[0].fix) && 'no advice about the balancer'),
   play('two without a balancer, quiet', 'users>app*2 app>db', {}, r => r.ok < .99 && 'fails' || worst(r, 'Only one of the 2')),
   play('three behind a balancer', 'users>lb lb>app*3 app>db', { traffic: 1200 }, r => r.ok < .99 && 'loses requests'),

@@ -22,7 +22,7 @@ web:{title:'Web app fundamentals',traffic:8000,
   {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then repair the cache: it comes back empty, so it needs a while to help again.',run:s=>{s.N.cache.down=true;select('cache')}},
   {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',run:s=>spike(s)},
   {t:'Primary database dies',d:'Writes (15% of requests) fail until a replica is promoted after about 10 s. Turn off Auto-failover (under Controls) to see an outage that waits for a human.',run:s=>{s.N.db.down=true;select('db')}},
-  {t:'Find the write ceiling',d:'Traffic jumps to 36k rps with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
+  {t:'Find the write ceiling',d:'Traffic jumps to 36,000 requests a second with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
 
 tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
  sum:'Customers open “My orders”. The average wait looks fine, so is everyone happy? Look at p99: only 1 in 100 waits longer than that.||Most customers have a few orders. Two in 100 have 5,000, and for them the database reads all of them.',
@@ -218,6 +218,6 @@ k8s:{title:'Microservices on Kubernetes',traffic:5000,selfHeal:1,
  exps:[
   {t:'Slow payment provider',d:'The provider takes 3 s instead of 250 ms. Payments’ threads all wait, Payments stops answering, and Orders fails too: a cascading failure. Catalog keeps working because it doesn’t depend on Payments.',run:()=>{fireEvent(0);select('ord')}},
   {t:'Same, with a circuit breaker',d:'Once calls get slow the breaker opens: Payments answers instantly with “payment pending” and settles later. Orders stays up; those requests count as degraded, not failed.',run:s=>{s.tog.cb=true;renderChips();fireEvent(0);select('pay')}},
-  {t:'Retry storm',d:'Every failed call is retried up to 3 times, so the struggling Payments service gets up to 3× the load and can’t recover. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('pay')}},
+  {t:'Retry storm',d:'Every failed call is tried up to 3 times, so the struggling Payments service gets up to 3× the load and can’t recover. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('pay')}},
   {t:'Crash a pod',d:'One Orders pod dies. Kubernetes notices and starts a replacement in about 6 s; the other pods carry the load meanwhile.',run:s=>{const o=s.N.ord;o.n--;o.respawn.push(s.t+6);select('ord')}}]}
 };

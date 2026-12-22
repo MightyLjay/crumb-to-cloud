@@ -44,11 +44,12 @@ function setMode(){
 function goLesson(i,st=0,step=0){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
  const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
+ const goals=same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- from=null;bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ from=null;bd=null;ls={i,st,kind,step,k,goals,done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
- if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
+ if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');if(goals&&kind==='change')setTraffic(goals.tr);renderChips()}
  sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
  $('panel').scrollTop=0;renderPanel();
  const id='lesson-'+(i+1);store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;settle();
@@ -113,7 +114,7 @@ const taskBox=list=>list.map((t,i)=>{
  const ok=ls.done.has(i);if(i>ls.done.size)return '';const bt=(k,x,c='')=>`<button class="btn ${c}" data-f="t-${k}${i}" data-do="${k}" data-i="${i}">${x}</button>`;
  const tick='<svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>',key=`${ls.i}${ls.kind}${i}`;
  if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>`;
- return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix?bt('fix',t.fix[0]):''}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
+ return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix&&!ls.undone.has(i)?bt('fix',t.fix[0]):''}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
 function renderLesson(){
  const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
  const body={
@@ -149,7 +150,7 @@ $('pbody').addEventListener('click',e=>{
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
  else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
- else if(d.do){const t=tasksNow()[+d.i];ls.ran.add(+d.i);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
+ else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});

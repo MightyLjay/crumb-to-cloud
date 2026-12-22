@@ -115,6 +115,7 @@ function route(s,dt){
 }
 // What is going wrong, worst first: {id: the part, t: what happens, fix: what could help}. Read from the simulation, never from the design alone.
 const NAMED={cdn:/CDN/,lb:/load balancer/,cache:/cache/,replica:/replica/i,queue:/queue/};
+const many=v=>v<1000?fmt(v):Number(v.toPrecision(2)).toLocaleString('en-US'); // in a sentence: 1,800 instead of 1.8k
 function troubles(s){
  const has=t=>!s.def.kit||s.def.kit.includes(t)||s.nodes.some(n=>n.d.t===t),fits=x=>Object.keys(NAMED).every(t=>!NAMED[t].test(x)||has(t)); // never suggest a part this challenge doesn't have
  const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix:(fix||'').split(/(?<=\.) /).filter(fits).join(' ')}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
@@ -142,12 +143,12 @@ function troubles(s){
   }
   else if(!n.down&&n.util>1&&!n.q){
    // What a worker takes from a queue includes jobs that were waiting. Only the new ones say whether it can keep up.
-   const queues=n.ins.filter(e=>e.a.q),come=queues.length?queues.reduce((a,e)=>a+e.a.in*e.frac,0):n.in,all=n.n>1&&n.capMul===1&&!/\d$/.test(n.name),what=queues.length?'jobs':'requests',can=fmt(n.capT);
-   if(queues.length&&(come<=n.capT||!n.capT)){if(n.capT)add(n,.1,`${n.name} is catching up: ${fmt(queues.reduce((a,e)=>a+e.bl,0))} jobs were waiting.`,'It gets there by itself. More workers are faster.')}
-   else add(n,Math.max(lost,.6),`${all?`All ${n.n} ${low(n.name)}s are`:n.name+' is'} full: `+(fmt(come)===can?`more than ${can} ${what} a second come in, and that’s all ${all?'they':'it'} can take.`:`${fmt(come)} ${what} a second come in, and ${all?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.say} ${n.note==='uneven'?'Send everyone to the load balancer.':'Put a load balancer in front.'}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
+   const queues=n.ins.filter(e=>e.a.q),come=queues.length?queues.reduce((a,e)=>a+e.a.in*e.frac,0):n.in,all=n.n>1&&n.capMul===1&&!/\d$/.test(n.name),what=queues.length?'jobs':'requests',can=many(n.capT);
+   if(queues.length&&(come<=n.capT||!n.capT)){if(n.capT)add(n,.1,`${n.name} is catching up: ${many(queues.reduce((a,e)=>a+e.bl,0))} jobs were waiting.`,'It gets there by itself. More workers are faster.')}
+   else add(n,Math.max(lost,.6),`${all?`All ${n.n} ${low(n.name)}s are`:n.name+' is'} full: `+(many(come)===can?`more than ${can} ${what} a second come in, and that’s all ${all?'they':'it'} can take.`:`${many(come)} ${what} a second come in, and ${all?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.say} ${n.note==='uneven'?'Send everyone to the load balancer.':'Put a load balancer in front.'}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
   }
   else if(is(n,'app')&&n.capMul<1&&on)add(n,.3,n.note==='uneven'?n.say:`Only one of the ${n.n} servers gets visitors, because they know one address.`,n.note==='uneven'?'Connect the visitors to the load balancer only.':'Put a load balancer in front.');
-  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>e.b.down||!e.b.capMul)&&n.bl>5)add(n,.2,`${fmt(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
+  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>e.b.down||!e.b.capMul)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
  }
  const apps=s.nodes.filter(n=>is(n,'app')&&n.in>0&&!n.down),slow=apps.find(n=>n.outs.some(e=>is(e.b,'notify')&&e.flow>0&&!e.b.down)),key=n=>to(n,'db').map(x=>x.id).sort().join(),own=apps.filter(key),odd=own.find(n=>key(n)!==key(own[0]));
  if(slow)add(slow,.1,'Everyone who orders waits almost a second for the email to go out.','Put the email on a queue, and let a worker send it.');

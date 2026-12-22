@@ -39,7 +39,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - [x] An example where the average looks fine and p99 is terrible
 - [x] Tests, browser check, review, 5 weakest things, committed
 
-### Phase 5: Polish
+### Phase 5: Polish (commit 60169e8)
 - [x] Every screen at 360, 390, 768 and 1440 px, tap targets of 44 px
 - [x] Keyboard, contrast, reduced motion, loading speed, frame rate
 - [x] Mismatched objects remade in Blender
@@ -89,6 +89,9 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | 5 | There too, a name without a free spot is hidden until you tap its part or it gets in trouble | Names on top of each other can’t be read |
 | 5 | “Do it for me” takes the place of a button that only starts the problem | Nobody can get stuck in a task |
 | 5 | Without a connection there is a message and a button to try again, and the controls are hidden | Buttons that do nothing are confusing |
+| Final | An undo button (“Repair it”, “End the sale”…) leaves once it’s used | It stayed, did nothing, and looked broken |
+| Final | Lesson 9 keeps your goals and visitors while you look at Write or Recap | Going back started the goals again, next to the shop you had already built |
+| Final | Traffic is “8k/s” everywhere, and sentences write numbers out: 1,800 a second | Explore said “rps”, which nobody explains to a beginner |
 
 ## Known issues
 
@@ -96,6 +99,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 
 - With retries on, the flow counts several failures for one request, so “Answered” can be lower than what the single requests show (Kubernetes with its orders database down). The formula is older than this work.
 - The folder `build/` and one section of `README.md` belong to other unfinished work. They stay out of these commits.
+- Twice in all these test runs the test browser reported “page crashed”, both times with extra tests running next to it. It didn’t happen again in 21 runs meant to provoke it, and going around the whole app four times uses no extra graphics memory. The cause is unknown.
 - ESLint 9 no longer gets updates. Version 10 would need a download.
 - Tested in Chromium only. Firefox and Safari word their error messages differently, and trying them needs a download.
 - The listings in Java, Kotlin, C#, Go, PHP, Ruby and Rust are checked for syntax, not compiled.
@@ -115,3 +119,4 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Phase 5, speed: 60 frames a second on desktop and phone sizes, also with the processor slowed down four times (95% of the frames within 16.8 ms). On a slow phone line (1.6 Mbit/s) the first text is there after 0.3 s and the model after 3.6 s; it was 2.8 s before the six new objects. The page is 1,004 KB, 447 KB when compressed.
 - Phase 5, review by a fresh pair of eyes: 11 problems, all fixed. The worst were taps that picked the wrong part, keyboard focus that got lost after every click, tasks that couldn’t be finished with their own button, and holes in the conveyor belt and the vending machine.
 - Phase 5, the 5 weakest things, all fixed: taps where names are crowded; everything under 450 px high; the focus after a click; titles, the key sentence and the parts of Build were too small or missing on phones; the main button floated somewhere else in the Code part.
+- Final pass, round 1: read every word in the 12 lessons, the 5 challenges, the 8 systems and the 7 inside views, and used every button on the way. Found and fixed: undo buttons that stayed, goals of lesson 9 that got lost, two units for traffic, and a wrong number (a failed call is tried up to 3 times in total). `reach` now also undoes 11 tasks, and checks that lesson 9 remembers your shop.

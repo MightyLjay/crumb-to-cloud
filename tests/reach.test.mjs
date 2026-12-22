@@ -84,18 +84,21 @@ async function spoken() {
   await ctx.close(); step('finished tasks, code steps and test results are read out');
 }
 
-// Every task can be finished with only its own buttons.
+// Every task can be finished with only its own buttons, also after undoing the one before. An undo button leaves once it’s used.
 async function unstuck() {
-  let count = 0; const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'unstuck', null, url); await pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); });
+  let count = 0, undone = 0; const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'unstuck', null, url); await pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); });
   for (let l = 0; l < 12; l++) for (const kind of ['try', 'change']) {
     await pg.selectOption('#ls', String(l)); const tab = pg.locator(`[data-p="${kind}"]`); if (!await tab.count()) continue; await tab.click();
     for (let i = 0; await pg.locator('.task:not(.ok)').count(); i++) {
       const done = n => pg.waitForFunction(n => window.lab.ls.done.size > n, i, { timeout: n }).then(() => true, () => false), name = (await pg.innerText('.task:not(.ok) p')).slice(0, 40);
       let ok = false; for (let k = 0; k < 2 && !ok; k++) { const b = pg.locator('.task:not(.ok) .btn:not([data-do="also"])'); if (!await b.count()) break; await b.click(); ok = await done(k || !await pg.locator('.task:not(.ok) [data-do="do"]').count() ? 25000 : 1500); }
       if (!ok) { no('unstuck', `lesson ${l + 1}, “${name}…”: its buttons don’t finish it`); break; } count++; await pg.waitForTimeout(60);
+      const undo = pg.locator('.task [data-do="fix"]'); if (await undo.count()) { await undo.click(); undone++; await pg.waitForTimeout(60); if (await undo.count()) no('unstuck', `lesson ${l + 1}: “${await undo.innerText()}” stays after it’s used`); }
     }
+    // Your own shop keeps its goals and its visitors while you look at another part.
+    if (l === 8) { const at = () => pg.evaluate(() => `${window.lab.ls.done.size} goals, ${Math.round(window.lab.cur.traffic)} a second, ${window.lab.ls.k.srv} servers`), was = await at(); await pg.click('[data-st="1"]'); await pg.click('[data-st="2"]'); await pg.click('[data-st="0"]'); if (await at() !== was) no('unstuck', `lesson 9 forgets your shop: ${was}, then ${await at()}`); }
   }
-  await ctx.close(); step(`${count} tasks can be finished with their own buttons`);
+  await ctx.close(); step(`${count} tasks can be finished with their own buttons, ${undone} can be undone`);
 }
 
 // The model faces the same way in every part of a lesson, whatever the window.

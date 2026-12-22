@@ -365,7 +365,7 @@ lb:{name:'Load balancer',obj:'toll',like:['a toll plaza','Cars are waved to whic
  what:'Spreads requests across healthy servers and pulls failing ones out using health checks.',
  why:'Makes adding servers, and losing one, invisible to users.',
  trade:'L4 (TCP) is faster; L7 (HTTP) can route by path, header or cookie and terminate TLS. The balancer itself must be redundant.',
- nums:'Algorithms: round robin, least connections, consistent hashing. Managed balancers handle millions of rps.'},
+ nums:'Algorithms: round robin, least connections, consistent hashing. Managed balancers handle millions of requests a second.'},
 gw:{name:'API gateway',obj:'gate',like:['a security gate','The guard checks your pass, limits how often you come in, and tells you which building to go to.'],k:'edge',sh:'hex',cap:6e4,lat:3,
  what:'Single front door for the API: authentication, rate limiting, routing, TLS and request logs.',
  why:'Keeps cross-cutting concerns out of every service behind it.',
@@ -375,7 +375,7 @@ app:{name:'App servers',obj:'cook',like:['cooks in a kitchen','Any cook can make
  what:'Stateless servers running your code. Sessions live in a cache, database or token, so any instance can serve any request.',
  why:'Statelessness is what makes adding servers, rolling deploys and crash recovery safe.',
  trade:'Easy to scale out, so the bottleneck usually moves down to the database.',
- nums:'500–5,000 rps per instance depending on the work per request. New instances take seconds to minutes to boot.'},
+ nums:'500–5,000 requests a second per instance depending on the work per request. New instances take seconds to minutes to boot.'},
 cache:{name:'Cache (Redis)',obj:'fridge',like:['the fridge next to the cook','What gets used most is within arm’s reach, which saves a trip to the storeroom. After a breakdown it has to be restocked.'],k:'data',sh:'octa',cap:8e4,lat:1,hit:.9,bypass:1,inside:'cache',
  what:'In-memory key-value store holding hot data so most reads never touch the database.',
  why:'A memory read takes ~0.5 ms against 5–20 ms for a query, and one node serves ~100k ops/s.',
@@ -487,7 +487,7 @@ web:{title:'Web app fundamentals',traffic:8000,
   {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then repair the cache: it comes back empty, so it needs a while to help again.',run:s=>{s.N.cache.down=true;select('cache')}},
   {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',run:s=>spike(s)},
   {t:'Primary database dies',d:'Writes (15% of requests) fail until a replica is promoted after about 10 s. Turn off Auto-failover (under Controls) to see an outage that waits for a human.',run:s=>{s.N.db.down=true;select('db')}},
-  {t:'Find the write ceiling',d:'Traffic jumps to 36k rps with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
+  {t:'Find the write ceiling',d:'Traffic jumps to 36,000 requests a second with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
 
 tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
  sum:'Customers open “My orders”. The average wait looks fine, so is everyone happy? Look at p99: only 1 in 100 waits longer than that.||Most customers have a few orders. Two in 100 have 5,000, and for them the database reads all of them.',
@@ -683,7 +683,7 @@ k8s:{title:'Microservices on Kubernetes',traffic:5000,selfHeal:1,
  exps:[
   {t:'Slow payment provider',d:'The provider takes 3 s instead of 250 ms. Payments’ threads all wait, Payments stops answering, and Orders fails too: a cascading failure. Catalog keeps working because it doesn’t depend on Payments.',run:()=>{fireEvent(0);select('ord')}},
   {t:'Same, with a circuit breaker',d:'Once calls get slow the breaker opens: Payments answers instantly with “payment pending” and settles later. Orders stays up; those requests count as degraded, not failed.',run:s=>{s.tog.cb=true;renderChips();fireEvent(0);select('pay')}},
-  {t:'Retry storm',d:'Every failed call is retried up to 3 times, so the struggling Payments service gets up to 3× the load and can’t recover. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('pay')}},
+  {t:'Retry storm',d:'Every failed call is tried up to 3 times, so the struggling Payments service gets up to 3× the load and can’t recover. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('pay')}},
   {t:'Crash a pod',d:'One Orders pod dies. Kubernetes notices and starts a replacement in about 6 s; the other pods carry the load meanwhile.',run:s=>{const o=s.N.ord;o.n--;o.respawn.push(s.t+6);select('ord')}}]}
 };
 /* ---------- Inside components (zoom level 2) ---------- */
@@ -1077,11 +1077,11 @@ const LESSONS=[
    then:'You found the first bottleneck, the server, and fixed only that. Many shops never need more than this.'},
   {t:'Goal 2: you’re in the news. Serve 5,000 a second.',b:'Let them in',run:a=>a.tr(5000),do:a=>shop(a,{srv:15,cache:1},5000),hold:2,ok:s=>s.traffic>=4900&&calm(s),
    then:'More servers moved the bottleneck to the database, so you took work away from it.'},
-  {t:'Goal 3: get Avg latency under 80 ms. What are customers still waiting for?',do:a=>shop(a,{srv:15,cache:1,q:1},5000),hold:2,ok:s=>s.traffic>=4900&&calm(s)&&s.avg<80,
+  {t:'Goal 3: still 5,000 a second, but get Avg latency under 80 ms. What are customers waiting for?',do:a=>shop(a,{srv:15,cache:1,q:1},5000),hold:2,ok:s=>s.traffic>=4900&&calm(s)&&s.avg<80,
    then:'The email was a big part of it, and so were servers that were almost full.||A queue, a CDN and some spare room all help.'},
   {t:'Goal 4: crash one server and keep everything running.',b:'Crash one',run:a=>{a.s.f.crash=1},do:a=>shop(a,{srv:16,cache:1,q:1},5000),hold:2,ok:s=>s.f.crash&&s.traffic>=4900&&calm(s),
    then:'You had a spare. Good systems are built so that losing one part is boring.',fix:['Repair it',a=>{a.s.f.crash=0}]},
-  {t:'Goal 5: the same shop for 130 coins or less. What can you take out?',do:a=>shop(a,{srv:8,cache:1,q:1,cdn:1,rep:0},5000),hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
+  {t:'Goal 5: the same speed and traffic, for 130 coins or less. What can you take out?',do:a=>shop(a,{srv:8,cache:1,q:1,cdn:1,rep:0},5000),hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
    then:'That’s the job: enough parts to do the work, and not one more. You just did system architecture.'}],
  recap:{key:'Start simple. Find the bottleneck. Fix that one thing. Repeat.',cost:'Every part you add costs money and can break. So ask: do we need this yet?',
   words:[['System architecture','deciding which parts you need and how they talk to each other'],['Docker Compose','one file that starts all the programs of a system together']],
@@ -1797,6 +1797,7 @@ function route(s,dt){
 }
 // What is going wrong, worst first: {id: the part, t: what happens, fix: what could help}. Read from the simulation, never from the design alone.
 const NAMED={cdn:/CDN/,lb:/load balancer/,cache:/cache/,replica:/replica/i,queue:/queue/};
+const many=v=>v<1000?fmt(v):Number(v.toPrecision(2)).toLocaleString('en-US'); // in a sentence: 1,800 instead of 1.8k
 function troubles(s){
  const has=t=>!s.def.kit||s.def.kit.includes(t)||s.nodes.some(n=>n.d.t===t),fits=x=>Object.keys(NAMED).every(t=>!NAMED[t].test(x)||has(t)); // never suggest a part this challenge doesn't have
  const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix:(fix||'').split(/(?<=\.) /).filter(fits).join(' ')}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
@@ -1824,12 +1825,12 @@ function troubles(s){
   }
   else if(!n.down&&n.util>1&&!n.q){
    // What a worker takes from a queue includes jobs that were waiting. Only the new ones say whether it can keep up.
-   const queues=n.ins.filter(e=>e.a.q),come=queues.length?queues.reduce((a,e)=>a+e.a.in*e.frac,0):n.in,all=n.n>1&&n.capMul===1&&!/\d$/.test(n.name),what=queues.length?'jobs':'requests',can=fmt(n.capT);
-   if(queues.length&&(come<=n.capT||!n.capT)){if(n.capT)add(n,.1,`${n.name} is catching up: ${fmt(queues.reduce((a,e)=>a+e.bl,0))} jobs were waiting.`,'It gets there by itself. More workers are faster.')}
-   else add(n,Math.max(lost,.6),`${all?`All ${n.n} ${low(n.name)}s are`:n.name+' is'} full: `+(fmt(come)===can?`more than ${can} ${what} a second come in, and that’s all ${all?'they':'it'} can take.`:`${fmt(come)} ${what} a second come in, and ${all?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.say} ${n.note==='uneven'?'Send everyone to the load balancer.':'Put a load balancer in front.'}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
+   const queues=n.ins.filter(e=>e.a.q),come=queues.length?queues.reduce((a,e)=>a+e.a.in*e.frac,0):n.in,all=n.n>1&&n.capMul===1&&!/\d$/.test(n.name),what=queues.length?'jobs':'requests',can=many(n.capT);
+   if(queues.length&&(come<=n.capT||!n.capT)){if(n.capT)add(n,.1,`${n.name} is catching up: ${many(queues.reduce((a,e)=>a+e.bl,0))} jobs were waiting.`,'It gets there by itself. More workers are faster.')}
+   else add(n,Math.max(lost,.6),`${all?`All ${n.n} ${low(n.name)}s are`:n.name+' is'} full: `+(many(come)===can?`more than ${can} ${what} a second come in, and that’s all ${all?'they':'it'} can take.`:`${many(come)} ${what} a second come in, and ${all?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.say} ${n.note==='uneven'?'Send everyone to the load balancer.':'Put a load balancer in front.'}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
   }
   else if(is(n,'app')&&n.capMul<1&&on)add(n,.3,n.note==='uneven'?n.say:`Only one of the ${n.n} servers gets visitors, because they know one address.`,n.note==='uneven'?'Connect the visitors to the load balancer only.':'Put a load balancer in front.');
-  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>e.b.down||!e.b.capMul)&&n.bl>5)add(n,.2,`${fmt(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
+  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>e.b.down||!e.b.capMul)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
  }
  const apps=s.nodes.filter(n=>is(n,'app')&&n.in>0&&!n.down),slow=apps.find(n=>n.outs.some(e=>is(e.b,'notify')&&e.flow>0&&!e.b.down)),key=n=>to(n,'db').map(x=>x.id).sort().join(),own=apps.filter(key),odd=own.find(n=>key(n)!==key(own[0]));
  if(slow)add(slow,.1,'Everyone who orders waits almost a second for the email to go out.','Put the email on a queue, and let a worker send it.');
@@ -3978,7 +3979,7 @@ $('pbody').addEventListener('input',e=>{if(e.target.id==='wc-r'){pick=e.target.v
 $('pbody').addEventListener('focusin',e=>{if(e.target.id==='wc-r'&&e.target.matches(':focus-visible')&&pick==null){pick=e.target.value-1;showPick()}});
 $('pbody').addEventListener('focusout',e=>{if(e.target.id==='wc-r')unpick()});
 /* ---------- Dock ---------- */
-const rate=v=>fmt(v)+(ls||bd?'/s':' rps'),lo=()=>cur.base/10,hi=()=>cur.base*20;
+const rate=v=>fmt(v)+'/s',lo=()=>cur.base/10,hi=()=>cur.base*20;
 const showRate=()=>{const t=$('traffic');t.style.setProperty('--p',t.value/10+'%');t.setAttribute('aria-valuetext',$('tv').textContent=rate(cur.traffic));$('tv').dataset.v=cur.traffic};
 function syncSlider(){$('traffic').value=Math.round(1000*Math.log(cur.traffic/lo())/Math.log(hi()/lo()));showRate()}
 setTraffic=v=>{cur.traffic=clamp(v,lo(),hi());syncSlider()};
@@ -4051,11 +4052,12 @@ function setMode(){
 function goLesson(i,st=0,step=0){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
  const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
+ const goals=same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- from=null;bd=null;ls={i,st,kind,step,k,done:new Set(),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ from=null;bd=null;ls={i,st,kind,step,k,goals,done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
- if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');renderChips()}
+ if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');if(goals&&kind==='change')setTraffic(goals.tr);renderChips()}
  sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
  $('panel').scrollTop=0;renderPanel();
  const id='lesson-'+(i+1);store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;settle();
@@ -4120,7 +4122,7 @@ const taskBox=list=>list.map((t,i)=>{
  const ok=ls.done.has(i);if(i>ls.done.size)return '';const bt=(k,x,c='')=>`<button class="btn ${c}" data-f="t-${k}${i}" data-do="${k}" data-i="${i}">${x}</button>`;
  const tick='<svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>',key=`${ls.i}${ls.kind}${i}`;
  if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>`;
- return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix?bt('fix',t.fix[0]):''}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
+ return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix&&!ls.undone.has(i)?bt('fix',t.fix[0]):''}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
 function renderLesson(){
  const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
  const body={
@@ -4156,7 +4158,7 @@ $('pbody').addEventListener('click',e=>{
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
  else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
- else if(d.do){const t=tasksNow()[+d.i];ls.ran.add(+d.i);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
+ else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
@@ -4486,7 +4488,7 @@ function drawSpark(){
 // Which numbers show. The camera needs to know before it frames the model, because the box must not cover any of it.
 function statBox(){const st=ls?LESSONS[ls.i].stat||'ok':'both';$('h-a').hidden=st==='lat'&&cur.err<.005;$('h-b').hidden=$('h-w').hidden=st==='ok';$('h-d').hidden=!bd}
 function updHud(){
- const s=cur,lean=ls||bd;statBox();$('h-rps').textContent=fmt(s.rate)+' rps';
+ const s=cur,lean=ls||bd;statBox();$('h-rps').textContent=fmt(s.rate)+'/s';
  const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':lean?Math.min(99,Math.round(ok)):ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
  const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(n.k==='client'||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
  if(dn){$('h-hl').textContent='Failed';$('h-hot').textContent=dn.name;$('h-hot').classList.add('bad')}
