@@ -135,3 +135,13 @@ test('</script> and <!-- inside a string do not cut the code in half', async ({ 
   await type(page, 'js', 'const s = "<!-- <script>x</script>"; console.log(s.length, s.slice(-9))');
   await expect(con(page)).toHaveText('23 </script>');
 });
+
+test('running code does not fill the browser history', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  const before = await page.evaluate(() => history.length);
+  for (const n of [1, 2, 3]) {
+    await type(page, 'js', `console.log("run ${n}")`);
+    await expect(con(page)).toHaveText(`run ${n}`);
+  }
+  expect(await page.evaluate(() => history.length)).toBe(before);
+});

@@ -2159,6 +2159,8 @@ function SHIM(){
  addEventListener('unhandledrejection',e=>send('err',['Uncaught (in promise)',e.reason]));
 }
 const NODE_RUN="\n;try{[{method:'GET',path:'/api/todos'},{method:'POST',path:'/api/todos',body:{title:'Learn SQL'}},{method:'POST',path:'/api/todos',body:{}},{method:'DELETE',path:'/api/todos/1'},{method:'GET',path:'/api/todos'}].forEach(function(r){var res=handle(r);console.log(r.method+' '+r.path+(r.body?' '+JSON.stringify(r.body):'')+'\\n  -> '+res.status+' '+(res.body===undefined?'':JSON.stringify(res.body))+'\\n');});}catch(e){console.error(e.message)}";
+/* a new frame for every run: reusing one adds a step to the browser history each time */
+const freshFrame=id=>{const old=$(id),f=old.cloneNode();f.removeAttribute('srcdoc');old.replaceWith(f);return f};
 function mountPg(s){
  const cfg=s.demo,box=$('#demo');let tab=cfg.tabs[0],tm=0,escNext=false;
  const code=()=>{const o=P.code[s.id]||{},c={};for(const t of cfg.tabs)c[t]=o[t]??tx(`s-${s.id}-${t}`);return c};
@@ -2167,7 +2169,7 @@ function mountPg(s){
  <iframe id="out" sandbox="allow-scripts" title="Result of your code" ${cfg.mode?'hidden':''}></iframe>
  <pre class="con" id="con" aria-live="polite"></pre><p class="task"><b>Challenge</b> ${fmt(cfg.task)}</p>${CHK[s.id]?'<div class="tbox" id="tests" aria-live="polite"></div><iframe id="chk" sandbox="allow-scripts" hidden aria-hidden="true" tabindex="-1" title="Challenge checker"></iframe>':''}</div>`;
  const ed=$('#ed');ed.value=code()[tab];
- function run(){const f=$('#out'),con=$('#con');if(!f||!con||!ed.isConnected)return;const c=code();con.textContent='';let js=guard(c.js||'');if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
+ function run(){if(!ed.isConnected)return;const f=freshFrame('#out'),con=$('#con');const c=code();con.textContent='';let js=guard(c.js||'');if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
   f.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:14px;color:#111;background:#fff}'+(c.css||'')+'</style><script>('+LOOPS+')();('+SHIM+')()<\/script>'+guardHtml(cfg.html??c.html??'')+'<script>'+js+'<\/script>';runChk(s.id,cfg,c)}
  ed.addEventListener('input',()=>{(P.code[s.id]||(P.code[s.id]={}))[tab]=ed.value;save();clearTimeout(tm);tm=setTimeout(run,450)});
  ed.addEventListener('keydown',e=>{if(e.key==='Escape'){escNext=true;return}if(e.key==='Tab'&&!e.shiftKey&&!escNext){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}escNext=false});
@@ -2834,7 +2836,7 @@ const CHK={
  test:{t:['`total()` multiplies by quantity','`SAVE10` takes 10% off','You wrote a fifth test, and every test passes'],f:"if(typeof total!=='function'||typeof __run!=='function')return [false,false,false];var a=false,b=false;try{a=total([{price:12,qty:3}])===36}catch(e){}try{b=total([{price:200,qty:1}],'SAVE10')===180}catch(e){}var r=__run();return [a,b,r.length>=5&&r.every(function(x){return x.ok})]"}
 };
 let CN=0;
-function runChk(id,cfg,c){const ck=CHK[id],fr=$('#chk');if(!ck||!fr)return;const n=++CN;
+function runChk(id,cfg,c){const ck=CHK[id];if(!ck)return;const fr=freshFrame('#chk');const n=++CN;
  fr.srcdoc='<!doctype html><meta charset="utf-8"><style>'+(c.css||'')+'</style><script>('+LOOPS+')()<\/script>'+guardHtml(cfg.html??c.html??'')+'<script>'+(cfg.mode==='test'?TEST_LIB:'')+guard(c.js||'')+'<\/script><script>(function(){var r=null;try{r=(function(){'+ck.f+'})()}catch(e){}parent.postMessage({pgc:1,n:'+n+',r:r},"*")})()<\/script>'}
 function showTests(r){const s=STOPS[cur],ck=CHK[s.id],el=$('#tests');if(!ck||!el)return;const ok=ck.t.map((_,k)=>!!(r&&r[k])),n=ok.filter(Boolean).length,all=n===ok.length;
  el.innerHTML=`<p class="tsum">${all?'All checks pass. Challenge complete.':`Checks: ${n} of ${ok.length} passing`}</p><ul class="tests">${ck.t.map((t,k)=>`<li class="${ok[k]?'ok':''}">${fmt(t)}<span class="vh">${ok[k]?', passing':', not yet'}</span></li>`).join('')}</ul>`;
