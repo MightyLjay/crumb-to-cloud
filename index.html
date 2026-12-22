@@ -2843,6 +2843,7 @@ function rvShow(){const id=RV.q[RV.i],q=QBY(id);if(!q){rvEnd();return}const s=by
   if(re){RV.right++;if(RV.again.delete(id)){const k=RV.q.lastIndexOf(id);if(k>RV.i)RV.q.splice(k,1)}}
   else{RV.n++;if(ok)RV.right++;else if(!RV.again.has(id)){RV.again.add(id);RV.q.push(id)}}
   const m=pn.querySelector('.rvm');if(m)m.innerHTML=memHTML(id);
+  refreshQmap();const lm=$('#quiz .qhead .mem');if(lm&&QZ.list[QZ.i]===id)lm.outerHTML=memHTML(id);
   const n=pn.querySelector('[data-r=next]');n.textContent=RV.i>=RV.q.length-1?'Finish':'Next';n.hidden=false;pn.querySelector('[data-r=skip]').hidden=true;n.focus({preventScroll:true})})}
 /* your own question was deleted while the review was running */
 function rvDrop(id){if(!RV.on||RV.i>=RV.q.length||!RV.q.includes(id))return;const shown=RV.q[RV.i]===id;

@@ -112,3 +112,11 @@ test('skipping every question does not claim a score', async ({ page }) => {
   for (let i = 0; i < 5; i++) await panel(page).locator('[data-r=skip]').click();
   await expect(panel(page)).not.toContainText('0 of 0');
 });
+
+test('answering in a review also updates the lesson quiz on the page', async ({ page }) => {
+  await open(page, { hooks: true, saved: due(['html-0']) });
+  await page.locator('#rv').click();
+  let id;
+  do { id = await answer(page); await panel(page).locator('[data-r=next]').click(); } while (id !== 'html-0');
+  await expect(page.locator('#quiz [data-qm="html-0"]')).toHaveAttribute('aria-label', 'Question 1: 67% locked in');
+});
