@@ -8,9 +8,9 @@ The project is one file, `index.html`: a page that teaches the web stack through
 
 - [x] Create a git branch. The folder had no git history, so the first commit holds the page as it was.
 - [x] Add a test and lint setup, and record the baseline
-- [ ] Check separate areas: learning content, pictures and demos, security and saved data, accessibility, speed and dead code
-- [ ] Walk every main flow, with empty, invalid and error cases
-- [ ] Rank the findings below
+- [x] Check separate areas: learning content, pictures and demos, security and saved data, accessibility, speed and dead code
+- [x] Walk every main flow, with empty, invalid and error cases
+- [x] Rank the findings below
 - [ ] Fix clear bugs one at a time, each with a failing test first
 - [ ] Add tests for important flows that have none
 - [ ] Have the full diff reviewed from scratch, and fix what that finds
@@ -31,8 +31,92 @@ The project is one file, `index.html`: a page that teaches the web stack through
 
 ## Findings
 
-To be filled in.
+Ranked by severity. Line numbers point to `index.html` as it was in the first commit (`7ffba24`), before any fix. The last column says what happened to each one.
+
+### High: work is lost, or the page stops working
+
+| # | Lines | Problem | Status |
+| --- | --- | --- | --- |
+| H1 | 2132–2138, 2800 | An endless loop in the playground kills the preview at every stop until the tab is closed. Half-typed code such as `for(let i=0;i<10;)` is enough, because code runs 450 ms after a keystroke | Open |
+| H2 | 1582–1584 | Two open tabs erase each other's progress: each one saves its own old copy | Open |
+| H3 | 2132–2134, 2799–2803 | Switching stops within 450 ms of an edit runs the old code in the new stop, and can mark the wrong challenge as done | Open |
+| H4 | 10, 1015–1016, 2892 | A font or library host that hangs leaves the page blank, or shows it with no working stops | Open |
+| H5 | 1584 | When the browser refuses to save (storage full or blocked), the learner is not told | Open |
+
+### Medium: wrong result, or a group of people is blocked
+
+| # | Lines | Problem | Status |
+| --- | --- | --- | --- |
+| M1 | 1583, 2710–2712 | Damaged saved data breaks the page in 13 of 62 cases tried | Open |
+| M2 | 2714 | A clock that was once set ahead leaves review dates far in the future, so those questions never come back | Open |
+| M3 | 1015–1016 | The two library scripts have no integrity hash, so a changed file on the CDN would run | Open |
+| M4 | 460, 1596, 2893 | A library that failed to download is reported as "WebGL is turned off" | Open |
+| M5 | 1595 | Losing the graphics context leaves an empty box with labels floating over it | Open |
+| M6 | 2770, 2916 | Deleting your own question during a review ends the review early | Open |
+| M7 | 2133, 2800 | Each run of the playground adds 2 entries to the browser history, so Back stops working | Open |
+| M8 | 2133, 2800 | `</script>` inside a string cuts the learner's code in half | Open |
+| M9 | 2118 | The console prints `{}` for errors and Maps, nothing for `undefined`, `null` for `NaN`, and hides rejected promises | Open |
+| M10 | 2791–2793, 2226 | Challenge checks pass some wrong answers and refuse some right ones. The test library has no `it`, `.not`, `toBeCloseTo` or `toBeGreaterThan` | Open |
+| M11 | 2800–2801 | The checker keeps the last "All checks pass" when the new code stops it from answering | Open |
+| M12 | 1781, 1788, 2097, 2221, 2316–2324, 2782, 2862–2869, 2901, 2908, 2916 | Keyboard focus falls back to the top of the page after many buttons | Open |
+| M13 | 2769, 2897, 2903, 2907, 2912, 2925 | Links and buttons that scroll to a section leave keyboard focus behind | Open |
+| M14 | 222, 302 | Two groups of buttons show no focus ring | Open |
+| M15 | 2732 | After a wrong choice, the right answer is only marked by colour, not said in text | Open |
+| M16 | 2127–2128 | The code tabs do not follow the tab pattern: no arrow keys, no panel, and Reset sits among them | Open |
+| M17 | 172, 2383, 2542, focus ring, field borders | Low contrast in five places | Open |
+| M18 | 1755–1763 | The model redraws every frame even when the visitor asks for less motion | Open |
+
+### Content: a lesson says something wrong or misleading
+
+| # | Lines | Problem | Status |
+| --- | --- | --- | --- |
+| C1 | 1542 | Says `SameSite=Lax` is the default. That is only true in Chrome and Edge | Open |
+| C2 | 1559 | Two of the answers are right | Open |
+| C3 | 1528 | The steps have a second valid order | Open |
+| C4 | 739–750 | The Git example fails if you follow it: no `main` branch and no remote | Open |
+| C5 | 1048, 1084, 1414 | CORS is described as deciding who may call an API. It decides which sites may read the reply | Open |
+| C6 | 1077, 2575, 2837 | Hashes are described as useless to a thief. Weak passwords can still be guessed | Open |
+| C7 | 1085, 1409 | OWASP Top 10 is described as the most common risks. It lists the most critical ones | Open |
+| C8 | 1093, 2655 | `defer` is described as waiting until the page shows. It waits until the HTML has been read | Open |
+| C9 | 1029, 1037, 1052, 1068, 1181 | Smaller mistakes about `<dialog>`, `const`, Vite, normalising and preview links | Open |
+| C10 | 1498, 1532, 1534, 1558 | Typed questions refuse good answers such as `201 Created` and `Tab key` | Open |
+| C11 | 674, 690, 852–854, 2011, 2303, 2426 | Mistakes in code samples and demos: repeated ids, a table that does not exist, the wrong package, a tip for a box already ticked | Open |
+| C12 | 2383 | The CSS picture draws `color` as a background | Open |
+
+### Low: small interface problems and tidying
+
+| # | Lines | Problem | Status |
+| --- | --- | --- | --- |
+| L1 | 2895–2896 | Previous and Next look active at the ends but do nothing | Open |
+| L2 | 2913 | Blank or repeated answers in your own question are dropped or accepted without a word | Open |
+| L3 | 2786, 2915 | The "Added." message stays when you move to another stop | Open |
+| L4 | 2752, 2779 | Skipping every question ends with "0 of 0" | Open |
+| L5 | 2773 | The lesson quiz does not update after answering the same question in a review | Open |
+| L6 | 1789 | Road map months overlap on a 320 px screen | Open |
+| L7 | 1840, 1915, 1917, 1960, 2209, 2437, 2438, 2491, 2509, 2510, 2542, 2586, 2597, 2634, 2652 | Lines and labels cross text in 15 drawings, and the Git demo cuts off a label | Open |
+| L8 | 194, 195, 253, 255, 428, 1832, 2240, 2722 | Repeated CSS rules, one unused name and two unused starting values | Open |
+| L9 | 456, 535–538 | Missing `role` on the canvas and missing `type` on four inputs | Open |
+| L10 | none | No README | Open |
+
+### Checked and found safe
+
+- Markup typed into your own questions is shown as text and never runs.
+- Learner code runs in a sandbox: it cannot read the page, its storage or its cookies.
+- The page address is only compared with the list of stops.
+- There are no secrets in the files or the Git history. `npm audit` reports 0 known problems.
+- Memory does not grow while moving between stops.
+- Every combination in the HTTP, TypeScript, security, SQL, speed and sign-in demos gives the right result. The 1,280 SQL results were compared with SQLite.
+- No sideways scrolling or cut-off text at 320, 360, 375, 414, 768, 1024, 1280 and 1920 px, at all 15 stops.
 
 ## Questions for you
 
-To be filled in.
+These are product choices, so nothing was changed.
+
+1. Should the 3D model have a pause button? It moves all the time, and accessibility rules ask for a way to stop that. It already stays still for visitors who ask their system for less motion.
+2. Should there be Turn left and Turn right buttons? Turning the model needs a mouse or a finger today.
+3. Should "Reset code" and "Delete" ask first, or offer Undo? Both throw work away at once.
+4. Do you want a way to download progress and load it again? It lives in one browser, so clearing browser data erases it.
+5. Do you want a Content Security Policy (a list of what the page may load)? It adds a safety net, but would also stop `fetch()` in the learner's own code.
+6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10 and only gets a mention today.
+7. When should the shared copy of the page get these fixes? It still has the version from before the audit.
+8. If this goes to GitHub, should it be private or public? Your commits carry your email address.
