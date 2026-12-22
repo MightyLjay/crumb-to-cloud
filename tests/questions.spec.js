@@ -34,3 +34,19 @@ test('markup in your own question is shown as text, never run', async ({ page })
   await expect(page.locator('#quiz img, #mine img')).toHaveCount(0);
   expect(await page.evaluate(() => window.hacked)).toBeUndefined();
 });
+
+test('blank answers are refused and say why', async ({ page }) => {
+  await open(page);
+  await write(page, { q: '   ', a: ' ', b: ' ' });
+  expect(await mine(page)).toEqual([]);
+  await expect(page.locator('#mkMsg')).not.toBeEmpty();
+});
+
+test('a wrong answer that matches the right one is refused', async ({ page }) => {
+  await open(page);
+  await write(page, { q: 'Two and two?', a: 'Four', b: ' Four ' });
+  expect(await mine(page)).toEqual([]);
+  await expect(page.locator('#mkMsg')).toContainText('different');
+  await write(page, { q: 'Two and two?', a: 'Four', b: 'Five', c: 'Four' });
+  expect(await mine(page)).toEqual([]);
+});

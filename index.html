@@ -260,7 +260,6 @@ html{scroll-padding-top:16px}
 .qmk input,.qmk textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font:16px Geist,system-ui,sans-serif;resize:vertical}
 .qmk .btn{justify-self:start}
 #mkMsg{margin:0}
-#mkMsg:empty{display:none}
 .mine{list-style:none;margin:12px 0 0;padding:0}
 .mine:empty{display:none}
 .mine li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
@@ -2997,9 +2996,11 @@ function start(d){
  $('#quiz').addEventListener('click',e=>{const m=e.target.closest('[data-qm]');if(m){let k=QZ.list.indexOf(m.dataset.qm);if(k<0){QZ.list.push(m.dataset.qm);k=QZ.list.length-1}QZ.i=k;renderQuiz();focusQ();return}
   const b=e.target.closest('[data-qz]');if(!b)return;const a=b.dataset.qz;
   if(a==='next'||a==='skip'){QZ.i++;renderQuiz();focusQ()}else if(a==='again'){renderQuiz(true);focusQ()}else if(a==='review')rvStart()});
- $('#mkf').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n=>f.elements[n].value.trim(),q=v('q'),a=v('a'),b=v('b'),c=v('c'),w=v('w');if(!q||!a||!b)return;
+ $('#mkf').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n=>f.elements[n].value.trim(),q=v('q'),a=v('a'),b=v('b'),c=v('c'),w=v('w'),say=t=>{$('#mkMsg').textContent=t};
+  const blank=['q','a','b'].find(n=>!v(n));if(blank){say('Fill in the question, the right answer and one wrong answer.');f.elements[blank].focus();return}
+  if(a===b||a===c||b===c){say('Make every answer different, or there is no single right one.');f.elements[a===b?'b':'c'].focus();return}
   const m={id:'me-'+Date.now().toString(36),s:STOPS[cur].id,t:'mc',q,o:c?[a,b,c]:[a,b],a:0,w,mine:true};P.mine.push(m);save();f.reset();
-  if(QZ.id===m.s)QZ.list.push(m.id);renderMine();refreshQmap();progress();$('#mkMsg').textContent='Added. It is the last square in this quiz, and it will turn up in your reviews.'});
+  if(QZ.id===m.s)QZ.list.push(m.id);renderMine();refreshQmap();progress();say('Added. It is the last square in this quiz, and it will turn up in your reviews.')});
  $('#mine').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del,k=QZ.list.indexOf(id),onIt=QZ.list[QZ.i]===id;
   P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}save();renderMine();if(onIt)renderQuiz();else refreshQmap();progress();rvDrop(id);$('#mkMsg').textContent='Deleted.'});
  addEventListener('message',e=>{const m=e.data,fr=$('#chk');if(!m||m.pgc!==1||!fr||e.source!==fr.contentWindow||m.n!==CN)return;clearTimeout(CT);showTests(m.r)});
