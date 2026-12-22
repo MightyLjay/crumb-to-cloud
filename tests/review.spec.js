@@ -120,3 +120,19 @@ test('answering in a review also updates the lesson quiz on the page', async ({ 
   do { id = await answer(page); await panel(page).locator('[data-r=next]').click(); } while (id !== 'html-0');
   await expect(page.locator('#quiz [data-qm="html-0"]')).toHaveAttribute('aria-label', 'Question 1: 67% locked in');
 });
+
+test('a review starts with missed questions, then the others that are due, then new ones', async ({ page }) => {
+  const day = 864e5, now = Date.now();
+  const srs = { 'css-0': { b: 2, d: now - 9 * day, n: 2, r: 2 }, 'sql-0': { b: 0, d: now - day, n: 1, r: 0 }, 'git-2': { b: 1, d: now - 5 * day, n: 1, r: 1 }, 'ts-1': { b: 0, d: now - 2 * day, n: 1, r: 0 } };
+  for (let round = 0; round < 4; round++) {
+    await open(page, { hooks: true, saved: { v: 2, srs } });
+    await page.locator('#rv').click();
+    const seen = [];
+    for (let i = 0; i < 5; i++) { seen.push(await answer(page)); await panel(page).locator('[data-r=next]').click(); }
+    expect(seen.slice(0, 2).sort()).toEqual(['sql-0', 'ts-1']);
+    expect(seen.slice(2, 4).sort()).toEqual(['css-0', 'git-2']);
+    expect(srs).not.toHaveProperty(seen[4]);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  }
+});

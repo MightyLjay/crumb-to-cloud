@@ -2869,10 +2869,11 @@ const refreshQmap=()=>{const m=$('#quiz .qmap');if(m)m.innerHTML=qmapHTML(STOPS[
 const RV={on:false,q:[],i:0,right:0,n:0,again:new Set()};
 function rvLabel(){const b=$('#rv');if(!b)return;if(RV.on){b.textContent='End the review';return}const n=dueList().length;b.textContent=n?`Review: ${n} due`:'Start a review'}
 function rvStart(){if(JR.on)jExit();
- const due=shuffle(dueList()).slice(0,20),fresh=[];
+ /* missed questions first, then the others that are due, then new ones */
+ const missed=q=>P.srs[q.id].b===0,due=shuffle(dueList()).sort((a,b)=>missed(b)-missed(a)).slice(0,20),fresh=[];
  for(let k=0;k<STOPS.length&&fresh.length<5;k++)for(const q of stopQs(STOPS[(cur+k)%STOPS.length].id))if(!P.srs[q.id]&&fresh.length<5)fresh.push(q);
- let list=due.concat(fresh);if(!list.length)list=orderWeak(allQs()).slice(0,8);
- Object.assign(RV,{on:true,q:shuffle(list).map(q=>q.id),i:0,right:0,n:0,again:new Set()});rvLabel();rvShow();toModel();focusOn($('#panel .qq'))}
+ let list=due.concat(shuffle(fresh));if(!list.length)list=shuffle(orderWeak(allQs()).slice(0,8));
+ Object.assign(RV,{on:true,q:list.map(q=>q.id),i:0,right:0,n:0,again:new Set()});rvLabel();rvShow();toModel();focusOn($('#panel .qq'))}
 function rvShow(){const id=RV.q[RV.i],q=QBY(id);if(!q){rvEnd();return}const s=byId(q.s),pn=$('#panel');
  if(sc)sc.focus(q.s);
  pn.innerHTML=`<p class="kick">Review · ${RV.i+1} of ${RV.q.length}</p><h2>${esc(s.name)}</h2><p class="tag">${esc(s.tag)}</p>${RV.i===0?'<p class="cap">The model turns to the part each question belongs to. Tying facts to places makes them easier to recall.</p>':''}<div class="rvm">${memHTML(id)}</div><div class="card">${cardHTML(q)}</div><div class="jctl"><button type="button" class="btn ink" data-r="next" hidden>Next</button><button type="button" class="btn" data-r="skip">Skip</button><button type="button" class="btn ghost" data-r="exit">End review</button></div><div class="jbar"><i style="width:${(RV.i/RV.q.length*100).toFixed(1)}%"></i></div>`;
