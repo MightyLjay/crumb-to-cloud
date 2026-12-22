@@ -1802,16 +1802,28 @@ function initScene(){
 }
 
 /* ---------- rendering the page ---------- */
+/* Drawing a part of the page again removes the button that was just pressed. This puts the keyboard
+   focus on its replacement, or on the fallback when that button is gone or switched off. */
+function keepFocus(box,draw,fallback){
+ const el=document.activeElement,had=box.contains(el),key=had&&['data-j','data-i'].find(k=>el.hasAttribute(k)),val=key&&el.getAttribute(key);
+ draw();if(!had||(box.contains(document.activeElement)&&!document.activeElement.disabled))return;
+ focusOn(key&&box.querySelector(`[${key}="${val}"]:not(:disabled)`)||box.querySelector(fallback))}
+function focusOn(el){if(!el)return;if(!el.matches('button,a,input,textarea,select'))el.tabIndex=-1;el.focus({preventScroll:true})}
+/* Switches a button off and hands its focus to another one. */
+function off(b,yes,other){const had=document.activeElement===b;b.disabled=yes;if(yes&&had)focusOn(other)}
 function renderMeter(){const m=STOPS.map(s=>mastery(s.id)),pct=Math.round(m.reduce((a,b)=>a+b,0)/m.length*100),all=STOPS.flatMap(s=>s.qs),strong=all.filter(q=>(P.srs[q.id]||{b:0}).b>=3).length,due=dueList().length;
  $('#mPct').textContent=pct+'%';$('#mBar').style.width=pct+'%';$('#mSub').textContent=`${strong} of ${all.length} answers locked in${due?` · ${due} due for review`:''}`}
-function renderTicks(){
+function renderTicks(){keepFocus($('#ticks'),drawTicks,'.on')}
+function drawTicks(){
  $('#ticks').innerHTML=STOPS.map((s,i)=>{const ms=mastery(s.id),n=Math.round(ms*4);return `<li><button type="button" data-i="${i}" class="${i===cur?'on':''}" ${i===cur?'aria-current="step"':''} aria-label="${esc(s.name)}, ${Math.round(ms*100)}% mastered"><span class="nm">${esc(s.short)}</span><span class="dots">${[0,1,2,3].map(k=>`<i class="${k<n?'f':''}"></i>`).join('')}</span></button></li>`}).join('');
  $('#ptr').style.left=((cur+.5)/STOPS.length*100)+'%'}
-function renderPanel(){const s=STOPS[cur];
+function renderPanel(){keepFocus($('#panel'),drawPanel,'h2')}
+function drawPanel(){const s=STOPS[cur];
  $('#panel').innerHTML=`<p class="kick">Stop ${cur+1} of ${STOPS.length} · ${esc(s.kind)}</p><h2>${esc(s.name)}</h2><p class="tag">${esc(s.tag)}</p><p>${fmt(s.what)}</p><p><b>Think of it as</b> ${fmt(s.like)}</p>
  <dl class="facts"><div><dt>Time</dt><dd>${s.id==='hero'?s.weeks+'+ weeks':'about '+s.weeks+' weeks'}</dd></div><div><dt>Lives in</dt><dd>${esc(s.lives)}</dd></div><div><dt>Your mastery</dt><dd>${Math.round(mastery(s.id)*100)}%</dd></div></dl>
  <button type="button" class="btn go" data-go="lessons">Open the ${esc(s.short)} lessons</button>`}
-function renderBars(){let a=0;const MAX=45;
+function renderBars(){keepFocus($('#bars'),drawBars,'.on')}
+function drawBars(){let a=0;const MAX=45;
  $('#bars').innerHTML=STOPS.map((s,i)=>{const l=a/MAX*100,w=s.weeks/MAX*100;a+=s.weeks;return `<button type="button" class="bar${i===cur?' on':''}" data-i="${i}"><span class="bn">${esc(s.name)}</span><span class="tr"><i style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%"></i></span><span class="w">${s.id==='hero'?s.weeks+'+ wk':s.weeks+' wk'}</span></button>`}).join('')
  +`<div class="bar ax" aria-hidden="true"><span></span><span class="tr">${[0,3,6,9].map(m=>`<em style="left:${(m*4.345/MAX*100).toFixed(2)}%">${m?m+' months':'Start'}</em>`).join('')}</span><span></span></div>`}
 function renderSteps(){$('#steps').innerHTML=J.map((st,k)=>`<li><button type="button" data-k="${k}"><span class="k">Step ${k+1} · ${st.ids.map(id=>esc(byId(id).short)).join(', ')}</span><b>${esc(st.t)}</b><span class="x">${fmt(st.x)}</span><code>${esc(st.c)}</code></button></li>`).join('')}
@@ -2121,7 +2133,7 @@ function drawLife(){const L=LIFE[STOPS[cur].id],k=LS.k,b=L.s[k],box=$('#life');
  $$('#beats .beat').forEach((x,i)=>x.setAttribute('aria-current',i===k?'step':'false'));
  $('#bPos').textContent=`${k+1} of ${L.s.length}`;
  $('#lCap').innerHTML=`<b>${esc(b[0])}</b><span><i>Real life</i>${fmt(b[1])}</span><span><i>In code</i>${fmt(b[2])}</span>`;
- const [bk,nx]=$$('#lbar [data-b]');bk.disabled=k===0;nx.disabled=k===L.s.length-1}
+ const [bk,nx]=$$('#lbar [data-b]');bk.disabled=nx.disabled=false;off(bk,k===0,nx);off(nx,k===L.s.length-1,bk)}
 function lifeGo(k){const L=LIFE[STOPS[cur].id];k=Math.max(0,Math.min(L.s.length-1,k));if(k!==LS.k){LS.k=k;drawLife()}}
 function lifeScroll(){lfRaf=0;if(innerWidth<900)return;const list=$('#beats');if(!list)return;const r=list.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
  const bs=$$('#beats .beat'),y=innerHeight*.45;let k=0;bs.forEach((b,i)=>{if(b.getBoundingClientRect().top<=y)k=i});
@@ -2287,9 +2299,9 @@ function mountDeploy(){
  const ST=['git push','Install','Test','Build','Deploy','Live'];
  $('#demo').innerHTML=`<div class="dm"><ol class="pipe" id="pipe">${ST.map(s=>`<li>${s}</li>`).join('')}</ol><div class="row"><button type="button" class="btn pri" id="dRun">Push to main</button><label class="ck"><input type="checkbox" id="dFail"> Add a failing test</label></div><p class="note" id="dNote" aria-live="polite">Every push runs the same steps. A failed step stops the line before users are affected.</p></div>`;
  let tm=[];
- $('#dRun').addEventListener('click',()=>{tm.forEach(clearTimeout);tm=[];const li=$$('#pipe li'),fail=$('#dFail').checked,run=$('#dRun'),note=$('#dNote');li.forEach(l=>l.className='');run.disabled=true;note.textContent='Running…';
+ $('#dRun').addEventListener('click',()=>{if($('#dRun').getAttribute('aria-disabled')==='true')return;tm.forEach(clearTimeout);tm=[];const li=$$('#pipe li'),fail=$('#dFail').checked,run=$('#dRun'),note=$('#dNote');li.forEach(l=>l.className='');run.setAttribute('aria-disabled','true');note.textContent='Running…';
   li.forEach((l,k)=>tm.push(setTimeout(()=>{if(!l.isConnected)return;l.className=fail&&k>2?'skip':fail&&k===2?'bad':'ok';
-   if(k===li.length-1){run.disabled=false;note.innerHTML=fail?'<b>Stopped at Test.</b> Nothing was deployed, so users keep the last good version. Fix the test and push again.':'<b>Live.</b> The new version is at your-app.example.com a few minutes after the push, and every push to main repeats this.'}},(k+1)*(RM?250:650))))})}
+   if(k===li.length-1){run.setAttribute('aria-disabled','false');note.innerHTML=fail?'<b>Stopped at Test.</b> Nothing was deployed, so users keep the last good version. Fix the test and push again.':'<b>Live.</b> The new version is at your-app.example.com a few minutes after the push, and every push to main repeats this.'}},(k+1)*(RM?250:650))))})}
 
 /* ---------- test runner for the testing playground ---------- */
 const TEST_LIB="var __T=[];function test(n,f){__T.push([n,f])}var it=test;function describe(n,f){f()}function __s(v){try{return JSON.stringify(v)}catch(e){return String(v)}}function expect(v){function make(no){function say(ok,want){if(!!ok===no)throw new Error('expected '+(no?'anything but ':'')+want+', received '+__s(v))}return{toBe:function(x){say(Object.is(v,x),__s(x))},toEqual:function(x){say(__s(v)===__s(x),__s(x))},toBeCloseTo:function(x,d){say(Math.abs(v-x)<Math.pow(10,-(d===undefined?2:d))/2,'about '+__s(x))},toBeGreaterThan:function(x){say(v>x,'more than '+__s(x))},toBeLessThan:function(x){say(v<x,'less than '+__s(x))},toContain:function(x){say(v.indexOf(x)>=0,'something with '+__s(x)+' in it')},toHaveLength:function(x){say(v.length===x,'a length of '+x)},toBeTruthy:function(){say(v,'a truthy value')},toBeFalsy:function(){say(!v,'a falsy value')},toBeNull:function(){say(v===null,'null')},toThrow:function(){var t=false;try{v()}catch(e){t=true}if(t===no)throw new Error(no?'expected no error, but it threw one':'expected it to throw, but it did not')}}}var r=make(false);r.not=make(true);return r}function __run(){return __T.map(function(t){try{t[1]();return{n:t[0],ok:true}}catch(e){return{n:t[0],ok:false,m:e&&e.message?e.message:String(e)}}})}\n";
@@ -2382,7 +2394,8 @@ function mountHero(){
  $$('.hc input').forEach(i=>i.addEventListener('change',()=>{P.hero[i.id]=i.checked;save();cnt()}));cnt()}
 
 /* ---------- journey ---------- */
-function jRender(){const st=J[JR.k],last=JR.k===J.length-1;
+function jRender(){keepFocus($('#panel'),jDraw,'[data-j=toggle]')}
+function jDraw(){const st=J[JR.k],last=JR.k===J.length-1;
  $('#panel').innerHTML=`<p class="kick">Request journey · step ${JR.k+1} of ${J.length}</p><h2>${esc(st.t)}</h2><p class="tag">${st.ids.map(id=>esc(byId(id).name)).join(' · ')}</p><p>${fmt(st.x)}</p><pre class="mini"><code>${esc(st.c)}</code></pre>
  <div class="jctl"><button type="button" class="btn" data-j="back" ${JR.k?'':'disabled'}>Back</button><button type="button" class="btn pri" data-j="toggle">${JR.play?'Pause':last?'Replay':'Play'}</button><button type="button" class="btn" data-j="next" ${last?'disabled':''}>Next</button><button type="button" class="btn ghost" data-j="exit">Exit</button></div>
  <div class="jbar"><i style="width:${((JR.k+1)/J.length*100).toFixed(1)}%"></i></div>`}
@@ -2927,16 +2940,18 @@ hero:[[1,"Now with a `<label>` and a real `<button>`. What does the reader say?"
 };
 const VS={k:[0,0,0],play:-1,timer:0,ask:[0,0,0],pd:[0,0,0],fb:['','','']};
 const predOf=i=>(PRED[STOPS[cur].id]||[])[i];
-function drawViz(i){const list=VIS[STOPS[cur].id],v=list&&list[i],fig=document.querySelector(`.viz[data-v="${i}"]`);if(!v||!fig)return;const k=VS.k[i];let body;
+function drawViz(i){const list=VIS[STOPS[cur].id],v=list&&list[i],fig=document.querySelector(`.viz[data-v="${i}"]`);if(!v||!fig)return;const k=VS.k[i],had=fig.querySelector('figcaption').contains(document.activeElement);let body;
  try{body=v.f(k)}catch(e){console.error(e);body=T(10,30,'This picture could not be drawn.','mu')}
  const p=predOf(i),asking=!!(VS.ask[i]&&p);fig.classList.toggle('asking',asking);
  fig.querySelector('.art').innerHTML=`<svg viewBox="0 0 340 220" role="img" aria-label="${esc(v.t+'. '+v.s[k])}">${body}</svg>`;
  fig.querySelector('.st').innerHTML=asking?`<b>Predict first.</b> ${fmt(p[1])}`:(VS.fb[i]?VS.fb[i]+' ':'')+`<b>Step ${k+1} of ${v.s.length}.</b> ${fmt(v.s[k])}`;
  fig.querySelector('.pr').innerHTML=asking?p[2].map((o,j)=>`<button type="button" data-p="${j}">${fmt(o)}</button>`).join('')+'<button type="button" class="lnk" data-p="-1">Skip, just show me</button>':'';
  fig.querySelector('.sd').innerHTML=v.s.map((_,j)=>`<i class="${j<=k?'f':''}"></i>`).join('');
- fig.querySelector('[data-a=prev]').disabled=k===0;
+ off(fig.querySelector('[data-a=prev]'),k===0,fig.querySelector('[data-a=next]'));
  fig.querySelector('[data-a=next]').textContent=k===v.s.length-1?'Start over':'Next';
- fig.querySelector('[data-a=play]').textContent=VS.play===i?'Pause':'Play'}
+ fig.querySelector('[data-a=play]').textContent=VS.play===i?'Pause':'Play';
+ /* a prediction hides the step buttons, and answering it removes the options */
+ if(had){const f=document.activeElement;if(!f.closest(asking?'.pr':'.vc'))focusOn(fig.querySelector(asking?'.pr button':'[data-a=next]'))}}
 function askViz(i){const p=predOf(i);if(p&&VS.k[i]===p[0]&&!VS.pd[i]){VS.ask[i]=1;return true}return false}
 function stopPlay(){clearInterval(VS.timer);const was=VS.play;VS.play=-1;if(was>=0)drawViz(was)}
 function playViz(i){stopPlay();const n=VIS[STOPS[cur].id][i].s.length;if(VS.k[i]>=n-1)VS.k[i]=0;VS.fb[i]='';if(askViz(i)){drawViz(i);return}VS.play=i;drawViz(i);
@@ -2944,7 +2959,7 @@ function playViz(i){stopPlay();const n=VIS[STOPS[cur].id][i].s.length;if(VS.k[i]
 function stepViz(i,d){const n=VIS[STOPS[cur].id][i].s.length;if(d>0&&askViz(i)){drawViz(i);return}VS.fb[i]='';VS.k[i]=(VS.k[i]+d+n)%n;drawViz(i)}
 function answerViz(i,j){const p=predOf(i);if(!p||!VS.ask[i])return;VS.ask[i]=0;VS.pd[i]=1;
  if(j>=0){const ok=j===p[3];P.pred.n++;if(ok)P.pred.ok++;save();VS.fb[i]=ok?'<b>You predicted right.</b>':`<b>Not quite.</b> Answer: ${fmt(p[2][p[3]])}.`;vzSub()}else VS.fb[i]='';
- VS.k[i]++;drawViz(i);const nb=document.querySelector(`.viz[data-v="${i}"] [data-a=next]`);if(nb)nb.focus({preventScroll:true})}
+ VS.k[i]++;drawViz(i)}
 function vzSub(){const s=STOPS[cur],pr=P.pred;$('#vzSub').textContent=`Three pictures of ${s.name}. Step through with Next or tap a picture. Before one step in each, you predict what happens next.`+(pr.n?` Predictions so far: ${pr.ok} of ${pr.n} right.`:'')}
 function renderViz(){stopPlay();const s=STOPS[cur],list=VIS[s.id]||[];VS.k=[0,0,0];VS.ask=[0,0,0];VS.pd=[0,0,0];VS.fb=['','',''];vzSub();
  $('#vizs').innerHTML=list.map((v,i)=>`<figure class="viz" data-v="${i}"><div class="art" role="button" tabindex="0" aria-label="Next step: ${esc(v.t)}"></div><figcaption><h4>${fmt(v.t)}</h4><p class="d">${fmt(v.d)}</p>${(VE[s.id]||[])[i]?`<p class="ev"><b>In real life</b> ${fmt(VE[s.id][i])}</p>`:''}<p class="st" aria-live="polite"></p><div class="pr" role="group" aria-label="Your prediction"></div><div class="vc"><button type="button" data-a="prev">Back</button><button type="button" data-a="play">Play</button><button type="button" data-a="next">Next</button><span class="sd" aria-hidden="true"></span></div></figcaption></figure>`).join('');
@@ -3002,7 +3017,7 @@ function start(d){
   const m={id:'me-'+Date.now().toString(36),s:STOPS[cur].id,t:'mc',q,o:c?[a,b,c]:[a,b],a:0,w,mine:true};P.mine.push(m);save();f.reset();
   if(QZ.id===m.s)QZ.list.push(m.id);renderMine();refreshQmap();progress();say('Added. It is the last square in this quiz, and it will turn up in your reviews.')});
  $('#mine').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del,k=QZ.list.indexOf(id),onIt=QZ.list[QZ.i]===id;
-  P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}save();renderMine();if(onIt)renderQuiz();else refreshQmap();progress();rvDrop(id);$('#mkMsg').textContent='Deleted.'});
+  P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}save();const at=$$('#mine [data-del]').indexOf(b);renderMine();const left=$$('#mine [data-del]');focusOn(left[at]||left.pop()||$('#mkf').elements.q);if(onIt)renderQuiz();else refreshQmap();progress();rvDrop(id);$('#mkMsg').textContent='Deleted.'});
  addEventListener('message',e=>{const m=e.data,fr=$('#chk');if(!m||m.pgc!==1||!fr||e.source!==fr.contentWindow||m.n!==CN)return;clearTimeout(CT);showTests(m.r)});
  setInterval(()=>{rvLabel();renderMeter()},60000);
  $('#noSaveX').addEventListener('click',()=>{const n=$('#noSave');n.dataset.closed='1';n.hidden=true});
