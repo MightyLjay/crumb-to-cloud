@@ -2129,7 +2129,7 @@ function mountPg(s){
  <iframe id="out" sandbox="allow-scripts" title="Result of your code" ${cfg.mode?'hidden':''}></iframe>
  <pre class="con" id="con" aria-live="polite"></pre><p class="task"><b>Challenge</b> ${fmt(cfg.task)}</p>${CHK[s.id]?'<div class="tbox" id="tests" aria-live="polite"></div><iframe id="chk" sandbox="allow-scripts" hidden aria-hidden="true" tabindex="-1" title="Challenge checker"></iframe>':''}</div>`;
  const ed=$('#ed');ed.value=code()[tab];
- function run(){const f=$('#out'),con=$('#con');if(!f||!con)return;const c=code();con.textContent='';let js=c.js||'';if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
+ function run(){const f=$('#out'),con=$('#con');if(!f||!con||!ed.isConnected)return;const c=code();con.textContent='';let js=c.js||'';if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
   f.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:14px;color:#111;background:#fff}'+(c.css||'')+'</style>'+(cfg.html??c.html??'')+'<script>('+SHIM+')()<\/script><script>'+js+'<\/script>';runChk(s.id,cfg,c)}
  ed.addEventListener('input',()=>{(P.code[s.id]||(P.code[s.id]={}))[tab]=ed.value;save();clearTimeout(tm);tm=setTimeout(run,450)});
  ed.addEventListener('keydown',e=>{if(e.key==='Escape'){escNext=true;return}if(e.key==='Tab'&&!e.shiftKey&&!escNext){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}escNext=false});
