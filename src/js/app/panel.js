@@ -22,7 +22,7 @@ function settle(){
 }
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
- const h=heldIn();drawPanel();giveBack(h);
+ const h=heldIn();drawPanel();giveBack(h);keepPlace();
  const bar=$('pbody').querySelector('.lnav');$('panel').style.scrollPaddingBottom=bar?bar.offsetHeight+10+'px':''; // what gets the focus must not end up behind the bar
 }
 // Keeps the marked line of code in view.
@@ -30,6 +30,8 @@ function keepLine(){
  const p=$('panel'),on=$('pbody').querySelector('.cl.on');if(!on)return;
  const r=on.getBoundingClientRect(),q=p.getBoundingClientRect(),bar=$('pbody').querySelector('.lnav').offsetHeight;if(r.bottom>q.bottom-bar-8||r.top<q.top+8)p.scrollTop+=r.top-q.top-60;
 }
+// The words from these texts that a beginner may not know yet.
+const wordFold=(...texts)=>{const w=wordsIn(...texts);return w.length?fold('words','Words used here',wordList(w)):''};
 function drawPanel(){
  if(waits){renderWaits();return}
  if(bd){renderBuild();return}
@@ -42,8 +44,9 @@ function drawPanel(){
   b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>${d.waits?waitChart()+waitList()+waitMore():''}
   ${d.exps?`<h3>${d.tryit||'Break something'}</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}" data-f="ex${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${md(x.d)}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
   ${fold('how','How it works',`${rest?`<p>${rest}</p>`:''}<ol class="flow">${d.flow.map(x=>`<li>${x}</li>`).join('')}</ol>`)}
+  ${wordFold(d.sum,d.flow,(d.exps||[]).map(x=>[x.t,x.d]).flat(),d.hint)}
   ${(d.folds||[]).map(f=>fold(...f)).join('')}
-  ${fold('key','What the letters mean',`<p>${d.key||'Each letter is a request. Green ones are background jobs, pink ones are copies going to a replica, and red ones failed.'}</p>`)}
+  ${fold('key','What the letters mean',`<p>${d.key||'The letters are requests: more traffic, more letters. Green ones are background jobs, pink ones are copies going to a replica, and red ones failed.'}</p>`)}
   <p class="note">${stack.length?'Tap a part to learn about it.':'Tap a part to learn about it. '+(scId==='server'?'':'Double-tap to look inside.')} Drag to turn the view.</p>`;
   updWaits();return;
  }
@@ -58,7 +61,7 @@ function drawPanel(){
   ${n.inside&&!stack.length?`<button class="btn" data-act="inside" data-f="a-inside">Look inside</button>`:''}
  </div>
  ${sec('What it does','what')}
- ${fold('node','Tell me more',`${ls?'':sec('Why it’s here','why')+sec('Trade-offs','trade')+sec('Numbers to know','nums')}<h3>Right now</h3><div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>${multi?`<div class="acts"><button class="btn" data-act="crash" data-f="a-crash">Crash one of them</button></div>`:''}`)}`}`;
+ ${fold('node','Tell me more',`${ls?'':sec('Why it’s here','why')+sec('Trade-offs','trade')+sec('Numbers to know','nums')}<h3>Right now</h3><div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>${multi?`<div class="acts"><button class="btn" data-act="crash" data-f="a-crash">Crash one of them</button></div>`:''}`)}${ls?'':wordFold(n.name,...['what','why','trade','nums'].map(k=>getI(n,k)))}`}`;
  updPanel();
 }
 function updPanel(){
@@ -70,8 +73,12 @@ function updPanel(){
  const sn=$('st-n');if(sn)sn.textContent=n.n+(n.hurt||0);
  const u=n.down?1:Math.min(n.util,1),bar=$('st-bar');bar.style.width=(u*100)+'%';bar.style.background=n.down||n.util>1||n.pF>.01?'var(--red)':n.util>.75?'var(--amber)':'var(--em)';
  const t=[];
- if(n.say)t.push(n.say);if(n.down)t.push(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.');
- else if(n.drop>1)t.push(`Overloaded: dropping ${fmt(n.drop)} requests/s.`);
+ // A part loses requests because it's full, or because something is missing or broken. Say which.
+ const full=n.down||!(n.util>1)?0:Math.max(0,n.in-n.cut-n.capT),bad=n.down?0:n.drop-full,why=bd&&!n.down&&troubles(cur).find(x=>x.id===n.id);
+ if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.'));
+ else{if(n.say&&(!why||n.hurt))t.push(n.say);if(why)t.push(why.t)}
+ if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
+ if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
  if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
  if(n.q&&n.bl>1)t.push(`${fmt(n.bl)} messages waiting${n.stall?', and nobody is picking them up':''}.`);
@@ -79,7 +86,7 @@ function updPanel(){
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
  for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
- if(!t.length)t.push(n.util>.75?'Almost full.':'Healthy.');if(!n.down&&!n.q&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
+ if(!t.length)t.push(n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?'Almost full.':'Healthy.');if(!n.down&&!n.q&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
  $('st-note').textContent=t.join(' ');
 }
 function act(a){
@@ -96,5 +103,6 @@ function act(a){
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}
  if(b.dataset.ex!=null&&!ls&&!bd){runExp(+b.dataset.ex);return}if(b.dataset.act&&!bd)act(b.dataset.act)});
+// An experiment starts from the usual traffic, because its text describes what happens then.
 function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d)d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
-function resetScene(){const keep=cur.traffic,def=cur.def,par=cur.parent;cur=buildSim(def,cur.base);cur.traffic=keep;cur.parent=par;sel=null;buildScene(cur);afterSwap()}
+function resetScene(){const def=cur.def,par=cur.parent;setDaily(false);cur=buildSim(def,cur.base);cur.parent=par;sel=null;buildScene(cur);afterSwap()}

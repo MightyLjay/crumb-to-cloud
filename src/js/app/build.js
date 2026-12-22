@@ -22,11 +22,11 @@ const buildOf=h=>{const m=/^build(?:-(\d))?$/.exec(h||'');return m&&(!m[1]||CHAL
 function listBuilds(){$('bs').innerHTML=`<option value="0">Free build</option><optgroup label="Challenges">${CHALLENGES.map((c,i)=>`<option value="${i+1}">${mine.ok.has(i+1)?'✓ ':''}${i+1}. ${c.t}</option>`).join('')}</optgroup>`;if(bd)$('bs').value=bd.i}
 const trail=[]; // undo and redo of the other builds, while the page is open
 function goBuild(i,tr){
- if(runner)runner.stop();ls=null;fly=null;stack=[];sel=null;const c=CHALLENGES[i-1]||FREE;
+ if(ls)rest={ls,sim:cur};if(runner)runner.stop();ls=null;fly=null;stack=[];sel=null;const c=CHALLENGES[i-1]||FREE;
  keepBuild(m=>{m.at=i});
  const d=mine.d[i]||copyOf(c.start),h=trail[i]&&alike(readDesign(trail[i].d),readDesign(d))?trail[i]:{past:mine.w[i]?[mine.w[i]]:[],next:[]};
  bd={i,d,past:h.past,next:h.next,link:null,edge:null,res:null,sure:null,over:null};
- G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);setMode();listBuilds();
+ quiet();setMode();listBuilds();
  cur=null;rebuild(tr);resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
  const id='build'+(i?'-'+i:'');store('sal-at',id);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
@@ -98,7 +98,7 @@ const sayResult=T=>{const i=T.res.length-1,x=T.res[i];if(x)announce(`${T.list[i]
 function watchBuild(){
  const T=cur.test;if(T&&bd.res){
   if(Math.abs($('tv').dataset.v-cur.traffic)>1)syncSlider();
-  const k=`${T.at} ${T.res.length} ${T.over}`;if(k!==shown){shown=k;sayResult(T);if(T.over&&!bd.res.old&&!bd.res.end){bd.res.end=true;bd.res.ok=T.ok;if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}if(!waits)renderPanel();const e=$('pbody').querySelector('.task.ok,.goals .no,.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else if(!sel&&!bd.edge&&!waits){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
+  const k=`${T.at} ${T.res.length} ${T.over}`;if(k!==shown){shown=k;sayResult(T);if(T.over&&!bd.res.old&&!bd.res.end){bd.res.end=true;bd.res.ok=T.ok;if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}if(!waits)renderPanel();const q=x=>$('pbody').querySelector(x),e=q('.task.ok')||q('.goals .no')||q('.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else if(!sel&&!bd.edge&&!waits){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
  }
  const w=$('b-why');if(w){const h=whyNow();if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}}
  const f=$('b-flow');if(f&&bd.edge){const e=cur.edges.find(e=>e.a.id===bd.edge[0]&&e.b.id===bd.edge[1]);if(e){const lost=e.flow*(e.b.pF||0);f.textContent=`${fmt(e.flow)} ${e.kind==='r'?'copies':e.kind==='a'||e.a.q?'jobs':'requests'} a second go along here${lost>.5?`, and ${fmt(lost)} of them fail`:''}.`}}
@@ -141,7 +141,7 @@ const bar=(main='')=>`<div class="lnav"><div class="nv bt"><button class="btn" d
 function homePanel(c){
  const won=bd.res&&bd.res.end&&bd.res.ok&&!bd.res.old,on=testing(),kit=c.kit.map(t=>`<button data-add="${t}" data-f="add-${t}"><img src="${thumb(t)}" alt="" width="88" height="88"><b>${(KIT[t].more||{}).label||EASY[t].label}</b><small>${KIT[t].price?KIT[t].price+' coins':'free'}</small></button>`).join('');
  return `<p class="lvl">${bd.i?`Challenge ${bd.i} of ${CHALLENGES.length}`:'Build your own system'}</p><h2>${c.t}</h2><p>${md(c.say)}</p>${goals()}
- ${won?`<div class="task ok"><p>${okI}Solved, for ${costNow().v} coins a day.</p><p>${md(c.win)}</p></div>`:''}${bd.res&&bd.res.end&&!bd.res.ok&&!bd.res.old?'':'<div id="b-why"></div>'}
+ ${won?`<div class="task ok"><p>${okI}Solved, for ${costNow().v} coins a day.</p><p>${md(typeof c.win==='function'?c.win(bd.d):c.win)}</p></div>`:''}${bd.res&&bd.res.end&&!bd.res.ok&&!bd.res.old?'':'<div id="b-why"></div>'}
  ${on?'':`<h3>Add a part</h3><div class="kit">${kit}</div><p class="note">Drag a part to move it. Tap it to connect it, break it or delete it.</p>`}
  ${fold('mine',`My saved systems${mine.saved.length?` (${mine.saved.length})`:''}`,`<form class="ask" id="bsave"><input name="n" maxlength="30" autocomplete="off" placeholder="Name this system" aria-label="A name for this system"><button class="btn" data-f="save">Save</button></form>${mine.saved.map((x,i)=>`<div class="svd"><span>${esc(x.n)}<small>${x.d.parts.length} parts, ${costOf(x.d)} coins</small></span><button class="btn" data-open="${i}" data-f="open${i}">Open</button><button class="btn warn" data-drop="${i}" data-f="drop${i}">${bd.sure===x.n?'Really delete?':'Delete'}</button></div>`).join('')}<p class="note">${bdSafe?'What you build is kept in this browser as you go. Save a copy here to come back to it later.':'This browser doesn’t let the page keep anything, so your work is gone when you close it.'}</p>`)}
  ${fold('bhow','How this model works',`<p>Of every 10 requests, 5 ask for a photo, 4 read from the database and 1 is an order. The simulation sends each one along your connections, so nothing here is decided in advance.</p><p>The numbers are small on purpose, so you reach the limits quickly. Real servers and databases can take far more. Prices are made up.</p><p>A test starts each round with full caches and empty queues.</p>`)}

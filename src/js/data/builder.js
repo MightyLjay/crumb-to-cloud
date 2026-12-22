@@ -120,7 +120,7 @@ function troubles(s){
  const has=t=>!s.def.kit||s.def.kit.includes(t)||s.nodes.some(n=>n.d.t===t),fits=x=>Object.keys(NAMED).every(t=>!NAMED[t].test(x)||has(t)); // never suggest a part this challenge doesn't have
  const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix:(fix||'').split(/(?<=\.) /).filter(fits).join(' ')}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
  const help=n=>{
-  if(is(n,'app'))return s.nodes.some(x=>x!==n&&is(x,'app')&&x.spare)&&n.direct?'Visitors know one address, and it leads here. Put a load balancer in front of all your servers.':'More servers behind a load balancer share the work. A CDN takes the photos away from them.';
+  if(is(n,'app'))return s.nodes.some(x=>x!==n&&is(x,'app')&&x.spare)&&n.direct?'Visitors know one address, and it leads here. Put a load balancer in front of all your servers.':`More servers behind a load balancer share the work.${s.nodes.some(x=>is(x,'cdn')&&x.in>0)?'':' A CDN takes the photos away from them.'}`;
   if(is(n,'replica'))return 'Add another replica, or put a cache in front.';if(is(n,'notify'))return 'Send fewer emails at once, with a queue.';if(!is(n,'db'))return '';
   const m=s.f.mix.get(n),all=m.read+m.order;if(all&&n.in*m.order/all>n.capT)return 'The orders alone are too many, and replicas can’t take those. A second database can share them.';
   return n.ins.some(e=>is(e.a,'app')&&to(e.a,'cache').length)?'Replicas can answer the reads that are left.':'Take reads away from it: a cache answers the popular ones, and replicas can answer the rest.'};
@@ -182,7 +182,7 @@ const CHALLENGES=[
 {t:'Open the shop',say:'Visitors are at the door, and there’s no shop yet. Build one that answers 300 requests a second.',
  kit:['app','db'],start:{parts:[p0('u','users',-11,0)],links:[]},traffic:300,
  stages:[{t:'300 requests a second',tr:300,need:answered(.99),good:okLine}],
- win:'That’s the smallest shop there is: a server that does the work, and a database that remembers.'},
+ win:'That’s all a small shop needs: a server that does the work, and a database that remembers.'},
 {t:'Sale day',say:'It’s going well: 1,800 requests a second are on their way, and your one server can take 500.',
  kit:['lb','app','db'],start:{parts:[p0('u','users',-11,0),p0('p1','app',1.5,0),p0('p2','db',7.5,0)],links:[['u','p1'],['p1','p2']]},traffic:300,
  stages:[{t:'A normal day, 300 a second',tr:300,need:answered(.99),good:okLine},{t:'The sale, 1,800 a second',tr:1800,need:answered(.99),good:okLine}],
@@ -190,7 +190,7 @@ const CHALLENGES=[
 {t:'Everybody’s looking',say:'You’re on TV: 6,000 requests a second, and you may spend 120 coins a day. More servers alone won’t fit.',budget:120,
  kit:['cdn','lb','app','cache','db','replica'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,0)],links:[['u','p1'],['p1','p2'],['p2','p3']]},traffic:1800,
  stages:[{t:'6,000 a second, for 120 coins or less',tr:6000,need:r=>answered(.99)(r)||(r.cost>120?`Everyone got an answer, but this costs ${r.cost} coins a day. You have 120.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`}],
- win:'You didn’t make the shop stronger, you gave it less to do. The CDN hands out the photos, and the cache answers most of the rest.'},
+ win:d=>`You gave the shop less to do. The CDN hands out the photos, ${d.parts.some(p=>p.t==='cache')&&d.links.some(l=>d.parts.some(p=>p.t==='cache'&&l.includes(p.id)))?'and the cache answers most of the rest':'so half of the requests never reach your servers'}.`},
 {t:'The slow email',say:'Everyone who orders waits almost a second, until the “thank you” email is out. Nobody should wait for that, and every email must still go out.',
  kit:['cdn','lb','app','cache','db','replica','queue','worker'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,-2),p0('p4','notify',13,5)],links:[['u','p1'],['p1','p2'],['p2','p3'],['p2','p4']]},traffic:1000,
  stages:[{t:'1,000 a second, answered fast',tr:1000,need:r=>answered(.99)(r)||(r.lat>80?`Visitors wait ${fms(r.lat)} on average. It has to be under 80 ms.`:''),good:r=>`${fms(r.lat)} on average`},

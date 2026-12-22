@@ -5,7 +5,7 @@
 // back: seconds until it starts again. tools: framework, background jobs, database. fit: one line for the comparison.
 const CREW=['a kitchen with four quick cooks','One per stove. While an order simmers, its slip goes on the pile and the cook takes the next one.'];
 const PILE=['a pile of order slips','Every visitor who waits is one slip of paper. Slips take hardly any room, so thousands can wait.'];
-const ONE='There’s one program, so everything stops until it starts again, here after 5 seconds. That’s why real shops run several copies behind a load balancer.';
+const ONE='An error usually ends only one request. But when the whole program stops, for example because memory runs out, everybody is cut off until it starts again, here after 5 seconds. So real shops run several copies.';
 const part=(id,obj,k,label,x,z,o,like,what,more)=>({id,t:'int',obj,k,sh:'hex',label,x,z,o,like,what,...more});
 const reviews=(x,z)=>nd('rev','ext',x,z,[],{cap:1e6});
 const slow=s=>{s.N.rev.latMul=50},hog=(n,left,note)=>{n.hog=left;n.note=note;n.flag=true};
@@ -27,7 +27,7 @@ const LOOP={title:'one worker that never stands still',
  flow:['The loop runs your code until it has to wait for something.','It notes down who is waiting, and takes the next request.','When an answer comes in, it carries on where that visitor left off.'],
  slow:'Reviews take 4 seconds, but nobody is turned away. About 400 visitors wait, and the loop keeps taking new ones. This is what Node.js is good at.',
  heavy:['The only worker is busy calculating, so everybody waits until it’s done. Real projects move such work to a queue (lesson 6) or to a “worker thread”.',s=>hog(s.N.run,.04,'calculating')],
- crash:[ONE,s=>{s.N.run.down=true}],
+ crash:['In Node.js, an error that nobody catches stops the whole program, and there’s only one. Everybody is cut off until it starts again, here after 5 seconds. So real shops run several copies.',s=>{s.N.run.down=true}],
  own:['Start four copies','One per processor core, which is what tools like PM2 do. Now 1,500 requests a second fit, and one crash takes out only a quarter.',s=>{s.N.run.n=4;setTraffic(1500)}]};
 const TASKFLOW=['Every request becomes a small task.','A thread runs it until it has to wait, then puts it aside.','When the answer is in, any free thread picks the task up again.'];
 const fourSeats=s=>{s.N.run.seats=4};
@@ -105,7 +105,7 @@ rs:{sum:'A few workers do everything, visitors who wait are put aside, and there
  flow:TASKFLOW,
  slow:'Reviews take 4 seconds, but nobody is turned away. About 400 tasks wait on the pile, and each takes very little memory.',
  heavy:['One of the four threads is busy calculating. The other three take over the rest.',s=>hog(s.N.run,.75,'1 of 4 busy')],
- crash:['Rust finds many mistakes before the program even starts, but it can still run out of memory. Then everything stops until it starts again, here after 5 seconds.',s=>{s.N.run.down=true}],
+ crash:['Rust finds many mistakes before the program even starts, and an error in one task ends only that task. But it can still run out of memory, and then everything stops until it starts again, here after 5 seconds.',s=>{s.N.run.down=true}],
  own:['Use a library that isn’t async','It holds on to the thread while it waits, so four threads help just four visitors at a time. Tokio has a separate pool for such code, called spawn_blocking.',fourSeats],
  tools:['Axum, Actix Web','RabbitMQ, Redis','SQLx, Diesel'],fit:'A few workers and no cleaning breaks. For when speed and memory matter most, but hard as a first language.'}
 };
@@ -117,11 +117,11 @@ const runHook=(s,dt)=>{
   if(n.d.back){n.fo=n.down?(n.fo||0)+dt:0;if(n.fo>n.d.back){n.down=false;n.fo=0;log(`${n.name} started again`)}}
  }
  if(W.length){const w=W.map(n=>n.down?0:n.hog?.3:1),all=w.reduce((a,b)=>a+b)||1;N.door.split=Object.fromEntries(W.map((n,i)=>[n.id,w[i]/all]))}
- if(N.wait){const c=Math.round(N.run.served*N.rev.E/1000);N.wait.flag=c>99;N.wait.note=c>99?fmt(c):''}
+ if(N.wait){const c=Math.round(N.run.served*N.rev.E/1000);N.wait.flag=c>99;N.wait.note=c>99?fmt(c):'';N.wait.say=c>99?`${fmt(c)} visitors are waiting for their answer.`:''}
 };
 const wordList=rows=>`<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
 Object.defineProperty(SC,'server',{get(){const r=RUN[lang],name=LANGS[lang].name;return {title:`Inside a ${name} server`,traffic:100,sum:r.sum,flow:r.flow,nodes:r.nodes(),entry:[['u',1]],hook:runHook,
- key:'Each letter is a request. Green ones are put aside while they wait, and red ones get no answer.',
+ key:'The letters are requests. Green ones are put aside while they wait, and red ones get no answer.',
  hint:'Run a test, then switch the language above and compare.',
  exps:[{t:'A slow service',d:r.slow,run:slow},{t:'One heavy calculation',d:r.heavy[0],run:r.heavy[1]},{t:'A crash',d:r.crash[0],run:r.crash[1]},{t:r.own[0],d:r.own[1],run:r.own[2]}],
  folds:[['tools',`${name} tools you’ll meet`,wordList(['Framework','Background jobs','Database'].map((x,i)=>[x,r.tools[i]]))],['cmp','Compare the languages',wordList(Object.keys(RUN).map(id=>[LANGS[id].name,RUN[id].fit]))]]}}});

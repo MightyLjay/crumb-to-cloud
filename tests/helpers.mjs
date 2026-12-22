@@ -24,7 +24,7 @@ export const browser = await chromium.launch({
 export function inside(name) {
   const file = join(out, `${name}-inside.html`), html = readFileSync(fileURLToPath(page), 'utf8'), at = 'const ro=new ResizeObserver(resize);ro.observe(stage);';
   if (html.split(at).length !== 2) throw new Error('the place to look inside is gone');
-  writeFileSync(file, html.replace(at, at + 'window.lab={get cur(){return cur},get sel(){return sel},get ls(){return ls},get size(){return [W,H]},cam,ctl,R,THREE,MESH,compile,get partAt(){return partAt}};'));
+  writeFileSync(file, html.replace(at, at + 'window.lab={get cur(){return cur},get sel(){return sel},get ls(){return ls},get size(){return [W,H]},cam,ctl,R,THREE,MESH,compile,get partAt(){return partAt},tick,G,get wordsIn(){return wordsIn},run:i=>runExp(i),auto:v=>setAuto(v),pick:id=>select(id),get letters(){return P.filter(p=>p.on).length},get bd(){return bd}};'));
   return pathToFileURL(file).href;
 }
 
@@ -43,6 +43,7 @@ export async function open(ctxOpts, hash, tag, same, url = page) {
   await pg.goto(url + hash);
   await pg.waitForSelector('#gl canvas', { timeout: 15000 });
   await pg.waitForTimeout(1500);
+  if (await pg.evaluate(() => document.body.classList.contains('loading'))) errors.push(`[${tag}] the app didn’t start, so nothing was tested`);
   return { ctx, pg };
 }
 

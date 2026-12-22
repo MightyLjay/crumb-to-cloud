@@ -42,7 +42,7 @@ const LESSONS=[
 {t:'One server',full:['web','Web app fundamentals'],k:{all:false},
  scene:k=>({traffic:100,entry:[['u',1]],hook:s=>{const d=s.N.db;d.capMul=k.all?.05:1;d.latMul=k.all?12:1},
   nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]]),nd('db','db',7.5,0)]}),
- intro:'This is your online shop. A visitor’s browser sends a **request**, a message that asks for something. Your **server**, a computer that runs your code, answers it.||The server looks the product up in the **database**, where the data is kept. Each letter in the model is one request. When a part gets busy, a percentage appears next to its name.',
+ intro:'This is your online shop. A visitor’s browser sends a **request**, a message that asks for something. Your **server**, a computer that runs your code, answers it.||The server looks the product up in the **database**, where the data is kept. The letters in the model are requests: the more traffic, the more letters. When a part gets busy, a percentage appears next to its name.',
  try:[{t:'Drag **Traffic**, under the model, to the right until the server turns red.',b:'Do it for me',run:a=>a.tr(700),ok:s=>s.N.app.util>1.02,
   then:'The server is full, so some visitors get no answer: the red letters. The part that fills up first is the **bottleneck**.||This server can answer about 500 requests a second. The database still has room.'}],
  steps:[
@@ -156,7 +156,7 @@ const LESSONS=[
   real:'Cloudflare, Fastly and Amazon CloudFront. Hosts such as Vercel and Netlify put one in front of your site automatically.'}},
 {t:'Copies of the database',star:['rep'],full:['web','Web app fundamentals'],k:{r:1},
  scene:(k,st)=>st==='try'?{traffic:1900,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:9}),nd('db','db',7.5,0)]}
-  :{traffic:2800,entry:[['u',1]],hook:s=>{const w=s.f.w||.1;s.N.app.split={db:w,rep:1-w};s.N.rep.n=st==='recap'?Math.max(3,k.r):k.r},
+  :{traffic:2800,entry:[['u',1]],hook:s=>{const w=s.f.w||.1,r=s.N.rep;s.N.app.split=r.down?{db:1,rep:0}:{db:w,rep:1-w};r.say=r.down?'Broken, so all reads go to the primary again.':'';s.N.rep.n=st==='recap'?Math.max(3,k.r):k.r},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['rep',.9],['db',.1]],{label:'Servers',n:9}),nd('rep','replica',6,-4.6,[],{cap:1500}),nd('db','db',6,4.2,[['rep',1,'r']],{label:'Primary database'})]},
  intro:'Visitors can now see their own orders. Everyone’s list is different, so a cache hardly helps, and the database is full again.',
  try:[{t:'Make the database twice as big, then push Traffic until it’s red again.',also:['Make it 2× bigger',a=>{a.s.N.db.capMul=2}],b:'Do both for me',run:a=>{a.s.N.db.capMul=2;a.tr(3700)},ok:s=>s.N.db.capMul>1&&s.N.db.util>1.02,
@@ -259,7 +259,7 @@ const LESSONS=[
 {t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
  scene:(k,st)=>{if(st==='write')return {traffic:2900,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['lb',1]]),nd('lb','lb',-3,0,[['app',1]]),nd('app','app',3,0,[['db',1]],{label:'Servers'}),nd('db','db',9,0,[],{cap:5000})]};
   const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
-  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);a.n=Math.max(1,k.srv-(s.f.crash||0));if(s.N.rep)s.N.rep.n=k.rep;a.split=k.rep?{db:w,rep:r}:{db:w+r}},
+  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);a.n=Math.max(1,k.srv-(s.f.crash||0));if(s.N.rep){s.N.rep.n=k.rep;s.N.rep.say=s.N.rep.down?'Broken, so its reads go to the database again.':''}a.split=k.rep&&!s.N.rep.down?{db:w,rep:r}:{db:w+r,rep:0}},
    nodes:[nd('u','users',k.cdn?-14:k.lb?-8.5:-3.5,0,[[first,1]]),...(k.cdn?[nd('cdn','cdn',-8.5,0,[[next,0,'m']],{hit:.5})]:[]),...(k.lb?[nd('lb','lb',-3,0,[['app',1]])]:[]),
     nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'a']:['mail',w]],{label:k.lb?'Servers':'Server'}),
     ...(k.cache?[nd('cache','cache',8.2,-5.8)]:[]),nd('db','db',9.5,.2,k.rep?[['rep',1,'r']]:[]),...(k.rep?[nd('rep','replica',15.3,-3.4,[],{cap:1500})]:[]),
@@ -271,11 +271,11 @@ const LESSONS=[
  code:k=>['# compose.yml: the shop you built (shortened)','services:',`  server:   { build: ., scale: ${k.srv} }`,k.lb?'  balancer: { image: nginx }':'',k.cache?'  cache:    { image: redis }':'','  database: { image: postgres }',k.rep?`  replica:  { image: postgres, scale: ${k.rep} }`:'',k.q?'  queue:    { image: redis }':'',k.q?'  worker:   { build: ./worker, scale: 2 }':'',k.cdn?'# The CDN is set up at a provider, not here':''].filter(Boolean).join('\n'),
  after:'This is a **Docker Compose** file: a list of the programs that make up a system, so one command can start them all.',
  tasks:[{t:'Goal 1: serve 1,200 requests a second with nothing red.',b:'Let them in',run:a=>a.tr(1200),do:a=>shop(a,{srv:4},1200),hold:2,ok:s=>s.traffic>=1150&&calm(s),
-   then:'You found the first bottleneck, the server, and fixed only that. Many shops never need more than this.'},
+   then:'The first bottleneck was the server, so all this goal needs is a few more, behind a load balancer. Many shops never need more than that.'},
   {t:'Goal 2: you’re in the news. Serve 5,000 a second.',b:'Let them in',run:a=>a.tr(5000),do:a=>shop(a,{srv:15,cache:1},5000),hold:2,ok:s=>s.traffic>=4900&&calm(s),
-   then:'More servers moved the bottleneck to the database, so you took work away from it.'},
+   then:'With enough servers, the database fills up next. So something has to take work away from it, such as a cache or replicas.'},
   {t:'Goal 3: still 5,000 a second, but get Avg latency under 80 ms. What are customers waiting for?',do:a=>shop(a,{srv:15,cache:1,q:1},5000),hold:2,ok:s=>s.traffic>=4900&&calm(s)&&s.avg<80,
-   then:'The email was a big part of it, and so were servers that were almost full.||A queue, a CDN and some spare room all help.'},
+   then:'Two things make customers wait here: the email, and servers that are almost full.||A queue, a CDN and some spare room all help.'},
   {t:'Goal 4: crash one server and keep everything running.',b:'Crash one',run:a=>{a.s.f.crash=1},do:a=>shop(a,{srv:16,cache:1,q:1},5000),hold:2,ok:s=>s.f.crash&&s.traffic>=4900&&calm(s),
    then:'You had a spare. Good systems are built so that losing one part is boring.',fix:['Repair it',a=>{a.s.f.crash=0}]},
   {t:'Goal 5: the same speed and traffic, for 130 coins or less. What can you take out?',do:a=>shop(a,{srv:8,cache:1,q:1,cdn:1,rep:0},5000),hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
@@ -326,9 +326,9 @@ const LESSONS=[
 {t:'Find it fast',stat:'both',star:['idx','tbl'],full:['web','Web app fundamentals'],k:{ix:true,rows:1e7,more:0},
  scene:(k,st)=>{const tr=st==='try';
   return {traffic:400,entry:[['u',1]],hook:(s,dt)=>{
-    const f=s.f,t=s.N.tbl,a=s.N.app,ix=!tr&&k.ix;f.rows=tr?Math.min(k.old?1e7:1e3,(f.rows||1e3)*(k.old?1+dt*3:1)):k.rows;
+    const f=s.f,t=s.N.tbl,a=s.N.app,x=s.N.idx,ix=!tr&&k.ix&&!x.down;f.rows=tr?Math.min(k.old?1e7:1e3,(f.rows||1e3)*(k.old?1+dt*3:1)):k.rows;
     const w=f.sale?.8:.05,read=ix?.8:Math.max(.5,f.rows/1e4),write=.4*(1+(ix?1:0)+(tr?0:k.more)),ms=(1-w)*read+w*write; // how long 8 cores need for one question
-    t.capMul=(f.big?8:1)/ms;t.latMul=ms;t.note=t.util>1?'':`${ROWS(f.rows)} rows`;a.split=ix?{idx:1-w,tbl:w}:{idx:0,tbl:1};if(s.N.idx){s.N.idx.note=ix?'':'missing';s.N.idx.flag=!ix}},
+    t.capMul=(f.big?8:1)/ms;t.latMul=ms;t.note=t.util>1?'':`${ROWS(f.rows)} rows`;a.split=ix?{idx:1-w,tbl:w}:{idx:0,tbl:1};if(x){x.note=k.ix?'':'missing';x.flag=!k.ix;x.say=!k.ix?'There’s no index, so the database reads the whole table.':x.down?'Broken, so the database reads the whole table again.':''}},
    nodes:[nd('u','users',tr?-8.5:-10.5,0,[['app',1]]),nd('app','app',tr?-1.5:-4,0,[...(tr?[]:[['idx',.95]]),['tbl',1]],{label:'Servers',n:8}),
     ...(tr?[]:[nd('idx','int',3,-4,[['tbl',1]],{label:'Index',obj:'lens',like:['the index at the back of a book','Look up one word and it gives you the pages, so you don’t read the whole book.'],k:'data',cap:1e6,lat:.5,what:'A sorted list of all customer numbers. Next to each one it says where that customer’s orders are.'})]),
     nd('tbl','db',tr?6.5:8.5,tr?0:1.5,[],{label:'Orders table',obj:'cabinet',like:['a filing cabinet','Every order is one sheet of paper. Without an index, you leaf through all of them.'],cap:8000,lat:1,what:'All orders, one row each, in the order they came in. It’s part of the database, like the index.'})]}},

@@ -92,12 +92,19 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | An undo button (“Repair it”, “End the sale”…) leaves once it’s used | It stayed, did nothing, and looked broken |
 | Final | Lesson 9 keeps your goals and visitors while you look at Write or Recap | Going back started the goals again, next to the shop you had already built |
 | Final | Traffic is “8k/s” everywhere, and sentences write numbers out: 1,800 a second | Explore said “rps”, which nobody explains to a beginner |
+| Final | Learn brings you back to the same part, step, tasks and model, also after a reload (`sal-part`, a new key) | You lost your place by looking at anything else |
+| Final | Parts of a lesson and inside views have their own address (`#lesson-3-change`, `#web/cache`) | Back on a phone skipped a whole lesson. Old addresses still work |
+| Final | An experiment starts from the normal traffic; Reset and a new system also reset Speed, Daily cycle and Autoscaling | The texts describe the normal traffic, and Reset didn’t reset |
+| Final | “Answered” is calculated along the way a request goes | Adding up what each part lost counted a request twice when two parts failed |
+| Final | “Keep this for an hour” in lesson 4 needs an hour. A minute or a day gets “it works, but…” | The praise was untrue, and lesson 12 already did it this way |
+| Final | Explore has a fold “Words used here”: about 120 words, and each screen lists only its own | The big systems use the words of the job, which a beginner doesn’t know yet |
+| Final | On a small stage a name may sit above, right, left or below, wherever it covers the least | On short phones names sat on the wrong object |
+| Final | A short phone gives half the screen to the model, and Write leaves out the percentiles there | The objects were 30% smaller |
 
 ## Known issues
 
 - Not remade in Blender: the delivery truck, warehouse, filing cabinet, robot and clipboard in the lessons, and most objects under Explore. They are still simple shapes.
 
-- With retries on, the flow counts several failures for one request, so “Answered” can be lower than what the single requests show (Kubernetes with its orders database down). The formula is older than this work.
 - The folder `build/` and one section of `README.md` belong to other unfinished work. They stay out of these commits.
 - Twice in all these test runs the test browser reported “page crashed”, both times with extra tests running next to it. It didn’t happen again in 21 runs meant to provoke it, and going around the whole app four times uses no extra graphics memory. The cause is unknown.
 - ESLint 9 no longer gets updates. Version 10 would need a download.
@@ -120,3 +127,6 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Phase 5, review by a fresh pair of eyes: 11 problems, all fixed. The worst were taps that picked the wrong part, keyboard focus that got lost after every click, tasks that couldn’t be finished with their own button, and holes in the conveyor belt and the vending machine.
 - Phase 5, the 5 weakest things, all fixed: taps where names are crowded; everything under 450 px high; the focus after a click; titles, the key sentence and the parts of Build were too small or missing on phones; the main button floated somewhere else in the Code part.
 - Final pass, round 1: read every word in the 12 lessons, the 5 challenges, the 8 systems and the 7 inside views, and used every button on the way. Found and fixed: undo buttons that stayed, goals of lesson 9 that got lost, two units for traffic, and a wrong number (a failed call is tried up to 3 times in total). `reach` now also undoes 11 tasks, and checks that lesson 9 remembers your shop.
+- Final pass, round 2: a tester who hadn’t seen any of this went through all 12 lessons, 5 challenges, 8 systems and 7 inside views, and found 15 problems, 8 of them significant. All 15 are fixed: Learn forgot your place; a part said “Overloaded” or “Healthy” when it wasn’t; names on the wrong object on short phones; a wrong percentage and an untrue text in the chat system; experiments at leftover traffic and a Reset that didn’t; two verdicts in Write that were too kind or explained the wrong mistake; praise for things you didn’t do; and smaller ones (letters, broken index and replicas, the crash texts, an outdated hint, a hidden “Solved” box, unexplained words, damaged storage).
+- New tests for it: `places` (coming back, Back and Forward, Reset, 14 kinds of damaged storage) and `truth` (99 states of the lessons and 38 of the systems: every part’s line matches its numbers; “Answered” agrees with single requests within 3 points in 81 situations). On the page from before these fixes they find the tester’s cases again. `fit` got a fifth screen and checks that every name sits by its own object.
+- While testing the tests: `fit` passed on a page where the app didn’t start. Opening a page now fails if the app isn’t running.

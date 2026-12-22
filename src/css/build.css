@@ -15,7 +15,8 @@ body.build #gl,body.build .nl{touch-action:none}
 .goals .on i{border-color:var(--em);border-top-color:transparent;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 .goals.old{opacity:.6}
 .goals .more,.why .more{margin:0;border:0}.goals .more>summary,.why .more>summary{min-height:44px}.goals .more>:last-child,.why .more>:last-child{margin-bottom:6px!important}
-.why{margin-top:12px;padding:11px 14px 0;border-radius:12px;background:var(--soft);box-shadow:inset 4px 0 0 var(--red)}.why.soft{box-shadow:inset 4px 0 0 var(--amber)}.why>p{font-weight:600}.why>p:last-child{padding-bottom:11px}
+.why{margin-top:12px;padding:11px 14px 0;border-radius:12px;background:var(--soft)}.why>p{font-weight:600}.why>p:first-child{position:relative;padding-left:19px}.why>p:first-child::before{content:'';position:absolute;left:0;top:.42em;width:10px;height:10px;border-radius:50%;background:var(--red)}.why.soft>p:first-child::before{background:var(--amber)} /* the colour of the ring around the part */
+.why>.more{padding-left:19px}.why>.more[open]{padding-bottom:12px}.why>p:last-child{padding-bottom:11px}
 .fine{margin-top:12px;color:var(--mute);font-weight:600}.fine svg{margin:0 7px -4px 0}
 .cn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .cn button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 14px;border:0;border-radius:999px;background:var(--soft);font-weight:600;font-size:15px}

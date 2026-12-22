@@ -11,7 +11,7 @@ const read = f => readFileSync(join(root, 'src', f), 'utf8').replace(/\r\n/g, '\
 const CSS = ['base', 'header', 'stage', 'dock', 'panel', 'build', 'waits'].map(f => `css/${f}.css`);
 // Data and helpers first. The app itself runs inside main(), so a missing 3D engine or an error can be reported.
 const DATA = ['start', 'data/parts', 'data/systems', 'data/insides', 'data/lessons', 'data/sandbox', 'data/write', 'data/builder',
-  ...['index', 'js', 'ts', 'py', 'java', 'kt', 'cs', 'go', 'php', 'rb', 'rs'].map(l => `data/languages/${l}`), 'data/servers', 'data/hooks'];
+  ...['index', 'js', 'ts', 'py', 'java', 'kt', 'cs', 'go', 'php', 'rb', 'rs'].map(l => `data/languages/${l}`), 'data/servers', 'data/words', 'data/hooks'];
 const APP = ['sim', 'scene', 'models', 'meshes', 'draw', 'camera', 'places', 'select', 'panel', 'waits', 'dock', 'learn', 'write', 'build', 'hud', 'packets', 'labels', 'loop', 'boot'].map(f => `app/${f}`);
 
 // The script, plus the file and line each of its lines came from (the linter uses that).

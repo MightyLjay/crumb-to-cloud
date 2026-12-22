@@ -1,10 +1,10 @@
 /* ---------- Boot ---------- */
 function boot(d){
- d=d||{};lang=[d.lang,store('sal-lang')].find(x=>LANGS[x])||'js';$('lg').innerHTML=langList();listLessons();const ok=h=>Object.hasOwn(SC,h)||lessonOf(h)>=0||buildOf(h)>=0,id=[d.at,location.hash.slice(1),store('sal-at')].find(ok)||'lesson-1';
- if(d.daily){G.daily=true;$('daily').setAttribute('aria-pressed','true')}
- if(d.auto)setAuto(true);if(d.speed){G.speed=d.speed;$('spd').textContent=`Speed ${G.speed}×`}if(d.play!=null&&!RM)setPlay(!!d.play);
- if(lessonOf(id)>=0)goLesson(lessonOf(id),d.st||0,d.step||0);else if(buildOf(id)>=0)goBuild(buildOf(id),d.tr);else loadScenario(id,d.tr);
- if(d.inside&&cur.N[d.inside])zoomIn(cur.N[d.inside],true);
+ d=d||{};lang=[d.lang,store('sal-lang')].find(x=>LANGS[x])||'js';$('lg').innerHTML=langList();listLessons();const p=[d.at,location.hash.slice(1),store('sal-at'),'lesson-1'].map(placeOf).find(Boolean),was=!d.at&&savedPlace();
+ if(d.play!=null&&!RM)setPlay(!!d.play);
+ if(p.sys)loadScenario(p.sys,d.tr);else if(p.i==null)goBuild(p.b,d.tr);else if(was&&was.i===p.i&&was.st===p.st)resume();else goLesson(p.i,d.st||p.st,d.step);
+ if(d.daily)setDaily(true);if(d.auto)setAuto(true);if(d.speed)setSpeed(d.speed);
+ const inside=cur.N[d.inside||p.at];if(p.sys&&inside)zoomIn(inside,true);
  requestAnimationFrame(frame);
 }
 const hot=window.host&&window.host.hot;

@@ -39,6 +39,7 @@ body:is(.learn,.build) #hx,body.tracing #dock,body.tracing #hud,body.tracing .nl
 body:is(.learn,.build) #panel{padding-bottom:0}
 @media(min-width:900px){body:is(.learn,.build) #app{grid-template-columns:minmax(0,1fr) 460px}}
 @media(max-width:899px){body:is(.learn,.build) #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body:is(.learn,.build) #panel{position:static;transform:none;visibility:visible;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body:is(.learn,.build) #pclose{display:none}}
+@media(max-width:899px) and (orientation:portrait) and (max-height:700px){body.learn #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body.learn.writing #h-w{display:none}} /* a short phone: the model needs its share */
 @media(max-width:899px) and (orientation:portrait){body.learn.writing #app{grid-template-rows:minmax(0,35fr) minmax(0,65fr)}} /* typing needs more room than looking */
 @media(max-width:899px) and (orientation:landscape){body:is(.learn,.build) #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body:is(.learn,.build) #panel{border-top:0;border-left:1px solid var(--line)}}
 /* On its side, a phone has room next to the model, not below it. */

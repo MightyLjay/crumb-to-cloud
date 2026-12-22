@@ -1,10 +1,24 @@
 // Every part of every lesson fits: phones, a phone on its side, and the dark theme.
 import { join } from 'node:path';
-import { open, labelsOk, errors, step, finish, out } from './helpers.mjs';
+import { open, inside, labelsOk, errors, step, finish, out } from './helpers.mjs';
 
-const VIEWS = [['phone', { viewport: { width: 390, height: 760 }, hasTouch: true }], ['small phone', { viewport: { width: 360, height: 640 }, hasTouch: true }], ['phone sideways', { viewport: { width: 780, height: 390 }, hasTouch: true }], ['dark', { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }]];
+const VIEWS = [['phone', { viewport: { width: 390, height: 760 }, hasTouch: true }], ['small phone', { viewport: { width: 360, height: 640 }, hasTouch: true }], ['phone in a browser', { viewport: { width: 390, height: 664 }, hasTouch: true }], ['phone sideways', { viewport: { width: 780, height: 390 }, hasTouch: true }], ['dark', { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }]];
+const url = inside('fit');
+// A name without a line down to its object has to sit next to that object, and not closer to another one.
+const strays = () => {
+  const { cur, cam, THREE } = window.lab, c = document.querySelector('#gl canvas').getBoundingClientRect(), at = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [c.left + (v.x + 1) / 2 * c.width, c.top + (1 - v.y) / 2 * c.height]; };
+  const px = n => c.height / (2 * cam.position.distanceTo(new THREE.Vector3(n.d.x, 0, n.d.z)) * Math.tan(cam.fov * Math.PI / 360));
+  const box = cur.nodes.map(n => { const [x, y] = at(n.d.x, n.v.top, n.d.z), b = at(n.d.x, 0, n.d.z)[1], r = n.v.rad * px(n) * .72; return { n, l: x - r, r: x + r, t: y, b: b + r * .5 }; });
+  const gap = (a, b) => Math.hypot(Math.max(0, a.l - b.r, b.l - a.r), Math.max(0, a.t - b.b, b.t - a.b));
+  return box.flatMap(o => {
+    const e = o.n.v.el, r = e.getBoundingClientRect(), L = { l: r.left, r: r.right, t: r.top, b: r.bottom };
+    if (e.style.visibility === 'hidden' || o.n.v.hid || parseFloat(e.style.getPropertyValue('--s')) > 0) return [];
+    const own = gap(L, o), other = box.filter(x => x !== o).sort((a, b) => gap(L, a) - gap(L, b))[0];
+    return own > 14 && gap(L, other) < own - 6 ? [`"${o.n.name}" sits by ${other.n.name}`] : [];
+  });
+};
 await Promise.all(VIEWS.map(async ([name, opts]) => {
-  const { ctx, pg } = await open(opts, '#lesson-1', name), count = await pg.locator('#ls option').count();
+  const { ctx, pg } = await open(opts, '#lesson-1', name, null, url), count = await pg.locator('#ls option').count(); if (count < 12) errors.push(`[${name}] only ${count} lessons`);
   for (let n = 1; n <= count; n++) {
     await pg.selectOption('#ls', String(n - 1));
     const parts = await pg.locator('[data-st]').count();
@@ -20,7 +34,7 @@ await Promise.all(VIEWS.map(async ([name, opts]) => {
         const on = document.querySelector('.cl.on'); if (on) { const r = on.getBoundingClientRect(), bar = document.querySelector('.lnav').getBoundingClientRect(); if (r.bottom > bar.top + 1) o.push('the highlighted line is hidden'); }
         return o;
       });
-      bad.forEach(m => errors.push(`[${name} lesson ${n} part ${p + 1}] ${m}`));
+      bad.push(...await pg.evaluate(strays)); bad.forEach(m => errors.push(`[${name} lesson ${n} part ${p + 1}] ${m}`));
       if (n === 3 || n === 9) await pg.screenshot({ path: join(out, `${name.replace(/ /g, '-')}-lesson-${n}-${p + 1}.png`) });
     }
   }

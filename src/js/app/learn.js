@@ -17,15 +17,29 @@ function listing(le){
 const sayOf=(i,j)=>LANGS[lang].say[`${i+1}.${j+1}`]||LESSONS[i].steps[j].t;
 const valOf=v=>v.replace(/\bnull\b/,LANGS[lang].nil).replace(/^hash(?=\()/,(LANGS[lang].w||{}).hash||'hash');
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
-let from=null; // what you left when a lesson or your own system sent you to one of the big systems: {to, ls, sim} or {to, own}
-function leaveFor(id){const was=bd?{own:bd.i}:{ls,sim:cur};loadScenario(id);from={to:id,...was};renderCrumbs()}
+let from=null; // set when a lesson or your own system sent you to one of the big systems: {to, i: that lesson} or {to, own: that system}
+let rest=null; // the lesson you left for Build or Explore: {ls, sim}
+function leaveFor(id){const was=bd?{own:bd.i}:{i:ls.i};loadScenario(id);from={to:id,...was};renderCrumbs()}
 const canReturn=()=>!!from&&!ls&&!bd&&scId===from.to;
-// Everything is as you left it: the part, the finished tasks, your changes and the model.
-function comeBack(){
- const {ls:was,sim,own}=from;if(own!=null){goBuild(own);return}
- goLesson(was.i,was.st,was.step);if(was.kind!=='try'&&was.kind!=='change')return;
+function comeBack(){if(from.own!=null)goBuild(from.own);else resume()}
+// Back to the lesson you were in. Everything is as you left it: the part, the step, the finished tasks, your changes and the model.
+function resume(){
+ if(!rest){const i=+store('sal-ls'),p=savedPlace();if(p)goLesson(p.i,p.st,p.step,p);else goLesson(LESSONS[i]?i:0);return}
+ const {ls:was,sim}=rest;goLesson(was.i,was.st,was.step,{...was,tr:sim.traffic});if(was.kind==='code'||was.kind==='write')return;
  ls=was;ls.hold=0;cur=sim;sel=null;buildScene(cur);fit(0);renderChips();syncSlider();renderPanel();acc=0;
 }
+// The same after a reload, as far as it was stored. The model itself starts again, so there is nothing left to undo in it.
+const upTo=n=>new Set(Array.from({length:n},(_,i)=>i));
+function keepPlace(){if(ls)store('sal-part',JSON.stringify({i:ls.i,st:ls.st,step:ls.step,k:ls.k,done:ls.done.size,tr:cur.traffic,goals:ls.goals&&{done:ls.goals.done.size,tr:ls.goals.tr}}))}
+function savedPlace(){
+ let p;try{p=JSON.parse(store('sal-part'))}catch(e){return null}
+ const le=p&&Number.isInteger(p.i)&&LESSONS[p.i],part=le&&Number.isInteger(p.st)&&stepsOf(le)[p.st];if(!part)return null;
+ const k={...le.k,...(part[0]==='change'||part[0]==='recap'?le.k2:null)},n=(x,list)=>clamp(Math.floor(+x)||0,0,list?list.length:0),tr=x=>+x>0?+x:0;
+ for(const id in p.k){const v=p.k[id],kb=le.knobs.find(x=>x.id===id);if(kb&&kb.vals?kb.vals.includes(v):typeof v==='boolean')k[id]=v}
+ if(le.parts&&!k.lb)k.srv=1;
+ return {i:p.i,st:p.st,step:n(p.step,le.steps&&le.steps.slice(1)),k,done:upTo(n(p.done,{try:le.try,change:le.tasks}[part[0]])),tr:tr(p.tr),goals:le.parts&&p.goals?{done:upTo(n(p.goals.done,le.tasks)),tr:tr(p.goals.tr)||300}:null};
+}
+addEventListener('pagehide',keepPlace);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepPlace()});
 function setLang(id){
  if(!LANGS[id]||id===lang)return;lang=id;store('sal-lang',id);$('lg').innerHTML=langList();
  if(ls){renderPanel();return}
@@ -41,18 +55,19 @@ function setMode(){
  const c=document.body.classList;c.remove('loading');c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');sheet(false);
  $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(ls?'learn':bd?'build':'explore')));
 }
-function goLesson(i,st=0,step=0){
+// was: what you had already done here, when you come back to it.
+function goLesson(i,st=0,step=0,was=null){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
- const k=same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
- const goals=same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
+ const k=was?was.k:same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
+ const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- from=null;bd=null;ls={i,st,kind,step,k,goals,done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
- if(!live){G.daily=false;$('daily').setAttribute('aria-pressed','false');setAuto(false);buildLesson(same?'pop':'');if(goals&&kind==='change')setTraffic(goals.tr);renderChips()}
+ if(!live){quiet();buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr)setTraffic(tr);renderChips()}
  sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
  $('panel').scrollTop=0;renderPanel();
- const id='lesson-'+(i+1);store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;settle();
+ const id='lesson-'+(i+1)+(st?'-'+kind:'');store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
 // keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
 function buildLesson(keep){
@@ -157,4 +172,4 @@ $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.t
 addEventListener('resize',()=>{if(tracing())keepLine()});
 addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
 $('ls').addEventListener('change',e=>goLesson(+e.target.value));
-$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls){if(canReturn()&&from.ls)comeBack();else goLesson(+(store('sal-ls')||0))}if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});
+$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls)resume();if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});

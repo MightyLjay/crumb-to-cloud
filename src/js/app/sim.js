@@ -33,7 +33,7 @@ function planOf(n){
  const kinds=new Map();let open=0;
  for(const e of n.outs){
   if(e.kind==='a'||e.kind==='r')continue;if(e.open){open+=2;continue}
-  const f=e.flow/n.served,t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
+  const f=e.flow/n.served/(e.thru||1),t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
  }
  return {open,kinds:[...kinds.values()].map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
 }
@@ -42,6 +42,15 @@ function walk(s){
  let all=0,at=null;for(const [id,sh,abs] of s.def.entry)if(!abs)all+=sh*(s.mul[id]??1);
  let r=rnd(s)*all;for(const [id,sh,abs] of s.def.entry)if(!abs){at=s.N[id];if((r-=sh*(s.mul[id]??1))<=0)break}
  return at&&at.in>0?visit(s,at):null;
+}
+// The share of requests that come out of a part with an answer, counting everything it still has to ask. The same way as visit below, but exact.
+function chance(n){
+ const come=n.in-n.cut;let p=come>0?1-n.drop/come:1;if(!n.plan)return p;
+ for(const {l,turns} of n.plan.kinds){
+  const one=e=>(1-(e.no||0))*e.b.okP;
+  if(turns)p*=1-l.reduce((a,[f,e])=>a+f*(1-one(e)),0);else for(const [f,e] of l)p*=one(e)**Math.floor(f)*(1-f%1*(1-one(e)));
+ }
+ return p;
 }
 function visit(s,n){
  const come=n.in-n.cut;if(come>0&&rnd(s)<n.drop/come)return null;
@@ -64,7 +73,6 @@ function visit(s,n){
 }
 // Sends count requests. The window keeps every request, also the ones without an answer (-1), so it always covers the same time.
 function sample(s,count){
- for(const n of s.nodes)n.plan=planOf(n);
  for(let i=count;i--;){
   const at=s.asked++%WINDOW,old=s.waits[at];if(old>=0){s.wSum-=old;s.wN--}
   s.waits[at]=walk(s)??-1;if(s.waits[at]>=0){s.wSum+=s.waits[at];s.wN++}
@@ -112,7 +120,7 @@ function tick(s,dt){
   let alive=0;if(n.d.bal)for(const e of n.outs)if(!e.b.down)alive+=e.frac;
   if(n.d.bal&&!alive)served=0;
   if(n.fail)served*=1-n.fail; // the program itself answers with an error
-  n.served=served;n.drop=come-served;
+  n.served=served;n.drop=come-served;let thru=1; // serial: it asks its parts one after the other, so a request that failed at the first never gets to the second
   for(const e of n.outs){
    let f=e.frac;
    if(n.split&&n.split[e.b.id]!=null)f=n.split[e.b.id];
@@ -121,6 +129,7 @@ function tick(s,dt){
    let flow=served*f;const sync=e.kind!=='a'&&e.kind!=='r';
    if(e.kind==='cb'){if(s.tog.cb){if(e.b.E>900)e.open=true;else if(e.b.E<400)e.open=false}else e.open=false;if(e.open){deg+=flow*sr;flow=0}}
    if(sync&&s.tog.rt&&e.b.pF>0)flow*=1+2*e.b.pF;
+   if(n.d.serial){flow*=e.thru=thru;if(sync)thru*=e.b.okP??1}
    e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;
   }
  }
@@ -129,12 +138,11 @@ function tick(s,dt){
   if(n.q)own=n.lat;
   else if(!n.down){const u=n.util;own=n.lat*n.latMul/(1-Math.min(u,.95));if(u>1)own*=Math.min(1+(u-1)*2,6)}
   if(!n.q)for(const e of n.outs){if(e.kind==='a'||e.kind==='r')continue;if(e.open){D+=n.served>0?2:0;continue}const f=n.served>0?e.flow/n.served:0;D+=f*Math.min(e.b.E,1e4)}
-  n.DE=D;n.E=Math.min(own+D,3e4);n.pDE=n.pDE*.9+D*.1;n.pF=n.in>0?n.drop/n.in:0;
+  n.DE=D;n.E=Math.min(own+D,3e4);n.pDE=n.pDE*.9+D*.1;n.pF=n.in>0?n.drop/n.in:0;n.plan=planOf(n);n.okP=chance(n);
  }
- let errN=0;for(const n of s.nodes)errN+=n.drop*n.sr+(n.cutS||0);
- s.Rs=Rs;s.err=Rs>0?clamp(errN/Rs,0,1):0;s.deg=Rs>0?clamp(deg/Rs,0,1):0;
- let lw=0,ls=0;for(const [id,sh,abs] of s.def.entry)if(!abs){const w=sh*(s.mul[id]??1);lw+=w;ls+=w*s.N[id].E}
- s.lat=lw?ls/lw:0;
+ s.Rs=Rs;s.deg=Rs>0?clamp(deg/Rs,0,1):0;
+ let lw=0,ls=0,ok=0;for(const [id,sh,abs] of s.def.entry)if(!abs){const w=sh*(s.mul[id]??1);lw+=w;ls+=w*s.N[id].E;ok+=w*s.N[id].okP}
+ s.lat=lw?ls/lw:0;s.err=Rs>0?clamp(1-ok/lw,0,1):0;
  let mf=1;for(const e of s.edges)if(e.flow>mf)mf=e.flow;s.maxF=mf;
  if(G.auto)for(const n of s.nodes){
   if(!n.scal||n.down)continue;const u=n.util;
