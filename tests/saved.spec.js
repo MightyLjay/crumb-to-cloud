@@ -107,3 +107,12 @@ test('a change in another tab shows up without a reload', async ({ page, context
   await expect(page.locator('#mine li')).toHaveCount(1);
   await expect(page.locator('#quiz .qmap button')).toHaveCount(9);
 });
+
+test('a clock that was once set ahead does not hide questions for years', async ({ page }) => {
+  const srs = { 'html-0': { b: 1, d: Date.now() + 900 * DAY, n: 1, r: 1 }, 'html-1': { b: 5, d: Date.now() + 900 * DAY, n: 5, r: 5 }, 'html-2': { b: 2, d: Date.now() + 2 * DAY, n: 2, r: 2 } };
+  await open(page, { hash: 'html', saved: { ...good(), srs } });
+  const mem = async id => { await page.locator(`#quiz [data-qm="${id}"]`).click(); return page.locator('#quiz .mem').innerText(); };
+  expect(await mem('html-0')).toContain('Next review tomorrow');
+  expect(await mem('html-1')).toContain('Next review in 35 days');
+  expect(await mem('html-2')).toContain('Next review in 2 days');
+});

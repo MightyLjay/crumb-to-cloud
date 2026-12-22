@@ -1585,11 +1585,12 @@ const DAY=864e5,INT=[0,1,3,7,16,35];
 /* Saved data can be damaged or from an older version: keep every part that still makes sense. */
 const kind=v=>Array.isArray(v)?'list':v===null?'null':typeof v;
 const isText=v=>typeof v==='string',isQ=m=>kind(m)==='object'&&isText(m.id)&&isText(m.q)&&Array.isArray(m.o)&&m.o.length>1&&m.o.every(isText)&&isText(m.o[m.a])&&STOPS.some(s=>s.id===m.s);
-function tidy(s){const p=blank();if(kind(s)!=='object')return p;
+function tidy(s){const p=blank(),now=Date.now();if(kind(s)!=='object')return p;
  for(const k in s)if(!(k in p)||kind(s[k])===kind(p[k]))p[k]=s[k];
  for(const k in p.quiz)if(!Array.isArray(p.quiz[k]))delete p.quiz[k];
  for(const k in p.code){if(kind(p.code[k])!=='object'){delete p.code[k];continue}for(const t in p.code[k])if(!isText(p.code[k][t]))delete p.code[k][t]}
- for(const k in p.srs){const c=p.srs[k];if(kind(c)!=='object'||!Number.isFinite(c.b)||!Number.isFinite(c.d)){delete p.srs[k];continue}c.b=Math.max(0,Math.min(5,Math.round(c.b)))}
+ for(const k in p.srs){const c=p.srs[k];if(kind(c)!=='object'||!Number.isFinite(c.b)||!Number.isFinite(c.d)){delete p.srs[k];continue}c.b=Math.max(0,Math.min(5,Math.round(c.b)));
+  c.d=Math.min(c.d,now+INT[c.b]*DAY)} /* a date further away than this level allows means the clock was wrong */
  p.mine=p.mine.filter(isQ).map(m=>Object.assign(m,{t:'mc'}));
  if(!Number.isFinite(p.pred.n)||!Number.isFinite(p.pred.ok))p.pred=blank().pred;
  return p}
