@@ -11,8 +11,8 @@ The project is one file, `index.html`: a page that teaches the web stack through
 - [x] Check separate areas: learning content, pictures and demos, security and saved data, accessibility, speed and dead code
 - [x] Walk every main flow, with empty, invalid and error cases
 - [x] Rank the findings below
-- [ ] Fix clear bugs one at a time, each with a failing test first
-- [ ] Add tests for important flows that have none
+- [x] Fix clear bugs one at a time, each with a failing test first
+- [x] Add tests for important flows that have none
 - [ ] Have the full diff reviewed from scratch, and fix what that finds
 - [ ] Final full run
 
@@ -98,7 +98,7 @@ Ranked by severity. Line numbers point to `index.html` as it was in the first co
 | L7 | 1840, 1915, 1917, 1960, 2209, 2437, 2438, 2491, 2509, 2510, 2542, 2586, 2597, 2634, 2652 | Lines and labels cross text in 15 drawings, and the Git demo cuts off a label | Fixed |
 | L8 | 194, 195, 253, 255, 428, 1832, 2240, 2722 | Repeated CSS rules, one unused name and two unused starting values | Fixed |
 | L9 | 456, 535–538 | Missing `role` on the canvas and missing `type` on four inputs | Fixed |
-| L10 | none | No README | Open |
+| L10 | none | No README | Fixed |
 
 ### Checked and found safe
 
@@ -119,6 +119,6 @@ These are product choices, so nothing was changed.
 3. Should "Reset code" and "Delete" ask first, or offer Undo? Both throw work away at once.
 4. Do you want a way to download progress and load it again? It lives in one browser, so clearing browser data erases it.
 5. Do you want a Content Security Policy (a list of what the page may load)? It adds a safety net, but would also stop `fetch()` in the learner's own code.
-6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10 and only gets a mention today.
+6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10, and today only the SQL stop touches on it (each customer can open only their own rows).
 7. When should the shared copy of the page get these fixes? It still has the version from before the audit.
 8. If this goes to GitHub, should it be private or public? Your commits carry your email address.
