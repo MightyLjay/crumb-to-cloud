@@ -133,3 +133,12 @@ test('skipping every question does not claim a score', async ({ page }) => {
   for (let i = 0; i < 8; i++) await page.locator('#quiz [data-qz=skip]').click();
   await expect(page.locator('#quiz')).not.toContainText('0 of 0');
 });
+
+test('a wrong choice names the right answer in words', async ({ page }) => {
+  await open(page, { hash: 'html', hooks: true });
+  const q = await question(page, 'html-0');
+  await show(page, 'html-0');
+  await card(page).locator(`.opts button:not([data-o="${q.a}"])`).first().click();
+  const plain = q.o[q.a].replace(/`/g, '').replace(/\.$/, '');
+  await expect(card(page).locator('.why')).toContainText(`Not quite. The right answer: ${plain}.`);
+});

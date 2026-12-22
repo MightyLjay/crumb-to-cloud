@@ -2813,7 +2813,7 @@ function bindCard(root,q,done){let over=false,prev;const why=root.querySelector(
  const fin=(ok,msg)=>{over=true;why.hidden=false;why.innerHTML=msg;prev=grade(q.id,ok);done(ok,false)};
  if(q.t==='mc')root.querySelectorAll('.opts button').forEach(b=>b.addEventListener('click',()=>{if(over)return;const ok=+b.dataset.o===q.a;
   root.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(+x.dataset.o===q.a)x.classList.add('right')});if(!ok)b.classList.add('wrong');
-  fin(ok,(ok?'<b>Correct.</b>':'<b>Not quite.</b>')+W)}));
+  fin(ok,(ok?'<b>Correct.</b>':'<b>Not quite.</b> The right answer: '+fmt(q.o[q.a]).replace(/\.$/,'')+'.')+W)}));
  if(q.t==='ord'){const ol=root.querySelector('.ordl'),pick=[];
   const draw=()=>{ol.innerHTML=pick.map(i=>`<li>${fmt(q.o[i])}</li>`).join('');root.querySelectorAll('.pool button').forEach(b=>{b.hidden=pick.includes(+b.dataset.p)})};
   root.querySelectorAll('.pool button').forEach(b=>b.addEventListener('click',()=>{if(over)return;pick.push(+b.dataset.p);draw();
