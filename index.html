@@ -75,7 +75,8 @@ html{scroll-padding-top:16px}
 .lab.b{translate:-50% 16px}
 .lab.b::before{bottom:100%;left:50%;height:16px;border-left:1px solid var(--ink)}
 .lab:hover{background:var(--soft)}
-.lab.on{background:var(--acc);border-color:var(--acc);color:#111}
+.lab.on{background:var(--acc);border-color:var(--acc);color:#111;z-index:1}
+.lab.on:is(.c,.b)::before{left:calc(50% + var(--dx,0px))}
 .lab.on small{color:#111}
 .lab.on::before{border-color:var(--acc)}
 .lab .lm{position:absolute;left:8px;right:8px;bottom:2px;height:2px;pointer-events:none}
@@ -1769,7 +1770,10 @@ function initScene(){
  cv.addEventListener('webglcontextlost',()=>{labs.hidden=true;modelNote('The browser paused the 3D model to free up memory. It comes back by itself, or when you reload the page.')});
  cv.addEventListener('webglcontextrestored',()=>{labs.hidden=false;modelNote('');dirty=true});
  const v=new THREE.Vector3();
- function place(){const w=stage.clientWidth,h=stage.clientHeight;for(const L of LB){v.copy(L.p);if(L.id&&G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;L.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;L.el.style.visibility=v.z<1?'':'hidden'}}
+ function place(){const w=stage.clientWidth,h=stage.clientHeight;for(const L of LB){v.copy(L.p);if(L.id&&G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);let x=(v.x+1)/2*w;const y=(1-v.y)/2*h;
+  /* the chosen label stays inside the box, and --dx keeps its line on the part */
+  if(L.el.classList.contains('on')){const lw=L.el.offsetWidth,a=x-(L.el.classList.contains('l')?lw+16:lw/2),d=Math.max(6-a,Math.min(0,w-6-a-lw));x+=d;L.el.style.setProperty('--dx',(-d).toFixed(1)+'px')}
+  L.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;L.el.style.visibility=v.z<1?'':'hidden'}}
 
  // sizing
  let FITD=30;

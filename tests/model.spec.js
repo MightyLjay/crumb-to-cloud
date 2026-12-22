@@ -108,3 +108,18 @@ test('the automatic accessibility check finds nothing with the model running', a
   await expect(page.locator('#labs .lab')).toHaveCount(15);
   expect(await axe(page)).toEqual([]);
 });
+
+test('on a phone, the label of the chosen part is never cut off', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the camera arrives at once
+  await open(page, { model: true });
+  const cut = () => page.evaluate(() => {
+    const s = document.querySelector('#stage').getBoundingClientRect(), l = document.querySelector('#labs .lab.on').getBoundingClientRect();
+    return Math.round(Math.min(l.left - s.left, s.right - l.right));
+  });
+  for (const id of ['html', 'js', 'ts', 'sql', 'deploy', 'sec', 'hero']) {
+    await page.evaluate(id => { location.hash = id; }, id);
+    await expect(page.locator('#labs .lab.on'), id).toBeVisible();
+    await expect.poll(cut, { message: id }).toBeGreaterThanOrEqual(4);
+  }
+});
