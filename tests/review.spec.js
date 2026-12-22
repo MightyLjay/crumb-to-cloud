@@ -1,0 +1,77 @@
+const { test, expect } = require('@playwright/test');
+const { open, progress } = require('./app');
+
+const panel = page => page.locator('#panel');
+const due = ids => ({ v: 2, srs: Object.fromEntries(ids.map(id => [id, { b: 1, d: 1000, n: 1, r: 1 }])) });
+
+// Answers whichever question the review is showing.
+async function answer(page, right = true) {
+  const text = await panel(page).locator('.qq').innerText();
+  const q = await page.evaluate(text => {
+    const plain = s => s.replace(/`/g, '');
+    const { QIX, getP } = window.__app;
+    return Object.values(QIX).concat(getP().mine).find(q => plain(q.q) === text);
+  }, text);
+  const c = panel(page).locator('.card');
+  if (q.t === 'mc') await c.locator(right ? `[data-o="${q.a}"]` : `.opts button:not([data-o="${q.a}"])`).first().click();
+  else if (q.t === 'ord') {
+    const order = q.o.map((_, i) => i);
+    if (!right) order.reverse();
+    for (const k of order) await c.locator(`.pool [data-p="${k}"]`).click();
+  } else {
+    await c.locator('input').fill(right ? q.a[0] : 'no idea');
+    await c.locator('input').press('Enter');
+  }
+  return q.id;
+}
+
+test('a first review offers five new questions and ends with a score', async ({ page }) => {
+  await open(page, { hooks: true });
+  await page.locator('#rv').click();
+  await expect(panel(page)).toContainText('Review · 1 of 5');
+  await expect(page.locator('#rv')).toHaveText('End the review');
+  for (let i = 0; i < 5; i++) { await answer(page); await panel(page).locator('[data-r=next]').click(); }
+  await expect(panel(page)).toContainText('5 of 5 remembered');
+  await expect(panel(page)).toContainText('Your next question is due tomorrow.');
+  await panel(page).getByRole('button', { name: 'Back to the model' }).click();
+  await expect(panel(page)).toContainText('Stop 1 of 15');
+  await expect(page.locator('#rv')).toHaveText('Start a review');
+});
+
+test('due questions come first, and a remembered one moves out to three days', async ({ page }) => {
+  await open(page, { hooks: true, saved: due(['sql-0', 'git-2']) });
+  await expect(page.locator('#rv')).toHaveText('Review: 2 due');
+  await page.locator('#rv').click();
+  await expect(panel(page)).toContainText('Review · 1 of 7');
+  const seen = [];
+  for (let i = 0; i < 7; i++) { seen.push(await answer(page)); await panel(page).locator('[data-r=next]').click(); }
+  expect(seen).toEqual(expect.arrayContaining(['sql-0', 'git-2']));
+  const { srs } = await progress(page);
+  expect(srs['sql-0'].b).toBe(2);
+  expect(Math.round((srs['sql-0'].d - Date.now()) / 864e5)).toBe(3);
+});
+
+test('a missed question comes back once in the same review', async ({ page }) => {
+  await open(page, { hooks: true });
+  await page.locator('#rv').click();
+  const missed = await answer(page, false);
+  await panel(page).locator('[data-r=next]').click();
+  await expect(panel(page)).toContainText('Review · 2 of 6');
+  let last;
+  for (let i = 0; i < 5; i++) { last = await answer(page); await panel(page).locator('[data-r=next]').click(); }
+  expect(last).toBe(missed);
+  await expect(panel(page)).toContainText('5 of 6 remembered');
+});
+
+test('choosing a stop or the journey ends the review', async ({ page }) => {
+  await open(page);
+  await page.locator('#rv').click();
+  await page.locator('#next').click();
+  await expect(panel(page)).toContainText('Stop 2 of 15');
+  await page.locator('#rv').click();
+  await page.locator('#play').click();
+  await expect(panel(page)).toContainText('Request journey · step 1');
+  await page.locator('#rv').click();
+  await expect(panel(page)).toContainText('Review · 1 of 5');
+  await expect(page.locator('#play')).toHaveText('Watch a request travel');
+});
