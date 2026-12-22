@@ -93,6 +93,59 @@ func hash(text string) int { ¤3
 
 func shardFor(customer string) *Database { ¤2 7
   return shards[hash(customer)%len(shards)] ¤6 8 *
+}`,
+null, // lesson 9 has its own listing
+k=>`var sessions = ${k.shared?'newRedisStore':'newMemoryStore'}() ¤1 *
+
+func login(w http.ResponseWriter, r *http.Request) { ¤2
+  user, ok := checkPassword(r) ¤3
+  if !ok { ¤4
+    http.Error(w, "wrong password", 401) ¤4
+    return ¤4
+  }
+
+  id := rand.Text() ¤5
+  sessions.Set(id, user.ID, 24*time.Hour) ¤6
+  http.SetCookie(w, &http.Cookie{ ¤7
+    Name: "session", Value: id, HttpOnly: true, Secure: true, ¤7
+  })
+}
+
+func getCart(w http.ResponseWriter, r *http.Request) { ¤8
+  userID, ok := sessions.Get(sessionCookie(r)) ¤9 10
+  if !ok { ¤10
+    http.Error(w, "please log in", 401) ¤10
+    return ¤10
+  }
+  json.NewEncoder(w).Encode(db.CartOf(userID)) ¤11 12
+}`,
+k=>`func setUp() { ¤1
+  ${k.ix?'db.Exec("CREATE INDEX ON orders (customer_id)")':'// no index on customer_id'} ¤1 2 5 9 *
+${k.more?`  // and ${k.more} more indexes ¤*
+`:''}}
+
+func ordersOf(customer int) ([]Order, error) { ¤3
+  rows, err := db.Query( ¤4 6
+    "SELECT * FROM orders WHERE customer_id = $1", customer) ¤4 6
+  if err != nil { ¤7
+    return nil, err ¤7
+  }
+  return pgx.CollectRows(rows, pgx.RowToStructByName[Order]) ¤7 8
+}`,
+k=>`func limit(next http.Handler) http.Handler { // in front of everything else ¤1 8
+  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { ¤1 8
+    ip, _, _ := net.SplitHostPort(r.RemoteAddr) ¤2
+    hits := cache.Incr("hits:" + ip) ¤3 4 9
+    if hits == 1 { ¤5
+      cache.Expire("hits:"+ip, time.Minute) ¤5
+    }
+
+    ${k.max<1e8?`if hits > ${k.max} { ¤6 10 *
+      http.Error(w, "too many requests", 429) ¤6 10 *
+      return ¤6 10 *
+    }`:'// no limit: everyone gets in ¤6 10 *'}
+    next.ServeHTTP(w, r) ¤7
+  })
 }`],
  say:{'1.1':'This is Go. Its own library already has a web server in it, so there’s nothing to install.',
   '1.5':'Ask the database. Every request has its own **goroutine**, a very light worker, so waiting here holds nobody else up.',
@@ -100,5 +153,7 @@ func shardFor(customer string) *Database { ¤2 7
   '2.6':'Count up, so the next request goes to the next server. (Many goroutines count at once, so real code uses the `atomic` package here.)',
   '6.1':'Someone buys a mug. POST means “here is something new”. These lines read the order from the request. (Error checks are left out.)',
   '7.2':'Go has no “try”. A call hands back its answer and an error, `err`, and you check that yourself.',
-  '7.8':'`err` isn’t empty this time, so the function returns an empty list. A simple answer like this is called a **fallback**.'},
- real:{1:'Go’s own `net/http`, as here. Gin and Echo add some comfort.',6:'Asynq, RabbitMQ or Kafka. `emailQueue` stands in for their libraries here.',7:'Go’s HTTP client waits forever unless you set a timeout. The gobreaker library adds circuit breakers.'}};
+  '7.8':'`err` isn’t empty this time, so the function returns an empty list. A simple answer like this is called a **fallback**.',
+  '10.6':'Write it down in the shared store: this number belongs to user 7. It’s forgotten after 24 hours.'},
+ real:{1:'Go’s own `net/http`, as here. Gin and Echo add some comfort.',6:'Asynq, RabbitMQ or Kafka. `emailQueue` stands in for their libraries here.',7:'Go’s HTTP client waits forever unless you set a timeout. The gobreaker library adds circuit breakers.',
+  10:'The scs package does all of this for you. The two stores, `checkPassword` and `sessionCookie` are small functions of your own.',11:'pgx, as here, shortened a little. `$1` is a gap that the database fills in. Never paste a visitor’s text into the SQL yourself, or they can slip in commands of their own: **SQL injection**.',12:'The redis_rate package, or your load balancer. `cache` stands in for a Redis library here.'}};

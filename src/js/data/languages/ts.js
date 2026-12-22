@@ -75,6 +75,45 @@ function hash(text: string): number { ¤3
 
 function shardFor(customer: string): Database { ¤2 7
   return shards[hash(customer) % shards.length]; ¤6 8 *
-}`],
+}`,
+null, // lesson 9 has its own listing
+k=>`const sessions = new ${k.shared?'RedisStore':'MemoryStore'}(); ¤1 *
+
+app.post('/login', async (req: Request, res: Response) => { ¤2
+  const user = await checkPassword(req.body); ¤3
+  if (!user) return res.sendStatus(401); ¤4
+
+  const id: string = crypto.randomUUID(); ¤5
+  await sessions.set(id, user.id, { ttl: 86400 }); ¤6
+  res.cookie('session', id, { httpOnly: true, secure: true }); ¤7
+  res.json({ ok: true }); ¤7
+});
+
+app.get('/cart', async (req: Request, res: Response) => { ¤8
+  const userId = await sessions.get(req.cookies.session); ¤9 10
+  if (!userId) return res.sendStatus(401); ¤10
+  res.json(await db.cartOf(userId)); ¤11 12
+});`,
+k=>`async function setUp(): Promise<void> { ¤1
+  ${k.ix?"await db.query('CREATE INDEX ON orders (customer_id)');":'// no index on customer_id'} ¤1 2 5 9 *
+${k.more?`  // and ${k.more} more indexes ¤*
+`:''}}
+
+async function ordersOf(customer: number): Promise<Order[]> { ¤3
+  const result = await db.query<Order>( ¤4 6
+    'SELECT * FROM orders WHERE customer_id = $1', [customer]); ¤4 6
+  return result.rows; ¤7 8
+}`,
+k=>`async function limit(req: Request, res: Response, next: NextFunction) { ¤1 8
+  const key = 'hits:' + req.ip; ¤2
+  const hits: number = await cache.incr(key); ¤3 4 9
+  if (hits === 1) await cache.expire(key, 60); ¤5
+
+  ${k.max<1e8?`if (hits > ${k.max}) return res.sendStatus(429);`:'// no limit: everyone gets in'} ¤6 10 *
+  next(); ¤7
+}
+
+app.use(limit); // in front of everything else ¤1`],
  say:{'1.1':'This is TypeScript: JavaScript plus labels such as `: string` that say what kind of value is expected. Express is a small library for writing servers.'},
- real:{1:'Node.js with Express, as here, or NestJS for bigger teams.',6:'BullMQ for Node.js. The code above is a shortened version.',7:'`AbortSignal` is built into Node.js and browsers. The opossum library adds circuit breakers.'}};
+ real:{1:'Node.js with Express, as here, or NestJS for bigger teams.',6:'BullMQ for Node.js. The code above is a shortened version.',7:'`AbortSignal` is built into Node.js and browsers. The opossum library adds circuit breakers.',
+  10:'The express-session package does all of this for you. `RedisStore`, `MemoryStore` and `checkPassword` are small pieces of your own here, and `req.cookies` comes from the cookie-parser package.',11:'`$1` is a gap that the database fills in. Never paste a visitor’s text into the SQL yourself, or they can slip in commands of their own: **SQL injection**.',12:'The express-rate-limit package, or your load balancer.'}};

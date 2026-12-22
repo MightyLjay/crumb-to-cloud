@@ -30,7 +30,9 @@ const nd=(id,t,x,z,o,more)=>({id,t,x,z,o:o||[],...EASY[t],...more});
 const MUG='{ name: "Mug", price: 9 }';
 const HIT={1:.3,10:.75,60:.92,600:.98},AGE={0:0,60:.7,3600:.93,86400:.98};
 const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
+const ROWS=n=>n>=1e6?`${Math.round(n/1e6)} million`:n>=1e4?Math.round(n/1e3)+',000':Math.round(n).toLocaleString('en-US');
 const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
+const GROUPS=[[0,'Grow a shop'],[9,'Go further']]; // the headings in the lesson picker, and the lesson each one starts at
 const calm=s=>s.err<.005&&s.nodes.every(n=>n.q||n.util<=1);
 
 const LESSONS=[
@@ -86,7 +88,7 @@ const LESSONS=[
    then:'Requests still go to the dead server, and they all fail. One line of code made the difference.'},
   {t:'Everything gets repaired, but 1,700 requests a second are coming. Add servers until nothing is red.',b:'Send them in',run:a=>{a.set('health',true);a.down('b',false);a.tr(1700)},ok:s=>s.traffic>1600&&calm(s),
    then:'That’s **horizontal scaling**: more machines instead of a bigger one.'}],
- recap:{key:'Two small servers beat one big one: you can add more, and one can fail.',cost:'Every server must be able to take any request, so none of them can keep things to itself.||If server A remembers who is logged in, visitors sent to B are logged out. Keep that in the database instead.',
+ recap:{key:'Two small servers beat one big one: you can add more, and one can fail.',cost:'Every server must be able to take any request, so none of them can keep things to itself.||If server A remembers who is logged in, visitors sent to B are logged out. Lesson 10 is about that.',
   words:[['Load balancer','shares requests out between servers'],['Health check','asking a server “are you OK?” every few seconds'],['Round robin','taking turns in a circle'],['Vertical scaling','a bigger machine'],['Horizontal scaling','more machines'],['Single point of failure','one part that takes everything down']],
   real:'NGINX, HAProxy or your cloud’s load balancer do this for you. You’ll rarely write it yourself, but now you know what’s inside.'}},
 
@@ -251,8 +253,9 @@ const LESSONS=[
   real:'MongoDB, Cassandra and Vitess (for MySQL) shard for you. Our `hash` is about the simplest one that works; real ones mix the letters better.'}},
 
 {t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
- scene:k=>{const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
-  return {traffic:k.rush||300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);a.n=Math.max(1,k.srv-(s.f.crash||0));if(s.N.rep)s.N.rep.n=k.rep;a.split=k.rep?{db:w,rep:r}:{db:w+r}},
+ scene:(k,st)=>{if(st==='write')return {traffic:2900,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['lb',1]]),nd('lb','lb',-3,0,[['app',1]]),nd('app','app',3,0,[['db',1]],{label:'Servers'}),nd('db','db',9,0,[],{cap:5000})]};
+  const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
+  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);a.n=Math.max(1,k.srv-(s.f.crash||0));if(s.N.rep)s.N.rep.n=k.rep;a.split=k.rep?{db:w,rep:r}:{db:w+r}},
    nodes:[nd('u','users',k.cdn?-14:k.lb?-8.5:-3.5,0,[[first,1]]),...(k.cdn?[nd('cdn','cdn',-8.5,0,[[next,0,'m']],{hit:.5})]:[]),...(k.lb?[nd('lb','lb',-3,0,[['app',1]])]:[]),
     nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'a']:['mail',w]],{label:k.lb?'Servers':'Server'}),
     ...(k.cache?[nd('cache','cache',8.2,-5.8)]:[]),nd('db','db',9.5,.2,k.rep?[['rep',1,'r']]:[]),...(k.rep?[nd('rep','replica',15.3,-3.4,[],{cap:1500})]:[]),
@@ -275,5 +278,120 @@ const LESSONS=[
    then:'That’s the job: enough parts to do the work, and not one more. You just did system architecture.'}],
  recap:{key:'Start simple. Find the bottleneck. Fix that one thing. Repeat.',cost:'Every part you add costs money and can break. So ask: do we need this yet?',
   words:[['System architecture','deciding which parts you need and how they talk to each other'],['Docker Compose','one file that starts all the programs of a system together']],
-  real:'Build lessons 1 to 3 on your own computer: one server, one database, then a cache.'}}
+  real:'Build lessons 1 to 3 on your own computer: one server, one database, then a cache.'}},
+
+{t:'Stay logged in',star:['store'],full:['web','Web app fundamentals'],k:{shared:true,n:3},
+ scene:(k,st)=>{const own=st==='try'||!k.shared,ids=['a','b','c','d'].slice(0,st==='try'?(k.more?3:1):k.n),gap=ids.length>3?4.6:5.4;
+  return {traffic:350,entry:[['u',1]],hook:(s,dt)=>{
+    const f=s.f,up=ids.filter(i=>!s.N[i].down).length;f.gone=Math.max(0,(f.gone||0)-dt);
+    for(const i of ids){const n=s.N[i];n.fail=Math.max(own&&up?1-1/up:0,Math.min(1,f.gone/10));n.note=n.fail>.01?'“who are you?”':''}},
+   nodes:[nd('u','users',-11.5,0,[['lb',1]]),nd('lb','lb',-5.5,0,ids.map(i=>[i,1/ids.length]),{bal:true}),
+    ...ids.map((i,j)=>nd(i,'app',1,(j-(ids.length-1)/2)*gap,[...(own?[]:[['store',1]]),['db',1]],{label:'Server '+i.toUpperCase()})),
+    ...(own?[]:[nd('store','cache',8.5,-4.6,[],{label:'Session store',obj:'keys',like:['the key board behind a hotel desk','You show the number on your key card, and the desk knows who you are.'],hit:null,bypass:false,cap:5000,
+      what:'A small, fast database that remembers who is logged in. All servers share it.'})]),nd('db','db',8.5,own?0:3.4,[],{cap:5000})]}},
+ intro:'Customers can log in now. But a server treats every request as if it came from a stranger, so something has to remember Ana between two clicks.||Browsers and servers talk in **HTTP**, and HTTP is stateless: a request says nothing about the one before it.',
+ try:[{t:'This server keeps a list of who is logged in, in its own memory. Add two more servers, like in lesson 2.',b:'Add 2 servers',run:a=>a.set('more',1),hold:1.5,ok:(s,k)=>k.more&&s.err>.5,
+   then:'Ana logged in at server A. Her next click goes to server B, which has never heard of her: “Please log in.”||Every server has its own list. With three servers, two out of three clicks land on one that doesn’t know you.'},
+  {t:'Go back to one server, and restart it.',b:'Restart it',run:a=>{a.set('more',0);a.s.f.gone=14},ok:(s,k)=>!k.more&&s.f.gone>0&&s.err>.5,
+   then:'Memory is wiped by a restart, so everyone has to log in again. The list needs a place of its own, which all servers share.'}],
+ steps:[
+  {at:'store',t:'One shared place that remembers who is logged in: the **session store**. Every server can reach it.'},
+  {go:'u>lb>a',say:'ana + her password',t:'Ana logs in. The load balancer sends her to server A.'},
+  {go:'a>db',say:'is this Ana?',t:'Check her password. The database keeps only a **hash** of it: a scrambled version that can’t be turned back. (Lesson 8 used a much simpler one.)'},
+  {go:'db>a',say:'yes, user 7',t:'It’s right. If it were wrong, she’d get a **401**, which means “I don’t know who you are”.',v:'user.id = 7'},
+  {at:'a',t:'Make a **session id**: a long random number that nobody can guess.',v:'id = "9f3c7ab2…"'},
+  {go:'a>store',say:'9f3c… is user 7',t:'Write it down in the shared store: this number belongs to user 7. It’s forgotten after 86,400 seconds, which is a day.'},
+  {go:'a>u',say:'cookie: 9f3c…',t:'Ana’s browser gets the number in a **cookie**: a small note that it keeps, and sends along with every request from now on.'},
+  {go:'u>lb>b',say:'my cart? cookie: 9f3c…',t:'Ana opens her cart. This time she lands on server B, which has never seen her.'},
+  {go:'b>store',say:'who is 9f3c…?',t:'Server B takes the number from the cookie and asks the shared store.'},
+  {go:'store>b',say:'user 7',t:'It’s Ana. With an unknown number she’d get a 401 and have to log in.',v:'userId = 7'},
+  {go:'b>db',say:'cart of user 7',t:'Now the server knows whose cart to fetch.'},
+  {go:'b>u',say:'Ana’s cart',t:'Ana sees her cart. She never notices that two different servers helped her.'}],
+ say:'One line decides where the list of logged-in people lives.',
+ knobs:[{id:'shared',label:'Keep sessions in a shared store',sw:1,re:1},{id:'n',label:'Servers',vals:[1,2,3,4],re:1}],
+ tasks:[{t:'Turn the switch off, so every server keeps its own list again.',b:'Do it for me',run:a=>{if(a.k.n<2)a.set('n',3);a.set('shared',false)},hold:1.5,ok:(s,k)=>!k.shared&&k.n>1&&s.err>.3,
+   then:'A click that lands on another server ends at the login page. The code still works on your laptop, because there you have only one server.'},
+  {t:'Turn it on again and break server A. Guess first: who gets logged out?',b:'Do it for me',run:a=>{if(a.k.n<2)a.set('n',3);a.set('shared',true);a.tr(350);a.down('a')},hold:2,ok:(s,k)=>k.shared&&s.N.a.down&&s.err<.01,
+   then:'Nobody: the list isn’t in server A, so another server carries on. Servers like these are **stateless**, and you can add, restart or lose one at any time.',fix:['Repair it',a=>a.down('a',false)]},
+  {t:'Now break the session store.',b:'Break it',run:a=>{if(!a.k.shared)a.set('shared',true);a.down('a',false);a.down('store')},hold:1,ok:s=>!!s.N.store&&s.N.store.down&&s.err>.9,
+   then:'Everyone is logged out at once. You moved the list to one place, so that place needs a spare copy in real life.',fix:['Repair it',a=>a.down('store',false)]}],
+ recap:{key:'Let the servers forget. Keep what they must remember in one place they all share.',cost:'Every request now asks the session store first, and nobody can use their account when it’s down.||Another way is a signed token (often a **JWT**): the browser carries who you are, and the server only checks the signature. That needs no store, but logging someone out early gets harder.',
+  words:[['Session','one visitor’s time on your site, from logging in to logging out'],['Session id','the long random number that stands for it'],['Cookie','a small note the browser keeps and sends with every request'],['Stateless','keeps nothing between two requests'],['401','the answer for “I don’t know who you are”']],
+  real:'Redis is a common session store. In the cookie, `httpOnly` hides the number from scripts on the page, and `secure` sends it only over an encrypted connection. For the passwords, use a hash made for that, such as Argon2id.'}},
+
+{t:'Find it fast',stat:'both',star:['idx','tbl'],full:['web','Web app fundamentals'],k:{ix:true,rows:1e7,more:0},
+ scene:(k,st)=>{const tr=st==='try';
+  return {traffic:400,entry:[['u',1]],hook:(s,dt)=>{
+    const f=s.f,t=s.N.tbl,a=s.N.app,ix=!tr&&k.ix;f.rows=tr?Math.min(k.old?1e7:1e3,(f.rows||1e3)*(k.old?1+dt*3:1)):k.rows;
+    const w=f.sale?.8:.05,read=ix?.8:Math.max(.5,f.rows/1e4),write=.4*(1+(ix?1:0)+(tr?0:k.more)),ms=(1-w)*read+w*write; // how long 8 cores need for one question
+    t.capMul=(f.big?8:1)/ms;t.latMul=ms;t.note=t.util>1?'':`${ROWS(f.rows)} rows`;a.split=ix?{idx:1-w,tbl:w}:{idx:0,tbl:1};if(s.N.idx){s.N.idx.note=ix?'':'missing';s.N.idx.flag=!ix}},
+   nodes:[nd('u','users',tr?-8.5:-10.5,0,[['app',1]]),nd('app','app',tr?-1.5:-4,0,[...(tr?[]:[['idx',.95]]),['tbl',1]],{label:'Servers',n:8}),
+    ...(tr?[]:[nd('idx','int',3,-4,[['tbl',1]],{label:'Index',obj:'lens',like:['the index at the back of a book','Look up one word and it gives you the pages, so you don’t read the whole book.'],k:'data',cap:1e6,lat:.5,what:'A sorted list of all customer numbers. Next to each one it says where that customer’s orders are.'})]),
+    nd('tbl','db',tr?6.5:8.5,tr?0:1.5,[],{label:'Orders table',obj:'cabinet',like:['a filing cabinet','Every order is one sheet of paper. Without an index, you leaf through all of them.'],cap:8000,lat:1,what:'All orders, one row each, in the order they came in. It’s part of the database, like the index.'})]}},
+ intro:'Customers want to see their old orders. The shop is a week old, so the table has only 1,000 **rows**: one for each order.',
+ try:[{t:'Three years go by. Watch the number of orders grow.',b:'Fast forward 3 years',run:a=>a.set('old',1),hold:1.5,ok:(s,k)=>k.old&&s.f.rows>=1e7&&s.N.tbl.util>1,
+   then:'The code is still the same. But to find Ana’s 3 orders, the database now reads all 10 million, for every single visitor: a **full scan**.'},
+  {t:'Try the expensive fix: a database with 8 times the power. Guess first: is that enough?',b:'Buy it',run:a=>{a.s.f.big=1;a.tr(400)},hold:1.5,ok:s=>s.f.big&&s.N.tbl.util>1,
+   then:'Not even close. The problem isn’t how fast the computer is, but how it searches.'}],
+ steps:[
+  {go:'app>idx',say:'make an index',t:'This runs once, when you set up the shop. It asks the database for an **index** on the customer number.'},
+  {at:'idx',t:'The index is a second, sorted list. Next to each customer number it says where that customer’s orders are.',v:'7: rows 812, 5204 and 9377'},
+  {go:'u>app',say:'my orders?',t:'Ana is customer 7, and she opens “My orders”.',v:'customer = 7'},
+  {go:'app>idx',say:'orders of customer 7?',t:'The question is written in **SQL**, the language of databases: give me all orders of this customer. The 7 goes where it says `$1`.'},
+  {at:'idx',say:'orders of customer 7?',t:'The list is sorted, so the database jumps through it, as you do in a dictionary. It needs about 4 looks to find one customer among 10 million rows.'},
+  {go:'idx>tbl',say:'rows 812, 5204, 9377',t:'Now it knows where to look, and fetches only those three.'},
+  {go:'tbl>app',say:'3 orders',t:'Three rows read instead of ten million.'},
+  {go:'app>u',say:'3 orders',t:'Ana sees her orders in a few milliseconds, however big the shop gets.'},
+  {go:'app>tbl>idx',say:'a new order',t:'The price you pay: every new order also has to be added to the index, so saving takes a little longer.'}],
+ say:'The index is one line. Take it out and see what it was doing.',
+ knobs:[{id:'ix',label:'Index on the customer number',sw:1},{id:'rows',label:'Orders in the table',vals:[1e3,1e5,1e7],show:v=>ROWS(v)},{id:'more',label:'Other indexes',vals:[0,4,8]}],
+ tasks:[{t:'Turn the index off while the table has 10 million rows.',b:'Do it for me',run:a=>{a.set('rows',1e7);a.set('ix',false)},hold:1,ok:(s,k)=>!k.ix&&k.rows===1e7&&s.N.tbl.util>1,
+   then:'Back to reading everything, for everyone. One line of code makes all this difference.'},
+  {t:'Leave it off, and go back to 1,000 orders.',b:'Do it for me',run:a=>{a.set('ix',false);a.set('rows',1e3);a.tr(400)},hold:1,ok:(s,k)=>!k.ix&&k.rows===1e3&&s.err<.01,
+   then:'Without an index, and nobody notices. That’s the trap: it’s fine on the first day, and gets slow just when the shop is a success.'},
+  {t:'Index on, 10 million orders, and 8 other indexes “just in case”. Then start the sale: 2,400 new orders a second.',b:'Do it for me',run:a=>{a.set('ix',true);a.set('rows',1e7);a.set('more',8);a.s.f.sale=1;a.tr(3000)},hold:1.5,ok:(s,k)=>k.ix&&k.rows===1e7&&k.more===8&&s.f.sale&&s.N.tbl.util>1,also:['Only start the sale',a=>{a.s.f.sale=1;a.tr(3000)}],
+   then:'Every new order goes into the table and into all 9 indexes, so now saving is the slow part. Make an index for a question you really ask, not for every column.',fix:['Drop the 8 others',a=>a.set('more',0)]}],
+ recap:{key:'Don’t read everything to find one thing. Keep a sorted list of where things are.',cost:'An index takes space, and every new row has to be added to it. So you make a few, for the questions you ask most.',
+  words:[['Row','one entry in a table, such as one order'],['Index','a sorted list that says where each row is'],['Full scan','reading the whole table to find a few rows'],['SQL','the language you ask most databases questions in']],
+  real:'Put `EXPLAIN` in front of a question and the database tells you how it will search. In PostgreSQL, “Seq Scan” on a big table means it reads everything.'}},
+
+{t:'Too many requests',star:['gate','cnt'],full:['rides','Ride hailing, Uber-style'],k:{max:100},
+ scene:(k,st)=>{const tr=st==='try';
+  return {traffic:300,entry:[['u',1],['bot',0,4000]],hook:s=>{
+    const f=s.f,{u,bot,gate}=s.N,on=!tr||f.bot,many=f.many?5000:1,each=4000*60/many; // requests a minute from one address
+    s.mul.bot=on?1:0;bot.note=!on?'asleep':many>1?'5,000 computers':'';
+    // Visitors ask for 12 things a minute on average; a few ask for a lot more. L: the share of their requests above the limit.
+    if(gate){gate.ins.find(e=>e.a===u).no=Math.exp(-k.max/12);gate.ins.find(e=>e.a===bot).no=1-Math.min(1,k.max/each)}},
+   nodes:[nd('u','users',tr?-8:-10.5,tr?3.4:3.6,[[tr?'app':'gate',1]]),
+    nd('bot','users',tr?-8:-10.5,tr?-4:-4.2,[[tr?'app':'gate',1]],{label:'A script',obj:'robot',like:['a wind-up robot','It never gets tired, and it never reads the page.'],k:'ext',what:'A program that asks for pages by itself. Some are useful, some are broken, and some want to do harm.'}),
+    ...(tr?[]:[nd('gate','int',-3.5,-.3,[['app',1],['cnt',1]],{label:'Rate limiter',obj:'gate',like:['a gate with a guard','Everyone may come in, but not a hundred times a minute.'],k:'edge',cap:1e5,lat:1,what:'Counts how often each visitor comes, and turns away anyone who comes too often.'}),
+     nd('cnt','cache',1.5,5.6,[],{label:'Counters',obj:'clip',like:['a guard’s tally sheet','One line per visitor, wiped clean every minute.'],hit:null,bypass:false,cap:1e5,what:'A cache with one counter per visitor. All servers share it, so they count together.'})]),
+    nd('app','app',tr?0:3.5,tr?0:-.3,[['db',1]],{label:'Servers',n:2}),nd('db','db',tr?7.5:10,tr?0:-.3,[],{cap:5000})]}},
+ intro:'It’s a quiet day: 300 requests a second. Someone has written a script that checks your prices, and there’s a mistake in it.',
+ try:[{t:'Start the script. It asks for the same page 4,000 times a second.',b:'Start the script',run:a=>{a.s.f.bot=1},hold:1.5,ok:s=>s.f.bot&&s.err>.5,
+   then:'Your servers can’t tell a script from a customer. They try to serve everyone, and most real visitors get nothing.'},
+  {t:'You know a fix from lesson 2: more servers. Try three times as many.',b:'Add 4 servers',run:a=>{a.s.N.app.n=6},hold:1.5,ok:s=>s.N.app.n>=6&&s.f.bot,
+   then:'Still not enough, and you’d be paying for servers that work for a script. It’s cheaper to say no.'}],
+ steps:[
+  {go:'u>gate',say:'the mug, please',t:'Every request now passes through this function first. Code that stands in front of the rest is called **middleware**.'},
+  {at:'gate',say:'the mug, please',t:'Who is asking? We go by the **IP address**, the number of someone’s internet connection.',v:'key = "hits:203.0.113.7"'},
+  {go:'gate>cnt',say:'+1 for 203.0.113.7',t:'Add 1 to this visitor’s counter. It lives in a shared cache, so that all servers count together.'},
+  {go:'cnt>gate',say:'1',t:'It’s their first request this minute.',v:'hits = 1'},
+  {go:'gate>cnt',say:'forget it in 60 s',t:'So start the clock. After 60 seconds this counter disappears, and counting starts again.'},
+  {at:'gate',say:'the mug, please',t:'More than 100? No.',v:'1 > 100 is false'},
+  {go:'gate>app',say:'the mug, please',t:'Then let it through, to the normal code of the shop.'},
+  {go:'bot>gate',say:'the mug! the mug!',t:'Here comes the script, for the 101st time this minute.'},
+  {go:'gate>cnt',say:'+1 for 198.51.100.9',t:'It has another address, so it has its own counter.',v:'hits = 101'},
+  {go:'gate>bot',say:'429: too many',bad:1,t:'That’s too many. **429** means “too many requests, try again later”, and the shop never even sees this one.'}],
+ say:'How often may one address ask? Change the number and watch both visitors.',
+ knobs:[{id:'max',label:'Requests a minute',vals:[10,100,1000,1e9],show:v=>v>1e8?'any':v}],
+ tasks:[{t:'Take the limit away.',b:'Do it for me',run:a=>{a.s.f.many=0;a.set('max',1e9)},hold:1.5,ok:(s,k)=>k.max>1e8&&s.err>.5,
+   then:'The script gets in again, and your visitors pay for it.'},
+  {t:'Now be very strict: 10 a minute.',b:'Do it for me',run:a=>{a.s.f.many=0;a.set('max',10)},hold:1.5,ok:(s,k)=>k.max===10&&!s.f.many&&s.err>.2,
+   then:'The script is stopped, but so are your best customers. Opening a few pages quickly takes more than 10 requests.||People who share one connection, such as a school or an office, often share one IP address too. So leave plenty of room.'},
+  {t:'Set it to 100. Then let 5,000 computers attack at the same time.',b:'Do it for me',run:a=>{a.set('max',100);a.s.f.many=1},also:['Only start the attack',a=>{a.s.f.many=1}],hold:1.5,ok:(s,k)=>k.max===100&&s.f.many&&s.err>.5,
+   then:'Each of them stays under the limit, so nobody is stopped. That’s a **DDoS attack**, and it takes a CDN or cloud provider, big enough to absorb it, to stop one.',fix:['End the attack',a=>{a.s.f.many=0}]}],
+ recap:{key:'Decide how much one visitor may ask for, and say no early.',cost:'A limit that’s too low annoys real people, and one that’s too high stops nobody. Start generous, and look at who gets refused.',
+  words:[['Rate limiting','only so many requests per visitor per minute'],['Middleware','code that every request passes through first'],['IP address','the number of an internet connection'],['429','the answer for “too many requests”'],['DDoS','an attack from thousands of computers at once']],
+  real:'If the program stops right between the two calls to the cache, that counter never disappears. So real limiters count and set the time in one step. And behind a load balancer, everyone seems to have the load balancer’s address: you have to tell your server to use the one it passes along.'}}
 ];

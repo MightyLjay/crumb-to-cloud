@@ -1,6 +1,6 @@
 /* ---------- Write the missing line ---------- */
 // One exercise per lesson, always in JavaScript, because the browser can run that.
-// at: the part that runs this code. say: what the line must do. code: the listing, with ¤ where the line is missing.
+// at: the part (or parts) that runs this code. say: what the line must do. code: the listing, with ¤ where the line is missing.
 // uses: names the test supplies. out: what the listing hands to the test. makes: the name the next line needs.
 // test(w, make): runs in the worker. make(names) starts the program and gives back `out`; w has the clock and a small web server.
 //   It returns what it measured, and never looks at the text of the line, so every correct solution passes.
@@ -8,6 +8,8 @@
 // crash(s, word): what the model does when the program can't run at all. Left out: the part at `at` fails every request.
 // k(r): knob values for the scene, when it isn't the lesson's own.
 const share=(a,b)=>b?a/b:0;
+// The learner's own text inside an explanation: short, and without the signs that would turn into markup.
+const quoted=t=>{t=String(t).replace(/`/g,'’').replace(/\*/g,'∗');return t.length>90?t.slice(0,90)+'…':t};
 const WRITE=[
 {at:'app',uses:'express db',out:'app',makes:'product',
  say:'The line that asks the database is gone, so every visitor gets an error. Write it: find the product with this `id` and call it `product`.',
@@ -30,11 +32,12 @@ app.listen(3000);`,
   for(const id of ['42','7','318','42']){
    const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;
    let got=null;try{got=JSON.parse(a.body)}catch(e){/* nothing came back */}
-   if(got&&got.id===id&&got.price===item(+id).price)r.right++;else if(!r.asked){r.asked=id;r.got=got&&got.id||null}
+   if(got&&got.id===id&&got.price===item(+id).price)r.right++;else if(!r.asked){r.asked=id;r.list=Array.isArray(got);r.got=got&&got.id||null}
   }
   r.rows/=r.n;return r},
  judge:r=>r.promise?'The answer left before the database had replied, so visitors got an empty `{}`. Put `await` in front of `db`.'
-  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. Is it the product with this \`id\` that you send back?`)
+  :r.list?`Someone asked for product ${r.asked} and got a whole list of products. \`db.find\` gives you just one.`
+  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. Is it the product with this \`id\` that you send back?`)
   :r.rows>2?'The answers are right, but the database reads all 1,000 products for every visitor, and it’s swamped. Ask for just one.':'',
  show:(s,r)=>{const {app,db}=s.N,all=r.rows>2;app.fail=1-share(r.right,r.n);app.note=app.fail?'wrong answers':'';db.capMul=all?.05:1;db.latMul=all?12:1}},
 
@@ -53,7 +56,7 @@ function pickServer() {
  win:'All three servers share the work again.||The browser asked for a server 3,000 times, then broke one server after another and asked again. Nobody was sent to a broken one.',
  test:async(w,make)=>{
   const by={};
-  for(const broken of ['','A','B','C','AB','AC','BC','ABC']){const pick=make({isHealthy:x=>!broken.includes(x)}),n={A:0,B:0,C:0,none:0,bad:0};for(let i=0;i<3000;i++){const x=pick();if(x==='A'||x==='B'||x==='C'){n[x]++;if(broken.includes(x))n.bad++}else n.none++}by[broken]=n}
+  for(const broken of ['','A','B','C','AB','AC','BC','ABC']){const pick=make({isHealthy:x=>!broken.includes(x)}),n={A:0,B:0,C:0,none:0,bad:0};for(let i=0;i<3000;i++){let x;try{x=pick()}catch(e){if(broken!=='ABC')throw e}if(x==='A'||x==='B'||x==='C'){n[x]++;if(broken.includes(x))n.bad++}else n.none++}by[broken]=n}
   return {by}},
  // Which servers have to be broken to make it go wrong: none, one, or nothing helps (null means it always works).
  weak:r=>{const all=r.by[''],m=[all.A,all.B,all.C];if(all.none||Math.max(...m)>1650||Math.min(...m)<450)return '';const x=['B','A','C'].find(b=>{const n=r.by[b];return n.none||n.bad||Math.max(n.A,n.B,n.C)>2250});return x||null},
@@ -61,7 +64,7 @@ function pickServer() {
   const b=WRITE[1].weak(r);if(b===null)return '';
   const n=r.by[b],ids=['A','B','C'],most=ids.reduce((a,x)=>n[a]>=n[x]?a:x),least=ids.reduce((a,x)=>n[a]<=n[x]?a:x);
   if(b)return n.bad?`Server ${b} broke, and it still got requests. Choose from \`ready\`, not from \`servers\`.`:n.none?`Server ${b} broke, so only two servers are ready, but your line still counts to 3. Use \`ready.length\`.`:`Server ${b} broke, and one of the other two got almost everything.`;
-  return n.none===3000?'No request got a server. Take one from the list `ready`.':n.none?'It worked for the first few requests, and then the list ran out: there is no fourth server. `%` brings the count back to 0.':n[most]>1650?`Server ${most} got ${Math.round(n[most]/30)}% of all requests, more than it can handle. Use \`turn\`, so they take turns.`:`Server ${least} hardly got any requests, so the others have to do its work.`},
+  return n.none===3000?'No request got a server. Take one from the list `ready`.':n.none?'It worked for the first few requests, and then the list ran out: there is no fourth server. `%` brings the count back to 0.':n[most]===3000?`Server ${most} got every single request. Use \`turn\`, so they take turns. With \`return\` on this line, \`turn\` would never go up.`:n[most]>1650?`Server ${most} got ${Math.round(n[most]/30)}% of all requests, more than it can handle. Use \`turn\`, so they take turns.`:`Server ${least} hardly got any requests, so the others have to do its work.`},
  show:(s,r)=>{
   const N=s.N,b=WRITE[1].weak(r),ids=['a','b','c'];if(b&&!s.f.broke){s.f.broke=1;N[b.toLowerCase()].down=true}
   const n=r.by[ids.filter(i=>N[i].down).join('').toUpperCase()],ok=3000-n.none;N.lb.d.bal=false;N.lb.fail=n.none/3000;N.lb.note=n.none?'nowhere to go':'';N.lb.split={a:share(n.A,ok),b:share(n.B,ok),c:share(n.C,ok)};
@@ -82,19 +85,21 @@ function pickServer() {
  test:async(w,make)=>{
   const store=new Map(),ids=['42','7','318','90','5'],r={n:1500,reads:0,sets:0,wrong:0,old:0};let price=9;
   const cache={get:async k=>{await w.wait(1);const x=store.get(String(k));return x&&x.until>w.now()?x.v:null},
-   set:async(k,v,o)=>{r.sets++;const t=typeof o==='number'?undefined:o&&(o.ttl??o.EX);if(r.sets===1&&t!=null)r.ttl=Number(t);store.set(String(k),{v,until:t==null?Infinity:w.now()+t*1000});await w.wait(1)}};
+   set:async(k,v,o)=>{r.sets++;const t=typeof o==='number'?undefined:o&&(o.ttl??o.EX);if(r.sets===1){r.empty=v==null;if(t!=null){r.ttl=Number(t);r.odd=!(r.ttl>0)}}store.set(String(k),{v,until:t==null?Infinity:w.now()+t*1000});await w.wait(1)}};
   const db={find:async id=>{r.reads++;await w.wait(10);return {id:String(id),name:'Product '+id,price:String(id)==='42'?price:20}}};
   const get=make({cache,db});
   for(let i=0;i<r.n;i++){
    await w.goTo(i*1000);if(i===300)price=12;const id=ids[Math.floor(w.random()*5)],x=await w.run(()=>get(id));if(x.err)throw x.err;
-   if(!x.v||x.v.id!==id){if(!r.wrong++){r.asked=id;r.got=x.v&&x.v.id||null}}else if(i>=300&&id==='42'&&x.v.price===9)r.old=i-300;
+   if(!x.v||x.v.id!==id){if(!r.wrong++){r.asked=id;r.nothing=x.v==null;r.got=x.v&&x.v.id||null}}else if(i>=300&&id==='42'&&x.v.price===9)r.old=i-300;
   }
   r.hit=1-r.reads/r.n;return r},
- judge:r=>r.wrong?(r.got?`Someone asked for product ${r.asked} and got product ${r.got}, because the copy was stored under the wrong name. The first thing you give \`cache.set\` is that name: \`id\`.`:`Someone asked for product ${r.asked} and got something else. Store the \`product\` itself.`)
+ judge:r=>r.wrong?(r.nothing?'The visitor got nothing. Don’t `return` on this line: the next one still has to hand over the product.':r.got?`Someone asked for product ${r.asked} and got product ${r.got}, because the copy was stored under the wrong name. The first thing you give \`cache.set\` is that name: \`id\`.`:`Someone asked for product ${r.asked} and got something else. Store the \`product\` itself.`)
   :!r.sets?'The cache stays empty, so every visitor still goes to the database.'
-  :r.hit<.6?(r.ttl<60?`Copies live for only ${r.ttl} second${r.ttl===1?'':'s'}, so most visitors come too late. Keep them longer.`:'Copies go into the cache, but nobody finds them again. Store them under `id`.')
+  :r.empty?'You stored an empty copy. After the `id`, give `cache.set` the thing to store: the `product`.'
+  :r.odd?'`ttl` has to be a plain number of seconds, such as 60, so the cache kept nothing.'
+  :r.hit<.5?(r.ttl<60?`Copies live for only ${r.ttl} second${r.ttl===1?'':'s'}, so most visitors come too late. Keep them longer.`:'Copies go into the cache, but nobody finds them again. Store them under `id`.')
   :r.old>900?(r.ttl?`These copies live for ${r.ttl.toLocaleString('en-US')} seconds. The price changed, and visitors kept seeing the old one. Try a minute.`:'Copies never run out. The price changed, and visitors kept seeing the old one. Add a time to live: `{ ttl: 60 }`.'):'',
- show:(s,r)=>{const {app,cache}=s.N,old=r.old>900;cache.hit=r.hit;cache.warm=1;app.split={db:1-r.hit};app.fail=share(r.wrong,r.n);app.note=app.fail?'wrong answers':'';cache.flag=old;cache.note=old?'old prices':''}},
+ show:(s,r)=>{const {app,cache}=s.N,old=r.old>900;cache.hit=r.hit;cache.warm=1;app.split={db:1-r.hit};app.fail=share(r.wrong,r.n);app.note=app.fail?'wrong answers':'';cache.flag=old||r.hit<.5&&r.sets>0;cache.note=old?'old prices':cache.flag?r.hit<.01?'never found':'gone too soon':''}},
 
 {at:'app',uses:'app',out:'app',
  say:'The photo goes out without a note, so the CDN keeps no copy and every visitor waits for the long trip. Write the note: keep this for an hour.',
@@ -109,17 +114,17 @@ function pickServer() {
   for(let i=0;i<r.n;i++){
    await w.goTo(i*25e3);if(w.now()<until)continue;r.trips++;
    const a=await s.call('get /photos/:name',{params:{name:'mug.jpg'}});if(a.err)throw a.err;
-   const note=a.headers['cache-control'],age=/(?:^|[\s,])(?:s-maxage|max-age)\s*=\s*"?(\d+)/i.exec(note||''),no=/no-store|no-cache|private/i.test(note||'');
+   const note=a.headers['cache-control'],says=k=>new RegExp(`(?:^|[\\s,])${k}\\s*=\\s*"?(\\d+)`,'i').exec(note||''),age=says('s-maxage')||says('max-age'),no=/no-store|no-cache|private/i.test(note||'');
    if(i===0)Object.assign(r,{file:a.file||null,note:note==null?null:note,other:Object.keys(a.headers).filter(k=>k!=='cache-control')[0]||null,age:age?+age[1]:null,no});
    until=age&&!no?w.now()+age[1]*1000:-1;
   }
   r.hit=1-r.trips/r.n;return r},
  judge:r=>!r.file?'The photo itself never arrived.'
-  :r.note==null?(r.other?`There’s a note called “${r.other}”, but the CDN only reads the one called \`Cache-Control\`.`:'The photo still goes out without a note for the CDN.')
-  :r.no?`“${r.note}” tells the CDN *not* to keep a copy.`
-  :r.age==null?`The note says “${r.note}”, and the CDN can’t read that. Write \`max-age=\` and then the seconds.`
+  :r.note==null?(r.other?`There’s a note called “${quoted(r.other)}”, but the CDN only reads the one called \`Cache-Control\`.`:'The photo still goes out without a note for the CDN.')
+  :r.no?`“${quoted(r.note)}” tells the CDN *not* to keep a copy.`
+  :r.age==null?`The note says “${quoted(r.note)}”, and the CDN can’t read that. Write \`max-age=\` and then the seconds.`
   :r.hit<.6?`The CDN throws its copy away after ${r.age} second${r.age===1?'':'s'}, so most visitors still wait for the long trip.`:'',
- show:(s,r)=>{s.N.cdn.hit=r.hit}},
+ show:(s,r)=>{const {app,cdn}=s.N;cdn.hit=r.hit;app.fail=r.file?0:1;app.note=r.file?'':'no photo'}},
 
 {at:'app',uses:'replicas primary pickOne',out:'chooseDb',
  say:'Every question goes to the primary, and it can’t keep up. Write the line that sends reads to `pickOne(replicas)` instead.',
@@ -132,21 +137,22 @@ function pickServer() {
  test:async(w,make)=>{
   const two=['replica 1','replica 2'];let t=0;const choose=make({replicas:two,primary:'primary',pickOne:l=>l[t++%l.length]});
   const reads=['SELECT * FROM orders WHERE customer = 7','SELECT name, price FROM products','SELECT COUNT(*) FROM orders'],writes=["INSERT INTO orders VALUES (981, 'Mug')",'UPDATE products SET price = 12 WHERE id = 42','DELETE FROM carts WHERE id = 3','INSERT INTO archive SELECT * FROM orders'];
-  const r={reads:0,writes:0,late:0,one:0,two:0,lost:0,tricky:0,none:0};
+  const kinds=[],r={reads:0,writes:0,late:0,one:0,two:0,lost:0,tricky:0,none:0,kinds};
   for(let i=0;i<2000;i++){
    const write=i%10===9,sql=write?writes[(i-9)/10%4]:reads[i%3],to=choose(sql);r[write?'writes':'reads']++;
    if(to!=='primary'&&!two.includes(to)){r.none++;continue}
-   if(write){if(to!=='primary'){r.lost++;if(sql.includes('SELECT'))r.tricky++}}else if(to==='primary')r.late++;else r[to==='replica 1'?'one':'two']++;
+   if(write){if(to!=='primary'){r.lost++;if(sql.includes('SELECT'))r.tricky++;const k=sql.split(' ')[0];if(!kinds.includes(k))kinds.push(k)}}else if(to==='primary')r.late++;else r[to==='replica 1'?'one':'two']++;
   }
   return r},
  judge:r=>r.none?'Some questions got no database at all. Return `pickOne(replicas)`, which gives you one of them.'
-  :r.lost?(r.lost===r.tricky?'“INSERT INTO archive SELECT …” has the word SELECT in it too, but it writes. Look at how the text *starts*.':'New orders went to a replica. Replicas only answer reads, so those orders are lost.')
-  :r.late>180?'Reads still go to the primary, so it stays full.'
+  :r.lost?(r.lost===r.tricky?'“INSERT INTO archive SELECT …” has the word SELECT in it too, but it writes. Look at how the text *starts*.':`${r.kinds.map(k=>`\`${k}\``).join(', ').replace(/, (?=[^,]*$)/,' and ')} went to a replica. Replicas only answer reads, so those changes are lost. Only SELECT may go there.`)
+  :r.late>.6*r.reads?'Reads still go to the primary, so it stays full.'
+  :r.late>180?`${Math.round(r.late/r.reads*100)}% of the reads still go to the primary. Replicas can take all of them, and then it has time for the orders.`
   :Math.max(r.one,r.two)>.8*r.reads?'All reads go to the same replica, and the other one has nothing to do. `pickOne` spreads them out.':'',
- show:(s,r)=>{const {app,db,rep}=s.N,all=r.reads+r.writes,ok=all-r.none,go=r.one+r.two+r.lost;rep.n=2;app.split={db:share(ok-go,ok),rep:share(go,ok)};app.fail=r.none/all;app.note=r.none?'no database':'';rep.fail=share(r.lost,go);rep.note=r.lost?'orders lost':'';rep.capMul=go?Math.min(1,go/(2*Math.max(r.one,r.two,1))):1;db.flag=false}},
+ show:(s,r)=>{const {app,db,rep}=s.N,all=r.reads+r.writes,ok=all-r.none,go=r.one+r.two+r.lost;rep.n=2;app.split={db:share(ok-go,ok),rep:share(go,ok)};app.fail=r.none/all;app.note=r.none?'no database':'';rep.fail=share(r.lost,go);rep.note=r.lost?'orders lost':'';rep.capMul=go?Math.min(1,go/(2*Math.max(r.one,r.two,1))):1;db.flag=r.late>180;db.note=db.flag?'still reading':''}},
 
 {at:'app',uses:'app db emailQueue sendEmail Worker',out:'app',k:r=>r&&r.direct?{direct:r.wait>400?'s':'a'}:{},
- say:'Orders are saved, but nobody gets a “thank you” email. Write the line that puts a job called `thanks` on the queue, with the `order` in it.',
+ say:'Orders are saved, but nobody gets a “thank you” email. Write the line that puts a job called `thanks` on the queue, with the `order` as its data.',
  code:`app.post('/orders', async (req, res) => {
   const order = await db.save(req.body);
   ¤
@@ -160,19 +166,22 @@ new Worker('email', async (job) => {
  hints:['The queue is called `emailQueue`, and you `add` jobs to it.','A job needs a name in quotes and the data the worker will use.','Fill in the gaps: `await emailQueue.add(\'thanks\', ___);`'],
  win:'Customers get their answer at once, and the workers send the emails.||The browser placed ten orders and broke the email service for three of them. The queue kept those jobs, and they went out later.',
  test:async(w,make)=>{
-  const s=w.server(),r={n:10,answered:0,wait:0,adds:0,direct:0,blank:0},sent=new Set(),jobs=[];let down=false,id=980,work=null,inside=false;
-  const sendEmail=async o=>{if(!inside)r.direct++;await w.wait(900);if(down)throw new Error('The email service is down');if(o&&o.id>980)sent.add(o.id);else r.blank++};
+  const s=w.server(),r={n:10,answered:0,silent:0,wait:0,adds:0,direct:0,blank:0,bare:0,twice:0},sent=new Map(),jobs=[];let down=false,id=980,work=null,inside=false;
+  const sendEmail=async o=>{if(!inside)r.direct++;await w.wait(900);if(down)throw new Error('The email service is down');if(o&&o.id>980)sent.set(o.id,(sent.get(o.id)||0)+1);else if(o===undefined)r.bare++;else r.blank++};
   make({app:s.app,sendEmail,db:{save:async b=>{await w.wait(20);return {id:++id,...b}}},emailQueue:{add:async(name,data)=>{await w.wait(1);r.adds++;jobs.push({name,data})}},Worker:function(q,f){work=f}});
   // The other program: takes a job, and puts it back for later when it fails.
   const loop=async()=>{for(;;){const j=jobs.shift();if(!j){await w.wait(200);continue}try{inside=true;const p=work({name:j.name,data:j.data});inside=false;await p}catch(e){jobs.push(j);await w.wait(5000)}}};loop();
-  for(let i=0;i<r.n;i++){await w.goTo(i*4000);down=i>3&&i<7;const a=await s.call('post /orders',{body:{item:'Mug'}});if(a.err&&!/email service/.test(a.err.message))throw a.err;if(a.sent)r.answered++;r.wait+=a.ms/r.n}
-  down=false;await w.goTo(w.now()+6e4);r.sent=sent.size;return r},
- judge:r=>r.wait>400?'Emails go out, but every customer waits almost a second for theirs. Put a job on the queue instead: `emailQueue.add(…)`.'
+  for(let i=0;i<r.n;i++){await w.goTo(i*4000);down=i>3&&i<7;const a=await s.call('post /orders',{body:{item:'Mug'}});if(a.err&&!/email service/.test(a.err.message))throw a.err;if(a.sent)r.answered++;else if(!a.err)r.silent++;r.wait+=(a.sent?a.ms:0)/r.n}
+  down=false;await w.goTo(w.now()+6e4);r.sent=sent.size;r.twice=[...sent.values()].filter(n=>n>1).length;return r},
+ judge:r=>r.silent?'The order is saved, but the customer never gets an answer. Don’t `return` on this line: the next one still has to run.'
+  :r.wait>400?'Emails go out, but every customer waits almost a second for theirs. Put a job on the queue instead: `emailQueue.add(…)`.'
   :r.answered<r.n?'When the email service had a problem, customers couldn’t buy anything.'
-  :r.blank?'The emails don’t say which order they’re about. Put the `order` in the job.'
+  :r.bare?'The worker got a job without data. A job needs two things: its name, and then the `order`.'
+  :r.blank?'The worker hands the job’s data straight to `sendEmail`, and there’s no order number in it. Give the queue the `order` itself, without anything around it.'
+  :r.twice?'Customers get more than one “thank you” for the same order. One job is enough.'
   :!r.sent?'Orders come in, but still nobody gets an email.'
   :r.sent<r.n?`Fast, but the email service was down for a moment, and ${r.n-r.sent} emails are gone for good. A queue keeps the job and tries again.`:'',
- show:(s,r)=>{const {app,mail}=s.N,lost=r.n-r.sent;app.split={db:1,q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};mail.flag=lost>0&&r.wait<=400||r.blank>0;mail.note=!mail.flag?'':r.blank?'which order?':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
+ show:(s,r)=>{const {app,mail}=s.N,lost=r.n-r.sent;app.split={db:1,q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};app.fail=r.silent/r.n;app.note=r.silent?'no answer':'';mail.flag=lost>0&&r.wait<=400||r.blank+r.bare+r.twice>0;mail.note=!mail.flag?'':r.blank+r.bare?'which order?':r.twice?'sent twice':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
 
 {at:'app',uses:'fetch reviewsUrl',out:'getReviews',
  say:'Reviews take 4 seconds today, and the shop waits for each one. Write the option that makes `fetch` give up after about 300 milliseconds.',
@@ -221,18 +230,18 @@ function shardFor(customer) {
  test:async(w,make)=>{
   const find=make({shardA:'A',shardB:'B',shardC:'C'}),r={n:900,A:0,B:0,C:0,none:0,moved:0},names=['ana','ben'],first=[];
   while(names.length<r.n)names.push(Array.from({length:3+Math.floor(w.random()*6)},()=>String.fromCharCode(97+Math.floor(w.random()*26))).join(''));
-  for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else r.none++}
+  for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else{r.none++;if(typeof s==='number')r.number=true}}
   names.forEach((x,i)=>{const s=find(x);if(s!==first[i]&&!r.moved++)Object.assign(r,{who:x,from:String(first[i]),to:String(s)})});
   return r},
  judge:r=>{
   const ids=['A','B','C'],most=ids.reduce((a,b)=>r[a]>=r[b]?a:b),least=ids.reduce((a,b)=>r[a]<=r[b]?a:b);
-  return r.none===r.n?'Nobody got a shard. Either nothing is handed back (use `return`), or the number is too big: there are only shards 0, 1 and 2.':r.none?'Many customers got no shard. “ana” becomes 304, but there are only shards 0, 1 and 2. `%` brings the number back.'
+  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?'Nobody got a shard. Either nothing is handed back (use `return`), or the number is too big: there are only shards 0, 1 and 2.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
    :r.moved?`The first time, “${r.who}” went to shard ${r.from}, and the second time to shard ${r.to}. Now nobody can find those orders. Use \`hash(customer)\`.`
    :r[most]>.55*r.n?`${r[most]===r.n?'All':'Most'} customers ended up in shard ${most}, and it can’t take that many. Let \`hash(customer)\` spread them out.`:r[least]<.15*r.n?`Shard ${least} stays almost empty, so the others do its work.`:''},
  show:(s,r)=>{const {app}=s.N,ok=r.n-r.none;app.split={a:share(r.A,ok),b:share(r.B,ok),c:share(r.C,ok)};app.fail=Math.min(1,(r.none+r.moved)/r.n);app.note=r.none?'no shard':r.moved?'orders not found':'';
   for(const i of ['a','b','c']){const idle=ok>0&&r[i.toUpperCase()]<.15*r.n;s.N[i].flag=idle;s.N[i].note=idle?'almost empty':''}}},
 
-{at:'app',uses:'',out:'serversNeeded',k:()=>({srv:1,lb:1,cdn:0,cache:1,rep:2,q:1,rush:2900}),
+{at:'app',uses:'',out:'serversNeeded',
  say:'Traffic goes up and down all day, and the shop is stuck with one server. Write the line that says how many it needs.',
  code:`const perServer = 500; // requests a second
 
@@ -252,18 +261,128 @@ function serversNeeded(traffic) {
   const much=r.table.findIndex((x,i)=>i<=60&&WRITE[8].waste(got(x),i*50));
   return much<0?'':`Nobody has to wait, but at ${much*50} requests a second you pay for ${got(r.table[much])} servers when ${Math.max(1,Math.ceil(much/10))===1?'one is':Math.ceil(much/10)+' are'} enough.`},
  show:(s,r,dt)=>{const h=s.f.hour=((s.f.hour??8)+dt*1.2)%24;s.mul.u=.1+.9*(.5-.5*Math.cos((h-3)/24*2*Math.PI));s.N.u.note=`${String(Math.floor(h)).padStart(2,'0')}:00`;const a=s.N.app,t=s.traffic*s.mul.u;a.n=WRITE[8].got(r.table[Math.min(r.table.length-1,Math.ceil(t/50))]);a.flag=WRITE[8].waste(a.n,t);a.note=a.flag?'far too many':''},
- crash:(s,word,dt)=>{WRITE[8].show(s,{table:[]},dt);s.N.app.note=word}}
+ crash:(s,word,dt)=>{WRITE[8].show(s,{table:[]},dt);s.N.app.note=word}},
+
+{at:['a','b','c'],uses:'RedisStore checkPassword crypto app db',out:'app',makes:'userId',
+ say:'Ana is logged in, but the cart page doesn’t know who she is. Write the line that takes the number from her cookie, looks it up in `sessions`, and calls the answer `userId`.',
+ code:`const sessions = new RedisStore();
+
+app.post('/login', async (req, res) => {
+  const user = await checkPassword(req.body);
+  if (!user) return res.sendStatus(401);
+
+  const id = crypto.randomUUID();
+  await sessions.set(id, user.id, { ttl: 86400 });
+  res.cookie('session', id, { httpOnly: true, secure: true });
+  res.json({ ok: true });
+});
+
+app.get('/cart', async (req, res) => {
+  ¤
+  if (!userId) return res.sendStatus(401);
+  res.json(await db.cartOf(userId));
+});`,
+ hints:['The login put something in with `sessions.set`. Now you need `sessions.get`, and the store takes a moment to answer.','The cookies that came with the request are in `req.cookies`, and this one is called `session`.','Fill in the gaps: `const userId = await sessions.___(req.cookies.___);`'],
+ win:'Ana sees her own cart, whichever server she lands on.||The browser logged in as two customers and opened both carts. Then it tried as a stranger, and with a made-up cookie: both were sent to the login page.',
+ test:async(w,make)=>{
+  const s=w.server(),store=new Map(),r={own:0,out:0,mixed:0,open:0,asked:0,hit:0,wrote:0};let n=0,cartNow=false;
+  class RedisStore{async get(k){if(cartNow){r.asked++;if(store.has(String(k)))r.hit++}await w.wait(1);return store.has(String(k))?store.get(String(k)):null}async set(k,v){if(cartNow)r.wrote++;await w.wait(1);store.set(String(k),v)}}
+  make({app:s.app,RedisStore,crypto:{randomUUID:()=>'9f3c7ab2-'+(++n)},checkPassword:async b=>{await w.wait(80);return b.password==='right'?{id:b.id}:null},
+   db:{cartOf:async id=>{if(id&&typeof id.then==='function')r.promise=true;await w.wait(10);return {owner:id}}}});
+  const jar={};for(const id of [7,8]){const a=await s.call('post /login',{body:{id,password:'right'}});if(a.err)throw a.err;jar[id]=a.cookies}
+  cartNow=true;
+  const cart=async(cookies,claim)=>{const a=await s.call('get /cart',{cookies,query:{id:claim,userId:claim,user:claim},body:{id:claim,userId:claim},headers:{userid:claim}});if(a.err)throw a.err;try{return a.status===401?null:JSON.parse(a.body).owner??'nobody'}catch(e){return 'nobody'}};
+  for(const id of [7,8,7,8]){const o=await cart(jar[id],id===7?8:7);if(o===id)r.own++;else if(o===null)r.out++;else{r.mixed++;r.who=o}}
+  for(const c of [{},{session:'9f3c7ab2-0'},{session:'7'}])if(await cart(c,7)!==null)r.open++;
+  return r},
+ judge:r=>r.promise?'The store hadn’t answered yet, so `userId` was only a promise, and even strangers got past the check. Put `await` in front of `sessions`.'
+  :typeof r.who==='string'?'The long number in the cookie isn’t the customer’s number. Look it up in `sessions` first.'
+  :r.open?'A stranger who isn’t logged in got a cart too. Only trust what `sessions` says about the cookie.'
+  :r.mixed?('Ana got someone else’s cart. A visitor can write anything in the address, so only trust the cookie.')
+  :!r.out?'':r.wrote?'`sessions.set` writes something down. To look something up, it’s `sessions.get`.':!r.asked?'Your line never asks the store, so Ana is sent back to the login page. Look the cookie up with `sessions.get(…)`.'
+  :r.hit?'The store gave the right answer, just the number 7, but your line does something else with it. Ana is sent back to the login page.':'Ana has just logged in, and she’s still sent back to the login page. Which cookie do you look up?',
+ show:(s,r)=>{const bad=(r.out+r.mixed+r.open+(r.promise?3:0))/7;for(const i of ['a','b','c']){const n=s.N[i];n.fail=Math.min(1,bad);n.note=!bad?'':r.open||r.promise?'lets anyone in':r.out?'“who are you?”':'wrong cart'}}},
+
+{at:'app',uses:'db',out:'{setUp,ordersOf}',k:r=>({ix:!!r&&r.read<100,rows:1e7,more:0}),
+ say:'“My orders” takes forever, because the table has 10 million rows and no index. Write the line that asks the database to make one.',
+ code:`async function setUp() {
+  ¤
+}
+
+async function ordersOf(customer) {
+  const result = await db.query(
+    'SELECT * FROM orders WHERE customer_id = $1', [customer]);
+  return result.rows;
+}`,
+ hints:['The code below shows how to talk to the database: `await db.query(…)`, with the SQL as text.','In SQL it’s `CREATE INDEX ON`, then the table, then the column between brackets. Which column does the question below search in?','Fill in the gaps: `await db.query(\'CREATE INDEX ON orders (___)\');`'],
+ win:'Three rows read instead of ten million.||The browser has a tiny stand-in for the database, which reads your SQL and counts the rows it would have to read.',
+ test:async(w,make)=>{
+  const cols=['id','customer_id','item','price','created_at'],idx=[],r={read:0,made:0};
+  const no=m=>{throw Object.assign(new Error(m),{sql:true})},clean=x=>x.replace(/"/g,'').trim().toLowerCase();
+  const query=async(q,p)=>{
+   const t=String(q&&q.text||q).trim().replace(/[\s;]+$/,'').replace(/\s+/g,' ');
+   const c=/^create (unique )?index (?:concurrently )?(if not exists )?(?:(?!on )("?\w+"?) )?on (?:only )?((?:public\.)?"?\w+"?) ?(?:using (\w+) ?)?\(((?:[^()]|\([^()]*\))+)\)(?: include ?\([^()]+\))?(?: with ?\([^()]+\))?$/i.exec(t);
+   if(c){
+    const table=clean(c[4]).replace('public.',''),how=(c[5]||'btree').toLowerCase(),list=c[6].split(',').map(x=>clean(x).replace(/( asc| desc)?( nulls (first|last))?$/,''));
+    if(c[2]&&!c[3])no('after `IF NOT EXISTS` it needs a name for the index');if(!['btree','hash','brin'].includes(how))no(`access method “${how}” doesn’t work for this column`);if(table!=='orders')no(`relation “${table}” does not exist`);
+    for(const x of list)if(/^\w+$/.test(x)&&!cols.includes(x))no(`column “${x}” does not exist`);
+    if(c[1]&&!list.includes('id'))no('could not create unique index: some customers have more than one order');
+    if(how!=='brin')idx.push(list);r.made++;r.on=list.join(', ');return {rows:[]};
+   }
+   if(/^select \* from orders where customer_id = \$1$/i.test(t)){
+    const fast=idx.some(l=>l[0]==='customer_id');r.read=fast?3:1e7;await w.wait(fast?1:1000);const id=Number((p||q.values||[])[0]);return {rows:[812,5204,9377].map(n=>({id:n,customer_id:id}))};
+   }
+   no(`syntax error in “${t.slice(0,40)}${t.length>40?'…':''}”`);
+  };
+  const app=make({db:{query}}),up=await w.run(()=>app.setUp());if(up.err){if(up.err.sql)r.sql=up.err.message;else throw up.err}
+  const a=await w.run(()=>app.ordersOf(7));if(a.err)throw a.err;return r},
+ judge:r=>r.sql?`The database didn’t understand it: ${r.sql}.`:!r.made?'There’s still no index, so the database reads all 10 million rows for every visitor.'
+  :r.read>100?`Now there’s an index on \`${r.on}\`, but the question below searches by \`customer_id\`. The database still reads all 10 million rows.`:'',
+ show:(s,r)=>{const n=s.N.idx;n.flag=r.read>100;n.note=!n.flag?'':r.made?'no use here':'missing'}},
+
+{at:'gate',uses:'app cache',out:'app',k:()=>({max:100}),
+ say:'The limiter counts every request, but then lets everyone in. Write the line that stops anyone with more than 100 `hits` this minute, and answers with status 429.',
+ code:`async function limit(req, res, next) {
+  const key = 'hits:' + req.ip;
+  const hits = await cache.incr(key);
+  if (hits === 1) await cache.expire(key, 60);
+
+  ¤
+  next();
+}
+
+app.use(limit); // in front of everything else`,
+ hints:['It starts with a question: `if (hits > …)`.','`res.sendStatus(…)` sends an answer with only a number. Put `return` in front of it, or the code carries on to `next()`.','Fill in the gaps: `if (hits > ___) return res.sendStatus(___);`'],
+ win:'The script gets a 429, and your visitors get their pages.||The browser played two minutes: six normal visitors, one in a hurry, and a script that asked 1,500 times a minute.',
+ test:async(w,make)=>{
+  const s=w.server(),store=new Map(),r={v:0,no:0,script:0,work:0,said:0,both:0,silent:0},cache={
+   incr:async k=>{const x=store.get(k),c=x&&x.until>w.now()?x:{n:0,until:Infinity};c.n++;store.set(k,c);return c.n},expire:async(k,sec)=>{const x=store.get(k);if(x)x.until=w.now()+sec*1000;return 1}};
+  let who='',got=false;make({app:s.app,cache});s.app.get('/products',(req,res)=>{got=true;if(who==='script')r.work++;res.json([])});
+  const plan=[];const add=(name,ip,perMin)=>{for(let i=0;i<2*perMin;i++)plan.push([(i+.5)*6e4/perMin,name,ip])};
+  for(let i=1;i<=6;i++)add('v','203.0.113.'+i,12);add('v','203.0.113.7',60);add('script','198.51.100.9',1500);plan.sort((a,b)=>a[0]-b[0]);
+  for(const [at,name,ip] of plan){
+   await w.goTo(at);who=name;got=false;r[name]++;const a=await s.call('get /products',{ip});if(a.err)throw a.err;
+   const no=!got||a.status>=400;if(name==='v'){if(no)r.no++}else if(a.none)r.silent++;else if(no){r.said++;r.status=a.status||200;if(got)r.both++}
+  }
+  return r},
+ judge:r=>r.no>.02*r.v?(r.no>.98*r.v&&r.work>0?'Your customers are refused, and the script gets in. Turn the question around: *more* than 100.':r.no>.98*r.v?'Now nobody gets in, not even your customers.':r.work>r.script/2?`${r.no} of ${r.v} requests from real visitors were refused, and most of the script’s got in. Who should be stopped: people with many hits, or with few?`:`The script is stopped, but so are ${r.no} of ${r.v} requests from real visitors. Your limit is too low: someone in a hurry can ask 60 times a minute.`)
+  :r.silent?'The script is stopped, but it never gets an answer, and its connections stay open. Say no clearly: `res.sendStatus(429)`.'
+  :r.both?'You say no, and then the code carries on to `next()` and does the work anyway. `return` makes it stop there.'
+  :r.work>=r.script?'The script still gets everything it asks for.':r.work>r.script/2?`You refuse only ${fmt(r.said)} of the script’s ${fmt(r.script)} requests, and the rest still get in. Stop *everything* above 100.`
+  :r.status!==429?`The script is stopped, but the answer ${r.status} means ${r.status===200?'“everything’s fine”':'something else'}. Too many requests is 429, and then a well-behaved program knows it can come back later.`
+  :r.work<198||r.work>202?`It works, but your limit is about ${fmt(r.work/2)} requests a minute. The task asks for 100.`:'',
+ show:(s,r)=>{const g=s.N.gate,from=id=>g.ins.find(e=>e.a.id===id);from('u').no=share(r.no,r.v);from('bot').no=r.both?0:r.work>r.script/2?1-share(r.work,r.script):1-Math.min(1,r.work/2/240000);const off=r.said>0&&!r.both&&r.work<=r.script/2&&(r.work<198||r.work>202);g.flag=r.silent>0||off||r.said>0&&r.status!==429;g.note=r.silent?'no answer':!g.flag?'':r.status!==429?`says ${r.status}`:`${fmt(r.work/2)} a minute`}}
 ];
 // What went wrong before the test could measure anything, for a beginner.
 function explain(x,ex){
  if(x.blocked)return 'This browser doesn’t let the page run your line, so it can’t be checked here. Try another browser.';
  if(x.endless)return 'Your line never finishes, so the server hangs and nobody gets an answer. Is something repeating forever?';
- if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${x.syntax}. Choose the one the next line needs.`:`JavaScript can’t read this line. Does every bracket and quote have a partner? The browser says: “${x.syntax}”.`;
- const m=x.err.message,a=/(\S+) is not defined|find variable: (\S+)/.exec(m),b=/(\S+) is not a function/.exec(m),c=/reading '(.+?)'|evaluating '.*?\.?(\w+)'/.exec(m);
+ if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${quoted(x.syntax)}. Choose the one the next line needs.`:`JavaScript can’t read this line. Does every bracket and quote have a partner? The browser says: “${quoted(x.syntax)}”.`;
+ const m=x.err.message,a=/(\S+) is not defined|find variable: (\S+)/.exec(m),b=/([\w$.]+) is not a function/.exec(m),c=/reading '(.+?)'|evaluating '.*?\.?(\w+)'/.exec(m);
  if(a){const n=a[1]||a[2];return n===ex.makes?`The next lines need something called \`${n}\`, and your line doesn’t make it. Start with \`const ${n} = …\`.`:`There’s nothing called \`${n}\` here. Check the spelling: capital letters count too.`}
- if(b)return `There’s no \`${b[1]}\` to call. Check the spelling.`;
+ if(b)return `There’s no \`${b[1].replace(/^\.+/,'')}\` to call. Check the spelling.`;
  if(c)return `Your line asks for \`.${c[1]||c[2]}\` of something that is empty. The program stopped there.`;
- return `The program stopped with an error: “${m}”.`;
+ return `The program stopped with an error: “${quoted(m)}”.`;
 }
 // {ok, why}: the verdict on one run. word: what the model says next to a program that can't run.
 function verdict(ex,x){

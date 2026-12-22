@@ -47,6 +47,7 @@ function updPanel(){
  const t=[];
  if(n.down)t.push(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.');
  else if(n.drop>1)t.push(`Overloaded: dropping ${fmt(n.drop)} requests/s.`);
+ if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
  if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
  if(n.q&&n.bl>1)t.push(`${fmt(n.bl)} messages waiting${n.stall?', and nobody is picking them up':''}.`);
  if(n.pending.length)t.push(`Booting ${n.pending.length} instance${n.pending.length>1?'s':''}…`);

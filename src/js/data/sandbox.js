@@ -15,9 +15,11 @@ function world(){
  const next=()=>{let id=0,t=null;for(const [i,x] of timers)if(!t||x.at<t.at){id=i;t=x}return [id,t]};
  const fire=(id,t)=>{now=Math.max(now,t.at);if(t.every)t.at=now+t.every;else timers.delete(id);t.fn(...t.args)};
  // Moves the clock on until the work is done, or until the limit. Gives {v: the result, err, ms: how long it took, late}.
+ // Anything can be thrown, even nothing at all. It always comes out as an error with a message.
+ const error=e=>e instanceof Error||e instanceof DOMException?e:new Error(String(e));
  const run=async(start,limit=3e4)=>{
   const from=now,out={ms:0};let over=false;
-  try{Promise.resolve(start()).then(v=>{out.v=v;over=true},e=>{out.err=e;over=true})}catch(e){out.err=e;return out}
+  try{Promise.resolve(start()).then(v=>{out.v=v;over=true},e=>{out.err=error(e);over=true})}catch(e){out.err=error(e);return out}
   for(let k=0;k<2e4;k++){await settle();if(over)break;const [id,t]=next();if(!t||t.at>from+limit)break;fire(id,t)}
   if(!over)out.late=true;out.ms=now-from;return out;
  };
@@ -28,6 +30,8 @@ function world(){
   timeout:ms=>{if(!(ms>=0))throw new TypeError('AbortSignal.timeout needs a number of milliseconds');const c=new AbortController();later(()=>c.abort(new DOMException('The operation timed out.','TimeoutError')),ms);return c.signal},
   abort:r=>AbortSignal.abort(r),any:list=>AbortSignal.any(list)};
  const plain=x=>{try{return JSON.stringify(x)}catch(e){return undefined}},thenable=x=>!!x&&typeof x.then==='function';
+ // Express takes a time in milliseconds, or as text such as '1h'.
+ const ms=t=>{if(typeof t==='number')return t;const m=/^\s*(\d+(?:\.\d+)?)\s*(ms|s|sec|m|min|h|hr|hour|d|day)?s?\s*$/i.exec(t||'');return m?m[1]*({s:1e3,sec:1e3,m:6e4,min:6e4,h:36e5,hr:36e5,hour:36e5,d:864e5,day:864e5}[(m[2]||'').toLowerCase()]||1):null};
  // A small Express: keeps the routes, and calls them with stand-ins for the request and the answer.
  const server=()=>{
   const routes={},before=[],app={use:f=>{if(typeof f==='function')before.push(f);return app},listen:(p,f)=>{if(f)later(f,0);return app}};
@@ -37,20 +41,20 @@ function world(){
    const end=more=>{if(out.sent)return res;Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
    const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
    const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
-   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status:c=>{out.status=c;return res},json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
-    sendStatus:c=>{out.status=c;return end({})},sendFile:(f,o)=>end({file:(o&&o.root?o.root+'/':'')+f})};
+   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status:c=>{out.status=Number(c);return res},json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
+    sendStatus:c=>{out.status=Number(c);return end({})},writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
    // Middleware first, then the route: each one goes on only if the one before called next().
-   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,()=>{on=true});if(!on)break}await null};
-   return run(()=>Promise.race([ended,all()])).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
+   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else on=true});if(!on)break}await ended}; // an answer may still come after the function has returned
+   return run(()=>Promise.race([ended,all()]),1e4).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
   };
   return {app,express:Object.assign(()=>app,{json:()=>()=>{}}),call};
  };
- const say=e=>e&&{name:String(e.name||'Error'),message:String(e.message||e)};
+ const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  Math.random=random; // the same line always gets the same verdict
  return {post,say,w:{now:()=>now,wait,run,goTo,later,server,say,random},names:{setTimeout:later,setInterval:again,clearTimeout:stop,clearInterval:stop,Date:Clock,performance:{now:()=>now},AbortSignal:signal,
-  self:undefined,globalThis:undefined,postMessage:undefined,fetch:undefined,close:undefined,console:{log(){},warn(){},error(){}}}};
+  self:undefined,globalThis:undefined,postMessage:undefined,fetch:undefined,close:undefined,console:new Proxy({},{get:()=>()=>{}})}};
 }
 const HIDDEN='setTimeout setInterval clearTimeout clearInterval Date performance AbortSignal self globalThis postMessage fetch close console';
 // Puts the line into the program and runs the exercise's test on it. The answer is one of
@@ -65,7 +69,7 @@ function runLine(ex,line){
 const make=stand=>{const {${names.join(',')}}={...names,...stand};{
 ${code}
 ;return ${ex.out}}};
-self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({r:JSON.stringify(r)}),e=>post({err:say(e)}))};post('ready');`;
+self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({r:JSON.stringify(r,(k,v)=>typeof v==='string'?v.slice(0,200):v)}),e=>post({err:say(e)}))};post('ready');`;
   let wk,url,clock,over=false;
   const end=x=>{if(over)return;over=true;clearTimeout(clock);if(wk)wk.terminate();URL.revokeObjectURL(url);runner=null;done(x)};
   runner={stop:()=>end({stopped:true})};
@@ -73,7 +77,7 @@ self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({r:JSON.string
   clock=setTimeout(()=>end({blocked:true}),1e4);
   wk.onerror=e=>{
    if(e.preventDefault)e.preventDefault();const m=e.message||'';
-   end(!m?{blocked:true}:/SyntaxError/.test(m)?{syntax:m.replace(/^.*?SyntaxError: /,'')}:{err:{name:'Error',message:m.replace(/^Uncaught (\w*Error: )?/,'')}});
+   end(!m?{blocked:true}:/SyntaxError/.test(m)?{syntax:m.replace(/^.*?SyntaxError: /,'').slice(0,200)}:{err:{name:'Error',message:m.replace(/^Uncaught (\w*Error: )?/,'').slice(0,200)}});
   };
   wk.onmessage=e=>{
    if(e.data==='ready'){clearTimeout(clock);clock=setTimeout(()=>end({endless:true}),2000);wk.postMessage(0)}

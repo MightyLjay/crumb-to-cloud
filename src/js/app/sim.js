@@ -39,9 +39,11 @@ function tick(s,dt){
  s.rate=s.traffic*m;
  for(const n of s.nodes){n.in=n.extraIn;n.inS=0;n.dem=0}
  let Rs=0,deg=0;
- for(const [id,sh,abs] of s.def.entry){const n=s.N[id],mu=s.mul[id]||1;if(abs)n.in+=abs*mu;else{const r=s.rate*sh*mu;n.in+=r;n.inS+=r;Rs+=r}}
+ for(const [id,sh,abs] of s.def.entry){const n=s.N[id],mu=s.mul[id]??1;if(abs)n.in+=abs*mu;else{const r=s.rate*sh*mu;n.in+=r;n.inS+=r;Rs+=r}}
  for(const n of s.topo){
-  const sr=n.in>0?n.inS/n.in:0;n.sr=sr;
+  // e.no: the share of this sender's requests that the part refuses, such as a rate limiter does.
+  let cut=0,cutS=0;if(!n.down)for(const e of n.ins)if(e.no){cut+=e.flow*e.no;cutS+=e.flow*e.no*e.a.sr}
+  n.cut=cut;n.cutS=cutS;const come=n.in-cut,sr=come>0?(n.inS-cutS)/come:0;n.sr=sr;
   if(n.q){
    n.capT=Infinity;
    if(n.down){n.drop=n.in;n.served=0;n.util=0;for(const e of n.outs)e.flow=0;continue}
@@ -51,11 +53,11 @@ function tick(s,dt){
   }
   let served,pass=false;
   if(n.down){n.capT=0;n.util=0;if(n.bypass){served=n.in;pass=true}else served=0}
-  else{n.capT=capOf(n);served=Math.min(n.in,n.capT);n.util=n.capT>0?Math.max(n.in,n.dem)/n.capT:0}
+  else{n.capT=capOf(n);served=Math.min(come,n.capT);n.util=n.capT>0?Math.max(n.in,n.dem)/n.capT:0}
   let alive=0;if(n.d.bal)for(const e of n.outs)if(!e.b.down)alive+=e.frac;
   if(n.d.bal&&!alive)served=0;
   if(n.fail)served*=1-n.fail; // the program itself answers with an error
-  n.served=served;n.drop=n.in-served;
+  n.served=served;n.drop=come-served;
   for(const e of n.outs){
    let f=e.frac;
    if(n.split&&n.split[e.b.id]!=null)f=n.split[e.b.id];
@@ -74,9 +76,9 @@ function tick(s,dt){
   if(!n.q)for(const e of n.outs){if(e.kind==='a'||e.kind==='r')continue;if(e.open){D+=n.served>0?2:0;continue}const f=n.served>0?e.flow/n.served:0;D+=f*Math.min(e.b.E,1e4)}
   n.DE=D;n.E=Math.min(own+D,3e4);n.pDE=n.pDE*.9+D*.1;n.pF=n.in>0?n.drop/n.in:0;
  }
- let errN=0;for(const n of s.nodes)errN+=n.drop*n.sr;
+ let errN=0;for(const n of s.nodes)errN+=n.drop*n.sr+(n.cutS||0);
  s.Rs=Rs;s.err=Rs>0?clamp(errN/Rs,0,1):0;s.deg=Rs>0?clamp(deg/Rs,0,1):0;
- let lw=0,ls=0;for(const [id,sh,abs] of s.def.entry)if(!abs){const w=sh*(s.mul[id]||1);lw+=w;ls+=w*s.N[id].E}
+ let lw=0,ls=0;for(const [id,sh,abs] of s.def.entry)if(!abs){const w=sh*(s.mul[id]??1);lw+=w;ls+=w*s.N[id].E}
  s.lat=lw?ls/lw:0;
  let mf=1;for(const e of s.edges)if(e.flow>mf)mf=e.flow;s.maxF=mf;
  if(G.auto)for(const n of s.nodes){

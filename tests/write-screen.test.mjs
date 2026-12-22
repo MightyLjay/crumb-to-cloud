@@ -44,6 +44,24 @@ await Promise.all([[1, 2, 3], [4, 5, 6], [7, 8, 9]].map(async list => {
     await pg.reload(); await pg.waitForSelector('#gl canvas'); await start(pg, 4);
     if (!(await pg.inputValue('#wl')).includes('Cache-Control') || !await ran(pg, 'It works')) errors.push('a solved line is forgotten after a reload');
     if (await pg.evaluate(() => JSON.parse(localStorage.getItem('sal-write'))[0]) !== 'while (true) {}') errors.push('the last line of lesson 1 is not kept');
+    // An error message is text too, and a very long one doesn't slow the page down
+    await start(pg, 1); await pg.evaluate(() => { document.title = 'fine'; });
+    await pg.fill('#wl', 'throw new Error("<img src=x onerror=\'document.title=1\'><b>*hi*</b>")'); await pg.click('#wr');
+    if (!await ran(pg, '<img src=x')) errors.push(`an error with HTML in it: ${await verdict(pg)}`);
+    await pg.waitForTimeout(300); if (await pg.locator('#wv img').count() || await pg.title() !== 'fine') errors.push('HTML in an error message ends up in the page');
+    // A line that hasn't been run is kept, the verdict always belongs to the line in the box, and a new line doesn't wait for an endless one
+    await pg.fill('#wl', 'const product = nonsense('); if (!await ran(pg, 'You changed the line')) errors.push(`changed after a run: ${await verdict(pg)}`);
+    await pg.click('[data-p="code"]'); await pg.click('[data-p="write"]'); if (await pg.inputValue('#wl') !== 'const product = nonsense(') errors.push('a line that was never run is lost');
+    await pg.fill('#wl', 'for (;;) {}'); await pg.click('#wr'); await pg.waitForTimeout(200); await pg.fill('#wl', TRY[0].good[0]); await pg.focus('#wl'); await pg.keyboard.press('Enter');
+    if (!await pg.waitForFunction(() => document.getElementById('wv').innerText.includes('It works'), null, { timeout: 1500 }).catch(() => null)) errors.push(`a right line right after an endless one: ${await verdict(pg)}`);
+    await pg.waitForTimeout(2300); if (!(await verdict(pg)).includes('It works')) errors.push('an old run overwrites the verdict of a newer one');
+    // Several pasted lines, with a comment above the answer
+    await pg.fill('#wl', '// find it\n' + TRY[0].good[0]); await pg.click('#wr'); if (!await ran(pg, 'It works')) errors.push(`pasted with a comment: ${await verdict(pg)}`);
+    // Looking at a part while the line runs
+    await pg.fill('#wl', 'while (true) {}'); await pg.click('#wr'); await pg.click('.nl:has-text("Database")'); await pg.waitForTimeout(2600);
+    if (!(await pg.innerText('#panel')).includes('Works like')) errors.push('the panel of a part disappears when a run ends');
+    await pg.click('[data-act="fail"]', { timeout: 3000 }).catch(() => errors.push('no Break it button after a run')); await pg.waitForTimeout(600); if (!await pg.locator('.nl.down').count()) errors.push('"Break it" does nothing after a run');
+    await pg.click('[data-act="ov"]'); if (!await ran(pg, 'never finishes')) errors.push('the verdict is gone after looking at a part');
     // Script in the box stays text
     await pg.fill('#wl', '"</textarea><img src=x onerror=alert(1)>"'); await pg.click('#wr'); await ran(pg, 'Not yet');
     await pg.click('[data-p="recap"]'); await pg.click('[data-p="write"]'); await pg.waitForTimeout(400);

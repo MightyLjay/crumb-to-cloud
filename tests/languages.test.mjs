@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { open, labelsOk, hudOk, errors, step, finish, out } from './helpers.mjs';
 
 const LANGS = { js: 'JavaScript', ts: 'TypeScript', py: 'Python', java: 'Java', kt: 'Kotlin', cs: 'C#', go: 'Go', php: 'PHP', rb: 'Ruby', rs: 'Rust' };
+const WITH_CODE = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]; // lesson 9 builds a system instead
 const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after its first switch is flipped
 
 // 1. The lessons, in every language
@@ -18,7 +19,7 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
   for (const id in LANGS) {
     await pg.selectOption('#ls', '0');
     await pg.selectOption('#pk', id);
-    for (let n = 1; n <= 8; n++) {
+    for (const n of WITH_CODE) {
       await pg.selectOption('#ls', String(n - 1));
       const r = await pg.evaluate(() => {
         const $ = q => document.querySelector(q), lines = () => [...document.querySelectorAll('.code .cl')].map(e => e.textContent), o = { seen: [], says: [], dark: [] };
@@ -42,7 +43,7 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
       r.code.forEach((l, i) => { if (/\w/.test(l) && !/^\s*(\/\/|#(?!\[)|\}|end\b)/.test(l) && !r.seen.includes(i + 1)) errors.push(`[${tag}] no step explains line ${i + 1}: ${l}`); });
       if (id === 'js') trips[n] = r.dark; else if (r.dark.join() !== trips[n].join()) errors.push(`[${tag}] steps without a line: ${r.dark}, in JavaScript: ${trips[n]}`);
     }
-    step(`${LANGS[id]}: eight lessons`);
+    step(`${LANGS[id]}: ${WITH_CODE.length} lessons`);
   }
 
   // The choice is kept, and lesson 9 doesn't ask for one
@@ -105,7 +106,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 800 }
 // 3. TypeScript: the same program as the JavaScript once the labels are gone
 {
   const plain = t => stripTypeScriptTypes(t).replace(/\s+/g, '').replace(/worker\.ts/, 'worker.js').replace(/\{,?\}(?=from)|express,\{[^}]*\}/, 'express');
-  for (let n = 1; n <= 8; n++) for (const s of ['', '*']) if (codes['ts' + n + s]) try { assert.equal(plain(codes['ts' + n + s]), plain(codes['js' + n + s])); } catch (e) { errors.push(`[TypeScript lesson ${n}${s}] ${e.message.slice(0, 300)}`); }
+  for (const n of WITH_CODE) for (const s of ['', '*']) if (codes['ts' + n + s]) try { assert.equal(plain(codes['ts' + n + s]), plain(codes['js' + n + s])); } catch (e) { errors.push(`[TypeScript lesson ${n}${s}] ${e.message.slice(0, 300)}`); }
   step('TypeScript: matches the JavaScript');
 }
 
@@ -158,6 +159,41 @@ cl = Client(); f = load(${c(7)}, client=cl, reviews_url='http://reviews/', httpx
 assert asyncio.run(f('42')) == [{'stars': 4}]; cl.wait = 4; assert asyncio.run(f('42')) == []
 n = load(${c(8)}, shard_a='A', shard_b='B', shard_c='C')
 assert n['hash_of']('ana') == 304 and n['shard_for']('ana') == 'B' and n['hash_of']('ben') == 309 and n['shard_for']('ben') == 'A'
+class HTTPException(Exception): pass
+class Store(dict):
+    async def get(self, k): return dict.get(self, k)
+    async def set(self, k, v, ttl): assert ttl == 86400; self[k] = v
+shared = Store(); jar = {}
+class Res:
+    def set_cookie(self, n, v, httponly, secure): assert httponly and secure and len(v) > 30; jar[n] = v
+async def check(b): return types.SimpleNamespace(id=7) if b == 'right' else None
+async def cart_of(i): return f'cart of {i}'
+def again(f, *a):
+    try: return asyncio.run(f(*a))
+    except HTTPException as e: return e.args[0]
+import secrets
+for code, second in ((${c(10)}, 'cart of 7'), (${c('10*')}, 401)):
+    two = []
+    for _ in range(2):
+        app = App(); load(code, app=app, RedisStore=lambda: shared, MemoryStore=Store, Login=dict, Response=Res, Cookie=lambda d: d, HTTPException=HTTPException, secrets=secrets, check_password=check, db=types.SimpleNamespace(cart_of=cart_of)); two.append(app.r)
+    got = [again(two[0]['POST /login'], 'wrong', Res()), again(two[0]['POST /login'], 'right', Res()), again(two[0]['GET /cart'], jar['session']), again(two[1]['GET /cart'], jar['session']), again(two[1]['GET /cart'], '')]
+    assert got == [401, {'ok': True}, 'cart of 7', second, 401], got
+for code, made in ((${c(11)}, 1), (${c('11*')}, 0)):
+    asked = []
+    class Sql:
+        async def execute(self, q): asked.append(q)
+        async def fetch(self, q, p): asked.append(q); return [p]
+    n = load(code, db=Sql()); asyncio.run(n['set_up']()); assert len(asked) == made and asyncio.run(n['orders_of'](7)) == [7]
+hits = {}
+class Count:
+    async def incr(self, k): hits[k] = hits.get(k, 0) + 1; return hits[k]
+    async def expire(self, k, s): assert s == 60 and hits[k] == 1
+class Mw(App):
+    def middleware(self, kind): return lambda f: self.r.setdefault(kind, f)
+app = Mw(); load(${c(12)}, app=app, cache=Count(), Request=object, Response=lambda status_code: status_code)
+async def go(r): return 'in'
+async def many(): return [await app.r['http'](types.SimpleNamespace(client=types.SimpleNamespace(host='198.51.100.9')), go) for _ in range(150)]
+got = asyncio.run(many()); assert got.count('in') == 100 and got.count(429) == 50
 print('python ok')
 `;
   const run = ['python3', 'python'].map(x => spawnSync(x, ['-'], { input: script, encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' } })).find(r => !r.error && /ok|Error/.test(r.stdout + r.stderr));

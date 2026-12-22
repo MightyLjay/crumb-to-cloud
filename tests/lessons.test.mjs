@@ -22,7 +22,7 @@ async function tasks(pg, tag) {
   }
 }
 
-// 1. Desktop: lessons 1 to 8, all parts except Write, which has its own tests
+// 1. Desktop: every lesson but the ninth, all parts except Write, which has its own tests
 const fast = pg => pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); }); // 4x; the button itself is only shown in Explore
 async function play(pg, list) {
   for (const n of list) {
@@ -30,6 +30,9 @@ async function play(pg, list) {
     await pg.selectOption('#ls', String(n - 1));
     await pg.waitForTimeout(900);
     await labelsOk(pg, `${tag} problem`);
+    const now = +(/Answered\D*(\d+)/.exec(await hudOk(pg, tag)) || [])[1]; // the model must start as the text describes it
+    if ([1, 3, 7, 10, 11, 12].includes(n) && now !== 100) errors.push(`[${tag}] starts with ${now}% answered, but all should be well`);
+    if ([2, 5, 8].includes(n) && !(now < 90)) errors.push(`[${tag}] starts with ${now}% answered, but it should be in trouble`);
     const a = await tasks(pg, `${tag} problem`);
 
     await pg.click('[data-nv="1"]');
@@ -68,11 +71,11 @@ async function play(pg, list) {
 }
 {
   const size = { viewport: { width: 1280, height: 800 } };
-  const [{ ctx, pg }, two] = await Promise.all([open(size, '', 'lessons'), open(size, '', 'lessons')]);
-  if (!(await pg.innerText('#panel')).includes('Lesson 1 of 9')) errors.push('a first visit does not start at lesson 1');
-  await fast(pg); await fast(two.pg);
-  await Promise.all([play(pg, [5, 6, 7, 8]), play(two.pg, [1, 2, 3, 4])]); // two pages at once, to save time
-  await two.ctx.close();
+  const [{ ctx, pg }, two, three] = await Promise.all([1, 2, 3].map(() => open(size, '', 'lessons')));
+  if (!(await pg.innerText('#panel')).includes('Lesson 1 of 12')) errors.push('a first visit does not start at lesson 1');
+  await fast(pg); await fast(two.pg); await fast(three.pg);
+  await Promise.all([play(pg, [12, 7, 8]), play(two.pg, [1, 2, 3, 4]), play(three.pg, [5, 6, 10, 11])]); // three pages at once, to save time
+  await two.ctx.close(); await three.ctx.close();
 
   // Tapping a component opens its card, and the lesson comes back
   await pg.click('.nl:has-text("Shard A")'); // not the servers: they are connected to everything, so nothing would fade
@@ -114,7 +117,7 @@ async function play(pg, list) {
   // 3. Progress survives a reload; Explore still works
   await pg.evaluate(() => { location.hash = ''; });
   await pg.reload(); await pg.waitForTimeout(1200);
-  if (!(await pg.innerText('#panel')).includes('Lesson 9 of 9')) errors.push('reload does not return to the last lesson');
+  if (!(await pg.innerText('#panel')).includes('Lesson 9 of 12')) errors.push('reload does not return to the last lesson');
   await pg.click('#mode [data-m="explore"]'); await pg.waitForTimeout(800);
   if (!await pg.locator('[data-ex]').count()) errors.push('Explore does not show the experiments');
   await pg.click('#mode [data-m="learn"]'); await pg.waitForTimeout(500);
@@ -176,6 +179,27 @@ await check('7', async () => {
 await check('8', async () => {
   const [shardFor, hash] = await run(codes[8], { shardA: 'A', shardB: 'B', shardC: 'C' }, 'return [shardFor, hash]');
   assert.equal(hash('ana'), 304); assert.equal(shardFor('ana'), 'B'); assert.equal(hash('ben'), 309); assert.equal(shardFor('ben'), 'A');
+});
+for (const key of ['10', '10*']) await check(key, async () => { // logging in and opening the cart, on two servers
+  const shared = new Map(), sent = [], res = { cookie: (n, v, o) => { assert.ok(o.httpOnly && o.secure); sent.cookie = { [n]: v }; }, json: x => sent.push(x), sendStatus: c => sent.push(c) };
+  const store = m => class { async get(k) { return m.get(k) ?? null; } async set(k, v, o) { assert.equal(o.ttl, 86400); m.set(k, v); } };
+  const names = { crypto: globalThis.crypto, checkPassword: async b => b.password === 'right' ? { id: 7 } : null, db: { cartOf: async id => `cart of ${id}` } }, servers = [];
+  for (let i = 0; i < 2; i++) { const app = fakeApp(); servers.push(app); await run(codes[key], { ...names, app, RedisStore: store(shared), MemoryStore: store(new Map()) }); }
+  await servers[0].r['POST /login']({ body: { password: 'wrong' } }, res); await servers[0].r['POST /login']({ body: { password: 'right' } }, res);
+  await servers[0].r['GET /cart']({ cookies: sent.cookie }, res); await servers[1].r['GET /cart']({ cookies: sent.cookie }, res); await servers[1].r['GET /cart']({ cookies: {} }, res);
+  assert.deepEqual([...sent], [401, { ok: true }, 'cart of 7', key === '10' ? 'cart of 7' : 401, 401]);
+});
+for (const key of ['11', '11*']) await check(key, async () => {
+  const asked = [], [setUp, ordersOf] = await run(codes[key], { db: { query: async (q, p) => { asked.push(q); return { rows: p }; } } }, 'return [setUp, ordersOf]');
+  await setUp(); assert.equal(asked.length, key === '11' ? 1 : 0); assert.deepEqual(await ordersOf(7), [7]);
+  assert.deepEqual(asked, [...(key === '11' ? ['CREATE INDEX ON orders (customer_id)'] : []), 'SELECT * FROM orders WHERE customer_id = $1']);
+});
+await check('12', async () => {
+  const n = {}, clock = []; let limit, let_in = 0, no = 0;
+  await run(codes[12], { app: { use: f => { limit = f; } }, cache: { incr: async k => (n[k] = (n[k] || 0) + 1), expire: async (k, s) => { clock.push(k, s); } } });
+  for (let i = 0; i < 150; i++) await limit({ ip: '198.51.100.9' }, { sendStatus: c => { assert.equal(c, 429); no++; } }, () => { let_in++; });
+  await limit({ ip: '203.0.113.7' }, {}, () => { let_in++; });
+  assert.deepEqual([let_in, no, clock.join()], [101, 50, 'hits:198.51.100.9,60,hits:203.0.113.7,60']);
 });
 await check('9', async () => { for (const p of ['server', 'balancer', 'cache', 'database', 'queue', 'worker']) assert.match(codes[9], new RegExp(`^  ${p}: +\\{ .+ \\}$`, 'm')); });
 step('example code: runs and does what the lessons say');

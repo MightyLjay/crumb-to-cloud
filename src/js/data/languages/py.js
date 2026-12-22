@@ -66,9 +66,47 @@ def hash_of(text): ¤3
     return total ¤5
 
 def shard_for(customer): ¤2 7
-    return shards[hash_of(customer) % len(shards)] ¤6 8 *`],
+    return shards[hash_of(customer) % len(shards)] ¤6 8 *`,
+null, // lesson 9 has its own listing
+k=>`sessions = ${k.shared?'RedisStore':'MemoryStore'}() ¤1 *
+
+@app.post("/login") ¤2
+async def login(body: Login, res: Response): ¤2
+    user = await check_password(body) ¤3
+    if not user: ¤4
+        raise HTTPException(401) ¤4
+
+    id = secrets.token_urlsafe(32) ¤5
+    await sessions.set(id, user.id, ttl=86400) ¤6
+    res.set_cookie("session", id, httponly=True, secure=True) ¤7
+    return {"ok": True} ¤7
+
+@app.get("/cart") ¤8
+async def get_cart(session: str = Cookie("")): ¤8 9
+    user_id = await sessions.get(session) ¤9 10
+    if not user_id: ¤10
+        raise HTTPException(401) ¤10
+    return await db.cart_of(user_id) ¤11 12`,
+k=>`async def set_up(): ¤1
+    ${k.ix?'await db.execute("CREATE INDEX ON orders (customer_id)")':'pass  # no index on customer_id'} ¤1 2 5 9 *
+${k.more?`    # and ${k.more} more indexes ¤*
+`:''}
+async def orders_of(customer): ¤3
+    return await db.fetch( ¤4 6 7 8
+        "SELECT * FROM orders WHERE customer_id = $1", customer) ¤4 6`,
+k=>`@app.middleware("http")  # in front of everything else ¤1 8
+async def limit(request: Request, call_next): ¤1 8
+    key = f"hits:{request.client.host}" ¤2
+    hits = await cache.incr(key) ¤3 4 9
+    if hits == 1: ¤5
+        await cache.expire(key, 60) ¤5
+
+    ${k.max<1e8?`if hits > ${k.max}: ¤6 10 *
+        return Response(status_code=429)`:'# no limit: everyone gets in'} ¤6 10 *
+    return await call_next(request) ¤7`],
  say:{'1.1':'This is Python. FastAPI is a library for writing servers, and `app` is the one you’re making.',
   '1.2':'This line starts it from the command line. The server then waits for requests on port 3000. A **port** is like a numbered door into the computer.',
   '6.3':'Don’t send the email yet. `.delay` writes it on a to-do list, the **queue**. That takes about a millisecond.',
   '8.3':'We need a rule that turns a name into a number. That’s a **hash**. (Python has its own, but that one gives other numbers after each restart.)'},
- real:{1:'FastAPI, as here, or Django, which brings more ready-made parts.',5:'Django calls this a database router.',6:'Celery, as here, with Redis or RabbitMQ as the queue.',7:'httpx, as here, gives up after 5 seconds if you don’t set a timeout. `None` turns that off.'}};
+ real:{1:'FastAPI, as here, or Django, which brings more ready-made parts.',5:'Django calls this a database router.',6:'Celery, as here, with Redis or RabbitMQ as the queue.',7:'httpx, as here, gives up after 5 seconds if you don’t set a timeout. `None` turns that off.',
+  10:'Django has sessions built in. `check_password` and the two stores are your own code here.',11:'asyncpg, as here, or an ORM such as SQLAlchemy. `$1` is a gap that the database fills in. Never paste a visitor’s text into the SQL yourself, or they can slip in commands of their own: **SQL injection**.',12:'The slowapi package, or your load balancer.'}};

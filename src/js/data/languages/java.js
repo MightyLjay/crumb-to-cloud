@@ -82,10 +82,64 @@ int hash(String text) { ¤3
 
 Database shardFor(String customer) { ¤2 7
   return shards.get(hash(customer) % shards.size()); ¤6 8 *
+}`,
+null, // lesson 9 has its own listing
+k=>`${k.shared?`// build.gradle: org.springframework.session:spring-session-data-redis ¤1 *
+`:`// build.gradle: no shared store, so every server remembers for itself ¤1 *
+`}
+@PostMapping("/login") ¤2
+Map<String, Boolean> login(@RequestBody Login body, HttpSession session) { ¤2
+  User user = users.check(body.email(), body.password()); ¤3
+  if (user == null) throw new ResponseStatusException(UNAUTHORIZED); ¤4
+
+  session.setAttribute("userId", user.id()); ¤5 6 7
+  return Map.of("ok", true); ¤7
+}
+
+@GetMapping("/cart") ¤8
+Cart getCart(HttpSession session) { ¤8
+  Long userId = (Long) session.getAttribute("userId"); ¤9 10
+  if (userId == null) throw new ResponseStatusException(UNAUTHORIZED); ¤10
+  return db.cartOf(userId); ¤11 12
+}`,
+k=>`@Entity ¤1
+@Table(name = "orders"${k.ix?', indexes = @Index(columnList = "customerId")':''}) ¤1 2 5 9 *
+class Order { ¤1
+  @Id Long id; ¤1
+  Long customerId; ¤1
+${k.more?`  // and ${k.more} more indexes ¤*
+`:''}}
+
+interface Orders extends JpaRepository<Order, Long> { ¤4
+  List<Order> findByCustomerId(Long customerId); ¤4 6
+}
+
+List<Order> ordersOf(Long customer) { ¤3
+  return orders.findByCustomerId(customer); ¤4 7 8
+}`,
+k=>`@Component ¤1
+class Limit extends OncePerRequestFilter { ¤1
+  protected void doFilterInternal(HttpServletRequest req, ¤1 8
+      HttpServletResponse res, FilterChain chain) ¤1 8
+      throws ServletException, IOException { ¤1 8
+    String key = "hits:" + req.getRemoteAddr(); ¤2
+    long hits = redis.opsForValue().increment(key); ¤3 4 9
+    if (hits == 1) redis.expire(key, Duration.ofSeconds(60)); ¤5
+
+    ${k.max<1e8?`if (hits > ${k.max}) { res.setStatus(429); return; }`:'// no limit: everyone gets in'} ¤6 10 *
+    chain.doFilter(req, res); ¤7
+  }
 }`],
  say:{'1.1':'This is Java. Spring Boot is the usual toolkit for servers, and the words with an @ tell it what each part is for. (Import lines are left out.)',
   '1.2':'This setting starts the server on port 3000. A **port** is like a numbered door into the computer.',
   '1.5':'Ask the database. This **thread**, one of many workers inside your program, waits for the answer. Other visitors get their own thread.',
   '2.6':'Count up, so the next request goes to the next server. (Many threads count at once, so real code uses an `AtomicInteger` here.)',
-  '6.3':'Don’t send the email yet. Write it on a to-do list, the **queue**. Here that’s RabbitMQ, and it takes about a millisecond.'},
- real:{1:'Spring Boot, as here. Quarkus and Micronaut are lighter choices.',5:'In Spring this is called a routing data source.',6:'RabbitMQ, as here, or Kafka for very large systems.',7:'This HTTP client is part of Java, and waits forever unless you set a timeout. Resilience4j adds circuit breakers.'}};
+  '6.3':'Don’t send the email yet. Write it on a to-do list, the **queue**. Here that’s RabbitMQ, and it takes about a millisecond.',
+  '10.5':'This one line does three things. First it makes a **session id**: a long random number that nobody can guess.',
+  '10.6':'Second, it writes in the shared store that this number belongs to user 7.',
+  '10.7':'Third, it puts the number in a **cookie**: a small note that Ana’s browser keeps, and sends along with every request from now on.',
+  '10.1':'With this package in the project, Spring keeps all sessions in one shared place, the **session store**. Without it, every server remembers for itself.',
+  '11.1':'This describes one order. When the shop is set up, the table is made from it, with an **index** on the customer number.',
+  '11.4':'This asks for all orders of customer 7. Spring turns it into **SQL**, the language of databases.'},
+ real:{1:'Spring Boot, as here. Quarkus and Micronaut are lighter choices.',5:'In Spring this is called a routing data source.',6:'RabbitMQ, as here, or Kafka for very large systems.',7:'This HTTP client is part of Java, and waits forever unless you set a timeout. Resilience4j adds circuit breakers.',
+  10:'Spring Session, as here. Spring Security does the login itself, and `users.check` stands in for it.',11:'Spring Data JPA, as here. The method’s name, `findByCustomerId`, is all it needs. On a live shop, a tool such as Flyway adds the index.',12:'Bucket4j, or the limiter in Spring Cloud Gateway.'}};
