@@ -88,3 +88,22 @@ test('branch names in the Git demo stay whole and readable', async ({ page }) =>
     expect(await labels(), step).toEqual([]);
   }
 });
+
+test('the months under the road map never touch each other', async ({ page }) => {
+  await open(page, { hash: 'html' });
+  for (const width of [320, 375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const gaps = await page.locator('#bars .ax em').evaluateAll(all => all.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().left - all[i].getBoundingClientRect().right)));
+    expect(gaps).toHaveLength(3);
+    expect(Math.min(...gaps), `${width} px wide: ${gaps}`).toBeGreaterThanOrEqual(6);
+  }
+});
+
+test('a question you wrote lines up with the others in the question map', async ({ page }) => {
+  await open(page, { hash: 'html', saved: { v: 2, mine: [{ id: 'me-1', s: 'html', t: 'mc', q: 'Mine?', o: ['Yes', 'No'], a: 0, w: '', mine: true }] } });
+  const tops = await page.locator('.qmap button').evaluateAll(all => all.map(b => Math.round(b.getBoundingClientRect().top)));
+  expect(tops.length).toBeGreaterThan(8);
+  const own = page.locator('.qmap button.mine');
+  await expect(own).toHaveCount(1);
+  await expect(own).toHaveCSS('margin-top', await page.locator('.qmap button').first().evaluate(b => getComputedStyle(b).marginTop));
+});

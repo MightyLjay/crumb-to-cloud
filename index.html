@@ -193,8 +193,6 @@ html{scroll-padding-top:16px}
 @keyframes vzIn{from{opacity:0;transform:translateY(5px)}}
 @media(max-width:1179px){.vizs{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:700px) and (max-width:1179px){.viz{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.viz .art{border-bottom:0;border-right:1px solid var(--line);display:flex;align-items:center}.viz .art svg{width:100%}}
-.quiz{display:block}
-.q{border-top:3px solid var(--ink);padding-top:12px}
 .qq{font-weight:500}
 .opts button{display:block;width:100%;text-align:left;min-height:44px;padding:9px 12px;margin-top:8px;border:1px solid var(--line);background:var(--soft);border-radius:4px;font-size:15px}
 .opts button:hover{border-color:var(--ink)}
@@ -252,9 +250,8 @@ html{scroll-padding-top:16px}
 .panel .jctl{margin-top:14px}
 .rvm{margin:2px 0 12px}
 .side{display:flex;flex-direction:column;gap:16px}
-.qmk{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:18px}
+.qmk{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:18px;margin-top:20px}
 .qmk h3{margin-bottom:8px}
-.qmk{margin-top:20px}
 .qmk form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
 .qmk .full,.qmk form .btn,#mkMsg{grid-column:1/-1}
 @media(max-width:600px){.qmk form{grid-template-columns:minmax(0,1fr)}}
@@ -262,10 +259,10 @@ html{scroll-padding-top:16px}
 .qmk input,.qmk textarea{min-height:44px;padding:8px 10px;border:1px solid var(--field);border-radius:4px;background:var(--card);color:var(--ink);font:16px Geist,system-ui,sans-serif;resize:vertical}
 .qmk .btn{justify-self:start}
 #mkMsg{margin:0}
-.mine{list-style:none;margin:12px 0 0;padding:0}
-.mine:empty{display:none}
-.mine li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
-.mine button{flex:none;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--card);border-radius:4px;font-size:14px}
+#mine{list-style:none;margin:12px 0 0;padding:0}
+#mine:empty{display:none}
+#mine li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+#mine button{flex:none;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--card);border-radius:4px;font-size:14px}
 .tbox{border:1px solid var(--line);border-radius:4px;padding:12px 14px;background:var(--soft)}
 .tbox:empty{display:none}
 .tsum{font-size:15px;font-weight:500;margin:0 0 8px}
@@ -391,9 +388,7 @@ table.res{border-collapse:collapse;width:100%;font-size:14px}
 .wf .tr i.ch{background:var(--mute)}
 .wf .tr b{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--ink);transition:left .35s}
 .wf .ax{position:relative;height:18px}
-.wf .ax em{position:absolute;top:0;font-style:normal;font-size:12px;color:var(--mute);translate:-50% 0;white-space:nowrap}
-.wf .ax em:first-child{translate:0 0}
-.wf .ax em:last-child{translate:-100% 0}
+.wf .ax em{font-size:12px}
 @media(max-width:520px){.met strong{font-size:18px}.met{padding:6px 8px}.wf{grid-template-columns:76px minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.wf .tr i,.wf .tr b{transition:none}}
 
@@ -420,6 +415,7 @@ table.res{border-collapse:collapse;width:100%;font-size:14px}
 .bar .w{font-size:14px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
 .bar.ax{min-height:0;padding:0}
 .bar.ax .tr{background:none;height:20px}
+.bar.ax em:last-child{translate:-50% 0}
 .ax em{position:absolute;top:0;font-style:normal;font-size:13px;color:var(--mute);translate:-50% 0;white-space:nowrap}
 .ax em:first-child{translate:0 0}
 .ax em:last-child{translate:-100% 0}
@@ -434,8 +430,8 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .qmap button:is(.now,.miss,.mine):focus-visible,.qmap button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 @media(max-width:1000px){.checks{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.mgrid,.two{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(340px,58vh,560px)}}
-@media(max-width:760px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.quiz{grid-template-columns:minmax(0,1fr)}.hx{grid-template-columns:minmax(0,1fr)}.hx pre{min-height:0}}
-@media(max-width:600px){.stage{height:clamp(320px,100vw,460px)}#ed{font-size:16px}.bar{grid-template-columns:76px minmax(0,1fr) 48px;gap:8px}.bar .bn{font-size:14px}.hint{display:none}.lab small,.zone{display:none}.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:760px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.hx{grid-template-columns:minmax(0,1fr)}.hx pre{min-height:0}}
+@media(max-width:600px){.bar.ax em:not(:last-child) span,.bar.ax em span span{display:none}.stage{height:clamp(320px,100vw,460px)}#ed{font-size:16px}.bar{grid-template-columns:76px minmax(0,1fr) 48px;gap:8px}.bar .bn{font-size:14px}.hint{display:none}.lab small,.zone{display:none}.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:440px){.ladder{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}:is(.viz,.life) svg .nw{animation:none}}
 </style>
@@ -465,7 +461,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 <section class="band model" id="model" aria-label="3D model">
   <div class="wrap mgrid">
     <div class="stage" id="stage">
-      <canvas id="gl" aria-label="3D model of the web stack. Use the labels or the scale below to choose a part."></canvas>
+      <canvas id="gl" role="img" aria-label="3D model of the web stack. Use the labels or the scale below to choose a part."></canvas>
       <div class="labs" id="labs"></div>
       <div class="zoom" id="zoom" hidden><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button></div>
       <p class="hint" id="hint" hidden>Drag to turn · Ctrl + scroll or pinch to zoom</p>
@@ -530,7 +526,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
     <div class="two">
       <div>
         <div class="bh"><h3>Real-world example</h3><button type="button" class="btn" id="copy">Copy</button></div>
-        <pre id="exCode" role="region" aria-label="Example code" tabindex="0"></pre>
+        <pre id="exCode" role="group" aria-label="Example code" tabindex="0"></pre>
       </div>
       <div>
         <div class="bh"><h3 id="tryTitle">Try it</h3></div>
@@ -544,14 +540,14 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
           <p class="cap">Writing a question makes you decide what matters and what the tempting wrong answers are, one of the strongest ways to learn. Yours join the <span id="mkFor">HTML</span> quiz and your reviews.</p>
           <form id="mkf">
             <label class="full">Question<textarea name="q" rows="2" maxlength="220" required></textarea></label>
-            <label>Right answer<input name="a" maxlength="140" autocomplete="off" required></label>
-            <label>A wrong answer<input name="b" maxlength="140" autocomplete="off" required></label>
-            <label>Another wrong answer (optional)<input name="c" maxlength="140" autocomplete="off"></label>
-            <label>Why it is right (optional)<input name="w" maxlength="220" autocomplete="off"></label>
+            <label>Right answer<input type="text" name="a" maxlength="140" autocomplete="off" required></label>
+            <label>A wrong answer<input type="text" name="b" maxlength="140" autocomplete="off" required></label>
+            <label>Another wrong answer (optional)<input type="text" name="c" maxlength="140" autocomplete="off"></label>
+            <label>Why it is right (optional)<input type="text" name="w" maxlength="220" autocomplete="off"></label>
             <button type="submit" class="btn ink">Add my question</button>
             <p class="cap" id="mkMsg" aria-live="polite"></p>
           </form>
-          <ul class="mine" id="mine"></ul>
+          <ul id="mine"></ul>
         </div></div>
       <div class="side">
         <div class="build"><h3>Build this</h3><p id="buildTxt"></p><label class="ck"><input type="checkbox" id="built"> I built it</label></div>
@@ -1046,7 +1042,9 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
 const plain=s=>String(s).replace(/`/g,'');
-const tx=id=>{const e=document.getElementById(id);return e?e.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'').replace(/<\\\/script>/g,'<\/script>'):''};
+/* the end tag of a script, in two parts so that it does not end this one */
+const END='<'+'/script>';
+const tx=id=>{const e=document.getElementById(id);return e?e.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'').replace(/<\\\/script>/g,END):''};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LV=['Zero','Rookie','Pro','Hero'];
 const EV={
@@ -1620,10 +1618,10 @@ function tidy(s){const p=blank(),now=Date.now();if(kind(s)!=='object')return p;
  if(!Number.isFinite(p.pred.n)||!Number.isFinite(p.pred.ok))p.pred=blank().pred;
  return p}
 function load(){const raw=localStorage.getItem(KEY);if(!raw)return blank();
- try{return tidy(JSON.parse(raw))}catch(e){localStorage.setItem(KEY+'-damaged',raw);return blank()}}
+ try{return tidy(JSON.parse(raw))}catch{localStorage.setItem(KEY+'-damaged',raw);return blank()}}
 let P=blank();
-try{P=load()}catch(e){}
-const save=()=>{const n=$('#noSave');try{localStorage.setItem(KEY,JSON.stringify(P));n.hidden=true;n.dataset.closed=''}catch(e){if(!n.dataset.closed)n.hidden=false}};
+try{P=load()}catch{/* storage is blocked: start fresh */}
+const save=()=>{const n=$('#noSave');try{localStorage.setItem(KEY,JSON.stringify(P));n.hidden=true;n.dataset.closed=''}catch{if(!n.dataset.closed)n.hidden=false}};
 let cur=0,sc=null,mountedFor=null,vizFor=null;
 const JR={on:false,k:0,play:false,timer:0};
 
@@ -1637,7 +1635,7 @@ const FOC={html:[-6,1.4,0],css:[-6,2.95,0],js:[-6,4.5,0],ts:[-6,6.05,0],react:[-
 function initScene(){
  const stage=$('#stage'),cv=$('#gl');
  let R;
- try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){return null}
+ try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch{return null}
  R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
  R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
  const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,300);
@@ -1851,7 +1849,7 @@ function drawPanel(){const s=STOPS[cur];
 function renderBars(){keepFocus($('#bars'),drawBars,'.on')}
 function drawBars(){let a=0;const MAX=45;
  $('#bars').innerHTML=STOPS.map((s,i)=>{const l=a/MAX*100,w=s.weeks/MAX*100;a+=s.weeks;return `<button type="button" class="bar${i===cur?' on':''}"${i===cur?' aria-current="true"':''} data-i="${i}"><span class="bn">${esc(s.name)}</span><span class="tr"><i style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%"></i></span><span class="w">${s.id==='hero'?s.weeks+'+ wk':s.weeks+' wk'}</span></button>`}).join('')
- +`<div class="bar ax" aria-hidden="true"><span></span><span class="tr">${[0,3,6,9].map(m=>`<em style="left:${(m*4.345/MAX*100).toFixed(2)}%">${m?m+' months':'Start'}</em>`).join('')}</span><span></span></div>`}
+ +`<div class="bar ax" aria-hidden="true"><span></span><span class="tr">${[0,3,6,9].map(m=>`<em style="left:${(m*4.345/MAX*100).toFixed(2)}%">${m?m+'<span> mo<span>nths</span></span>':'Start'}</em>`).join('')}</span><span></span></div>`}
 function renderSteps(){$('#steps').innerHTML=J.map((st,k)=>`<li><button type="button" data-k="${k}"><span class="k">Step ${k+1} · ${st.ids.map(id=>esc(byId(id).short)).join(', ')}</span><b>${esc(st.t)}</b><span class="x">${fmt(st.x)}</span><code>${esc(st.c)}</code></button></li>`).join('')}
 const TRY={auth:'Try it: sign in and visit pages',sec:'Try it: attack your own app',perf:'Try it: speed up a page',pg:'Try it: live playground',http:'Try it: send a request',ts:'Try it: be the type checker',sql:'Try it: build a query',git:'Try it: branch and merge',deploy:'Try it: run the pipeline',hero:'Your hero checklist'};
 /* ---------- real-life scenes ---------- */
@@ -1894,7 +1892,7 @@ css:{t:'Decorating the house',s:[
  ["Every item takes up space","A framed picture is the picture, a mat around it, the frame, and a gap before the next thing on the wall.","Every element is a box: content, then `padding`, then `border`, then `margin`. That is the box model."],
  ["Spread them along the wall","Tell the movers “spread the chairs evenly along this wall” instead of measuring every spot.","`display: flex` on the parent lines up its children, and `justify-content: space-between` spreads them out."],
  ["A narrow flat, same chairs","In a narrow flat the same chairs stack along one wall. Same furniture, new arrangement.","A media query such as `@media (max-width: 600px)` switches to `flex-direction: column` on phones."]],
-f:k=>{const {B,O,c,o}=ctx(k);let s='';
+f:k=>{const {B,O,c}=ctx(k);let s='';
  const xs=k>=3?[44,136,228]:[44,80,116],cc=k===0?'al':'ac',rr=k>=1?2:0;
  const ch=(x,cl,r)=>R(x-12,186,5,40,cl,r)+R(x-12,208,28,5,cl,r)+N(x-9,213,x-9,238)+N(x+13,213,x+13,238);
  s+=R(16,24,250,186,'sf')+D(P('M16 210L266 210L280 246L2 246Z','sf'))+N(16,210,266,210);
@@ -2218,7 +2216,7 @@ function SHIM(){
   if(x instanceof Map)return 'Map('+x.size+') {'+[...x].map(([k,v])=>to(k)+' => '+to(v)).join(',')+'}';
   if(x instanceof Set)return 'Set('+x.size+') {'+[...x].map(to).join(',')+'}';
   const kind=Object.getPrototypeOf(x)&&x.constructor&&x.constructor.name;
-  return (kind&&kind!=='Object'?kind+' ':'')+'{'+Object.keys(x).map(k=>JSON.stringify(k)+':'+to(x[k])).join(',')+'}'}catch(e){return '[object]'}};
+  return (kind&&kind!=='Object'?kind+' ':'')+'{'+Object.keys(x).map(k=>JSON.stringify(k)+':'+to(x[k])).join(',')+'}'}catch{return '[object]'}};
  console.log=(...a)=>send('log',a);console.info=console.log;console.warn=(...a)=>send('warn',a);console.error=(...a)=>send('err',a);
  addEventListener('error',e=>send('err',[e.message]));
  addEventListener('unhandledrejection',e=>send('err',['Uncaught (in promise)',e.reason]));
@@ -2236,7 +2234,7 @@ function mountPg(s){
  const ed=$('#ed'),tabs=$$('#demo [role=tab]');
  const openTab=t=>{tab=t;tabs.forEach(x=>{const on=x.dataset.t===t;x.setAttribute('aria-selected',String(on));x.tabIndex=on?0:-1});$('#edp').setAttribute('aria-labelledby','tab-'+t);ed.value=code()[t]};openTab(tab);
  function run(){if(!ed.isConnected)return;const f=freshFrame('#out'),con=$('#con');const c=code();con.textContent='';let js=guard(c.js||'');if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
-  f.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:14px;color:#111;background:#fff}'+(c.css||'')+'</style><script>('+LOOPS+')();('+SHIM+')()<\/script>'+guardHtml(cfg.html??c.html??'')+'<script>'+js+'<\/script>';runChk(s.id,cfg,c)}
+  f.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:14px;color:#111;background:#fff}'+(c.css||'')+'</style><script>('+LOOPS+')();('+SHIM+')()'+END+guardHtml(cfg.html??c.html??'')+'<script>'+js+END;runChk(s.id,cfg,c)}
  ed.addEventListener('input',()=>{(P.code[s.id]||(P.code[s.id]={}))[tab]=ed.value;save();clearTimeout(tm);tm=setTimeout(run,450)});
  ed.addEventListener('keydown',e=>{if(e.key==='Escape'){escNext=true;return}if(e.key==='Tab'&&!e.shiftKey&&!escNext){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}escNext=false});
  tabs.forEach((b,i)=>{b.addEventListener('click',()=>openTab(b.dataset.t));
@@ -2344,7 +2342,7 @@ function mountAuth(){
  <p class="note" id="aNote" aria-live="polite">Try this order: GET /account, sign in as Ada, GET /account again, GET /admin, then sign out.</p></div>`;
  const sid=()=>Math.random().toString(16).slice(2,10);
  const showJar=()=>{$('#aJar').innerHTML=jar?`<b>Cookie jar:</b> <code>session=${jar.id}…</code> for ${esc(U[jar.u].name)}, ${U[jar.u].role}. It is <code>HttpOnly</code>, so scripts in the page cannot read it.`:'<b>Cookie jar:</b> empty. You are signed out.'};
- const go=()=>{const op=$('#aR').value,req=[],res={};let note='';
+ const go=()=>{const op=$('#aR').value,req=[],res={};let note;
   const line=(m,p)=>{req.push(`${m} ${p} HTTP/1.1`,'Host: shop.example.com');if(jar)req.push(`Cookie: session=${jar.id}…`)};
   if(op.startsWith('in-')){const who=op==='in-sam'?'sam':'ada',bad=op==='in-bad';line('POST','/login');req.push('Content-Type: application/json','',JSON.stringify({email:U[who].email,password:bad?'lamp24':U[who].pw},null,2));
    if(bad){Object.assign(res,{c:401,t:'Unauthorized',b:{error:'Wrong email or password'}});note="The hash of what you sent did not match the stored hash. The message doesn’t say which part was wrong, so nobody can use it to find out which emails have accounts."}
@@ -2827,7 +2825,7 @@ function memHTML(id){const c=P.srs[id],b=c?c.b:0,now=Date.now();
  return `<span class="mem"><i aria-hidden="true">${[1,2,3,4,5].map(k=>`<b class="${k<=b?'f':''}"></b>`).join('')}</i>${t}</span>`}
 
 /* ---------- one question card: multiple choice, order, or type ---------- */
-function cardHTML(q){let body='';
+function cardHTML(q){let body;
  if(q.t==='mc')body=`<div class="opts">${shuffle(q.o.map((_,i)=>i)).map(i=>`<button type="button" data-o="${i}">${fmt(q.o[i])}</button>`).join('')}</div>`;
  else if(q.t==='ord'){let o;do{o=shuffle(q.o.map((_,i)=>i))}while(q.o.length>1&&o.every((v,i)=>v===i));
   body=`<p class="cap">Tap the items in order, first to last.</p><ol class="ordl" aria-label="Your order"></ol><div class="pool">${o.map(i=>`<button type="button" data-p="${i}">${fmt(q.o[i])}</button>`).join('')}</div><p class="orc"><button type="button" class="lnk" data-u>Undo the last one</button></p>`}
@@ -2912,7 +2910,7 @@ const CHK={
 let CN=0,CT=0;
 function runChk(id,cfg,c){const ck=CHK[id];if(!ck)return;const fr=freshFrame('#chk');const n=++CN;clearTimeout(CT);CT=setTimeout(()=>{if(n===CN&&fr.isConnected)showTests(null,true)},2500);
  /* no transitions here, so a colour that fades in is read at its end */
- fr.srcdoc='<!doctype html><meta charset="utf-8"><style>'+(c.css||'')+'</style><style>*{transition:none!important}</style><script>('+LOOPS+')()<\/script>'+guardHtml(cfg.html??c.html??'')+'<script>'+(cfg.mode==='test'?TEST_LIB:'')+guard(c.js||'')+'<\/script><script>(function(){var r=null;try{r=(function(){'+ck.f+'})()}catch(e){}parent.postMessage({pgc:1,n:'+n+',r:r},"*")})()<\/script>'}
+ fr.srcdoc='<!doctype html><meta charset="utf-8"><style>'+(c.css||'')+'</style><style>*{transition:none!important}</style><script>('+LOOPS+')()'+END+guardHtml(cfg.html??c.html??'')+'<script>'+(cfg.mode==='test'?TEST_LIB:'')+guard(c.js||'')+END+'<script>(function(){var r=null;try{r=(function(){'+ck.f+'})()}catch(e){}parent.postMessage({pgc:1,n:'+n+',r:r},"*")})()'+END}
 function showTests(r,stuck){const s=STOPS[cur],ck=CHK[s.id],el=$('#tests');if(!ck||!el)return;const ok=ck.t.map((_,k)=>!!(r&&r[k])),n=ok.filter(Boolean).length,all=n===ok.length;
  el.innerHTML=`<p class="tsum">${all?'All checks pass. Challenge complete.':`Checks: ${n} of ${ok.length} passing`}</p><ul class="tests">${ck.t.map((t,k)=>`<li class="${ok[k]?'ok':''}">${fmt(t)}<span class="vh">${ok[k]?', passing':', not yet'}</span></li>`).join('')}</ul>${stuck?'<p class="cap">The checker could not finish. Look for a tag, comment or quote that is never closed.</p>':''}`;
  if(all&&!P.chk[s.id]){P.chk[s.id]=true;save();progress()}}
@@ -2997,7 +2995,7 @@ function renderViz(){stopPlay();const s=STOPS[cur],list=VIS[s.id]||[];VS.k=[0,0,
 function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i>=0)select(i)}
 function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur){$('#mkMsg').textContent='';announce(`${STOPS[i].name}. Stop ${i+1} of ${STOPS.length}.`)}cur=i;
  renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
- try{if(location.hash.slice(1)!==STOPS[i].id)history.replaceState(null,'','#'+STOPS[i].id)}catch(e){}
+ try{if(location.hash.slice(1)!==STOPS[i].id)history.replaceState(null,'','#'+STOPS[i].id)}catch{/* some embeds do not allow this */}
  /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
  for(const id of['#prev','#prev2'])$(id).setAttribute('aria-disabled',String(i===0));for(const id of['#next','#next2'])$(id).setAttribute('aria-disabled',String(i===STOPS.length-1));}
 const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
@@ -3050,7 +3048,7 @@ function start(d){
  $('#vizs').addEventListener('click',e=>{const f=e.target.closest('.viz');if(!f)return;const i=+f.dataset.v,pb=e.target.closest('button[data-p]');if(pb){answerViz(i,+pb.dataset.p);return}const b=e.target.closest('button[data-a]');
   if(b){const a=b.dataset.a;if(a==='play'){if(VS.play===i)stopPlay();else playViz(i)}else{stopPlay();stepViz(i,a==='next'?1:-1)}return}
   if(e.target.closest('.art')){stopPlay();stepViz(i,1)}});
- $('#copy').addEventListener('click',async()=>{const b=$('#copy');try{await navigator.clipboard.writeText($('#exCode').textContent);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($('#exCode'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl+C'}setTimeout(()=>{b.textContent='Copy'},1800)});
+ $('#copy').addEventListener('click',async()=>{const b=$('#copy');try{await navigator.clipboard.writeText($('#exCode').textContent);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('#exCode'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl+C'}setTimeout(()=>{b.textContent='Copy'},1800)});
  $$('.links a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const to=a.getAttribute('href');goTo(to,to==='#model'?to:to+' h2')}));
  addEventListener('hashchange',()=>{const i=STOPS.findIndex(s=>s.id===location.hash.slice(1));if(i>=0&&i!==cur)select(i)});
  addEventListener('message',e=>{const m=e.data,f=$('#out'),c=$('#con');if(!m||m.pg!==1||!f||!c||e.source!==f.contentWindow)return;c.textContent+=(m.t==='err'?'Error: ':m.t==='warn'?'Warning: ':'')+m.m+'\n';c.scrollTop=c.scrollHeight});
@@ -3067,7 +3065,7 @@ function start(d){
   lf.addEventListener('pointercancel',()=>{sx=null})}
  addEventListener('scroll',()=>{if(!lfRaf)lfRaf=requestAnimationFrame(lifeScroll)},{passive:true});
  /* another tab saved: take over its progress, or the next save here would erase it */
- addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;try{P=load()}catch(err){return}
+ addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;try{P=load()}catch{return}
   progress();renderMine();refreshQmap();vzSub();$('#built').checked=!!P.built[STOPS[cur].id];if(STOPS[cur].demo.type==='hero')mountHero()});
  select(cur);renderMeter();rvLabel();whenLibs(startModel)}
 
