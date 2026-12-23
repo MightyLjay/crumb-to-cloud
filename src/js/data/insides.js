@@ -12,6 +12,8 @@ lb:{title:'Inside the load balancer',
   {id:'b3',t:'int',one:1,obj:'cook',like:['one cook in the kitchen','Same skills as the others, so any of them can take the order.'],sh:'blade',k:'compute',label:'Backend 3',x:6,z:5,cr:.6,lat:15,what:'One app server instance behind the balancer.'},
   {id:'hc',t:'int',obj:'clip',like:['an inspector with a clipboard','Visits every few seconds, and takes anyone who doesn’t answer off the roster.'],sh:'octa',k:'data',label:'Health checker',x:0,z:7,o:[['b1',1,'a'],['b2',1,'a'],['b3',1,'a']],what:'Calls /health on every backend every few seconds. After a few failures the backend leaves the pool; after a few passes it returns.',trade:'Too shallow and it misses a broken database connection; too deep and one shared failure takes every server out at once.',nums:'Typical: every 5–10 s, unhealthy after 2–3 failures.'}],
  entry:[['in',1],['hc',0,3]],
+ // The balancer only knows what the health checker found last.
+ hook:s=>{const {alg,hc}=s.N,all=['b1','b2','b3'],pool=s.f.pool=hc.down&&s.f.pool||all.filter(id=>!s.N[id].down);alg.d.bal=!hc.down;alg.split=hc.down?Object.fromEntries(all.map(id=>[id,pool.includes(id)?1/pool.length:0])):null;for(const id of all){const b=s.N[id],out=!pool.includes(id);b.say=!out?'':b.down?'Down: the health checker took it out of the pool, so nobody is sent here.':'It works, but nobody is sent here: without the health checker, the balancer doesn’t know.'}hc.say=hc.down?'Down: nobody checks the backends any more. If one breaks now, it keeps getting requests.':''},
  exps:[
   {t:'Lose a backend',d:'Backend 2 fails its health checks and leaves the pool; the other two take its share.',run:s=>{s.N.b2.down=true}},
   {t:'Lose two backends',d:'The last backend gets everything and overloads. Capacity rule of thumb: survive losing your biggest unit (N+1).',run:s=>{s.N.b2.down=true;s.N.b3.down=true}}]},
@@ -28,7 +30,7 @@ cache:{title:'Inside the Redis cluster',
   {id:'rc',t:'int',one:1,obj:'fridge',like:['a spare fridge with the same food','Restocked a moment after the main one, ready if the main one breaks.'],sh:'octa',k:'data',label:'Replica C',x:8,z:6,cr:.6,what:'Copy of Primary C.'}],
  entry:[['cl',1]],
  toggles:[{id:'hk',label:'Hot key'}],
- hook:(s,dt)=>{s.N.cl.split=s.tog.hk?{a:.7,b:.15,c:.15}:null;for(const id of ['a','b','c']){const p=s.N[id];if(p.down){p.fo=(p.fo||0)+dt;if(p.fo>5){p.down=false;p.fo=0;log(`Replica ${id.toUpperCase()} promoted to primary`)}}else p.fo=0}},
+ hook:(s,dt)=>{s.N.cl.split=s.tog.hk?{a:.7,b:.15,c:.15}:null;for(const id of ['a','b','c']){const p=s.N[id];if(p.down&&!s.N['r'+id].down){p.fo=(p.fo||0)+dt;if(p.fo>5){p.down=false;p.fo=0;log(`Replica ${id.toUpperCase()} promoted to primary`)}}else p.fo=0}},
  exps:[
   {t:'Hot key',d:'One key gets most reads, so one primary saturates. Fixes: a small in-process cache for that key, or copies of it under several keys.',run:s=>{s.tog.hk=true;renderChips()}},
   {t:'Primary A dies',d:'Requests for slots 0–5460 fail until Replica A is promoted, about 5 s here.',run:s=>{s.N.a.down=true}}]},

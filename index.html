@@ -484,7 +484,7 @@ web:{title:'Web app fundamentals',traffic:8000,
  entry:[['u',1]],
  toggles:[{id:'fo',label:'Auto-failover',on:1}],
  events:[{label:'Restart cache cold',run:s=>{const c=s.N.cache;c.down=false;c.warm=0;log('Cache restarted empty: its hit rate climbs as it warms up')}}],
- hook:(s,dt)=>{const p=s.N.db;if(p.down&&s.tog.fo){p.fo=(p.fo||0)+dt;if(p.fo>10){p.down=false;p.fo=0;const r=s.N.rep;if(r.n>1){r.n--;r.n0=Math.min(r.n0,r.n)}log('Failover: a read replica was promoted to primary')}}else p.fo=0},
+ hook:(s,dt)=>{const p=s.N.db;if(p.down&&s.tog.fo&&!s.N.rep.down){p.fo=(p.fo||0)+dt;if(p.fo>10){p.down=false;p.fo=0;const r=s.N.rep;if(r.n>1){r.n--;r.n0=Math.min(r.n0,r.n)}log('Failover: a read replica was promoted to primary')}}else p.fo=0},
  exps:[
   {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then repair the cache: it comes back empty, so it needs a while to help again.',run:s=>{s.N.cache.down=true;select('cache')}},
   {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',alt:{id:'auto',d:'The new servers need about 8 s to boot, so the first half of the spike still hurts. Then nearly everyone gets an answer, and the primary database is the next to fill up.'},run:s=>spike(s)},
@@ -702,6 +702,8 @@ lb:{title:'Inside the load balancer',
   {id:'b3',t:'int',one:1,obj:'cook',like:['one cook in the kitchen','Same skills as the others, so any of them can take the order.'],sh:'blade',k:'compute',label:'Backend 3',x:6,z:5,cr:.6,lat:15,what:'One app server instance behind the balancer.'},
   {id:'hc',t:'int',obj:'clip',like:['an inspector with a clipboard','Visits every few seconds, and takes anyone who doesn’t answer off the roster.'],sh:'octa',k:'data',label:'Health checker',x:0,z:7,o:[['b1',1,'a'],['b2',1,'a'],['b3',1,'a']],what:'Calls /health on every backend every few seconds. After a few failures the backend leaves the pool; after a few passes it returns.',trade:'Too shallow and it misses a broken database connection; too deep and one shared failure takes every server out at once.',nums:'Typical: every 5–10 s, unhealthy after 2–3 failures.'}],
  entry:[['in',1],['hc',0,3]],
+ // The balancer only knows what the health checker found last.
+ hook:s=>{const {alg,hc}=s.N,all=['b1','b2','b3'],pool=s.f.pool=hc.down&&s.f.pool||all.filter(id=>!s.N[id].down);alg.d.bal=!hc.down;alg.split=hc.down?Object.fromEntries(all.map(id=>[id,pool.includes(id)?1/pool.length:0])):null;for(const id of all){const b=s.N[id],out=!pool.includes(id);b.say=!out?'':b.down?'Down: the health checker took it out of the pool, so nobody is sent here.':'It works, but nobody is sent here: without the health checker, the balancer doesn’t know.'}hc.say=hc.down?'Down: nobody checks the backends any more. If one breaks now, it keeps getting requests.':''},
  exps:[
   {t:'Lose a backend',d:'Backend 2 fails its health checks and leaves the pool; the other two take its share.',run:s=>{s.N.b2.down=true}},
   {t:'Lose two backends',d:'The last backend gets everything and overloads. Capacity rule of thumb: survive losing your biggest unit (N+1).',run:s=>{s.N.b2.down=true;s.N.b3.down=true}}]},
@@ -718,7 +720,7 @@ cache:{title:'Inside the Redis cluster',
   {id:'rc',t:'int',one:1,obj:'fridge',like:['a spare fridge with the same food','Restocked a moment after the main one, ready if the main one breaks.'],sh:'octa',k:'data',label:'Replica C',x:8,z:6,cr:.6,what:'Copy of Primary C.'}],
  entry:[['cl',1]],
  toggles:[{id:'hk',label:'Hot key'}],
- hook:(s,dt)=>{s.N.cl.split=s.tog.hk?{a:.7,b:.15,c:.15}:null;for(const id of ['a','b','c']){const p=s.N[id];if(p.down){p.fo=(p.fo||0)+dt;if(p.fo>5){p.down=false;p.fo=0;log(`Replica ${id.toUpperCase()} promoted to primary`)}}else p.fo=0}},
+ hook:(s,dt)=>{s.N.cl.split=s.tog.hk?{a:.7,b:.15,c:.15}:null;for(const id of ['a','b','c']){const p=s.N[id];if(p.down&&!s.N['r'+id].down){p.fo=(p.fo||0)+dt;if(p.fo>5){p.down=false;p.fo=0;log(`Replica ${id.toUpperCase()} promoted to primary`)}}else p.fo=0}},
  exps:[
   {t:'Hot key',d:'One key gets most reads, so one primary saturates. Fixes: a small in-process cache for that key, or copies of it under several keys.',run:s=>{s.tog.hk=true;renderChips()}},
   {t:'Primary A dies',d:'Requests for slots 0–5460 fail until Replica A is promoted, about 5 s here.',run:s=>{s.N.a.down=true}}]},
@@ -989,7 +991,7 @@ const LESSONS=[
 
 {t:'Do it later',stat:'lat',star:['q','wk'],full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
-  return {traffic:200,entry:[['u',1]],hook:s=>{if(s.N.wk)s.N.wk.n=k.w},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
+  return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
  intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
  try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
@@ -1002,11 +1004,11 @@ const LESSONS=[
   {go:'q>wk',say:'email for order 981',t:'Somewhere else runs a **worker**: a separate program that takes jobs from the queue, one after another.'},
   {go:'wk>mail',say:'Thanks for your order!',t:'The worker sends the email, and nobody is waiting. If it fails, the job can be tried again later.'}],
  say:'Compare “now” with “later”, then stop the workers.',
- knobs:[{id:'later',label:'Send the email later',sw:1,re:1},{id:'w',label:'Workers',vals:[1,2,3,4]}],
+ knobs:[{id:'later',label:'Send the email later',sw:1,re:1},{id:'w',label:'Workers',vals:[0,1,2,3,4]}],
  tasks:[{t:'Turn the switch off and watch Avg latency.',b:'Do it for me',run:a=>a.set('later',false),ok:(s,k)=>!k.later&&s.avg>700,
    then:'Every customer waits for the email again. One line decides who waits: the customer or a worker.'},
-  {t:'Turn it back on, then stop all the workers. Watch the belt.',b:'Stop the workers',run:a=>{a.set('later',true);a.down('wk')},ok:(s,k)=>k.later&&s.N.wk.down&&s.N.q.bl>400&&s.err<.01,
-   then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>a.down('wk',false),isDown('wk')]}],
+  {t:'Turn it back on, then stop all the workers. Watch the belt.',b:'Stop the workers',run:a=>{a.set('later',true);a.set('w',0);a.down('wk')},ok:(s,k)=>k.later&&s.N.wk.down&&s.N.q.bl>400&&s.err<.01,
+   then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>{a.set('w',2);a.down('wk',false)},isDown('wk')]}],
  recap:{key:'Answer first. Do the slow work later.',cost:'“Later” can be minutes if the pile gets long.||And a job that’s tried again may run twice, so make sure that does no harm.',
   words:[['Queue','a waiting line for jobs'],['Worker','a separate program that does the jobs'],['Asynchronous','carrying on without waiting for the result'],['Retry','trying a failed job again']]}},
 
@@ -1568,7 +1570,7 @@ function serversNeeded(traffic) {
   if(r.table.every(x=>x==null))return 'The cloud didn’t get a number, so it stays at one server. Did you `return` one?';
   if(few>=0)return n==null?`At ${t} requests a second the cloud didn’t get a number.`:n%1&&Math.ceil(n)*500>=few*50?`At ${t} requests a second you asked for ${+n.toFixed(1)} servers. There are no half servers, so the cloud starts ${got(n)}, and that’s too few. Round up.`:`At ${t} requests a second you start ${got(n)} server${got(n)===1?'':'s'}, and ${got(n)===1?'it':'they'} can answer only ${(got(n)*500).toLocaleString('en-US')}.`;
   const much=r.table.findIndex((x,i)=>i<=60&&WRITE[8].waste(got(x),i*50));
-  return much<0?'':`Nobody has to wait, but at ${much*50} requests a second you pay for ${got(r.table[much])} servers when ${Math.max(1,Math.ceil(much/10))===1?'one is':Math.ceil(much/10)+' are'} enough.`},
+  return much<0?'':`Nobody has to wait, but at ${(much*50).toLocaleString('en-US')} requests a second you pay for ${got(r.table[much])} servers when ${Math.max(1,Math.ceil(much/10))===1?'one is':Math.ceil(much/10)+' are'} enough.`},
  show:(s,r,dt)=>{const h=s.f.hour=((s.f.hour??8)+dt*1.2)%24;s.mul.u=.1+.9*(.5-.5*Math.cos((h-3)/24*2*Math.PI));s.N.u.note=`${String(Math.floor(h)).padStart(2,'0')}:00`;const a=s.N.app,t=s.traffic*s.mul.u;a.n=WRITE[8].got(r.table[Math.min(r.table.length-1,Math.ceil(t/50))]);a.flag=WRITE[8].waste(a.n,t);a.note=a.flag?'far too many':''},
  crash:(s,word,dt)=>{WRITE[8].show(s,{table:[]},dt);s.N.app.note=word}},
 
@@ -1806,7 +1808,7 @@ function route(s,dt){
   // Visitors know one address, and the CDN does too. It leads to one part: the others are spares, for when that one breaks.
   const door=what=>{
    const list=['cdn','lb','app'].flatMap(outs),to=works(list)[0];if(!to)return false;
-   for(const e of list)if(e!==to)(e.b.spare=e.b.spare||[]).push(to.b);for(const k of ['photo','read','order'])send(to,k,what[k]);if(is(to.b,'app'))to.b.direct+=what.photo+what.read+what.order;return true};
+   if(what.photo+what.read+what.order>0)list.forEach((e,i)=>{if(e!==to)(e.b.spare=e.b.spare||[]).push(list.slice(0,i).map(x=>x.b).filter(x=>!x.down))});for(const k of ['photo','read','order'])send(to,k,what[k]);if(is(to.b,'app'))to.b.direct+=what.photo+what.read+what.order;return true};
   let lost=0;
   if(is(n,'users')){for(const k in MIX)t[k]=MIX[k];if(!door(t)){lost=1;n.miss='alone'}}
   else if(is(n,'cdn')){const left=t.photo*(n.down?1:1-n.hit*n.warm);if(!door({...t,photo:left})){lost=left+t.read+t.order;n.miss='nowhere'}}
@@ -1825,7 +1827,7 @@ function route(s,dt){
   else if(is(n,'replica')){if(!n.ins.some(e=>is(e.a,'db'))){n.fail=1;n.note='no data';n.say='It’s empty, because no database copies its data to it.'}else if(reach(n)&&n.ins.some(e=>is(e.a,'db')&&e.a.down&&lead(e.a)===n)){n.note='took over';n.say='It took over from the broken database.'}}
   else if(is(n,'queue')){const w=works(n.outs),all=w.reduce((a,e)=>a+e.b.n,0);for(const e of n.outs)e.frac=w.includes(e)?e.b.n/all:0;for(const e of w)send(e,'mail',t.mail*e.b.n/all);if(!n.outs.length){n.flag=true;n.note='nobody takes jobs out';n.say='Nobody takes the jobs out.';n.miss='noworker'}}
   else if(is(n,'worker')){if(!n.outs.length){n.fail=1;n.note='can’t send emails';n.say='It has no way to send an email.';n.miss='nomail'}else spread(works(n.outs),'mail',t.mail)}
-  if(tot)n.spare=null;if(n.spare&&!n.down&&!n.hurt){n.note='spare';n.say=`A spare: it takes over when ${n.spare.map(x=>(/\d$/.test(x.name)?'':'the ')+low(x.name)).join(' or ')} breaks.`+(is(n,'app')?' With a load balancer in front, both work.':'')}
+  if(tot)n.spare=null;if(n.spare&&!n.down&&!n.hurt){n.note='spare';const the=x=>(/\d$/.test(x.name)?'':'the ')+low(x.name);n.say=`A spare: it takes over when ${[...new Set(n.spare.map(g=>g.length>1?g.map(the).join(' and ')+' are broken':the(g[0])+' breaks'))].join(', or when ')}.`+(is(n,'app')?' With a load balancer in front, both work.':'')}
   if(tot||is(n,'users')){
    const all=is(n,'users')?1:tot;if(lost)n.fail=Math.min(1,lost/all);
    for(const [e,kind,amount] of sent){n.split[e.b.id]+=n.fail<1?amount/all/(1-n.fail):0;T.get(e.b)[kind]+=amount*kept}
@@ -1841,11 +1843,11 @@ function troubles(s){
  const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix:(fix||'').split(/(?<=\.) /).filter(fits).join(' ')}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
  // The part that could help may be there already, without the connection it needs. Then that connection is the advice.
  const some=t=>s.nodes.some(n=>is(n,t)),onlyOrders=n=>{const m=s.f.mix.get(n),all=m.read+m.order;return all>0&&n.in*m.order/all>n.capT};
- const list=l=>l.map(the).join(' and '),joined=(a,b)=>a.outs.some(e=>e.b===b),free=t=>s.nodes.find(x=>is(x,t)&&!x.down&&!x.ins.some(e=>is(e.a,'app')));
+ const list=l=>l.map(the).join(' and '),joined=(a,b)=>a.outs.some(e=>e.b===b),queue=s.nodes.find(x=>is(x,'queue')&&!x.down);
  const twin=(n,from)=>{const x=s.nodes.find(x=>x!==n&&x.d.t===n.d.t&&!x.down&&from.some(f=>!joined(f,x)));return x?`Connect ${list(from.filter(f=>!joined(f,x)))} to ${the(x)} too.`:''};
  // The first part of these kinds that can take visitors further.
  const entry=(...kinds)=>{const all=kinds.flatMap(t=>s.nodes.filter(x=>is(x,t)&&!x.down));return all.find(x=>x.outs.length)||all[all.length-1]};
- const senders=n=>n.ins.filter(e=>e.flow>0).map(e=>e.a);
+ const senders=n=>n.ins.filter(e=>e.flow>0).map(e=>e.a),servers=s.nodes.filter(x=>is(x,'app')&&x.in>0&&!x.down);
  const front=n=>{ // a load balancer for a part that visitors, or the CDN, reach directly
   const lb=s.nodes.find(x=>is(x,'lb')&&!x.down),f=senders(n).find(a=>is(a,'users')||is(a,'cdn'));if(!lb||!f)return '';
   return [joined(f,lb)?'':`Connect ${the(f)} to ${the(lb)}.`,joined(lb,n)?'':`Connect ${the(lb)} to ${the(n)}.`].filter(Boolean).join(' ')};
@@ -1858,7 +1860,9 @@ function troubles(s){
    const lb=front(n);if(n.direct&&s.nodes.some(x=>x!==n&&is(x,'app')&&x.spare))return `Visitors know one address, and it leads here. ${lb||'Put a load balancer in front of all your servers.'}`;
    const other=twin(n,senders(n).filter(a=>is(a,'lb'))),cdns=s.nodes.filter(x=>is(x,'cdn'));if(other)return other;
    return `${lb?`${lb} Then more servers can share the work.`:'More servers behind a load balancer share the work.'}${!cdns.length?' A CDN takes the photos away from them.':cdns.some(x=>x.ins.length)?'':' Connect the visitors to your CDN, and it takes the photos away from them.'}`}
-  const idle=free('cache')||free('replica');if(idle&&(is(n,'replica')||is(n,'db')&&n.in>0&&!onlyOrders(n)))return `Connect your servers to ${the(idle)}: it can answer ${is(idle,'cache')?'the popular reads':'reads'}.`;
+  if(is(n,'replica')||is(n,'db')&&n.in>0&&!onlyOrders(n))for(const t of ['cache','replica']){
+   const x=s.nodes.find(x=>is(x,t)&&!x.down),far=x&&servers.filter(a=>!joined(a,x));
+   if(x&&x!==n&&far.length)return `Connect ${far.length===servers.length?'your servers':list(far)} to ${the(x)}${far.length===servers.length?'':' too'}: it can answer ${t==='cache'?'the popular reads':'reads'}.`}
   if(is(n,'replica'))return 'Add another replica, or put a cache in front.';if(is(n,'notify'))return 'Send fewer emails at once, with a queue.';if(!is(n,'db'))return '';
   if(onlyOrders(n))return 'The orders alone are too many, and replicas can’t take those. A second database can share them.';
   return n.ins.some(e=>is(e.a,'app')&&to(e.a,'cache').length)?'Replicas can answer the reads that are left.':'Take reads away from it: a cache answers the popular ones, and replicas can answer the rest.'};
@@ -1871,14 +1875,14 @@ function troubles(s){
   else if(n.miss==='nodata'&&on)add(n,lost,`${n.name} has no database, so pages and orders fail.`,some('db')?'Connect it to your database.':'Add a database, and connect them.');
   else if(n.miss==='readonly'&&on)add(n,lost,`Orders fail at ${the(n)}, because replicas only answer reads.`,`Connect ${the(n)} to the database itself too.`);
   else if(n.miss==='noworker'&&on)add(n,.5,'Jobs go into the queue, and nobody takes them out.',some('worker')?'Connect it to your worker.':'Add a worker, and connect them.');
-  else if(n.miss==='nomail'&&on)add(n,.4,`${n.name} has no way to send an email.`,'Connect it to the email service.');
+  else if(n.miss==='nomail'&&on)add(n,.4,`${n.name} has no way to send an email.`,some('notify')?'Connect it to the email service.':'Add an email service, and connect them.');
   if(is(n,'app')&&!n.down&&n.in>0&&some('notify')&&!to(n,'queue').length&&!to(n,'notify').length)add(n,.35,`${n.name} doesn’t hand its emails to anyone, so they never go out.`,some('queue')?'Connect it to the queue.':'Connect it to the email service. Or use a queue, with a worker that sends them.');
-  if(is(n,'replica')&&!n.ins.some(e=>is(e.a,'db'))&&n.ins.length)add(n,.2,`${n.name} is empty, because no database copies its data to it.`,'Connect it to the database.');
+  if(is(n,'replica')&&!n.ins.some(e=>is(e.a,'db'))&&n.ins.length)add(n,.2,`${n.name} is empty, because no database copies its data to it.`,some('db')?'Connect it to the database.':'Add a database, and connect them.');
   if(n.down&&is(n,'queue')&&on)add(n,.5,`${n.name} is broken, so the emails get lost.`,twin(n,senders(n))||'Repair it, or give your servers a second queue.');
   else if(n.down&&!n.bypass&&lost>.5){
    const lead=is(n,'db')&&s.f.lead(n),far=lead&&n.ins.map(e=>e.a).filter(a=>is(a,'app')&&!to(a,'replica').includes(lead));
    if(far&&far.length&&far.length<n.ins.length)add(n,lost,`${lead.name} took over from ${the(n)}, but ${far.map(the).join(' and ')} can’t reach it.`,'Connect them.');
-   else add(n,lost,`${n.name} is broken, and nothing takes its place.`,is(n,'db')?rescue(n):twin(n,senders(n))||(is(n,'lb')?'Give visitors a second load balancer.':is(n,'notify')?free('queue')?`Connect ${list(senders(n).filter(a=>is(a,'app')))} to ${the(free('queue'))}, so customers don’t notice.`:'Put the emails on a queue, so customers don’t notice.':'Have more than one of them.'));
+   else add(n,lost,`${n.name} is broken, and nothing takes its place.`,is(n,'db')?rescue(n):twin(n,senders(n))||(is(n,'lb')?'Give visitors a second load balancer.':is(n,'notify')?queue?`Connect ${list(senders(n).filter(a=>is(a,'app')))} to ${the(queue)}, so customers don’t notice.`:'Put the emails on a queue, so customers don’t notice.':'Have more than one of them.'));
   }
   else if(!n.down&&n.util>1&&!n.q){
    // What a worker takes from a queue includes jobs that were waiting. Only the new ones say whether it can keep up.
@@ -1890,7 +1894,7 @@ function troubles(s){
   if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>!e.b.capT)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
  }
  const apps=s.nodes.filter(n=>is(n,'app')&&n.in>0&&!n.down),slow=apps.find(n=>n.outs.some(e=>is(e.b,'notify')&&e.flow>0&&!e.b.down)),key=n=>to(n,'db').map(x=>x.id).sort().join(),own=apps.filter(key),odd=own.find(n=>key(n)!==key(own[0]));
- if(slow)add(slow,.1,'Everyone who orders waits almost a second for the email to go out.',free('queue')?`Connect ${the(slow)} to ${the(free('queue'))}, and let a worker send the email.`:'Put the email on a queue, and let a worker send it.');
+ if(slow)add(slow,.1,'Everyone who orders waits almost a second for the email to go out.',queue?`Connect ${the(slow)} to ${the(queue)}, and let a worker send the email.`:'Put the email on a queue, and let a worker send it.');
  if(odd)add(odd,.45,cap(`${the(own[0])} and ${the(odd)} save orders in different databases, so each knows only a part of them.`),'Connect both to the same databases.');
  return out.sort((a,b)=>b.lost-a.lost);
 }
@@ -1904,7 +1908,15 @@ function thrift(s){
  const n=t=>s.nodes.filter(x=>x.d.t===t),idle=s.nodes.filter(x=>KIT[x.d.t].many&&x.n>1&&x.util<.6).sort((a,b)=>a.util-b.util)[0];
  if(!n('cdn').some(x=>x.in>0))return n('cdn').length?'Connect the visitors to your CDN. It takes half of the requests away from your servers, so you need fewer of them.':`A CDN costs ${KIT.cdn.price} coins, and takes half of the requests away from your servers. Then you need fewer of them.`;
  if(!n('cache').some(x=>x.in>0)&&(n('replica').length||n('db').length>1))return n('cache').length?`Connect your servers to the cache. It answers most of the reads, and a replica costs ${KIT.replica.price} coins.`:`A cache costs ${KIT.cache.price} coins and answers most of the reads. A replica costs ${KIT.replica.price}, and you may not need any then.`;
- const spare=s.nodes.find(x=>KIT[x.d.t].price&&!(x.in>0));if(spare&&!s.def.kit.includes('queue'))return `${spare.name} does nothing here. Without it, you save ${KIT[spare.d.t].price*spare.n} coins.`;
+ const cache=n('cache')[0],far=cache&&(n('replica').length||n('db').length>1)?n('app').filter(x=>x.in>0&&!x.outs.some(e=>e.b===cache)):[];if(far.length)return `Connect ${far.map(x=>low(x.name)).join(' and ')} to the cache too. It answers most of the reads, and a replica costs ${KIT.replica.price} coins.`;
+ const breaks=s.test.list.some(g=>g.each),spare=s.nodes.find(x=>KIT[x.d.t].price&&!(x.in>0));if(spare&&!breaks)return `${spare.name} does nothing here. Without it, you save ${KIT[spare.d.t].price*spare.n} coins.`;
+ // What the parts of one kind do together, against what they can take. When parts break in a test, you need more than that.
+ const sum=(l,f)=>l.reduce((a,x)=>a+f(x),0),db=n('db'),rep=n('replica').filter(x=>x.in>0),app=n('app').filter(x=>x.in>0),room=sum(db,x=>x.capT-x.in),most=Math.max(...app.map(x=>x.util)),need=Math.ceil(sum(app,x=>x.n)*most/.97);
+ if(!breaks){
+  if(rep.length&&sum(rep,x=>x.in)<room)return `Your ${db.length>1?'databases':'database'} can answer these reads alone. Without the ${rep.length>1||rep[0].n>1?'replicas':'replica'}, you save ${KIT.replica.price*sum(rep,x=>x.n)} coins.`;
+  if(db.length>1&&sum(db,x=>x.in)<db[0].capT)return `One database can do all of this work. Without ${low(db[db.length-1].name)}, you save ${KIT.db.price} coins.`;
+  if(need<sum(app,x=>x.n))return `You have ${sum(app,x=>x.n)} servers, and ${need} can do the work. That saves ${KIT.app.price*(sum(app,x=>x.n)-need)} coins.`;
+ }
  return idle?`${/\d$/.test(idle.name)?`${idle.name} is`:`Your ${idle.n} ${low(idle.name)}s are`} only ${Math.round(idle.util*100)}% busy, so you need fewer.`:'Tap a part to see how busy it is. One that has little to do is one you can take out.';
 }
 function stepTest(T,s,dt){
@@ -4114,10 +4126,10 @@ function drawPanel(){
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
  b.innerHTML=`<button class="btn back" data-act="ov" data-f="a-ov">${ls?'← Back to the lesson':'← Back'}</button>
  <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${md(aboutExp(x))}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
- ${tracing()?sec('What it does','what'):`<div class="ubar"${n.d.whole?' hidden':''}><i id="st-bar"></i></div><p class="note" id="st-note"></p>
+ ${tracing()?sec('What it does','what'):`<div class="ubar"${n.d.whole||n.k==='client'?' hidden':''}><i id="st-bar"></i></div><p class="note" id="st-note"></p>
  <div class="acts">
   ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" data-f="a-minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" data-f="a-plus" aria-label="Add an instance">+</button></div>`:''}
-  ${n.d.whole?'':`<button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>`}
+  ${n.d.whole||n.k==='client'?'':`<button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>`}
   ${n.inside&&!stack.length?`<button class="btn" data-act="inside" data-f="a-inside">Look inside</button>`:''}
  </div>
  ${sec('What it does','what')}
@@ -4156,13 +4168,14 @@ function updPanel(){
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
  for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
- if(!t.length)t.push(n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':n.util>1?'Full.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
+ if(!t.length)t.push(n.k==='client'?`They send ${fmt(n.in)} requests a second.`:n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':n.util>1?'Full.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
  $('st-note').textContent=t.join(' ');
 }
 function act(a){
  const n=sel&&cur.N[sel];
  if(a==='ov'){select(null);return}
  if(!n)return;
+ if(a!=='inside')wake();
  if(a==='minus'&&n.n>1){n.n--;n.n0=n.n;log(`${n.name}: ${n.n} instance${n.n>1?'s':''}`)}
  if(a==='plus'&&n.n<16){n.n++;n.n0=n.n;log(`${n.name}: ${n.n} instances`)}
  if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one left: use Break it instead')}
@@ -4239,17 +4252,19 @@ const rate=v=>fmt(v)+'/s',lo=()=>cur.base/10,hi=()=>cur.base*20;
 const showRate=()=>{const t=$('traffic');t.style.setProperty('--p',t.value/10+'%');t.setAttribute('aria-valuetext',$('tv').textContent=rate(cur.traffic));$('tv').dataset.v=cur.traffic};
 function syncSlider(){$('traffic').value=Math.round(1000*Math.log(cur.traffic/lo())/Math.log(hi()/lo()));showRate()}
 setTraffic=v=>{cur.traffic=clamp(v,lo(),hi());syncSlider()};
-$('traffic').addEventListener('input',e=>{if((ls||bd)&&!G.play)setPlay(true);if(testing())stopTest('The test stopped, because you changed the traffic.');cur.traffic=lo()*Math.pow(hi()/lo(),e.target.value/1000);showRate()});
+$('traffic').addEventListener('input',e=>{if(ls||bd){if(!G.play)setPlay(true)}else wake();if(testing())stopTest('The test stopped, because you changed the traffic.');cur.traffic=lo()*Math.pow(hi()/lo(),e.target.value/1000);showRate()});
 const pauseI='<svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg>',playI='<svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg>';
 const pace=()=>testing()?4:ls||bd?1:G.speed; // the speed button is only there in Explore
-function setPlay(v){G.play=v;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play')}
-setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. Press play to run the simulation.');
-$('play').onclick=()=>setPlay(!G.play);
+// With reduced motion the model starts paused. Anything you change starts it, or nothing would happen. If you pressed Pause yourself, it stays paused.
+const wake=()=>{if(!G.play&&!G.held)setPlay(true)};
+function setPlay(v){G.play=v;G.held=false;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play')}
+setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. It starts when you press play or change something.');
+$('play').onclick=()=>{setPlay(!G.play);G.held=!G.play};
 const setSpeed=v=>{G.speed=v;$('spd').textContent=`Speed ${v}×`},setDaily=v=>{G.daily=v;$('daily').setAttribute('aria-pressed',v)};
 const quiet=()=>{setDaily(false);G.hand=false;setAuto(false);setSpeed(1)}; // every button under Controls back to how it was
 $('spd').onclick=()=>setSpeed(G.speed===1?2:G.speed===2?4:1);
-$('spike').onclick=()=>spike(cur);
-$('daily').onclick=()=>{setDaily(!G.daily);log(G.daily?'Daily cycle on: one simulated day every 2 minutes at 1×':'Daily cycle off')};
+$('spike').onclick=()=>{wake();spike(cur)};
+$('daily').onclick=()=>{wake();setDaily(!G.daily);log(G.daily?'Daily cycle on: one simulated day every 2 minutes at 1×':'Daily cycle off')};
 setAuto=v=>{G.auto=v;$('auto').setAttribute('aria-pressed',v)};
 $('auto').onclick=()=>{G.hand=!G.auto;setAuto(G.hand);log(G.auto?'Autoscaling on: scales out above 75% busy, new instances need about 8 s to boot':'Autoscaling off')};
 $('reset').onclick=()=>{quiet();resetScene();log('Reset')};
@@ -4259,7 +4274,7 @@ $('guide').onclick=()=>{if($('panel').classList.contains('open')){closeSheet();r
 $('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&slipped(e,b,b.id||b.dataset.tg||b.dataset.ev)){e.preventDefault();e.stopPropagation()}},true);
 renderChips=()=>{const d=cur.def;$('evs').innerHTML=(d.toggles||[]).map(t=>`<button class="chip" data-tg="${t.id}" aria-pressed="${!!cur.tog[t.id]}">${t.label}</button>`).join('')+(d.events||[]).map((e,i)=>`<button class="chip ev" data-ev="${i}">${e.label}${e.secs?` · ${e.secs} s`:''}</button>`).join('')};
 fireEvent=i=>{const e=cur.def.events[i];if(e.secs){if(cur.timers.some(x=>x.ev===e))return;e.on(cur);cur.timers.push({ev:e,end:cur.t+e.secs,off:e.off});log(`${e.label} for ${e.secs} s`)}else e.run(cur)};
-$('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+$('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;wake();
  if(b.dataset.tg){const id=b.dataset.tg;cur.tog[id]=!cur.tog[id];b.setAttribute('aria-pressed',cur.tog[id]);const t=cur.def.toggles.find(x=>x.id===id);log(`${t.label}: ${cur.tog[id]?'on':'off'}`)}
  else if(b.dataset.ev!=null)fireEvent(+b.dataset.ev)});
 function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=()=>{zoomOut();if(history.state&&history.state.tap)history.back();else location.replace('#'+scId)};const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(canReturn()){const b=document.createElement('button');b.textContent=from.i!=null?`← Lesson ${from.i+1}`:'← Your system';b.onclick=comeBack;c.append(b)}}

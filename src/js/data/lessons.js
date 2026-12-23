@@ -184,7 +184,7 @@ const LESSONS=[
 
 {t:'Do it later',stat:'lat',star:['q','wk'],full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
-  return {traffic:200,entry:[['u',1]],hook:s=>{if(s.N.wk)s.N.wk.n=k.w},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
+  return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
  intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
  try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
@@ -197,11 +197,11 @@ const LESSONS=[
   {go:'q>wk',say:'email for order 981',t:'Somewhere else runs a **worker**: a separate program that takes jobs from the queue, one after another.'},
   {go:'wk>mail',say:'Thanks for your order!',t:'The worker sends the email, and nobody is waiting. If it fails, the job can be tried again later.'}],
  say:'Compare “now” with “later”, then stop the workers.',
- knobs:[{id:'later',label:'Send the email later',sw:1,re:1},{id:'w',label:'Workers',vals:[1,2,3,4]}],
+ knobs:[{id:'later',label:'Send the email later',sw:1,re:1},{id:'w',label:'Workers',vals:[0,1,2,3,4]}],
  tasks:[{t:'Turn the switch off and watch Avg latency.',b:'Do it for me',run:a=>a.set('later',false),ok:(s,k)=>!k.later&&s.avg>700,
    then:'Every customer waits for the email again. One line decides who waits: the customer or a worker.'},
-  {t:'Turn it back on, then stop all the workers. Watch the belt.',b:'Stop the workers',run:a=>{a.set('later',true);a.down('wk')},ok:(s,k)=>k.later&&s.N.wk.down&&s.N.q.bl>400&&s.err<.01,
-   then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>a.down('wk',false),isDown('wk')]}],
+  {t:'Turn it back on, then stop all the workers. Watch the belt.',b:'Stop the workers',run:a=>{a.set('later',true);a.set('w',0);a.down('wk')},ok:(s,k)=>k.later&&s.N.wk.down&&s.N.q.bl>400&&s.err<.01,
+   then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>{a.set('w',2);a.down('wk',false)},isDown('wk')]}],
  recap:{key:'Answer first. Do the slow work later.',cost:'“Later” can be minutes if the pile gets long.||And a job that’s tried again may run twice, so make sure that does no harm.',
   words:[['Queue','a waiting line for jobs'],['Worker','a separate program that does the jobs'],['Asynchronous','carrying on without waiting for the result'],['Retry','trying a failed job again']]}},
 

@@ -85,7 +85,13 @@ async function calm() {
   if (await moving()) errors.push('[reduced motion] something moves during a test');
   await pg.waitForSelector('.task.ok', { timeout: 20000 }).catch(() => errors.push('[reduced motion] a test doesn’t run'));
   await pg.click('[data-m="learn"]'); await pg.click('[data-st="1"]'); await pg.click('[data-nv="1"]'); await pg.waitForTimeout(120); if (await moving()) errors.push('[reduced motion] something moves in the code part');
-  await ctx.close(); step('reduced motion: paused at the start, nothing slides, tests still run');
+  // In Explore, what you change by hand starts the model too, or nothing would happen. A model that you paused yourself stays paused.
+  for (const [what, change] of [['Break it', async () => { await pg.locator('.nl', { hasText: 'Load balancer' }).first().click(); await pg.waitForTimeout(400); await pg.click('[data-act="fail"]'); }], ['the spike', async () => { await pg.click('#ctl'); await pg.click('#spike'); }], ['the traffic', () => pg.evaluate(() => { const t = document.getElementById('traffic'); t.value = 1000; t.dispatchEvent(new Event('input')); })]]) {
+    await pg.goto('about:blank'); await pg.goto(page + '#web'); await pg.waitForTimeout(1200); if (await pg.getAttribute('#play', 'aria-label') !== 'Play') errors.push('[reduced motion] Explore doesn’t start paused'); await change(); await pg.waitForTimeout(6000);
+    const ok = parseInt(await pg.textContent('#h-ok').catch(() => '100')); if (await pg.getAttribute('#play', 'aria-label') !== 'Pause' || !(ok < 97)) errors.push(`[reduced motion] ${what} changes nothing: ${ok}% answered`);
+  }
+  await pg.click('#play'); await pg.waitForTimeout(400); await pg.locator('.nl', { hasText: 'Load balancer' }).first().click(); await pg.waitForTimeout(400); await pg.click('[data-act="fail"]'); await pg.waitForTimeout(300); if (await pg.getAttribute('#play', 'aria-label') !== 'Play') errors.push('[reduced motion] a model you paused starts by itself');
+  await ctx.close(); step('reduced motion: paused at the start, nothing slides, tests still run, and a change starts the model');
 }
 
 // Whatever you do, the page itself stays where it is: only the panel scrolls. With reduced motion there are no slides to hide a jump.

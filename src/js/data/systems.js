@@ -17,7 +17,7 @@ web:{title:'Web app fundamentals',traffic:8000,
  entry:[['u',1]],
  toggles:[{id:'fo',label:'Auto-failover',on:1}],
  events:[{label:'Restart cache cold',run:s=>{const c=s.N.cache;c.down=false;c.warm=0;log('Cache restarted empty: its hit rate climbs as it warms up')}}],
- hook:(s,dt)=>{const p=s.N.db;if(p.down&&s.tog.fo){p.fo=(p.fo||0)+dt;if(p.fo>10){p.down=false;p.fo=0;const r=s.N.rep;if(r.n>1){r.n--;r.n0=Math.min(r.n0,r.n)}log('Failover: a read replica was promoted to primary')}}else p.fo=0},
+ hook:(s,dt)=>{const p=s.N.db;if(p.down&&s.tog.fo&&!s.N.rep.down){p.fo=(p.fo||0)+dt;if(p.fo>10){p.down=false;p.fo=0;const r=s.N.rep;if(r.n>1){r.n--;r.n0=Math.min(r.n0,r.n)}log('Failover: a read replica was promoted to primary')}}else p.fo=0},
  exps:[
   {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then repair the cache: it comes back empty, so it needs a while to help again.',run:s=>{s.N.cache.down=true;select('cache')}},
   {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',alt:{id:'auto',d:'The new servers need about 8 s to boot, so the first half of the spike still hurts. Then nearly everyone gets an answer, and the primary database is the next to fill up.'},run:s=>spike(s)},

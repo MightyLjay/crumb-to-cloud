@@ -272,7 +272,7 @@ function serversNeeded(traffic) {
   if(r.table.every(x=>x==null))return 'The cloud didn’t get a number, so it stays at one server. Did you `return` one?';
   if(few>=0)return n==null?`At ${t} requests a second the cloud didn’t get a number.`:n%1&&Math.ceil(n)*500>=few*50?`At ${t} requests a second you asked for ${+n.toFixed(1)} servers. There are no half servers, so the cloud starts ${got(n)}, and that’s too few. Round up.`:`At ${t} requests a second you start ${got(n)} server${got(n)===1?'':'s'}, and ${got(n)===1?'it':'they'} can answer only ${(got(n)*500).toLocaleString('en-US')}.`;
   const much=r.table.findIndex((x,i)=>i<=60&&WRITE[8].waste(got(x),i*50));
-  return much<0?'':`Nobody has to wait, but at ${much*50} requests a second you pay for ${got(r.table[much])} servers when ${Math.max(1,Math.ceil(much/10))===1?'one is':Math.ceil(much/10)+' are'} enough.`},
+  return much<0?'':`Nobody has to wait, but at ${(much*50).toLocaleString('en-US')} requests a second you pay for ${got(r.table[much])} servers when ${Math.max(1,Math.ceil(much/10))===1?'one is':Math.ceil(much/10)+' are'} enough.`},
  show:(s,r,dt)=>{const h=s.f.hour=((s.f.hour??8)+dt*1.2)%24;s.mul.u=.1+.9*(.5-.5*Math.cos((h-3)/24*2*Math.PI));s.N.u.note=`${String(Math.floor(h)).padStart(2,'0')}:00`;const a=s.N.app,t=s.traffic*s.mul.u;a.n=WRITE[8].got(r.table[Math.min(r.table.length-1,Math.ceil(t/50))]);a.flag=WRITE[8].waste(a.n,t);a.note=a.flag?'far too many':''},
  crash:(s,word,dt)=>{WRITE[8].show(s,{table:[]},dt);s.N.app.note=word}},
 

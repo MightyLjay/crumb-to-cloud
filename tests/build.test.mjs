@@ -13,7 +13,9 @@ window.play=(text,{traffic=300,secs=20,down=[],from=5,up=0}={})=>{const s=buildS
 window.nine=(k,traffic)=>{const s=buildSim(sceneOf(fromLesson(k)),traffic);for(let i=0;i<200;i++)tick(s,.1);return {ok:1-s.err,lat:s.lat,why:troubles(s)}};
 window.shuffled=(i,text,times)=>{const c=CHALLENGES[i],out=[];for(let k=0;k<times;k++){const d=read(text);for(let a=d.parts.length-1;a>0;a--){const b=(k*7+a*3)%(a+1);[d.parts[a],d.parts[b]]=[d.parts[b],d.parts[a]]}const s=buildSim(sceneOf(d,c.traffic),c.traffic),T=s.test=newTest(c,d);for(let j=0;!T.over&&j<9000;j++)tick(s,.1);out.push(T.ok)}return out};
 window.spare=(text,id,broken)=>{const s=buildSim(sceneOf(read(text),300),300),says=()=>{for(let i=0;i<40;i++)tick(s,.1);return s.N[id].say||''},before=says();s.N[broken].down=true;return [before,says()]};
-window.challenge=(i,text,first)=>{const c=CHALLENGES[i],d=text?read(text):c.start,s=buildSim(sceneOf(d,c.traffic),c.traffic),T=s.test=newTest(c,d);if(first)first(s);let k=0;for(;!T.over&&k<9000;k++)tick(s,.1);return {ok:T.ok,over:T.over,secs:Math.round(k/10),res:T.res,cost:T.cost,left:s.nodes.filter(n=>n.down).map(n=>n.id)}};
+// A stage can break one part of the start design (the email service). The design needs a part with that id, or nothing would break.
+const same=(c,d)=>{for(const g of c.stages)if(g.part&&!d.parts.some(p=>p.id===g.part)){const p=d.parts.find(p=>p.t===c.start.parts.find(x=>x.id===g.part).t);if(!p)continue;const old=p.id;p.id=g.part;for(const l of d.links)for(const k of [0,1])if(l[k]===old)l[k]=g.part}return d};
+window.challenge=(i,text,first)=>{const c=CHALLENGES[i],d=text?same(c,read(text)):c.start,s=buildSim(Object.assign(sceneOf(d,c.traffic),{kit:c.kit}),c.traffic),T=s.test=newTest(c,d);if(first)first(s);let k=0;for(;!T.over&&k<9000;k++)tick(s,.1);return {ok:T.ok,over:T.over,secs:Math.round(k/10),res:T.res,cost:T.cost,left:s.nodes.filter(n=>n.down).map(n=>n.id)}};
 window.advice=(i,text)=>{const c=CHALLENGES[i],out=[];for(const traffic of [c.traffic,c.traffic*4,c.traffic*20]){const d=text?read(text):c.start;for(const down of [null,...d.parts.filter(p=>p.t!=='users').map(p=>p.id)]){const s=buildSim(Object.assign(sceneOf(d,traffic),{kit:c.kit}),traffic);if(down)s.N[down].down=true;for(let k=0;k<80;k++)tick(s,.1);out.push(...troubles(s).map(w=>w.fix))}}return [...new Set(out)]};
 `);
 const near = (a, b, tol = .02) => Math.abs(a - b) <= tol;
@@ -119,6 +121,10 @@ for (const [d, want, not] of [ // the tips a fresh pair of eyes got stuck on
   const r = await pg.evaluate(d => window.challenge(4, d), d), fix = r.res.find(x => !x.ok)?.trouble?.fix || ''; left++; if (!want.test(fix) || not.test(fix)) errors.push(`challenge 5, ${d}: “${fix}”`);
 }
 { const r = await pg.evaluate(() => window.spare('users>cdn cdn>lb users>lb2 lb>app lb2>app app>db', 'lb2', 'lb')); if (r.some(t => !/takes over when the CDN breaks/.test(t))) errors.push(`a spare that can’t stand in for load balancer 1: “${r.join('” “')}”`); }
+for (const [i, d, want] of [ // two servers, and only one of them uses what would help
+  [2, 'users>cdn cdn>lb lb>app*4 lb>app2*4 app>db app2>db app>cache', /^Connect server 2 to the cache too/], [3, 'users>lb lb>app*4 lb>app2 app>db app2>db app>queue app2>notify queue>worker*2 worker>notify', /^Connect server 2 to the queue/]]) {
+  const r = await pg.evaluate(([i, d]) => window.challenge(i, d), [i, d]), fix = r.res.find(x => !x.ok)?.trouble?.fix || ''; left++; if (!want.test(fix)) errors.push(`challenge ${i + 1}, ${d}: “${fix}”`);
+}
 step(`${left} designs with a connection missing: the advice says which one`);
 // The verdict depends on the design, never on the order you placed things in, on what broke before, or on a cold cache.
 const order = await pg.evaluate(() => window.shuffled(4, 'users>cdn cdn>lb cdn>lb2 lb>app*6 lb2>app app>cache app>db app>replica*2 db>replica', 12));
