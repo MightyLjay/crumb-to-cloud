@@ -82,7 +82,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .task>p:first-child{font-weight:600}
 .task .btn{background:var(--panel)}.task:not(.ok) .btn{background:var(--em);color:var(--dk)}.task:not(.ok) [data-do]:not([data-do=run]){background:var(--panel);color:var(--ink)}
 .was{margin-top:12px;font-size:15px}.was summary{display:flex;align-items:center;cursor:pointer;min-height:44px;color:var(--mute);font-weight:600;list-style:none}.was summary::-webkit-details-marker{display:none}.was p{margin:4px 0 0 27px}
-.task svg,.was svg{width:20px;height:20px;margin:0 7px -4px 0;fill:none;stroke:var(--em);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.task svg,.was svg{flex:none;width:20px;height:20px;margin:0 7px -4px 0;fill:none;stroke:var(--em);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .task.ok .btn{margin-top:10px}
 .ask{display:flex;gap:8px;margin-top:14px}
 .ask input{flex:1;height:44px;padding:0 12px;border:1.5px solid var(--mute);border-radius:10px;background:var(--panel);font-size:16px}

@@ -164,11 +164,9 @@ function partPanel(p){
 const nextTo=t=>{const list=chal().kit.filter(k=>k!==t&&(KIT[t].to.includes(k)||KIT[k].to.includes(t))).slice(0,2).map(k=>'a '+(((KIT[k].more||{}).label)||EASY[k].label).toLowerCase().replace('cdn','CDN'));return list.join(' or ')||'another part'};
 const linkPanel=()=>`<div class="ph"><button class="btn" data-b="nolink" data-f="home" aria-label="Cancel">←</button><h2>Connect ${esc(cur.N[bd.link].name)} to…</h2></div><p>Tap a part in the model, or pick one here.</p><div class="cn can">${chips(mates(bd.link).filter(q=>!linked(bd.d,bd.link,q.id)&&!linked(bd.d,q.id,bd.link)),'join','+','Connect to')}</div>${bar()}`;
 const edgePanel=()=>`<div class="ph"><button class="btn" data-b="home" data-f="home" aria-label="Back to all parts">←</button><h2>${esc(cur.N[bd.edge[0]].name)} to ${esc(cur.N[bd.edge[1]].name).replace(/^(?!CDN)./,c=>c.toLowerCase())}</h2></div><p id="b-flow"></p><div class="acts"><button class="btn warn" data-b="cut" data-f="cut">Remove this connection</button></div>${bar()}`;
-let hitAt={t:0};
 $('pbody').addEventListener('click',e=>{
  if(!bd)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.b;
- // The first click of a double click may have put another button under the mouse. The second one isn't meant for that.
- if(e.detail){const h=hitAt,now=performance.now();hitAt={f:d.f,t:now,x:e.clientX,y:e.clientY};if(h.f!==d.f&&now-h.t<350&&Math.hypot(h.x-e.clientX,h.y-e.clientY)<12){hitAt.f=h.f;return}}
+ if(slipped(e,b,d.f))return;
  if(d.add){addPart(d.add);return}
  if(d.join){join(bd.link||sel,d.join);return}
  if(d.cut){const r=pair(bd.d,sel,d.cut);cut(...r);return}

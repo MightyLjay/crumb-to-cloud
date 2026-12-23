@@ -42,7 +42,7 @@ function world(){
    const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
    const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
    const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status:c=>{out.status=Number(c);return res},json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
-    sendStatus:c=>{out.status=Number(c);return end({})},writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
+    sendStatus:c=>{out.status=Number(c);return end({})},writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
    // Middleware first, then the route: each one goes on only if the one before called next().
    const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else on=true});if(!on)break}await ended}; // an answer may still come after the function has returned
@@ -53,7 +53,7 @@ function world(){
  const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  Math.random=random; // the same line always gets the same verdict
- return {post,say,w:{now:()=>now,wait,run,goTo,later,server,say,random},names:{setTimeout:later,setInterval:again,clearTimeout:stop,clearInterval:stop,Date:Clock,performance:{now:()=>now},AbortSignal:signal,
+ return {post,say,w:{now:()=>now,wait,run,goTo,later,server,say,random,signal},names:{setTimeout:later,setInterval:again,clearTimeout:stop,clearInterval:stop,Date:Clock,performance:{now:()=>now},AbortSignal:signal,
   self:undefined,globalThis:undefined,postMessage:undefined,fetch:undefined,close:undefined,console:new Proxy({},{get:()=>()=>{}})}};
 }
 const HIDDEN='setTimeout setInterval clearTimeout clearInterval Date performance AbortSignal self globalThis postMessage fetch close console';

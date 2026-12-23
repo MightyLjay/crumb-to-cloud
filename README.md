@@ -37,6 +37,7 @@ Bigger systems: a web app, a sharded backend, Netflix-style streaming, WhatsApp-
 - Tap a component to see what it works like and what it does. The rest of the model fades back while you read.
 - Double-tap a component to look inside it.
 - Run an experiment that breaks something, and watch latency, errors and queues react over time.
+- Look up the hard words: every screen lists the ones it uses, each in one plain sentence.
 - Open Controls to spike the traffic, run a daily cycle or turn on autoscaling.
 
 The screen stays quiet until something happens: a number appears next to a component only when it gets busy or breaks.
@@ -60,6 +61,6 @@ npm install
 npx playwright install chromium
 npm run build     # joins src/ into the single index.html
 npm run lint
-npm test          # checks everything in a headless browser, in about 5 minutes
+npm test          # checks everything in a headless browser, in about 7 minutes
 npm run serve     # http://localhost:5173
 ```

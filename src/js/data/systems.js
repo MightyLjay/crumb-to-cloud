@@ -35,9 +35,9 @@ tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
   {id:'big',t:'db',label:'Long order lists',x:7,z:4,obj:'cabinet',inside:null,cap:200,lat:2200,like:['a filing cabinet','A folder with 5,000 sheets takes a while.'],what:'The orders of customers who buy a lot. The database reads all 5,000 rows, although the screen shows 20.'}],
  entry:[['u',1]],toggles:[],events:[],
  exps:[
-  {t:'Add four servers',d:'The average drops a little, and p99 stays as bad as it was. The servers weren’t the slow part.',run:s=>{const n=s.N.app;n.n=n.n0=6}},
+  {t:'Add four servers',d:'The average hardly changes, and p99 stays as bad as it was. The servers weren’t the slow part.',run:s=>{const n=s.N.app;n.n=n.n0=6}},
   {t:'Show 20 orders at a time',d:'Now p99 is good too. The database reads 20 orders for everyone, and a “Next” button gets more: that’s called **pagination**.',run:s=>{s.N.big.latMul=.01}},
-  {t:'Get more big customers',d:'Now 10 in 100 have a long list, and p95 shows it too. The average is three times as high, but it still doesn’t look alarming.',run:s=>{s.N.app.split={few:.9,big:.1}}}]},
+  {t:'Get more big customers',d:'Now 10 in 100 have a long list, and p95 shows it too. The average is more than three times as high, but it still doesn’t look alarming.',run:s=>{s.N.app.split={few:.9,big:.1}}}]},
 
 scale:{title:'Shards, queues and hot keys',traffic:5000,
  sum:'One database can’t take all the writes any more, so the data is split and slow work waits in a queue.||Data is split into shards by key. Slow side work moves onto a queue so users don’t wait for it.',

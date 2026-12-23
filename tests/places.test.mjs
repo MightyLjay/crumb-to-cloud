@@ -35,7 +35,7 @@ await Promise.all([
   })(),
   (async () => { // your own shop
     const { pg } = await open(DESK, '#lesson-9', 'shop', null, url);
-    for (const n of [1, 2]) { await pg.click('[data-do="run"]'); await pg.click('[data-do="do"]'); await pg.waitForFunction(n => window.lab.ls.done.size >= n, n, { timeout: 20000 }); }
+    for (const n of [1, 2]) { await pg.click('[data-do="run"]'); await pg.waitForTimeout(400); /* the next button comes up in the same place */ await pg.click('[data-do="do"]'); await pg.waitForFunction(n => window.lab.ls.done.size >= n, n, { timeout: 20000 }); }
     await awayAndBack(pg, 'the shop');
     const was = await now(pg);
     await pg.click('[data-p="recap"]'); await pg.waitForTimeout(400); await pg.click('[data-keep]'); await pg.waitForTimeout(900);

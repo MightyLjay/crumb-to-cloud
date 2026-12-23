@@ -125,11 +125,13 @@ const knobBox=kb=>{
  const i=kb.vals.indexOf(v),b=(d,t,w)=>`<button data-kb="${kb.id}" data-d="${d}" data-f="k-${kb.id}${d}" aria-label="${w} ${kb.label}" ${kb.vals[i+d]===undefined?'disabled':''}>${t}</button>`;
  return `<div class="knob"><span>${kb.label}</span><div class="stepper">${b(-1,'−','Lower:')}<output>${kb.show?kb.show(v):v}</output>${b(1,'+','Raise:')}</div></div>`;
 };
+// An undo button stays until it's used, or until nothing is broken any more. fix[2] says whether it still is.
 const taskBox=list=>list.map((t,i)=>{
  const ok=ls.done.has(i);if(i>ls.done.size)return '';const bt=(k,x,c='')=>`<button class="btn ${c}" data-f="t-${k}${i}" data-do="${k}" data-i="${i}">${x}</button>`;
  const tick='<svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>',key=`${ls.i}${ls.kind}${i}`;
- if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>`;
- return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${t.fix&&!ls.undone.has(i)?bt('fix',t.fix[0]):''}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
+ const undo=ok&&t.fix&&!ls.undone.has(i)&&(!t.fix[2]||t.fix[2](cur))?bt('fix',t.fix[0]):'';
+ if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>${undo?`<div class="acts late">${undo}</div>`:''}`;
+ return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${undo}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
 function renderLesson(){
  const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
  const body={
@@ -158,8 +160,15 @@ function turn(d){
  if(d>0&&!LESSONS[ls.i+1]){loadScenario('web');return}
  goLesson(ls.i+d,d<0?stepsOf(LESSONS[ls.i-1]).length-1:0);
 }
+// The first click of a double click may have put another button under the mouse. The second one isn't meant for that.
+// what: something that tells the buttons apart, because a redrawn panel has new ones.
+let hitAt={t:-1e3};
+const slipped=(e,b,what)=>{
+ if(!e.detail)return false;const h=hitAt,now=performance.now();hitAt={b,what,t:now,x:e.clientX,y:e.clientY};
+ if(h.b===b||h.what===what||now-h.t>=350||Math.hypot(h.x-e.clientX,h.y-e.clientY)>=12)return false;hitAt.b=h.b;hitAt.what=h.what;return true;
+};
 $('pbody').addEventListener('click',e=>{
- if(!ls)return;const line=e.target.closest('.cl'),b=e.target.closest('button'),le=LESSONS[ls.i];
+ if(!ls)return;const line=e.target.closest('.cl'),b=e.target.closest('button'),le=LESSONS[ls.i];if(b&&slipped(e,b,b.dataset.f+b.textContent))return;
  if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
  if(!b)return;const d=b.dataset;
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}

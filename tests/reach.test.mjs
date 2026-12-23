@@ -84,16 +84,36 @@ async function spoken() {
   await ctx.close(); step('finished tasks, code steps and test results are read out');
 }
 
+// What an earlier task broke, and quick clicks.
+async function late() {
+  const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'late', null, url);
+  // What you leave broken can still be repaired after the next task, and a button never offers to repair what works.
+  for (const [l, bad] of [[4, s => s.f.w > .5], [8, s => !!s.f.crash], [9, s => s.N.a.down]]) {
+    await pg.selectOption('#ls', String(l)); await pg.click('[data-p="change"]'); const broken = () => pg.evaluate(`(${bad})(window.lab.cur)`), offered = () => pg.locator('.late [data-do="fix"]').count(); let most = 0;
+    for (let k = 0; await pg.locator('.task:not(.ok)').count() && k < 12; k++) { const n = await pg.evaluate(() => window.lab.ls.done.size), b = pg.locator('.task:not(.ok) [data-do="do"],.task:not(.ok) [data-do="run"]').last(); await b.click(); await pg.waitForFunction(n => window.lab.ls.done.size > n, n, { timeout: 4000 }).catch(() => 0); await pg.waitForTimeout(400); if (!!await offered() !== (await broken() && !await pg.locator('.task.ok [data-do="fix"]').count())) no('late', `lesson ${l + 1}: ${await offered()} late undo buttons, broken: ${await broken()}`); most = Math.max(most, await offered()); }
+    if (l < 9 && !most) no('late', `lesson ${l + 1}: you can’t repair what an earlier task broke`);
+    if (l === 8) { const word = await pg.evaluate(() => { const L = window.lab, a = L.cur.N.app; L.pick('app'); const t = document.getElementById('st-note').textContent; L.pick(null); return [t, a.n, L.ls.k.srv]; }); if (!word[0].includes(`1 of ${word[2]} is broken`) || word[1] !== word[2] - 1) no('late', `lesson 9, a broken server: ${word}`); }
+    if (most) { await pg.click('.late [data-do="fix"]'); await pg.waitForTimeout(300); if (await broken() || await offered()) no('late', `lesson ${l + 1}: a late repair doesn’t repair`); }
+  }
+  // The second click of a double click doesn't press the button that has just come up under it.
+  for (const l of [1, 5, 10]) {
+    await pg.selectOption('#ls', String(l)); await pg.click('[data-st="0"]'); await pg.waitForTimeout(400); await pg.locator('[data-nv="1"]').scrollIntoViewIfNeeded(); await pg.locator('[data-nv="1"]').dblclick(); await pg.waitForTimeout(150);
+    let at = await pg.evaluate(() => `${window.lab.ls.kind} ${window.lab.ls.step}`); if (at !== 'code 0') no('late', `lesson ${l + 1}: a double click on “Read the code” lands on ${at}`);
+    await pg.waitForTimeout(400); for (let k = 0; k < 3; k++) await pg.click('[data-nv="1"]'); at = await pg.evaluate(() => window.lab.ls.step); if (at !== 3) no('late', `lesson ${l + 1}: three quick clicks on “Next step” lead to step ${at + 1}`);
+  }
+  await ctx.close(); step('what a task broke can be repaired later, and a double click counts once');
+}
+
 // Every task can be finished with only its own buttons, also after undoing the one before. An undo button leaves once it’s used.
 async function unstuck() {
-  let count = 0, undone = 0; const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'unstuck', null, url); await pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); });
+  let count = 0, undone = 0; const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'unstuck', null, url);
   for (let l = 0; l < 12; l++) for (const kind of ['try', 'change']) {
     await pg.selectOption('#ls', String(l)); const tab = pg.locator(`[data-p="${kind}"]`); if (!await tab.count()) continue; await tab.click();
     for (let i = 0; await pg.locator('.task:not(.ok)').count(); i++) {
       const done = n => pg.waitForFunction(n => window.lab.ls.done.size > n, i, { timeout: n }).then(() => true, () => false), name = (await pg.innerText('.task:not(.ok) p')).slice(0, 40);
       let ok = false; for (let k = 0; k < 2 && !ok; k++) { const b = pg.locator('.task:not(.ok) .btn:not([data-do="also"])'); if (!await b.count()) break; await b.click(); ok = await done(k || !await pg.locator('.task:not(.ok) [data-do="do"]').count() ? 25000 : 1500); }
       if (!ok) { no('unstuck', `lesson ${l + 1}, “${name}…”: its buttons don’t finish it`); break; } count++; await pg.waitForTimeout(60);
-      const undo = pg.locator('.task [data-do="fix"]'); if (await undo.count()) { await undo.click(); undone++; await pg.waitForTimeout(60); if (await undo.count()) no('unstuck', `lesson ${l + 1}: “${await undo.innerText()}” stays after it’s used`); }
+      const undo = pg.locator('.task [data-do="fix"]'); if (await undo.count()) { await undo.click(); undone++; await pg.waitForTimeout(400); /* the next button may be in the same place now, and that takes a person a moment too */ if (await undo.count()) no('unstuck', `lesson ${l + 1}: “${await undo.innerText()}” stays after it’s used`); }
     }
     // Your own shop keeps its goals and its visitors while you look at another part.
     if (l === 8) { const at = () => pg.evaluate(() => `${window.lab.ls.done.size} goals, ${Math.round(window.lab.cur.traffic)} a second, ${window.lab.ls.k.srv} servers`), was = await at(); await pg.click('[data-st="1"]'); await pg.click('[data-st="2"]'); await pg.click('[data-st="0"]'); if (await at() !== was) no('unstuck', `lesson 9 forgets your shop: ${was}, then ${await at()}`); }
@@ -146,6 +166,6 @@ async function solid() {
   await ctx.close(); step(`${holes.length} objects have no holes`);
 }
 
-const only = process.env.ONLY, all = { taps, drags, keys, spoken, unstuck, steady, side, solid }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
+const only = process.env.ONLY, all = { unstuck, taps, drags, keys, spoken, late, steady, side, solid }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
 await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const k = queue.shift(), t = Date.now(); await all[k](); if (process.env.SHOW) step(`(${k}: ${Math.round((Date.now() - t) / 1000)} s)`); } }));
 await finish();

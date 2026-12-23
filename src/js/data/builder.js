@@ -124,15 +124,16 @@ function troubles(s){
   if(is(n,'replica'))return 'Add another replica, or put a cache in front.';if(is(n,'notify'))return 'Send fewer emails at once, with a queue.';if(!is(n,'db'))return '';
   const m=s.f.mix.get(n),all=m.read+m.order;if(all&&n.in*m.order/all>n.capT)return 'The orders alone are too many, and replicas can’t take those. A second database can share them.';
   return n.ins.some(e=>is(e.a,'app')&&to(e.a,'cache').length)?'Replicas can answer the reads that are left.':'Take reads away from it: a cache answers the popular ones, and replicas can answer the rest.'};
+ const some=t=>s.nodes.some(n=>is(n,t));
  for(const n of s.nodes){
   const lost=n.drop*(n.sr||0),on=n.in>0;
-  if(n.miss==='alone')add(n,1e9,'Visitors have nowhere to go yet.','Add a server, and connect the visitors to it.');
+  if(n.miss==='alone')add(n,1e9,'Visitors have nowhere to go yet.',some('app')?'Connect the visitors to your server.':'Add a server, and connect the visitors to it.');
   else if(n.miss==='noservers'&&on)add(n,n.in,`${n.name} has no servers to send anyone to.`,'Connect it to a server.');
   else if(n.miss==='alldown'&&on&&!n.down)add(n,n.in,n.outs.length>1?`Every server behind ${the(n)} is broken, so nobody gets an answer.`:`${n.outs[0].b.name} is broken, so nobody gets an answer.`,'Have servers in more than one spot, so one can break.');
   else if(n.miss==='nowhere'&&on)add(n,lost,`${n.name} only has the photos. Everything else gets lost there.`,'Connect it to a load balancer or a server.');
-  else if(n.miss==='nodata'&&on)add(n,lost,`${n.name} has no database, so pages and orders fail.`,'Add a database, and connect them.');
+  else if(n.miss==='nodata'&&on)add(n,lost,`${n.name} has no database, so pages and orders fail.`,some('db')?'Connect it to your database.':'Add a database, and connect them.');
   else if(n.miss==='readonly'&&on)add(n,lost,`Orders fail at ${the(n)}, because replicas only answer reads.`,`Connect ${the(n)} to the database itself too.`);
-  else if(n.miss==='noworker'&&on)add(n,.5,'Jobs go into the queue, and nobody takes them out.','Add a worker, and connect them.');
+  else if(n.miss==='noworker'&&on)add(n,.5,'Jobs go into the queue, and nobody takes them out.',some('worker')?'Connect it to your worker.':'Add a worker, and connect them.');
   else if(n.miss==='nomail'&&on)add(n,.4,`${n.name} has no way to send an email.`,'Connect it to the email service.');
   if(is(n,'replica')&&!n.ins.some(e=>is(e.a,'db'))&&n.ins.length)add(n,.2,`${n.name} is empty, because no database copies its data to it.`,'Connect it to the database.');
   if(n.down&&is(n,'queue')&&on)add(n,.5,`${n.name} is broken, so the emails get lost.`,'Repair it, or give your servers a second queue.');

@@ -81,6 +81,22 @@ await Promise.all([
     if (/CDN takes/.test(why)) no('challenge 3', `advises a CDN that is there: “${why}”`); await ctx.close();
     step('designs with something missing say what');
   })(),
+  (async () => { // a hint never asks for a part that is there already
+    const spot = (...more) => [U, p('p1', 'lb', -6, 0), p('p2', 'app', 0, -3, 4), p('p3', 'app', 0, 3, 4), p('p4', 'db', 7, -3), ...more], base = [['u', 'p1'], ['p1', 'p2'], ['p1', 'p3'], ['p2', 'p4']];
+    for (const [name, want, d] of [
+      ['a server without the database', 'Connect it to your database.', { parts: spot(), links: base }],
+      ['a queue without the worker', 'Connect it to your worker.', { parts: spot(p('p5', 'queue', 0, 8), p('p6', 'worker', 7, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
+      ['visitors without the server', 'Connect the visitors to your server.', { parts: spot(), links: base.slice(1) }],
+      ['a queue, and no worker', 'Add a worker, and connect them.', { parts: spot(p('p5', 'queue', 0, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
+    ]) { const { pg, ctx } = await build(5, d); await pg.waitForTimeout(700); const why = await pg.textContent('#b-why'); if (!why.includes(want)) no('challenge 5', `${name}: “${why}” doesn’t say “${want}”`); await ctx.close(); }
+    step('hints fit what is on the floor');
+  })(),
+  (async () => { // numbers in the texts of “When the average lies”
+    const { pg } = await open(DESK, '#tail', 'tail', null, url);
+    const [now, four, big] = await pg.evaluate(() => { const L = window.lab, avg = i => { if (i >= 0) L.run(i); L.G.play = false; for (let k = 0; k < 100; k++) L.tick(L.cur, .1); let a = 0; for (let k = 0; k < 300; k++) { L.tick(L.cur, .1); a += L.cur.avg / 300; } return a; }; return [avg(-1), avg(0), avg(2)]; }), said = await pg.evaluate(() => window.lab.cur.def.exps.map(x => x.d));
+    if (Math.abs(four / now - 1) > .1 || !/hardly changes/.test(said[0])) no('tail', `four more servers: ${now.toFixed(0)} → ${four.toFixed(0)} ms, “${said[0]}”`); if (!(big / now > 3 && big / now < 4) || !/more than three times/.test(said[2])) no('tail', `more big customers: ${now.toFixed(0)} → ${big.toFixed(0)} ms, “${said[2]}”`);
+    step(`when the average lies: ${[now, four, big].map(x => x.toFixed(0))} ms`);
+  })(),
   (async () => { // the text after solving, on a phone, where you can see it
     const shop = (extra, n) => ({ parts: [U, p('p1', 'cdn', -7, 0), p('p2', 'lb', -3, 0), p('p3', 'app', 2, 0, n), ...extra], links: [['u', 'p1'], ['p1', 'p2'], ['p2', 'p3'], ...extra.map(x => ['p3', x.id])] });
     await Promise.all([['half of the requests never reach', shop([p('p4', 'db', 8, -3), p('p5', 'db', 8, 3)], 7)], ['the cache answers most', shop([p('p4', 'db', 8, -3), p('p5', 'cache', 8, 3)], 7)]].map(async ([want, d]) => {

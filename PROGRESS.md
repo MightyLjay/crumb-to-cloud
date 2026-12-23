@@ -99,6 +99,11 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | “Keep this for an hour” in lesson 4 needs an hour. A minute or a day gets “it works, but…” | The praise was untrue, and lesson 12 already did it this way |
 | Final | Explore has a fold “Words used here”: about 120 words, and each screen lists only its own | The big systems use the words of the job, which a beginner doesn’t know yet |
 | Final | On a small stage a name may sit above, right, left or below, wherever it covers the least | On short phones names sat on the wrong object |
+| Final | The note for the CDN is read as strictly as a browser reads it: `max-age = 3600` is refused | A real browser ignores that spelling, so “It works” would be untrue. Measured with 13 spellings |
+| Final | Write asks for exactly what the task says: a job called `thanks`, 100 requests and not 99 | “It works” next to something else than the task is confusing. The message says it’s almost right |
+| Final | The tiny database in lesson 11 knows more ways to write an index, and says so when it doesn’t know something | It refused valid SQL, or gave a wrong reason |
+| Final | The second click of a double click does nothing in Learn either, if another button has come up under it | It skipped the first step of the code |
+| Final | An undo button stays until it’s used or nothing is broken any more, also after the next task | In lesson 9 a broken server stayed broken for good |
 | Final | A short phone gives half the screen to the model, and Write leaves out the percentiles there | The objects were 30% smaller |
 
 ## Known issues
@@ -106,7 +111,6 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Not remade in Blender: the delivery truck, warehouse, filing cabinet, robot and clipboard in the lessons, and most objects under Explore. They are still simple shapes.
 
 - The folder `build/` and one section of `README.md` belong to other unfinished work. They stay out of these commits.
-- Twice in all these test runs the test browser reported “page crashed”, both times with extra tests running next to it. It didn’t happen again in 21 runs meant to provoke it, and going around the whole app four times uses no extra graphics memory. The cause is unknown.
 - ESLint 9 no longer gets updates. Version 10 would need a download.
 - Tested in Chromium only. Firefox and Safari word their error messages differently, and trying them needs a download.
 - The listings in Java, Kotlin, C#, Go, PHP, Ruby and Rust are checked for syntax, not compiled.
@@ -130,3 +134,5 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Final pass, round 2: a tester who hadn’t seen any of this went through all 12 lessons, 5 challenges, 8 systems and 7 inside views, and found 15 problems, 8 of them significant. All 15 are fixed: Learn forgot your place; a part said “Overloaded” or “Healthy” when it wasn’t; names on the wrong object on short phones; a wrong percentage and an untrue text in the chat system; experiments at leftover traffic and a Reset that didn’t; two verdicts in Write that were too kind or explained the wrong mistake; praise for things you didn’t do; and smaller ones (letters, broken index and replicas, the crash texts, an outdated hint, a hidden “Solved” box, unexplained words, damaged storage).
 - New tests for it: `places` (coming back, Back and Forward, Reset, 14 kinds of damaged storage) and `truth` (99 states of the lessons and 38 of the systems: every part’s line matches its numbers; “Answered” agrees with single requests within 3 points in 81 situations). On the page from before these fixes they find the tester’s cases again. `fit` got a fifth screen and checks that every name sits by its own object.
 - While testing the tests: `fit` passed on a page where the app didn’t start. Opening a page now fails if the app isn’t running.
+- Final pass, round 3: another fresh tester, mostly in TypeScript, Kotlin, C# and Rust, in dark theme, on a phone, with the keyboard only, and with about 330 lines typed into Write. No crash and no wrong code step. 12 findings, 2 of them significant: lesson 4 accepted a note that browsers ignore, and lesson 6 gave an untrue reason for `order.id`. All 12 are fixed. The answers list has 33 new lines, and 29 of them fail on the version before these fixes.
+- The “page crashed” that showed up in a few test runs is explained: it’s what the test browser reports when a time limit stops it. Stopping two tests on purpose gives the same message.

@@ -109,7 +109,7 @@ fun ordersOf(customer: Long): List<ResultRow> = transaction { ¤3
     .toList() ¤7 8
 }`,
 k=>`intercept(ApplicationCallPipeline.Plugins) { // in front of everything else ¤1 8
-  val key = "hits:" + call.request.origin.remoteHost ¤2
+  val key = "hits:" + call.request.origin.remoteAddress ¤2
   val hits = cache.incr(key) ¤3 4 9
   if (hits == 1L) cache.expire(key, 60) ¤5
 
