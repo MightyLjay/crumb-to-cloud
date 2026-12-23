@@ -13,7 +13,7 @@ function statBox(){const st=ls?LESSONS[ls.i].stat||'ok':'both';$('h-a').hidden=s
 function updHud(){
  const s=cur,lean=ls||bd;statBox();$('h-rps').textContent=fmt(s.rate)+'/s';
  const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':lean?Math.min(99,Math.round(ok)):ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
- const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(n.k==='client'||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
+ const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(asks(n)||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
  if(dn){$('h-hl').textContent='Failed';$('h-hot').textContent=dn.name;$('h-hot').classList.add('bad')}
  else if(best){$('h-hl').textContent='Busiest';$('h-hot').textContent=`${best.name} ${best.q?qTxt(best):pct(best)}`;$('h-hot').classList.toggle('bad',best.util>1)}
  const sub=[];if(s.deg>.001)sub.push(`${(s.deg*100).toFixed(0)}% degraded (fallback answers)`);if(G.daily){const h=clockH(s.t);sub.push(`Simulated time ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')}`)}
@@ -27,7 +27,7 @@ function updHud(){
   if(n.down)cls+=' down';else if(hot)cls+=' hot';else if(warm)cls+=' warm';else if(n.v.far)cls+=' far';if(sel===n.id)cls+=' sel';
   if(el.className!==cls)el.className=cls;
   // A number shows up only when it matters: the part is busy, broken, or the one you tapped.
-  let m='';if(n.down)m=n.bypass?'down, bypassed':'down';else if(n.note)m=n.note;else if(n.k==='client')m=sel===n.id?fmt(n.in)+'/s':'';else if(n.q)m=n.stall||n.secs>=1||sel===n.id?qTxt(n):'';else if(hot||warm||sel===n.id)m=pct(n);
+  let m='';if(n.down)m=n.bypass&&n.hit0!=null?'down, bypassed':'down';else if(n.note)m=n.note;else if(asks(n))m=sel===n.id?fmt(n.in)+'/s':'';else if(n.q)m=n.stall||n.secs>=1||sel===n.id?qTxt(n):'';else if(hot||warm||sel===n.id)m=pct(n);
   if(n.pending.length)m+=` +${n.pending.length} starting`;if(n.respawn.length)m+=' restarting';
   if(n.v.mt.textContent!==m)n.v.mt.textContent=m;
   const c=many(n)&&n.n>1?'×'+n.n:'';if(n.v.xn.textContent!==c)n.v.xn.textContent=c;

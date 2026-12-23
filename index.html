@@ -271,7 +271,7 @@ button:not(.cl,:focus-visible){outline:1px solid;outline-offset:-1px}
 :is(.stg,.lb) button:not(:focus-visible),:is(.exi,.sw,#hx):not(:focus-visible){outline:0}
 button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
 #mode button[aria-pressed=true],.chip:is([aria-pressed=true],[aria-expanded=true],.on),.btn.go,#hd,.nl.sel,#tag{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
-.nl.sel:not(.hot,.down,.warm) :is(b,i){color:inherit}
+.nl.sel *{color:inherit!important}
 .nl:is(.hot,.warm,.down):not(.sel):not(:focus-visible){outline:3px solid;outline-offset:-1px}
 .nl.far{outline:0!important}
 .stg button{border-color:GrayText}.stg button.dn{border-color:CanvasText}
@@ -722,7 +722,7 @@ lb:{title:'Inside the load balancer',
   {id:'hc',t:'int',obj:'clip',like:['an inspector with a clipboard','Visits every few seconds, and takes anyone who doesn’t answer off the roster.'],sh:'octa',k:'data',label:'Health checker',x:0,z:7,o:[['b1',1,'a'],['b2',1,'a'],['b3',1,'a']],what:'Calls /health on every backend every few seconds. After a few failures the backend leaves the pool; after a few passes it returns.',trade:'Too shallow and it misses a broken database connection; too deep and one shared failure takes every server out at once.',nums:'Typical: every 5–10 s, unhealthy after 2–3 failures.'}],
  entry:[['in',1],['hc',0,3]],
  // The balancer only knows what the health checker found last.
- hook:s=>{const {alg,hc}=s.N,all=['b1','b2','b3'],pool=s.f.pool=hc.down&&s.f.pool||all.filter(id=>!s.N[id].down);alg.d.bal=!hc.down;alg.split=hc.down?Object.fromEntries(all.map(id=>[id,pool.includes(id)?1/pool.length:0])):null;for(const id of all){const b=s.N[id],out=!pool.includes(id);b.say=!out?'':b.down?'Down: the health checker took it out of the pool, so nobody is sent here.':'It works, but nobody is sent here: without the health checker, the balancer doesn’t know.'}hc.say=hc.down?'Down: nobody checks the backends any more. If one breaks now, it keeps getting requests.':''},
+ hook:s=>{const {alg,hc}=s.N,all=['b1','b2','b3'],pool=s.f.pool=hc.down&&s.f.pool||all.filter(id=>!s.N[id].down);alg.d.bal=!hc.down;alg.split=hc.down?Object.fromEntries(all.map(id=>[id,pool.includes(id)?1/pool.length:0])):null;alg.fail=pool.length?0:1;alg.note=pool.length?'':'nobody to send them to';for(const id of all){const b=s.N[id],out=!pool.includes(id);b.say=!out?'':b.down?'Down: the health checker took it out of the pool, so nobody is sent here.':'It works, but nobody is sent here: without the health checker, the balancer doesn’t know.'}hc.say=hc.down?'Down: nobody checks the backends any more. If one breaks now, it keeps getting requests.':''},
  exps:[
   {t:'Lose a backend',d:'Backend 2 fails its health checks and leaves the pool; the other two take its share.',run:s=>{s.N.b2.down=true}},
   {t:'Lose two backends',d:'The last backend gets everything and overloads. Capacity rule of thumb: survive losing your biggest unit (N+1).',run:s=>{s.N.b2.down=true;s.N.b3.down=true}}]},
@@ -858,6 +858,8 @@ const nd=(id,t,x,z,o,more)=>({id,t,x,z,o:o||[],...EASY[t],...more});
 const shop=(a,parts,tr)=>{a.set('lb',1);for(const id in parts)a.set(id,parts[id]);a.tr(tr)};
 const MUG='{ name: "Mug", price: 9 }';
 const HIT={1:.3,10:.75,60:.92,600:.98},AGE={0:0,60:.7,3600:.93,86400:.98};
+// The code waits until the job is on the queue, so without a queue it can’t go on.
+const noQueue=s=>{const q=s.N.q;if(q)q.say=q.down?'Down: the server can’t hand over the job, so the customer gets an error, although the order is saved.':''};
 const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
 const ROWS=n=>n>=1e6?`${Math.round(n/1e6)} million`:n>=1e4?Math.round(n/1e3)+',000':Math.round(n).toLocaleString('en-US');
 const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
@@ -924,7 +926,7 @@ const LESSONS=[
 
 {t:'Stop asking twice',star:['cache'],full:['web','Web app fundamentals'],k:{ttl:60},
  scene:(k,st)=>st==='try'?{traffic:1100,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:8}),nd('db','db',7.5,0)]}
-  :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note=''},
+  :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note='';c.say=c.down?'Down, so every request goes to the database again. For that, real code catches the error, which this short example leaves out.':''},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['cache',1],['db',.08]],{label:'Servers',n:8}),nd('cache','cache',6,-4.6),nd('db','db',6,4.2)]},
  intro:'You have enough servers now. But every page asks the database, and most visitors look at the same few products.',
  try:[{t:'Push Traffic up until something turns red. Guess first: what will it be?',b:'Do it for me',run:a=>a.tr(2300),ok:s=>s.N.db.util>1.02,
@@ -1010,7 +1012,7 @@ const LESSONS=[
 
 {t:'Do it later',stat:'lat',star:['q','wk'],full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
-  return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
+  return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;noQueue(s);if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'w']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
  intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
  try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
@@ -1032,8 +1034,8 @@ const LESSONS=[
   words:[['Queue','a waiting line for jobs'],['Worker','a separate program that does the jobs'],['Asynchronous','carrying on without waiting for the result'],['Retry','trying a failed job again']]}},
 
 {t:'When a helper gets slow',star:['rev'],full:['k8s','Microservices on Kubernetes'],k:{t:300},k2:{t:0},
- scene:(k,st)=>({traffic:700,entry:[['u',1]],hook:s=>{const r=s.N.rev,slow=st==='change'||st==='recap'||s.f.slow,lim=st==='try'?0:k.t;r.latMul=Math.min(slow?4000:80,lim||1e9)/80;r.flag=slow;r.note=!slow?'':lim?`cut off at ${lim<1000?lim+' ms':lim/1000+' s'}`:'takes 4 s'},
-  nodes:[nd('u','users',-8,0,[['app',1]]),nd('app','app',0,0,[['db',1],['rev',1]],{label:'Servers',n:4,pool:1}),nd('db','db',7.5,-4.6),nd('rev','ext',7.5,4.2)]}),
+ scene:(k,st)=>({traffic:700,entry:[['u',1]],hook:s=>{const r=s.N.rev,slow=st==='change'||st==='recap'||s.f.slow,lim=st==='try'?0:k.t;r.latMul=Math.min(slow?4000:80,lim||1e9)/80;r.flag=slow;r.note=!slow?'':lim?`cut off at ${lim<1000?lim+' ms':lim/1000+' s'}`:'takes 4 s';r.say=r.down?'Down, so the page opens without reviews. It fails at once, so nobody has to wait.':''},
+  nodes:[nd('u','users',-8,0,[['app',1]]),nd('app','app',0,0,[['db',1],['rev',1]],{label:'Servers',n:4,pool:1}),nd('db','db',7.5,-4.6),nd('rev','ext',7.5,4.2,[],{bypass:true})]}),
  intro:'Your product page also shows reviews, which come from another company. Usually that takes 80 ms. Today it’s having a bad day.',
  try:[{t:'The reviews don’t break, they just get slow: 4 seconds. Guess first: what happens to your shop?',b:'Make reviews slow',run:a=>{a.s.f.slow=1},ok:s=>s.f.slow&&s.N.app.util>1.3,
   then:'The shop goes down for almost everybody. One slow helper took everything with it: a **cascading failure**.||Every request waits 4 seconds for reviews and keeps its place in the server, until all places are taken.'}],
@@ -1045,7 +1047,7 @@ const LESSONS=[
   {go:'rev>app',say:'“Nice mug”, 4 stars',t:'A good day: the answer is back after 80 ms, well in time.'},
   {go:'app>rev',say:'reviews for 42?',t:'Now a bad day. The same code, the same question.'},
   {at:'rev',say:'no answer',bad:1,t:'300 ms go by. Nothing. The timer runs out and cancels the request.'},
-  {at:'app',say:'empty list',t:'The code jumps to `catch` and returns an empty list. A simple answer like this is called a **fallback**.',v:'reviews = []'},
+  {at:'app',say:'empty list',t:'The code jumps to `catch` and returns an empty list. A simple answer like this is called a **fallback**.',v:'[]'},
   {go:'app>u',say:'the mug, no reviews',t:'The customer sees the mug and can buy it. Most people won’t notice the missing reviews.'}],
  say:'The reviews service is slow, and someone removed the timeout. Put it back.',
  knobs:[{id:'t',label:'Timeout',vals:[0,3000,300],show:v=>v?(v<1000?v+' ms':v/1000+' s'):'none'}],
@@ -1086,9 +1088,9 @@ const LESSONS=[
 {t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
  scene:(k,st)=>{if(st==='write')return {traffic:2900,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['lb',1]]),nd('lb','lb',-3,0,[['app',1]]),nd('app','app',3,0,[['db',1]],{label:'Servers'}),nd('db','db',9,0,[],{cap:5000})]};
   const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
-  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(s.N.rep){s.N.rep.n=k.rep;s.N.rep.say=s.N.rep.down?'Broken, so its reads go to the database again.':''}a.split=k.rep&&!s.N.rep.down?{db:w,rep:r}:{db:w+r,rep:0}},
+  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;noQueue(s);a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(s.N.rep){s.N.rep.n=k.rep;s.N.rep.say=s.N.rep.down?'Broken, so its reads go to the database again.':''}a.split=k.rep&&!s.N.rep.down?{db:w,rep:r}:{db:w+r,rep:0}},
    nodes:[nd('u','users',k.cdn?-14:k.lb?-8.5:-3.5,0,[[first,1]]),...(k.cdn?[nd('cdn','cdn',-8.5,0,[[next,0,'m']],{hit:.5})]:[]),...(k.lb?[nd('lb','lb',-3,0,[['app',1]])]:[]),
-    nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'a']:['mail',w]],{label:k.lb?'Servers':'Server'}),
+    nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'w']:['mail',w]],{label:k.lb?'Servers':'Server'}),
     ...(k.cache?[nd('cache','cache',8.2,-5.8)]:[]),nd('db','db',9.5,.2,k.rep?[['rep',1,'r']]:[]),...(k.rep?[nd('rep','replica',15.3,-3.4,[],{cap:1500})]:[]),
     ...(k.q?[nd('q','queue',2.5,6.8,[['wk',1]]),nd('wk','worker',8.8,6.8,[['mail',1]],{n:2,cap:800})]:[]),nd('mail','notify',k.q?15:9.5,k.q?6:6.4,[],{lat:400})]}},
  say:'Here’s the shop from lesson 1. Find the bottleneck, then add the part that fixes it.',
@@ -1257,6 +1259,7 @@ function world(){
  const signal={
   timeout:ms=>{if(!(ms>=0))throw new TypeError('AbortSignal.timeout needs a number of milliseconds');const c=new AbortController();later(()=>c.abort(new DOMException('The operation timed out.','TimeoutError')),ms);return c.signal},
   abort:r=>AbortSignal.abort(r),any:list=>AbortSignal.any(list)};
+ const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  const plain=x=>{try{return JSON.stringify(x)}catch(e){return undefined}},thenable=x=>!!x&&typeof x.then==='function';
  // Express takes a time in milliseconds, or as text such as '1h'.
  const ms=t=>{if(typeof t==='number')return t;const m=/^\s*(\d+(?:\.\d+)?)\s*(ms|s|sec|m|min|h|hr|hour|d|day)?s?\s*$/i.exec(t||'');return m?m[1]*({s:1e3,sec:1e3,m:6e4,min:6e4,h:36e5,hr:36e5,hour:36e5,d:864e5,day:864e5}[(m[2]||'').toLowerCase()]||1):null};
@@ -1269,16 +1272,17 @@ function world(){
    const end=more=>{if(out.sent){double.twice='answer';return res}Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
    const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
    const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
-   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status:c=>{out.status=Number(c);return res},json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
-    sendStatus:c=>{out.status=Number(c);return end({})},writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
+   const status=c=>{if(!(Number(c)>=100&&Number(c)<=999))throw new TypeError(`Invalid status code: ${c}`);out.status=Number(c);return res};
+   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status,json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
+    sendStatus:c=>{status(c);return end({})},redirect:(a,b)=>{const c=typeof a==='number';status(c?a:302);set('Location',c?b:a);return end({})},location:u=>set('Location',u),vary:v=>set('Vary',v),clearCookie:k=>cookie(k,''),jsonp:x=>res.json(x),writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
    // Middleware first, then the route: each one goes on only if the one before called next().
    const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else{if(on)double.twice='next';on=true}});if(!on)break}await ended}; // an answer may still come after the function has returned
-   return run(()=>Promise.race([ended,all()]),1e4).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
+   const start=()=>{const work=all();work.catch(e=>{if(out.sent&&!double.after)double.after=say(e)});return Promise.race([ended,work])}; // the visitor has the answer, and then the program stops with an error
+   return run(start,1e4).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
   };
   return {app,express:Object.assign(()=>app,{json:()=>()=>{}}),call};
  };
- const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  Math.random=random; // the same line always gets the same verdict
  // Asking a list for number “NaN” or “undefined” means that the sum between the brackets went wrong.
@@ -1288,7 +1292,7 @@ function world(){
 }
 const HIDDEN='setTimeout setInterval clearTimeout clearInterval Date performance AbortSignal self globalThis postMessage fetch close console';
 // Puts the line into the program and runs the exercise's test on it. The answer is one of
-// {r, twice}: what the test measured, and whether a request was answered or passed on two times, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
+// {r, twice, after}: what the test measured, whether a request was answered or passed on two times, and an error that came after the answer, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
 // {blocked}: this browser gave us no worker, {stopped}: a newer run took over.
 let runner=null;
 function runLine(ex,line){
@@ -1346,7 +1350,7 @@ app.listen(3000);`,
  win:'Every visitor gets the right product again.||The browser ran your line four times, for products 42, 7, 318 and 42 again.',
  test:async(w,make)=>{
   const item=n=>({id:String(n),name:['Mug','Lamp','Plate','Chair'][n%4],price:5+n%40}),s=w.server(),r={right:0,n:4,rows:0};
-  const db={find:async id=>{r.rows++;if(id&&typeof id==='object')r.box=true;else if(typeof id==='string'&&/\D/.test(id))r.text=id;await w.wait(10);return id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
+  const db={find:async id=>{r.rows++;if(id===undefined)r.blank=true;else if(id&&typeof id==='object')r.box=true;else if(typeof id==='string'&&/\D/.test(id))r.text=id;await w.wait(10);return id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
   make({express:s.express,db});
   for(const id of ['42','7','318','42']){
    const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;if(a.none)r.silent=true;
@@ -1357,7 +1361,7 @@ app.listen(3000);`,
  judge:r=>r.promise?'The answer left before the database had replied, so visitors got an empty `{}`. Put `await` in front of `db`.'
   :r.silent?'The visitor waits and never gets an answer. Don’t `return` on this line: the next one still has to run.'
   :r.list?`Someone asked for product ${r.asked} and got a whole list of products. \`db.find\` gives you just one.`
-  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. ${r.box?'This `db.find` wants only the `id` itself, without anything around it.':r.text?`You gave \`db.find\` the text “${quoted(r.text)}”. Without quotes, \`id\` is what the visitor asked for.`:'Is it the product with this `id` that you send back?'}`)
+  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. ${r.blank?'`db.find` has to know which one: put `id` between its brackets.':r.box?'This `db.find` wants only the `id` itself, without anything around it.':r.text?`You gave \`db.find\` the text “${quoted(r.text)}”. Without quotes, \`id\` is what the visitor asked for.`:'Is it the product with this `id` that you send back?'}`)
   :r.rows>2?'The answers are right, but the database reads all 1,000 products for every visitor, and it’s swamped. Ask for just one.':'',
  show:(s,r)=>{const {app,db}=s.N,all=r.rows>2;app.fail=1-share(r.right,r.n);app.note=app.fail?'wrong answers':'';db.capMul=all?.05:1;db.latMul=all?12:1}},
 
@@ -1375,16 +1379,16 @@ function pickServer() {
  hints:['`ready` is a list. `ready[0]` is the first server in it, `ready[1]` the second.','`turn` keeps growing, but the list is short. `%` gives what is left after dividing, so the count starts again at 0.','Fill in the gaps: `const server = ready[turn % ready.___];`'],
  win:'All three servers share the work again.||The browser asked for a server 3,000 times, then broke one server after another and asked again. Nobody was sent to a broken one.',
  test:async(w,make)=>{
-  const by={};
-  for(const broken of ['','A','B','C','AB','AC','BC','ABC']){const pick=make({isHealthy:x=>!broken.includes(x)}),n={A:0,B:0,C:0,none:0,bad:0,last:0};for(let i=0;i<3000;i++){let x;try{x=pick()}catch(e){if(broken!=='ABC')throw e}if(x==='A'||x==='B'||x==='C'){n[x]++;if(broken.includes(x))n.bad++}else{n.none++;n.last=i+1}}by[broken]=n}
-  return {by,nan:w.seen.nan}},
+  const by={};let nan;
+  for(const broken of ['','A','B','C','AB','AC','BC','ABC']){const pick=make({isHealthy:x=>!broken.includes(x)}),n={A:0,B:0,C:0,none:0,bad:0,last:0};for(let i=0;i<3000;i++){let x;try{x=pick()}catch(e){if(broken!=='ABC')throw e}if(x==='A'||x==='B'||x==='C'){n[x]++;if(broken.includes(x))n.bad++}else{n.none++;n.last=i+1}}by[broken]=n;nan??=w.seen.nan}
+  return {by,nan}},
  // Which servers have to be broken to make it go wrong: none, one, or nothing helps (null means it always works).
  weak:r=>{const all=r.by[''],m=[all.A,all.B,all.C];if(all.none||Math.max(...m)>1650||Math.min(...m)<450)return '';const x=['B','A','C'].find(b=>{const n=r.by[b];return n.none||n.bad||Math.max(n.A,n.B,n.C)>2250});return x||null},
  judge:r=>{
   const b=WRITE[1].weak(r);if(b===null)return '';
   const n=r.by[b],ids=['A','B','C'],most=ids.reduce((a,x)=>n[a]>=n[x]?a:x),least=ids.reduce((a,x)=>n[a]<=n[x]?a:x);
   if(b)return n.bad?`Server ${b} broke, and it still got requests. Choose from \`ready\`, not from \`servers\`.`:n.none?`Server ${b} broke, so only two servers are ready, but your line still counts to 3. Use \`ready.length\`.`:`Server ${b} broke, and one of the other two got almost everything.`;
-  return n.none===3000?r.nan?'No request got a server, because the number between the brackets isn’t a number. How long a list is, is its `length`.':'No request got a server. Take one from the list `ready`.':n.none>2900&&n.last===3000?'It worked for the first few requests, and then the list ran out: there is no fourth server. `%` brings the count back to 0.':n.last===1?'The very first request got no server. `turn` starts at 0, and so does the list: its first server is `ready[0]`.':n.none?`${Math.round(n.none/30)||'Less than 1'}% of the requests got no server. The three servers in the list are \`ready[0]\`, \`ready[1]\` and \`ready[2]\`, so the number between the brackets has to be 0, 1 or 2.`:n[most]===3000?`Server ${most} got every single request. Use \`turn\`, so they take turns. With \`return\` on this line, \`turn\` would never go up.`:n[most]>1650?`Server ${most} got ${Math.round(n[most]/30)}% of all requests, more than it can handle. Use \`turn\`, so they take turns.`:`Server ${least} hardly got any requests, so the others have to do its work.`},
+  return n.none===3000?r.nan?'No request got a server, because the number between the brackets isn’t a number. How long a list is, is its `length`.':'No request got a server. `ready` is a list of three letters: the first is `ready[0]`, the last `ready[2]`. Hand one of them over as it is.':n.none>2900&&n.last===3000?'It worked for the first few requests, and then the list ran out: there is no fourth server. `%` brings the count back to 0.':n.last===1?'The very first request got no server. `turn` starts at 0, and so does the list: its first server is `ready[0]`.':n.none?`${Math.round(n.none/30)||'Less than 1'}% of the requests got no server. The three servers in the list are \`ready[0]\`, \`ready[1]\` and \`ready[2]\`, so the number between the brackets has to be 0, 1 or 2.`:n[most]===3000?`Server ${most} got every single request. Use \`turn\`, so they take turns. With \`return\` on this line, \`turn\` would never go up.`:n[most]>1650?`Server ${most} got ${Math.round(n[most]/30)}% of all requests, more than it can handle. Use \`turn\`, so they take turns.`:`Server ${least} hardly got any requests, so the others have to do its work.`},
  show:(s,r)=>{
   const N=s.N,b=WRITE[1].weak(r),ids=['a','b','c'];if(b&&!s.f.broke){s.f.broke=1;N[b.toLowerCase()].down=true}
   const n=r.by[ids.filter(i=>N[i].down).join('').toUpperCase()],ok=3000-n.none;N.lb.d.bal=false;N.lb.fail=n.none/3000;N.lb.note=n.none?'nowhere to go':'';N.lb.split={a:share(n.A,ok),b:share(n.B,ok),c:share(n.C,ok)};
@@ -1404,8 +1408,9 @@ function pickServer() {
  win:'Most visitors are served from the cache, and the database can breathe.||The browser sent 1,500 visitors through your line in 25 fast-forwarded minutes. The price changed along the way, and visitors saw the new one in time.',
  test:async(w,make)=>{
   const store=new Map(),ids=['42','7','318','90','5'],r={n:1500,reads:0,sets:0,wrong:0,old:0};let price=9;
+  const copy=v=>{if(v&&typeof v.then==='function')r.promise=true;const t=JSON.stringify(v);return t===undefined?undefined:JSON.parse(t)};
   const cache={get:async k=>{await w.wait(1);const x=store.get(String(k));return x&&x.until>w.now()?x.v:null},
-   set:async(k,v,o)=>{r.sets++;const t=typeof o==='number'?undefined:o&&(o.ttl??o.EX);if(r.sets===1){r.empty=v==null;if(t!=null){r.ttl=Number(t);r.odd=!(r.ttl>0)}}store.set(String(k),{v,until:t==null?Infinity:w.now()+t*1000});await w.wait(1)}};
+   set:async(k,v,o)=>{r.sets++;const t=typeof o==='number'?undefined:o&&(o.ttl??o.EX);v=copy(v);if(r.sets===1){r.empty=v==null;if(t!=null){r.ttl=Number(t);r.odd=!(r.ttl>0)}}store.set(String(k),{v,until:t==null?Infinity:w.now()+t*1000});await w.wait(1)}};
   const db={find:async id=>{r.reads++;await w.wait(10);return {id:String(id),name:'Product '+id,price:String(id)==='42'?price:20}}};
   const get=make({cache,db});
   for(let i=0;i<r.n;i++){
@@ -1413,7 +1418,8 @@ function pickServer() {
    if(!x.v||x.v.id!==id){if(!r.wrong++){r.asked=id;r.nothing=x.v==null;r.got=x.v&&x.v.id||null}}else if(i>=300&&id==='42'&&x.v.price===9)r.old=i-300;
   }
   r.hit=1-r.reads/r.n;return r},
- judge:r=>r.wrong?(r.nothing?'The visitor got nothing. Don’t `return` on this line: the next one still has to hand over the product.':r.got?`Someone asked for product ${r.asked} and got product ${r.got}, because the copy was stored under the wrong name. The first thing you give \`cache.set\` is that name: \`id\`.`:`Someone asked for product ${r.asked} and got something else. Store the \`product\` itself.`)
+ judge:r=>r.promise?'You stored the question, not the answer: the database hadn’t replied yet, so the copy is empty. The answer is there already, one line up: it’s called `product`.'
+  :r.wrong?(r.nothing?'The visitor got nothing. Don’t `return` on this line: the next one still has to hand over the product.':r.got?`Someone asked for product ${r.asked} and got product ${r.got}, because the copy was stored under the wrong name. The first thing you give \`cache.set\` is that name: \`id\`.`:`Someone asked for product ${r.asked} and got something else. Store the \`product\` itself.`)
   :!r.sets?'The cache stays empty, so every visitor still goes to the database.'
   :r.empty?'You stored an empty copy. After the `id`, give `cache.set` the thing to store: the `product`.'
   :r.odd?'`ttl` has to be a plain number of seconds, such as 60, so the cache kept nothing.'
@@ -1457,7 +1463,7 @@ function pickServer() {
  hints:['A read starts with the word SELECT. `sql.startsWith(…)` checks how a text starts.','You need `if (…) return …;` The question goes between the brackets, and one of the replicas comes after `return`.','Fill in the gaps: `if (sql.startsWith(___)) return pickOne(___);`'],
  win:'The replicas answer the reads, and the primary has time for new orders.||The browser tried 1,800 reads and 200 writes. One kind of write even had the word SELECT in the middle.',
  test:async(w,make)=>{
-  const two=['replica 1','replica 2'];let t=0;const choose=make({replicas:two,primary:'primary',pickOne:l=>l[t++%l.length]});
+  const two=['replica 1','replica 2'];let t=0;const choose=make({replicas:two,primary:'primary',pickOne:l=>Array.isArray(l)?l[t++%l.length]:undefined});
   const reads=['SELECT * FROM orders WHERE customer = 7','SELECT name, price FROM products','SELECT COUNT(*) FROM orders'],writes=["INSERT INTO orders VALUES (981, 'Mug')",'UPDATE products SET price = 12 WHERE id = 42','DELETE FROM carts WHERE id = 3','INSERT INTO archive SELECT * FROM orders'];
   const kinds=[],r={reads:0,writes:0,late:0,one:0,two:0,lost:0,tricky:0,none:0,kinds};
   for(let i=0;i<2000;i++){
@@ -1621,7 +1627,7 @@ app.get('/cart', async (req, res) => {
    db:{cartOf:async id=>{if(id&&typeof id.then==='function')r.promise=true;await w.wait(10);return {owner:id}}}});
   const jar={};for(const id of [7,8]){const a=await s.call('post /login',{body:{id,password:'right'}});if(a.err)throw a.err;jar[id]=a.cookies}
   cartNow=true;
-  const cart=async(cookies,claim)=>{const a=await s.call('get /cart',{cookies,query:{id:claim,userId:claim,user:claim},body:{id:claim,userId:claim},headers:{userid:claim}});if(a.err)throw a.err;try{return a.status===401?null:JSON.parse(a.body).owner??'nobody'}catch(e){return 'nobody'}};
+  const cart=async(cookies,claim)=>{const a=await s.call('get /cart',{cookies,query:{id:claim,userId:claim,user:claim},body:{id:claim,userId:claim},headers:{userid:claim}});if(a.err)throw a.err;try{return a.status>=300?null:JSON.parse(a.body).owner??'nobody'}catch(e){return 'nobody'}};
   for(const id of [7,8,7,8]){const o=await cart(jar[id],id===7?8:7);if(o===id)r.own++;else if(o===null)r.out++;else{r.mixed++;r.who=o}}
   for(const c of [{},{session:'9f3c7ab2-0'},{session:'7'}])if(await cart(c,7)!==null)r.open++;
   return r},
@@ -1712,9 +1718,10 @@ function explain(x,ex){
  if(x.blocked)return 'This browser doesn’t let the page run your line, so it can’t be checked here. Try another browser.';
  if(x.endless)return 'Your line never finishes, so the server hangs and nobody gets an answer. Is something repeating forever?';
  if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${quoted(x.syntax)}. Choose the one the next line needs.`:`JavaScript can’t read this line. Does every bracket and quote have a partner? The browser says: “${quoted(x.syntax)}”.`;
+ if(/call stack|recursion/.test(x.err.message))return 'Your line calls the function it’s in, so that starts again, and again, without end.';
  const m=x.err.message,a=/(\S+) is not defined|find variable: (\S+)/.exec(m),b=/([\w$.]+) is not a function/.exec(m),c=/reading '(.+?)'|evaluating '.*?\.?(\w+)'/.exec(m);
  if(a){const n=a[1]||a[2];return n===ex.makes?`The next lines need something called \`${n}\`, and your line doesn’t make it. Start with \`const ${n} = …\`.`:`There’s nothing called \`${n}\` here. Check the spelling: capital letters count too.`}
- if(b)return `There’s no \`${b[1].replace(/^\.+/,'')}\` to call. Check the spelling.`;
+ if(b){const n=b[1].replace(/^\.+/,'');return `There’s no \`${n}\` to call. Check the spelling.${/^(res|req|app)\./.test(n)?' (The Express in this page is a small one: it only knows the most common words.)':''}`}
  if(c)return `Your line asks for \`.${c[1]||c[2]}\` of something that is empty. The program stopped there.`;
  return `The program stopped with an error: “${quoted(m)}”.`;
 }
@@ -1733,7 +1740,8 @@ function tooMuch(ex,x,line){
 function verdict(ex,x,line=''){
  const more=tooMuch(ex,x,line);
  if(x.r){
-  const why=ex.judge(x.r);if(why||!x.twice)return {ok:!why,why:why&&(more.all||[why,more.too].filter(Boolean).join(' '))};
+  const why=ex.judge(x.r);if(!why&&!x.twice&&x.after)return {ok:false,why:more.all||('The answer goes out, but then the program stops with an error. '+explain({err:x.after},ex)).replace(/error\. The program stopped with an error:/,'error:'),word:'then an error'};
+  if(why||!x.twice)return {ok:!why,why:why&&(more.all||[why,more.too].filter(Boolean).join(' '))};
   return x.twice==='next'?{ok:false,why:'Your line calls `next()`, and so does the line below it. So every visitor’s request is passed on twice. Leave it out of your line.',word:'goes on twice'}
    :{ok:false,why:'Every request gets two answers: one from your line, and one from the line below it. A server can only answer once, so the second one is an error.',word:'answers twice'};
  }
@@ -1859,7 +1867,7 @@ const NAMED={cdn:/CDN/,lb:/load balancer/,cache:/cache/,replica:/replica/i,queue
 const many=v=>v<1000?fmt(v):Number(v.toPrecision(2)).toLocaleString('en-US'); // in a sentence: 1,800 instead of 1.8k
 function troubles(s){
  const has=t=>!s.def.kit||s.def.kit.includes(t)||s.nodes.some(n=>n.d.t===t),fits=x=>Object.keys(NAMED).every(t=>!NAMED[t].test(x)||has(t)); // never suggest a part this challenge doesn't have
- const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix:(fix||'').split(/(?<=\.) /).filter(fits).join(' ')}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
+ const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix:(fix||'').replace(/\. /g,'.\n').split('\n').filter(fits).join(' ')}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
  // The part that could help may be there already, without the connection it needs. Then that connection is the advice.
  const some=t=>s.nodes.some(n=>is(n,t)),onlyOrders=n=>{const m=s.f.mix.get(n),all=m.read+m.order;return all>0&&n.in*m.order/all>n.capT};
  const list=l=>l.map(the).join(' and '),joined=(a,b)=>a.outs.some(e=>e.b===b),queue=s.nodes.find(x=>is(x,'queue')&&!x.down);
@@ -3171,7 +3179,7 @@ end`],
   '12.10':'That’s too many. `too_many_requests` is **429**, which means “try again later”. The shop never even sees this request.'},
  real:{1:'Ruby on Rails, as here, or Sinatra for something tiny.',5:'Rails has this built in: name a writing and a reading database in `database.yml`.',6:'Rails’ own jobs, as here, with Sidekiq or Solid Queue doing the work.',7:'Faraday, as here. Ruby’s own HTTP library gives up after 60 seconds if you don’t set a timeout.',
   10:'Rails’ own sessions, as here. Out of the box, Rails keeps the whole session in a sealed cookie instead, which needs no store at all.',11:'Rails’ Active Record, as here.',12:'Rails 8 has this built in: `rate_limit to: 100, within: 1.minute`.'}};
-LANGS.rs={name:'Rust',c:'//',kw:'async fn let mut return if while for in match static use await true',val:{'10.5':'session id = "9f3c7ab2…"','10.10':'user_id = 7'},nil:'None',
+LANGS.rs={name:'Rust',c:'//',kw:'async fn let mut return if while for in match static use await true',val:{'2.2':'TURN = 0','2.6':'TURN = 1','2.8':'TURN = 1','10.5':'session id = "9f3c7ab2…"','10.10':'user_id = 7'},nil:'None',
  w:{':id':'{id}',fetch:'get'},
  code:[
 k=>`#[tokio::main] ¤1
@@ -3455,7 +3463,7 @@ const WORDS=[
 ['Atomic','in one step, so nobody can get in between'],
 ['Availability zone','a separate data centre in the same region'],
 ['B-tree','the sorted structure behind most indexes'],
-['Backend','a server behind another one, which does the real work',/(?<!tracing )\bbackends?\b(?! process)/i],
+['Backend','a server behind another one, which does the real work',/(?:^\W*|(?:^|\W)(?!tracing )[\w’]+\W+)backends?\b(?! process)/i],
 ['Backoff','waiting longer after every failed try'],
 ['Binlog','MySQL’s list of all changes'],
 ['Bitrate','how much data one second of video takes. The “ladder” is the set of qualities to choose from'],
@@ -3591,6 +3599,7 @@ const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,
 const stuckOn=n=>{
  if(n.q||!n.ins.length||!n.ins.every(e=>e.a.q))return null;const out=n.outs.filter(e=>e.kind!=='a'&&e.kind!=='r'),off=e=>e.b.down&&!e.b.bypass;
  const e=out.find(e=>off(e)&&((n.split&&n.split[e.b.id])??e.frac)>.999);return e?[e.b]:out.length&&out.every(off)?out.map(e=>e.b):null};
+const asks=n=>n.k==='client'||n.d.t==='users'; // someone who sends requests, not a part of the system
 const capOf=n=>n.down||stuckOn(n)?0:n.n*n.cap*n.capMul*pfOf(n);
 
 function buildSim(def,base){
@@ -3615,15 +3624,15 @@ function buildSim(def,base){
 /* How long single visitors wait. The flow above only knows averages. So every tick, 300 simulated requests walk through the same model, one by one. */
 const PER_TICK=300,WINDOW=PER_TICK*30; // the last 3 seconds count
 const rnd=s=>(s.seed=s.seed*16807%2147483647)/2147483647;
-// Where a part sends its requests during this tick. Parts of the same kind take turns: a request goes to one of them. Different kinds are asked one after the other.
+// Where a part sends its requests during this tick. A request goes to one of them if there's at most one call for each request. Otherwise parts of the same kind take turns, and different kinds are asked one after the other.
 function planOf(n){
  if(n.q||!(n.served>0))return null;
- const kinds=new Map();let open=0;
+ const kinds=new Map();let open=0,sum=0;
  for(const e of n.outs){
   if(e.kind==='a'||e.kind==='r')continue;if(e.open){open+=2;continue}
-  const f=e.flow/n.served/(e.thru||1)/(e.tries||1),t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
+  const f=e.flow/n.served/(e.thru||1)/(e.tries||1),t=e.b.d.t;if(f>0){sum+=f;if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
  }
- return {open,kinds:[...kinds.values()].map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
+ return {open,kinds:(sum<=1.001?[[...kinds.values()].flat()]:[...kinds.values()]).map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
 }
 // One request. It takes a random way along the connections, as often as the flow does. Gives how long it took in ms, or null when it got no answer.
 function walk(s){
@@ -3929,7 +3938,7 @@ const qTxt=n=>n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s behind':'flowin
 // Draws one connection. It's called again when one of its parts moves.
 function drawEdge(e){
  const old=e.obj;if(old){world.remove(old);old.geometry.dispose();tmpGeos.splice(tmpGeos.indexOf(old.geometry),1)}
- const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B),dash=e.kind==='a'||e.kind==='r';
+ const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B),dash=!!e.kind&&'arw'.includes(e.kind);
  const C=A.clone().add(B).multiplyScalar(.5);C.y+=1.2+dist*.12;e.curve=new THREE.QuadraticBezierCurve3(A,C,B);
  const g=dash?new THREE.BufferGeometry().setFromPoints(e.curve.getPoints(40)):new THREE.TubeGeometry(e.curve,36,.045,6,false);tmpGeos.push(g);
  if(!old){e.mat=(dash?M.dashE:M.tube).clone();e.mat.color.set(PC.tube);tmpGeos.push(e.mat)}
@@ -4146,10 +4155,10 @@ function drawPanel(){
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
  b.innerHTML=`<button class="btn back" data-act="ov" data-f="a-ov">${ls?'← Back to the lesson':'← Back'}</button>
  <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${md(aboutExp(x))}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
- ${tracing()?sec('What it does','what'):`<div class="ubar"${n.d.whole||n.k==='client'?' hidden':''}><i id="st-bar"></i></div><p class="note" id="st-note"></p>
+ ${tracing()?sec('What it does','what'):`<div class="ubar"${n.d.whole||asks(n)?' hidden':''}><i id="st-bar"></i></div><p class="note" id="st-note"></p>
  <div class="acts">
   ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" data-f="a-minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" data-f="a-plus" aria-label="Add an instance">+</button></div>`:''}
-  ${n.d.whole||n.k==='client'?'':`<button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>`}
+  ${n.d.whole||asks(n)?'':`<button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>`}
   ${n.inside&&!stack.length?`<button class="btn" data-act="inside" data-f="a-inside">Look inside</button>`:''}
  </div>
  ${sec('What it does','what')}
@@ -4158,6 +4167,7 @@ function drawPanel(){
 }
 // Nothing is lost at a part that only gets its work from a queue: whoever takes the jobs waits until it's back.
 const behind=n=>n.ins.length>0&&n.ins.every(e=>e.a.q||(stuckOn(e.a)||[]).includes(n));
+const skips=n=>n.ins.length>0&&n.ins.every(e=>e.a.d.bal&&!e.a.down)&&!(n.in>0); // a load balancer that knows it's broken
 const plainly=n=>'the '+n.name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
 const down=l=>`${l.map(plainly).join(' and ')} ${l.length>1||/[^s]s$/.test(l[0].name)?'are':'is'} down`;
 function updPanel(){
@@ -4171,7 +4181,7 @@ function updPanel(){
  const t=[];
  // A part loses requests because it's full, or because something is missing or broken. Say which.
  const full=n.down||!(n.util>1)?0:Math.max(0,n.in-n.cut-n.capT),bad=n.down?0:n.drop-full,why=bd&&!n.down&&troubles(cur).find(x=>x.id===n.id);
- if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':behind(n)?'Down: the work waits in the queue until it’s back.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
+ if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':behind(n)?'Down: the work waits in the queue until it’s back.':skips(n)?`Down: ${plainly(n.ins[0].a)} skips it, so nobody is sent here.`:n.ins.some(e=>e.open)?'Down: the circuit breaker has stopped sending requests here.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
  else{if(n.say&&(!why||n.hurt))t.push(n.say);if(why)t.push(why.t)}
  if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
  if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
@@ -4188,7 +4198,7 @@ function updPanel(){
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
  for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
- if(!t.length)t.push(n.k==='client'?`They send ${fmt(n.in)} requests a second.`:n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':n.util>1?'Full.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
+ if(!t.length)t.push(asks(n)&&n.in>0?`${n.k==='client'?'They send':'It sends'} ${fmt(n.in)} requests a second.`:asks(n)?n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:'No requests right now.':n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':n.util>1?'Full.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&!asks(n))t.unshift(pct(n).replace(/^o/,'O')+' busy.');
  $('st-note').textContent=t.join(' ');
 }
 function act(a){
@@ -4286,7 +4296,7 @@ $('spd').onclick=()=>setSpeed(G.speed===1?2:G.speed===2?4:1);
 $('spike').onclick=()=>{wake();spike(cur)};
 $('daily').onclick=()=>{wake();setDaily(!G.daily);log(G.daily?'Daily cycle on: one simulated day every 2 minutes at 1×':'Daily cycle off')};
 setAuto=v=>{G.auto=v;$('auto').setAttribute('aria-pressed',v)};
-$('auto').onclick=()=>{G.hand=!G.auto;setAuto(G.hand);log(G.auto?'Autoscaling on: scales out above 75% busy, new instances need about 8 s to boot':'Autoscaling off')};
+$('auto').onclick=()=>{wake();G.hand=!G.auto;setAuto(G.hand);log(G.auto?'Autoscaling on: scales out above 75% busy, new instances need about 8 s to boot':'Autoscaling off')};
 $('reset').onclick=()=>{quiet();resetScene();log('Reset')};
 $('ctl').onclick=()=>{const on=document.body.classList.toggle('ctrls');$('ctl').setAttribute('aria-expanded',on)};
 $('guide').onclick=()=>{if($('panel').classList.contains('open')){closeSheet();return}sheet(true);if(byKey)giveBack({f:''})};
@@ -4329,13 +4339,13 @@ function listing(le){
 // What a step says: the language's own words where they differ.
 const sayOf=(i,j)=>LANGS[lang].say[`${i+1}.${j+1}`]||LESSONS[i].steps[j].t;
 // The value beside a step, written as this language writes it.
-const valOf=st=>{const L=LANGS[lang],own=(L.val||{})[`${ls.i+1}.${ls.step+1}`];return own||st.v.replace(/\bnull\b/,L.nil).replace(/^hash(?=\()/,(L.w||{}).hash||'hash').replace(/^[a-z]\w*(?= = )/,L.sigil||'$&')};
+const valOf=st=>{const L=LANGS[lang],own=(L.val||{})[`${ls.i+1}.${ls.step+1}`];return own||st.v.replace(/\bnull\b/,L.nil).replace(/^\w+(?= = |\()/,x=>(L.w||{})[x]||x).replace(/^[a-z]\w*(?= = )/,L.sigil||'$&')};
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
-let from=null; // set when a lesson or your own system sent you to one of the big systems: {to, i: that lesson} or {to, own: that system}
+let from=null; // set when a lesson or your own system sent you to one of the big systems: {to: where you've been since, i: that lesson} or {to, own: that system}
 let rest=null; // the lesson you left for Build or Explore: {ls, sim}
 // From one system to another, the way back to your lesson stays.
-function leaveFor(id){const was=bd?{own:bd.i}:ls?{i:ls.i}:canReturn()?from:null;loadScenario(id);from=was&&{...was,to:id};renderCrumbs()}
-const canReturn=()=>!!from&&!ls&&!bd&&scId===from.to;
+function leaveFor(id){const was=bd?{own:bd.i}:ls?{i:ls.i}:canReturn()?from:null;loadScenario(id);from=was&&{...was,to:[...(was.to||[]),id]};renderCrumbs()}
+const canReturn=()=>!!from&&!ls&&!bd&&from.to.includes(scId);
 function comeBack(){if(from.own!=null)goBuild(from.own);else resume()}
 // Back to the lesson you were in. Everything is as you left it: the part, the step, the finished tasks, your changes and the model.
 function resume(){
@@ -4836,7 +4846,7 @@ function statBox(){const st=ls?LESSONS[ls.i].stat||'ok':'both';$('h-a').hidden=s
 function updHud(){
  const s=cur,lean=ls||bd;statBox();$('h-rps').textContent=fmt(s.rate)+'/s';
  const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':lean?Math.min(99,Math.round(ok)):ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
- const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(n.k==='client'||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
+ const dn=s.nodes.find(n=>n.down);let best=null;for(const n of s.nodes){if(asks(n)||n.down||(n.q&&!(n.secs>=1)))continue;if(!best||n.util>best.util)best=n}
  if(dn){$('h-hl').textContent='Failed';$('h-hot').textContent=dn.name;$('h-hot').classList.add('bad')}
  else if(best){$('h-hl').textContent='Busiest';$('h-hot').textContent=`${best.name} ${best.q?qTxt(best):pct(best)}`;$('h-hot').classList.toggle('bad',best.util>1)}
  const sub=[];if(s.deg>.001)sub.push(`${(s.deg*100).toFixed(0)}% degraded (fallback answers)`);if(G.daily){const h=clockH(s.t);sub.push(`Simulated time ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')}`)}
@@ -4850,7 +4860,7 @@ function updHud(){
   if(n.down)cls+=' down';else if(hot)cls+=' hot';else if(warm)cls+=' warm';else if(n.v.far)cls+=' far';if(sel===n.id)cls+=' sel';
   if(el.className!==cls)el.className=cls;
   // A number shows up only when it matters: the part is busy, broken, or the one you tapped.
-  let m='';if(n.down)m=n.bypass?'down, bypassed':'down';else if(n.note)m=n.note;else if(n.k==='client')m=sel===n.id?fmt(n.in)+'/s':'';else if(n.q)m=n.stall||n.secs>=1||sel===n.id?qTxt(n):'';else if(hot||warm||sel===n.id)m=pct(n);
+  let m='';if(n.down)m=n.bypass&&n.hit0!=null?'down, bypassed':'down';else if(n.note)m=n.note;else if(asks(n))m=sel===n.id?fmt(n.in)+'/s':'';else if(n.q)m=n.stall||n.secs>=1||sel===n.id?qTxt(n):'';else if(hot||warm||sel===n.id)m=pct(n);
   if(n.pending.length)m+=` +${n.pending.length} starting`;if(n.respawn.length)m+=' restarting';
   if(n.v.mt.textContent!==m)n.v.mt.textContent=m;
   const c=many(n)&&n.n>1?'×'+n.n:'';if(n.v.xn.textContent!==c)n.v.xn.textContent=c;
@@ -4861,7 +4871,7 @@ function updHud(){
 /* ---------- Packets ---------- */
 function spawn(e){
  const i=free.pop();if(i===undefined)return;
- const c=e.kind==='a'?1:e.kind==='r'?2:0;const b=e.b;const err=(b.down&&!b.bypass&&!b.q)||Math.random()<b.pF||!!e.no&&!b.down&&Math.random()<e.no;
+ const c=e.kind==='a'||e.kind==='w'?1:e.kind==='r'?2:0;const b=e.b;const err=(b.down&&!b.bypass&&!b.q)||Math.random()<b.pF||!!e.no&&!b.down&&Math.random()<e.no;
  P[i]={on:true,e,t:0,dur:1.1+e.curve.v0.distanceTo(e.curve.v2)*.035,err,burst:-1};IM.setColorAt(i,PKC[err?3:c]);IM.instanceColor.needsUpdate=true;
 }
 // More traffic gives more letters, though not in step: one letter stands for many requests.
@@ -4880,46 +4890,56 @@ function stepPackets(dt){
 // Landscape: the nearest label keeps its spot above its object; any label it would cover moves up and gets a stem.
 // Portrait, or a small stage: a label takes the best of twelve spots around its object (beside, above, below, or at a corner), where it covers the least.
 // A label that would still cover another, or the stats box, goes to the closest free place.
-// A big system on a phone: a name that finds no free spot near its object stays away until you tap the part, or until it's in trouble.
+// A big system on a phone, or one you moved: a name that finds no free spot near its object stays away until you tap the part, or until it's in trouble. The name of a part you can't see stays away too.
+// While the picture moves, every name keeps its spot beside its object (v.hold). They're arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
+let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9,L=[],done=[],hud=$('hud'),hr=hud.offsetLeft+hud.offsetWidth+4,hb=hud.offsetTop+hud.offsetHeight+4;
+ const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],hud=$('hud'),hr=hud.offsetLeft+hud.offsetWidth+4,hb=hud.offsetTop+hud.offsetHeight+4;
+ const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
  for(const n of cur.nodes){
   v3.set(n.d.x,n.v.top+.3,n.d.z).project(cam);const v=n.v;if(v3.z>1||v3.z<-1){v.el.style.visibility='hidden';continue}
   const l={v,x:(v3.x+1)/2*W,y:(1-v3.y)/2*H,w:v.w||100,h:v.h||25};v.el.style.visibility='';L.push(l);
   l.first=(tight||near)&&(sel===n.id||trouble(n)||document.activeElement===v.el);
   v3.set(n.d.x,0,n.d.z);const u=H/(2*cam.position.distanceTo(v3)*Math.tan(cam.fov*Math.PI/360));v3.project(cam);l.r=n.v.rad*u*.72;l.b=(1-v3.y)/2*H+l.r*.5;
-  l.out=l.x+l.r<0||l.x-l.r>W||l.b<4||l.y>H-4;
+  const see=over(l.x-l.r,l.y+6,l.r*2,l.b-l.y-6,0,0,W,H)-over(l.x-l.r,l.y+6,l.r*2,l.b-l.y-6,0,0,hr,hb);
+  l.out=l.x+l.r<0||l.x-l.r>W||l.b<4||l.y>H-4;l.gone=near&&!l.out&&sel!==n.id&&document.activeElement!==v.el&&see<l.r*2*(l.b-l.y-6)*(v.gone?.45:.3);v.gone=l.gone;
  }
+ const at0=L.map(l=>l.x.toFixed(0)+l.y.toFixed(0)).join(),moving=now-(at0===wasAt?movedAt:movedAt=now)<250,key=[sel,near,tight].join();wasAt=at0;
+ const held=(near||tight)&&moving&&laid.cur===cur&&laid.key===key&&now-laid.at<900&&!L.some(l=>l.first&&!l.gone&&l.v.hid);if(!held)laid={cur,key,at:now};
  L.sort((a,b)=>(b.first||0)-(a.first||0)||b.y-a.y);
- const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
  const hits=(x,y,l,o)=>over(x-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.cx-o.w/2,o.yy-o.h,o.w,o.h)>0;
+ const clear=(l,x,y)=>x-l.w/2>=4&&x+l.w/2<=W-4&&y-l.h>=4&&y<=H-4&&!over(x-l.w/2,y-l.h,l.w,l.h,0,0,hr,hb)&&!done.some(o=>hits(x,y,l,o));
+ // The free place it had, as long as that's still free and near.
+ const stay=(l,far)=>{const f=moving&&l.v.free;return f&&Math.hypot(...f)<far+30&&clear(l,l.x+f[0],l.y+f[1])?[l.x+f[0],l.y+f[1]]:null};
  // The closest free place around (x, y); of the places that are equally close, the one that covers the least.
- const roam=(l,x,y,far)=>{for(let r=6;r<far;r+=6){let best=1e12,at=null;for(let i=0;i<16;i++){const a=i*Math.PI/8,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,x0=cx-l.w/2,y0=cy-l.h;
-   if(x0<4||x0+l.w>W-4||y0<4||cy>H-4||over(x0,y0,l.w,l.h,0,0,hr,hb)||done.some(o=>hits(cx,cy,l,o)))continue;let c=0;for(const o of L)if(o!==l)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(c<best){best=c;at=[cx,cy]}}
+ const roam=(l,x,y,far)=>{for(let r=6;r<far;r+=6){let best=1e12,at=null;for(let i=0;i<16;i++){const a=i*Math.PI/8,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,x0=cx-l.w/2,y0=cy-l.h;if(!clear(l,cx,cy))continue;let c=0;for(const o of L)if(o!==l)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(c<best){best=c;at=[cx,cy]}}
   if(at)return at}return null};
  if(near){
   const price=port?[0,1,20,60,40,41,40,41,50,51,90,91]:[40,40,0,80,60,60,60,60,40,40,110,110];
   // What it costs to put a label at its spot k: what it covers, and whether that is outside the picture.
-  const cost=(l,k)=>{const [x,y]=l.opt[k],cx=clamp(x,l.w/2+5,W-l.w/2-5),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===l.v.side?-60:0)+price[k]+9*l.w*(Math.max(0,4-y0)+Math.max(0,y-H+4))+9*over(x0,y0,l.w,l.h,0,0,hr,hb);
+  const cost=(l,k)=>{const [x,y]=l.opt[k],cx=clamp(x,l.w/2+5,W-l.w/2-5),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===l.v.side?moving?-900:-60:0)+price[k]+9*l.w*(Math.max(0,4-y0)+Math.max(0,y-H+4))+9*over(x0,y0,l.w,l.h,0,0,hr,hb);
    for(const o of L){if(o!==l||k!==2&&k!==3)c+=(o===l?1:3)*over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(o!==l&&o.at)c+=6*clash(cx,y,l,o)}return c};
   const clash=(cx,y,l,o)=>over(cx-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.at[0]-o.w/2,o.at[1]-o.h,o.w,o.h),put=(l,k)=>{l.at=[clamp(l.opt[k][0],l.w/2+5,W-l.w/2-5),l.opt[k][1],k]};
   const best=l=>{l.c=1e12;let at=0;l.opt.forEach((_,k)=>{const c=cost(l,k);if(c<l.c){l.c=c;at=k}});put(l,at)};
   for(const l of L){const mid=(l.y+l.b)/2+l.h/2+3,R=l.x+l.r+l.w/2+3,Q=l.x-l.r-l.w/2-3,low=l.b+l.h+4,s=Math.max(12,l.w*.36);l.opt=[[R,mid],[Q,mid],[l.x,l.y],[l.x,low],[R,l.y+l.h*.8],[Q,l.y+l.h*.8],[R,l.b],[Q,l.b],[l.x+s,l.y],[l.x-s,l.y],[l.x+s,low],[l.x-s,low]]}
   // Two rounds: in the second, every name knows where all the others went.
   // A part outside the picture keeps its name with it.
-  const show=L.filter(l=>!l.out);for(const l of L)if(l.out)l.at=[l.x<0?l.x-l.w:l.x>W?l.x+l.w:l.x,l.y>H-4?l.b+l.h+4:l.y,2];
-  for(let round=0;round<2;round++)show.forEach(best);
+  const show=L.filter(l=>!l.out&&!l.gone);for(const l of L)if(l.out||l.gone)l.at=[l.x<0?l.x-l.w:l.x>W?l.x+l.w:l.x,l.y>H-4?l.b+l.h+4:l.y,2];
+  if(held)for(const l of show){const o=l.v.hold;if(o)l.at=o.k<0?[l.x+o.dx,l.y+o.dy,o.s]:[clamp(l.opt[o.k][0],l.w/2+5,W-l.w/2-5),l.opt[o.k][1],o.k];else best(l)}
+  else for(let round=0;round<2;round++)show.forEach(best);
   // A name that still covers a lot may take the spot of another one, if that one has a good place to go.
-  for(const l of show){l.c=cost(l,l.at[2]);if(l.c<900)continue;let low=l.c,keep=null;
+  if(!held)for(const l of show){l.c=cost(l,l.at[2]);if(l.c<900)continue;let low=l.c,keep=null;
    for(let k=0;k<12;k++){const was=L.map(o=>o.at);put(l,k);const gone=show.filter(o=>o!==l&&clash(l.at[0],l.at[1],l,o)>0);if(gone.length===1){const o=gone[0],mine=cost(o,o.at[2])-6*clash(l.at[0],l.at[1],l,o);best(o);const c=cost(l,k)+o.c-mine;if(c<low-200){low=c;keep=L.map(p=>p.at)}}L.forEach((o,i)=>{o.at=was[i]})}
    if(keep)L.forEach((o,i)=>{o.at=keep[i]})}
  }
  for(const l of L){
   const v=l.v,inX=near?!l.out:l.x>-20&&l.x<W+20,fit=x=>inX?clamp(x,l.w/2+5,W-l.w/2-5):x;l.cx=fit(l.x);l.yy=l.y;let side=2,hid=false;if(near)[l.cx,l.yy,side]=l.at;
-  if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||over(l.cx-l.w/2,l.yy-l.h,l.w,l.h,0,0,hr,hb)||done.some(o=>hits(l.cx,l.yy,l,o)))){const at=roam(l,l.cx,l.yy,many&&!l.first?54:170);if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}
+  if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||over(l.cx-l.w/2,l.yy-l.h,l.w,l.h,0,0,hr,hb)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}else if(!held)v.free=null;
+  if(near&&!held)v.hold={k:v.free?-1:l.at[2],dx:l.cx-l.x,dy:l.yy-l.y,s:side,hid};
   if(tight){
-   const mid=(l.y+l.b)/2+l.h/2,free=[[l.x,l.y],[l.x+l.r+l.w/2+2,mid],[l.x-l.r-l.w/2-2,mid]].find(([x,y])=>x-l.w/2>2&&x+l.w/2<W-2&&y-l.h>2&&y<H-2&&!over(x-l.w/2,y-l.h,l.w,l.h,0,0,hr,hb)
-    &&!done.some(o=>over(x-l.w/2-3,y-l.h-2,l.w+6,l.h+4,o.cx-o.w/2,o.yy-o.h,o.w,o.h))&&L.every(o=>o===l||over(x-l.w/2,y-l.h,l.w,l.h,o.x-o.r,o.y,o.r*2,o.b-o.y)<l.w*l.h*.35));hid=!free&&!l.first;
+   const mid=(l.y+l.b)/2+l.h/2,spots=[[l.x,l.y],[l.x+l.r+l.w/2+2,mid],[l.x-l.r-l.w/2-2,mid]],m=v.hid?6:0,cover=v.hid?.25:.35;
+   const free=held&&v.hold!=null?v.hold<0?null:spots[v.hold]:spots.find(([x,y])=>x-l.w/2>2&&x+l.w/2<W-2&&y-l.h>2&&y<H-2&&!over(x-l.w/2,y-l.h,l.w,l.h,0,0,hr,hb)
+    &&!done.some(o=>over(x-l.w/2-3-m,y-l.h-2-m,l.w+6+2*m,l.h+4+2*m,o.cx-o.w/2,o.yy-o.h,o.w,o.h))&&L.every(o=>o===l||over(x-l.w/2,y-l.h,l.w,l.h,o.x-o.r,o.y,o.r*2,o.b-o.y)<l.w*l.h*cover));v.hold=free?spots.indexOf(free):-1;hid=!free&&!l.first;
    if(free){l.cx=free[0];l.yy=free[1];if(free[1]!==l.y)side=0}
   }
   if(hid!==!!v.hid){v.hid=hid;v.el.style.opacity=hid?0:'';v.el.style.pointerEvents=hid?'none':''}

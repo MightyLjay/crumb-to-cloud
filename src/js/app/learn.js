@@ -16,13 +16,13 @@ function listing(le){
 // What a step says: the language's own words where they differ.
 const sayOf=(i,j)=>LANGS[lang].say[`${i+1}.${j+1}`]||LESSONS[i].steps[j].t;
 // The value beside a step, written as this language writes it.
-const valOf=st=>{const L=LANGS[lang],own=(L.val||{})[`${ls.i+1}.${ls.step+1}`];return own||st.v.replace(/\bnull\b/,L.nil).replace(/^hash(?=\()/,(L.w||{}).hash||'hash').replace(/^[a-z]\w*(?= = )/,L.sigil||'$&')};
+const valOf=st=>{const L=LANGS[lang],own=(L.val||{})[`${ls.i+1}.${ls.step+1}`];return own||st.v.replace(/\bnull\b/,L.nil).replace(/^\w+(?= = |\()/,x=>(L.w||{})[x]||x).replace(/^[a-z]\w*(?= = )/,L.sigil||'$&')};
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
-let from=null; // set when a lesson or your own system sent you to one of the big systems: {to, i: that lesson} or {to, own: that system}
+let from=null; // set when a lesson or your own system sent you to one of the big systems: {to: where you've been since, i: that lesson} or {to, own: that system}
 let rest=null; // the lesson you left for Build or Explore: {ls, sim}
 // From one system to another, the way back to your lesson stays.
-function leaveFor(id){const was=bd?{own:bd.i}:ls?{i:ls.i}:canReturn()?from:null;loadScenario(id);from=was&&{...was,to:id};renderCrumbs()}
-const canReturn=()=>!!from&&!ls&&!bd&&scId===from.to;
+function leaveFor(id){const was=bd?{own:bd.i}:ls?{i:ls.i}:canReturn()?from:null;loadScenario(id);from=was&&{...was,to:[...(was.to||[]),id]};renderCrumbs()}
+const canReturn=()=>!!from&&!ls&&!bd&&from.to.includes(scId);
 function comeBack(){if(from.own!=null)goBuild(from.own);else resume()}
 // Back to the lesson you were in. Everything is as you left it: the part, the step, the finished tasks, your changes and the model.
 function resume(){

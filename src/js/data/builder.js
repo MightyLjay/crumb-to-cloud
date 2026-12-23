@@ -118,7 +118,7 @@ const NAMED={cdn:/CDN/,lb:/load balancer/,cache:/cache/,replica:/replica/i,queue
 const many=v=>v<1000?fmt(v):Number(v.toPrecision(2)).toLocaleString('en-US'); // in a sentence: 1,800 instead of 1.8k
 function troubles(s){
  const has=t=>!s.def.kit||s.def.kit.includes(t)||s.nodes.some(n=>n.d.t===t),fits=x=>Object.keys(NAMED).every(t=>!NAMED[t].test(x)||has(t)); // never suggest a part this challenge doesn't have
- const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix:(fix||'').split(/(?<=\.) /).filter(fits).join(' ')}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
+ const out=[],add=(n,lost,t,fix)=>out.push({id:n.id,lost,t,fix:(fix||'').replace(/\. /g,'.\n').split('\n').filter(fits).join(' ')}),is=(n,t)=>n.d.t===t,to=(n,t)=>n.outs.filter(e=>is(e.b,t)).map(e=>e.b),the=n=>(/\d$/.test(n.name)?'':'the ')+low(n.name),cap=x=>x.replace(/^./,c=>c.toUpperCase());
  // The part that could help may be there already, without the connection it needs. Then that connection is the advice.
  const some=t=>s.nodes.some(n=>is(n,t)),onlyOrders=n=>{const m=s.f.mix.get(n),all=m.read+m.order;return all>0&&n.in*m.order/all>n.capT};
  const list=l=>l.map(the).join(' and '),joined=(a,b)=>a.outs.some(e=>e.b===b),queue=s.nodes.find(x=>is(x,'queue')&&!x.down);

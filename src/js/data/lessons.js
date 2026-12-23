@@ -32,6 +32,8 @@ const nd=(id,t,x,z,o,more)=>({id,t,x,z,o:o||[],...EASY[t],...more});
 const shop=(a,parts,tr)=>{a.set('lb',1);for(const id in parts)a.set(id,parts[id]);a.tr(tr)};
 const MUG='{ name: "Mug", price: 9 }';
 const HIT={1:.3,10:.75,60:.92,600:.98},AGE={0:0,60:.7,3600:.93,86400:.98};
+// The code waits until the job is on the queue, so without a queue it can’t go on.
+const noQueue=s=>{const q=s.N.q;if(q)q.say=q.down?'Down: the server can’t hand over the job, so the customer gets an error, although the order is saved.':''};
 const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
 const ROWS=n=>n>=1e6?`${Math.round(n/1e6)} million`:n>=1e4?Math.round(n/1e3)+',000':Math.round(n).toLocaleString('en-US');
 const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
@@ -98,7 +100,7 @@ const LESSONS=[
 
 {t:'Stop asking twice',star:['cache'],full:['web','Web app fundamentals'],k:{ttl:60},
  scene:(k,st)=>st==='try'?{traffic:1100,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:8}),nd('db','db',7.5,0)]}
-  :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note=''},
+  :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note='';c.say=c.down?'Down, so every request goes to the database again. For that, real code catches the error, which this short example leaves out.':''},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['cache',1],['db',.08]],{label:'Servers',n:8}),nd('cache','cache',6,-4.6),nd('db','db',6,4.2)]},
  intro:'You have enough servers now. But every page asks the database, and most visitors look at the same few products.',
  try:[{t:'Push Traffic up until something turns red. Guess first: what will it be?',b:'Do it for me',run:a=>a.tr(2300),ok:s=>s.N.db.util>1.02,
@@ -184,7 +186,7 @@ const LESSONS=[
 
 {t:'Do it later',stat:'lat',star:['q','wk'],full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
-  return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'a']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
+  return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;noQueue(s);if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'w']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
  intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
  try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
@@ -206,8 +208,8 @@ const LESSONS=[
   words:[['Queue','a waiting line for jobs'],['Worker','a separate program that does the jobs'],['Asynchronous','carrying on without waiting for the result'],['Retry','trying a failed job again']]}},
 
 {t:'When a helper gets slow',star:['rev'],full:['k8s','Microservices on Kubernetes'],k:{t:300},k2:{t:0},
- scene:(k,st)=>({traffic:700,entry:[['u',1]],hook:s=>{const r=s.N.rev,slow=st==='change'||st==='recap'||s.f.slow,lim=st==='try'?0:k.t;r.latMul=Math.min(slow?4000:80,lim||1e9)/80;r.flag=slow;r.note=!slow?'':lim?`cut off at ${lim<1000?lim+' ms':lim/1000+' s'}`:'takes 4 s'},
-  nodes:[nd('u','users',-8,0,[['app',1]]),nd('app','app',0,0,[['db',1],['rev',1]],{label:'Servers',n:4,pool:1}),nd('db','db',7.5,-4.6),nd('rev','ext',7.5,4.2)]}),
+ scene:(k,st)=>({traffic:700,entry:[['u',1]],hook:s=>{const r=s.N.rev,slow=st==='change'||st==='recap'||s.f.slow,lim=st==='try'?0:k.t;r.latMul=Math.min(slow?4000:80,lim||1e9)/80;r.flag=slow;r.note=!slow?'':lim?`cut off at ${lim<1000?lim+' ms':lim/1000+' s'}`:'takes 4 s';r.say=r.down?'Down, so the page opens without reviews. It fails at once, so nobody has to wait.':''},
+  nodes:[nd('u','users',-8,0,[['app',1]]),nd('app','app',0,0,[['db',1],['rev',1]],{label:'Servers',n:4,pool:1}),nd('db','db',7.5,-4.6),nd('rev','ext',7.5,4.2,[],{bypass:true})]}),
  intro:'Your product page also shows reviews, which come from another company. Usually that takes 80 ms. Today it’s having a bad day.',
  try:[{t:'The reviews don’t break, they just get slow: 4 seconds. Guess first: what happens to your shop?',b:'Make reviews slow',run:a=>{a.s.f.slow=1},ok:s=>s.f.slow&&s.N.app.util>1.3,
   then:'The shop goes down for almost everybody. One slow helper took everything with it: a **cascading failure**.||Every request waits 4 seconds for reviews and keeps its place in the server, until all places are taken.'}],
@@ -219,7 +221,7 @@ const LESSONS=[
   {go:'rev>app',say:'“Nice mug”, 4 stars',t:'A good day: the answer is back after 80 ms, well in time.'},
   {go:'app>rev',say:'reviews for 42?',t:'Now a bad day. The same code, the same question.'},
   {at:'rev',say:'no answer',bad:1,t:'300 ms go by. Nothing. The timer runs out and cancels the request.'},
-  {at:'app',say:'empty list',t:'The code jumps to `catch` and returns an empty list. A simple answer like this is called a **fallback**.',v:'reviews = []'},
+  {at:'app',say:'empty list',t:'The code jumps to `catch` and returns an empty list. A simple answer like this is called a **fallback**.',v:'[]'},
   {go:'app>u',say:'the mug, no reviews',t:'The customer sees the mug and can buy it. Most people won’t notice the missing reviews.'}],
  say:'The reviews service is slow, and someone removed the timeout. Put it back.',
  knobs:[{id:'t',label:'Timeout',vals:[0,3000,300],show:v=>v?(v<1000?v+' ms':v/1000+' s'):'none'}],
@@ -260,9 +262,9 @@ const LESSONS=[
 {t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
  scene:(k,st)=>{if(st==='write')return {traffic:2900,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['lb',1]]),nd('lb','lb',-3,0,[['app',1]]),nd('app','app',3,0,[['db',1]],{label:'Servers'}),nd('db','db',9,0,[],{cap:5000})]};
   const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
-  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(s.N.rep){s.N.rep.n=k.rep;s.N.rep.say=s.N.rep.down?'Broken, so its reads go to the database again.':''}a.split=k.rep&&!s.N.rep.down?{db:w,rep:r}:{db:w+r,rep:0}},
+  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;noQueue(s);a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(s.N.rep){s.N.rep.n=k.rep;s.N.rep.say=s.N.rep.down?'Broken, so its reads go to the database again.':''}a.split=k.rep&&!s.N.rep.down?{db:w,rep:r}:{db:w+r,rep:0}},
    nodes:[nd('u','users',k.cdn?-14:k.lb?-8.5:-3.5,0,[[first,1]]),...(k.cdn?[nd('cdn','cdn',-8.5,0,[[next,0,'m']],{hit:.5})]:[]),...(k.lb?[nd('lb','lb',-3,0,[['app',1]])]:[]),
-    nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'a']:['mail',w]],{label:k.lb?'Servers':'Server'}),
+    nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'w']:['mail',w]],{label:k.lb?'Servers':'Server'}),
     ...(k.cache?[nd('cache','cache',8.2,-5.8)]:[]),nd('db','db',9.5,.2,k.rep?[['rep',1,'r']]:[]),...(k.rep?[nd('rep','replica',15.3,-3.4,[],{cap:1500})]:[]),
     ...(k.q?[nd('q','queue',2.5,6.8,[['wk',1]]),nd('wk','worker',8.8,6.8,[['mail',1]],{n:2,cap:800})]:[]),nd('mail','notify',k.q?15:9.5,k.q?6:6.4,[],{lat:400})]}},
  say:'Here’s the shop from lesson 1. Find the bottleneck, then add the part that fixes it.',

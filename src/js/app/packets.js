@@ -1,7 +1,7 @@
 /* ---------- Packets ---------- */
 function spawn(e){
  const i=free.pop();if(i===undefined)return;
- const c=e.kind==='a'?1:e.kind==='r'?2:0;const b=e.b;const err=(b.down&&!b.bypass&&!b.q)||Math.random()<b.pF||!!e.no&&!b.down&&Math.random()<e.no;
+ const c=e.kind==='a'||e.kind==='w'?1:e.kind==='r'?2:0;const b=e.b;const err=(b.down&&!b.bypass&&!b.q)||Math.random()<b.pF||!!e.no&&!b.down&&Math.random()<e.no;
  P[i]={on:true,e,t:0,dur:1.1+e.curve.v0.distanceTo(e.curve.v2)*.035,err,burst:-1};IM.setColorAt(i,PKC[err?3:c]);IM.instanceColor.needsUpdate=true;
 }
 // More traffic gives more letters, though not in step: one letter stands for many requests.

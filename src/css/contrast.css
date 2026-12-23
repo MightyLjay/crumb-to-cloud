@@ -4,7 +4,7 @@ button:not(.cl,:focus-visible){outline:1px solid;outline-offset:-1px}
 :is(.stg,.lb) button:not(:focus-visible),:is(.exi,.sw,#hx):not(:focus-visible){outline:0}
 button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
 #mode button[aria-pressed=true],.chip:is([aria-pressed=true],[aria-expanded=true],.on),.btn.go,#hd,.nl.sel,#tag{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
-.nl.sel:not(.hot,.down,.warm) :is(b,i){color:inherit}
+.nl.sel *{color:inherit!important}
 .nl:is(.hot,.warm,.down):not(.sel):not(:focus-visible){outline:3px solid;outline-offset:-1px}
 .nl.far{outline:0!important}
 .stg button{border-color:GrayText}.stg button.dn{border-color:CanvasText}

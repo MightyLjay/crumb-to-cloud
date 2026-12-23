@@ -87,7 +87,7 @@ const qTxt=n=>n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s behind':'flowin
 // Draws one connection. It's called again when one of its parts moves.
 function drawEdge(e){
  const old=e.obj;if(old){world.remove(old);old.geometry.dispose();tmpGeos.splice(tmpGeos.indexOf(old.geometry),1)}
- const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B),dash=e.kind==='a'||e.kind==='r';
+ const A=new THREE.Vector3(e.a.d.x,.9,e.a.d.z),B=new THREE.Vector3(e.b.d.x,.9,e.b.d.z),dist=A.distanceTo(B),dash=!!e.kind&&'arw'.includes(e.kind);
  const C=A.clone().add(B).multiplyScalar(.5);C.y+=1.2+dist*.12;e.curve=new THREE.QuadraticBezierCurve3(A,C,B);
  const g=dash?new THREE.BufferGeometry().setFromPoints(e.curve.getPoints(40)):new THREE.TubeGeometry(e.curve,36,.045,6,false);tmpGeos.push(g);
  if(!old){e.mat=(dash?M.dashE:M.tube).clone();e.mat.color.set(PC.tube);tmpGeos.push(e.mat)}

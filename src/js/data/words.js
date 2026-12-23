@@ -9,7 +9,7 @@ const WORDS=[
 ['Atomic','in one step, so nobody can get in between'],
 ['Availability zone','a separate data centre in the same region'],
 ['B-tree','the sorted structure behind most indexes'],
-['Backend','a server behind another one, which does the real work',/(?<!tracing )\bbackends?\b(?! process)/i],
+['Backend','a server behind another one, which does the real work',/(?:^\W*|(?:^|\W)(?!tracing )[\w’]+\W+)backends?\b(?! process)/i],
 ['Backoff','waiting longer after every failed try'],
 ['Binlog','MySQL’s list of all changes'],
 ['Bitrate','how much data one second of video takes. The “ladder” is the set of qualities to choose from'],

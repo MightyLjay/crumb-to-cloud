@@ -1,4 +1,4 @@
-LANGS.rs={name:'Rust',c:'//',kw:'async fn let mut return if while for in match static use await true',val:{'10.5':'session id = "9f3c7ab2…"','10.10':'user_id = 7'},nil:'None',
+LANGS.rs={name:'Rust',c:'//',kw:'async fn let mut return if while for in match static use await true',val:{'2.2':'TURN = 0','2.6':'TURN = 1','2.8':'TURN = 1','10.5':'session id = "9f3c7ab2…"','10.10':'user_id = 7'},nil:'None',
  w:{':id':'{id}',fetch:'get'},
  code:[
 k=>`#[tokio::main] ¤1

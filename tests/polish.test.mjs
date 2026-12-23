@@ -1,12 +1,13 @@
 // Every lesson part, Build and a system, on four sizes, on a phone on its side and with the page zoomed in: room for a finger, readable text, nothing covered or cut off.
 // Then the keyboard, reduced motion, typing on a small screen, the end of each lesson, and no connection. Where taps land and what the keyboard does is in reach.test.mjs.
-import { open, browser, page, errors, step, finish } from './helpers.mjs';
+import { open, inside, browser, page, errors, step, finish } from './helpers.mjs';
 
 const SIZES = [[360, 640], [390, 760], [768, 1024], [1440, 900], [740, 360], [640, 360], [683, 384]], found = new Map(), tell = (key, where, what) => { if (!found.has(key)) found.set(key, `[${where}] ${what}`); };
 
 // Runs in the page: controls that are too small, text that is too faint, and things that stick out at the side.
 const look = () => {
   const out = [], name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + (typeof e.className === 'string' && e.className || e.parentElement.id || e.parentElement.className)) + ` “${(e.getAttribute('aria-label') || e.innerText || '').slice(0, 24).replace(/\n/g, ' ')}”`;
+  for (const a of document.getAnimations()) if (a instanceof window.CSSTransition) a.finish(); // judge colours when they have arrived, not on their way
   const seen = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight; };
   // A finger needs 44 px. A control may look smaller, as long as a tap next to it still lands on it. So this tries where taps land, from the middle outwards.
   const panel = document.getElementById('panel'), top = panel.scrollTop;
@@ -90,6 +91,7 @@ async function calm() {
     await pg.goto('about:blank'); await pg.goto(page + '#web'); await pg.waitForTimeout(1200); if (await pg.getAttribute('#play', 'aria-label') !== 'Play') errors.push('[reduced motion] Explore doesn’t start paused'); await change(); await pg.waitForTimeout(6000);
     const ok = parseInt(await pg.textContent('#h-ok').catch(() => '100')); if (await pg.getAttribute('#play', 'aria-label') !== 'Pause' || !(ok < 97)) errors.push(`[reduced motion] ${what} changes nothing: ${ok}% answered`);
   }
+  for (const id of ['#daily', '#auto', '#evs .chip']) { await pg.goto('about:blank'); await pg.goto(page + '#web'); await pg.waitForTimeout(900); await pg.click('#ctl'); await pg.locator(id).first().click(); await pg.waitForTimeout(200); if (await pg.getAttribute('#play', 'aria-label') !== 'Pause') errors.push(`[reduced motion] ${id} doesn’t start the model`); }
   await pg.click('#play'); await pg.waitForTimeout(400); await pg.locator('.nl', { hasText: 'Load balancer' }).first().click(); await pg.waitForTimeout(400); await pg.click('[data-act="fail"]'); await pg.waitForTimeout(300); if (await pg.getAttribute('#play', 'aria-label') !== 'Play') errors.push('[reduced motion] a model you paused starts by itself');
   await ctx.close(); step('reduced motion: paused at the start, nothing slides, tests still run, and a change starts the model');
 }
@@ -149,6 +151,11 @@ async function contrast(scheme) {
   await pg.evaluate(() => { location.hash = '#lesson-3-code'; }); await pg.waitForTimeout(700); await differ('the line of this step and another one', pg.locator('.cl.on').first(), pg.locator('.cl:not(.on)').first()); await edges('lesson 3');
   await pg.evaluate(() => { location.hash = '#web'; }); await pg.waitForTimeout(700); await pg.click('#ctl'); const auto = pg.locator('.chip', { hasText: 'Autoscaling' }); await auto.click(); await pg.mouse.move(300, 300); await pg.waitForTimeout(400); await differ('Autoscaling on and Daily cycle off', auto, pg.locator('.chip', { hasText: 'Daily' })); await edges('Explore');
   await pg.evaluate(() => { location.hash = '#build-3'; }); await pg.waitForTimeout(700); await edges('Build'); await ctx.close(); step(`high contrast, ${scheme}: switches, buttons and choices show`);
+  // The number on the part you selected, also when that part is in trouble.
+  const at = await open({ viewport: { width: 1200, height: 760 }, forcedColors: 'active', colorScheme: scheme }, '#lesson-2-change', 'contrast', null, inside('contrast' + scheme));
+  const number = id => at.pg.evaluate(id => { window.lab.pick(id); const e = window.lab.cur.N[id].v.el, i = e.querySelector('i'), lum = s => { const v = s.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }; return new Promise(r => setTimeout(() => { const [x, y] = [getComputedStyle(e).backgroundColor, getComputedStyle(i).color].map(lum).sort((p, q) => q - p); r([e.className, i.textContent, (x + .05) / (y + .05)]); }, 700)); }, id);
+  await at.pg.click('[data-do]'); await at.pg.waitForTimeout(1500); const seen = [await number('b'), await number('a')]; await at.pg.evaluate(() => { const t = document.getElementById('traffic'); t.value = 820; t.dispatchEvent(new Event('input')); }); await at.pg.waitForTimeout(900); seen.push(await number('a'));
+  for (const [cls, text, c] of seen) if (c < 4.5 || !text) errors.push(`[contrast ${scheme}] “${text}” on ${cls}: ${c.toFixed(1)} : 1`); if (!seen.some(s => /down/.test(s[0])) || !seen.some(s => /hot/.test(s[0]))) errors.push(`[contrast ${scheme}] no part in trouble to look at`); await at.ctx.close();
 }
 
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f();

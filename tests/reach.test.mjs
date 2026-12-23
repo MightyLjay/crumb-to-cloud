@@ -249,6 +249,34 @@ async function solid() {
   await ctx.close(); step(`${holes.length} objects have no holes`);
 }
 
-const only = process.env.ONLY, all = { unstuck, odd, taps, drags, fingers, keys, spoken, late, steady, side, solid }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
+// Names in the big systems on a phone. Tap a part, and every name you see belongs to an object you see. Turn the view, and no name blinks.
+async function names() {
+  for (const [w, h] of [[390, 844], [360, 640]]) {
+    const { ctx, pg } = await open({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }, '#web', 'names', null, url); let taps = 0; const bad = [];
+    for (const at of ['#web', '#scale', '#streaming']) {
+      await pg.evaluate(h => { location.hash = h; }, at); await pg.waitForTimeout(700);
+      for (const id of await pg.evaluate(() => window.lab.cur.nodes.map(n => n.id))) {
+        if (await pg.evaluate(() => document.getElementById('panel').classList.contains('open'))) { await pg.click('#pclose'); await pg.waitForTimeout(420); } await pg.evaluate(id => window.lab.pick(id), id); await pg.waitForTimeout(700); await still(pg, 'names'); taps++;
+        const l = await pg.evaluate(() => { const { cur, cam, size: [W, H], THREE, sel } = window.lab, c = document.querySelector('#gl canvas').getBoundingClientRect(), hud = document.getElementById('hud').getBoundingClientRect(), end = document.getElementById('panel').getBoundingClientRect().top - c.top, out = [];
+          const spots = cur.nodes.map(n => { const p = y => { const v = new THREE.Vector3(n.d.x, y, n.d.z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }, a = p(n.v.top), b = p(0); return { n, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], seen: [a, b].some(([x, y]) => x > 0 && x < W && y > 0 && y < end && !(x < hud.right - c.left && y < hud.bottom - c.top)) }; });
+          for (const s of spots) { const b = s.n.v.box; if (s.seen || s.n.v.hid || !b || s.n.id === sel || b[0] < 0 || b[0] + b[2] > W || b[1] < 0 || b[1] + b[3] > end) continue; const far = o => Math.hypot(Math.max(0, Math.abs(o.mid[0] - b[0] - b[2] / 2) - b[2] / 2), Math.abs(o.mid[1] - b[1] - b[3] / 2)), near = spots.filter(o => o.seen).sort((p, q) => far(p) - far(q))[0]; if (near && far(near) < 50) out.push(`${s.n.name} stands by ${near.n.name}`); }
+          return out; });
+        if (l.length) bad.push(`${at} ${id}: ${l}`);
+      }
+    }
+    if (bad.length > taps * .1) no(`names ${w}`, `after ${bad.length} of ${taps} taps: ${bad.slice(0, 4).join(' | ')}`); await ctx.close();
+  }
+  for (const [w, h, at] of [[844, 390, '#streaming'], [740, 360, '#k8s'], [390, 844, '#chat']]) {
+    const { ctx, pg } = await open({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }, at, 'blink', null, url), cdp = await ctx.newCDPSession(pg); await still(pg, 'names');
+    const send = (type, ...p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p.map(([x, y], id) => ({ x, y, id })) }), b = await pg.locator('#gl').boundingBox(), y = b.y + b.height - 14;
+    await pg.evaluate(() => { const T = window.turns = {}, f = t => { for (const n of window.lab.cur.nodes) { const a = T[n.name] = T[n.name] || [], on = !n.v.hid; if (!a.length || a[a.length - 1][0] !== on) a.push([on, t]); } if (!window.turned) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await send('touchStart', [60, y]); for (let k = 0; k < 90; k++) { await send('touchMove', [60 + k * w / 430, y]); await pg.waitForTimeout(22); } await send('touchEnd'); await pg.waitForTimeout(300);
+    const blinks = await pg.evaluate(() => { window.turned = true; return Object.entries(window.turns).flatMap(([n, a]) => a.slice(2).filter((x, i) => x[1] - a[i + 1][1] < 230).map(() => n)); });
+    if (blinks.length) no(`names ${w}`, `${at}: while you turn the view, these come and go within a quarter of a second: ${blinks}`); await ctx.close();
+  }
+  step('names stay by the objects you see, and don’t blink');
+}
+
+const only = process.env.ONLY, all = { unstuck, odd, taps, drags, fingers, keys, spoken, late, steady, side, solid, names }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
 await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const k = queue.shift(), t = Date.now(); await all[k](); if (process.env.SHOW) step(`(${k}: ${Math.round((Date.now() - t) / 1000)} s)`); } }));
 await finish();

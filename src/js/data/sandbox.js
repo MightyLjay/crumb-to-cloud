@@ -29,6 +29,7 @@ function world(){
  const signal={
   timeout:ms=>{if(!(ms>=0))throw new TypeError('AbortSignal.timeout needs a number of milliseconds');const c=new AbortController();later(()=>c.abort(new DOMException('The operation timed out.','TimeoutError')),ms);return c.signal},
   abort:r=>AbortSignal.abort(r),any:list=>AbortSignal.any(list)};
+ const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  const plain=x=>{try{return JSON.stringify(x)}catch(e){return undefined}},thenable=x=>!!x&&typeof x.then==='function';
  // Express takes a time in milliseconds, or as text such as '1h'.
  const ms=t=>{if(typeof t==='number')return t;const m=/^\s*(\d+(?:\.\d+)?)\s*(ms|s|sec|m|min|h|hr|hour|d|day)?s?\s*$/i.exec(t||'');return m?m[1]*({s:1e3,sec:1e3,m:6e4,min:6e4,h:36e5,hr:36e5,hour:36e5,d:864e5,day:864e5}[(m[2]||'').toLowerCase()]||1):null};
@@ -41,16 +42,17 @@ function world(){
    const end=more=>{if(out.sent){double.twice='answer';return res}Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
    const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
    const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
-   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status:c=>{out.status=Number(c);return res},json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
-    sendStatus:c=>{out.status=Number(c);return end({})},writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
+   const status=c=>{if(!(Number(c)>=100&&Number(c)<=999))throw new TypeError(`Invalid status code: ${c}`);out.status=Number(c);return res};
+   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status,json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
+    sendStatus:c=>{status(c);return end({})},redirect:(a,b)=>{const c=typeof a==='number';status(c?a:302);set('Location',c?b:a);return end({})},location:u=>set('Location',u),vary:v=>set('Vary',v),clearCookie:k=>cookie(k,''),jsonp:x=>res.json(x),writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
    // Middleware first, then the route: each one goes on only if the one before called next().
    const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else{if(on)double.twice='next';on=true}});if(!on)break}await ended}; // an answer may still come after the function has returned
-   return run(()=>Promise.race([ended,all()]),1e4).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
+   const start=()=>{const work=all();work.catch(e=>{if(out.sent&&!double.after)double.after=say(e)});return Promise.race([ended,work])}; // the visitor has the answer, and then the program stops with an error
+   return run(start,1e4).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
   };
   return {app,express:Object.assign(()=>app,{json:()=>()=>{}}),call};
  };
- const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  Math.random=random; // the same line always gets the same verdict
  // Asking a list for number “NaN” or “undefined” means that the sum between the brackets went wrong.
@@ -60,7 +62,7 @@ function world(){
 }
 const HIDDEN='setTimeout setInterval clearTimeout clearInterval Date performance AbortSignal self globalThis postMessage fetch close console';
 // Puts the line into the program and runs the exercise's test on it. The answer is one of
-// {r, twice}: what the test measured, and whether a request was answered or passed on two times, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
+// {r, twice, after}: what the test measured, whether a request was answered or passed on two times, and an error that came after the answer, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
 // {blocked}: this browser gave us no worker, {stopped}: a newer run took over.
 let runner=null;
 function runLine(ex,line){

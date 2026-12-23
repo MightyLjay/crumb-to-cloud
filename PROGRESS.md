@@ -127,6 +127,11 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | Parts of which there is only one (a database, a shard, a consumer of a partition) have no + button | The + cured a hot key, right under the text that says more of them won’t help |
 | Final | Express handlers in TypeScript leave the types of `req` and `res` to Express | With the types written out, lessons 1 and 4 didn’t pass a type check |
 | Final | A short phone gives half the screen to the model, and Write leaves out the percentiles there | The objects were 30% smaller |
+| Final | In a lesson, the model does what the code on the screen does, also when a part is broken: `catch` saves lesson 7’s shop, and without a queue lesson 6’s customer gets an error, because the code waits for `add` | Breaking the reviews service took the whole shop down, right under a listing that catches the error |
+| Final | If the calls of one part add up to at most one per request, a request goes to one of them; otherwise it asks them one after the other | With everything broken that could answer, video streaming still “answered” 9% |
+| Final | A line in Write is wrong if the program stops with an error after the answer went out. The cache keeps a copy, as a real one does | `res.json(await db.find(id));` passed, and then the next line crashed for every visitor |
+| Final | While the picture moves, every name keeps its spot beside its object; they are arranged again when it stops, or about once a second. The name of an object you can’t see stays away | Names blinked, some for 16 ms, and stood beside the wrong object after a tap |
+| Final | No lookbehind in regular expressions, and the lint refuses it | Safari before 16.4 can’t read it, and then runs nothing of the page at all |
 
 ## Known issues
 
@@ -134,7 +139,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 
 - The folder `build/` and one section of `README.md` belong to other unfinished work. They stay out of these commits.
 - ESLint 9 no longer gets updates. Version 10 would need a download.
-- Tested in Chromium only. Firefox and Safari word their error messages differently, and trying them needs a download.
+- Tested in Chromium only. Firefox and Safari word their error messages differently, and trying them needs a download. Going by the features the code uses, it should work from about Safari 15.4, but nobody has seen it there.
 - The listings in Java, Kotlin, C#, Go, PHP, Ruby and Rust are checked for syntax, not compiled.
 - The tiny database in lesson 11 understands `CREATE INDEX` and the one question of the lesson, nothing else.
 - In the builder on a phone, the objects are small (about 30 px), because the whole floor has to fit in half a screen. Pinching zooms in, also with a finger on a part or a name.
@@ -174,3 +179,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - New test `random`: presses random things on 17 screens, like an impatient learner. It found what nobody had: “See an example” under the waiting times did nothing in Explore. Fixed, with its own test. About 4,000 more presses in 13 runs: no errors. A second script pressed every button on 17 screens once: each one does something.
 - All listings in all ten languages read again, line by line: nothing to fix.
 - The “page crashed” that showed up in a few test runs is explained: it’s what the test browser reports when a time limit stops it. Stopping two tests on purpose gives the same message.
+- Final pass, round 10: another fresh tester: all twelve lessons by tapping on a phone, about 560 lines in Write, 41 designs in Build, every part under Explore broken once, nine languages, 29 addresses. 13 findings, 3 of them significant (lesson 7 against its own code, a load balancer without backends that “answered” 100%, three wrong lines that Write accepted), all fixed. Every new check fails on the version before.
+- After that, every part of every lesson was broken in every step and compared with the code on the screen (`truth` now does this for the parts where the code decides), and about 100 odd lines were run to read what Write says. That gave three more fixes: lesson 6’s queue, the reason for an empty `db.find()`, and `reviews = []`, a name that isn’t in the code.
+- Names, measured: after a tap on a phone, a name stood by the wrong object 28 times in 82 taps before, and once now. While turning the view, names came and went within 17 ms before, and after 0.9 s at the least now. At rest nothing changed (47 screens, 8 sizes).
+- Full suite after round 10: all 17 test files passed.

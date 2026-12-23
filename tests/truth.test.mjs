@@ -214,6 +214,23 @@ await Promise.all([
     await pg.evaluate(() => { location.hash = '#lesson-2'; }); await pg.waitForTimeout(500); if ((await words()).length) no('words', 'a lesson shows the word list of the big systems');
     step('hard words');
   })(),
+  (async () => { // break a part in a lesson, and the shop does what the code on the screen says
+    const { pg } = await open(DESK, '#lesson-1', 'broken', null, url), go = async h => { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(500); };
+    // Breaks these parts one after another ('+' repairs), and gives back how many requests are answered, and what the last part says.
+    const after = ids => pg.evaluate(ids => { const L = window.lab; let s = ''; L.G.play = false; for (const x of ids.split(' ')) { const n = L.cur.N[x.replace('+', '')]; n.down = x[0] !== '+'; for (let i = 0; i < 80; i++) L.tick(L.cur, .1); L.pick(n.id); s = document.getElementById('st-note').textContent; } const ok = Math.round(100 - L.cur.err * 100); for (const n of L.cur.nodes) n.down = false; for (let i = 0; i < 300; i++) L.tick(L.cur, .1); L.pick(null); L.G.play = true; return [ok, s]; }, ids);
+    for (const [at, ids, least, most, says] of [
+      ['#lesson-2-change', 'b', 100, 100, 'skips it'], ['#lesson-10-change', 'a', 100, 100, 'skips it'], ['#lesson-3-change', 'cache', 40, 90, 'real code catches the error'],
+      ['#lesson-6-change', 'q', 0, 0, 'can’t hand over the job'], ['#lesson-6-change', 'wk', 100, 100, 'waits in the queue'], ['#lesson-6-recap', 'mail', 100, 100, 'waits in the queue'],
+      ['#lesson-7', 'rev', 100, 100, 'without reviews'], ['#lesson-7-change', 'rev', 100, 100, 'without reviews'], ['#lesson-7-write', 'rev', 100, 100, 'without reviews'], ['#lesson-7-recap', 'rev', 100, 100, 'without reviews'],
+      ['#lesson-12-change', 'cnt', 0, 0, 'requests sent to it fail'], ['#web/lb', 'b1', 100, 100, 'took it out of the pool'], ['#web/lb', 'b1 b2 b3', 0, 0, 'took it out of the pool'], ['#web/lb', 'b1 b2 b3 hc', 0, 0, 'nobody checks'], ['#web/lb', 'b1 b2 b3 hc +b1', 0, 0, 'nobody is sent here'], ['#web/lb', 'b1 b2 b3 hc +b1 +hc', 20, 90, 'busy'],
+      ['#streaming', 'cdn', 5, 60, 'bypasses'], ['#streaming', 'cdn org gw', 0, 0, 'fail']]) {
+      if (await pg.evaluate(() => location.hash) !== at) await go(at);
+      const missing = await pg.evaluate(ids => ids.split(' ').filter(x => !window.lab.cur.N[x.replace('+', '')]), ids); if (missing.length) { no('broken', `${at} has no ${missing}`); continue; }
+      const [ok, s] = await after(ids); if (ok < least || ok > most || !s.includes(says)) no('broken', `${at}, ${ids}: ${ok}% answered, and it says “${s}”`);
+    }
+    await go('#lesson-12-change'); if (!/^It sends .* requests a second/.test(await line(pg, 'A script')) || await pg.locator('[data-act="fail"]').count()) no('broken', 'a script isn’t a part of the shop, so nobody can break it');
+    step('what breaks in a lesson does what its code says');
+  })(),
 ]);
 
 await finish();

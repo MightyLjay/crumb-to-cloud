@@ -7,6 +7,7 @@ const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,
 const stuckOn=n=>{
  if(n.q||!n.ins.length||!n.ins.every(e=>e.a.q))return null;const out=n.outs.filter(e=>e.kind!=='a'&&e.kind!=='r'),off=e=>e.b.down&&!e.b.bypass;
  const e=out.find(e=>off(e)&&((n.split&&n.split[e.b.id])??e.frac)>.999);return e?[e.b]:out.length&&out.every(off)?out.map(e=>e.b):null};
+const asks=n=>n.k==='client'||n.d.t==='users'; // someone who sends requests, not a part of the system
 const capOf=n=>n.down||stuckOn(n)?0:n.n*n.cap*n.capMul*pfOf(n);
 
 function buildSim(def,base){
@@ -31,15 +32,15 @@ function buildSim(def,base){
 /* How long single visitors wait. The flow above only knows averages. So every tick, 300 simulated requests walk through the same model, one by one. */
 const PER_TICK=300,WINDOW=PER_TICK*30; // the last 3 seconds count
 const rnd=s=>(s.seed=s.seed*16807%2147483647)/2147483647;
-// Where a part sends its requests during this tick. Parts of the same kind take turns: a request goes to one of them. Different kinds are asked one after the other.
+// Where a part sends its requests during this tick. A request goes to one of them if there's at most one call for each request. Otherwise parts of the same kind take turns, and different kinds are asked one after the other.
 function planOf(n){
  if(n.q||!(n.served>0))return null;
- const kinds=new Map();let open=0;
+ const kinds=new Map();let open=0,sum=0;
  for(const e of n.outs){
   if(e.kind==='a'||e.kind==='r')continue;if(e.open){open+=2;continue}
-  const f=e.flow/n.served/(e.thru||1)/(e.tries||1),t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
+  const f=e.flow/n.served/(e.thru||1)/(e.tries||1),t=e.b.d.t;if(f>0){sum+=f;if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
  }
- return {open,kinds:[...kinds.values()].map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
+ return {open,kinds:(sum<=1.001?[[...kinds.values()].flat()]:[...kinds.values()]).map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
 }
 // One request. It takes a random way along the connections, as often as the flow does. Gives how long it took in ms, or null when it got no answer.
 function walk(s){

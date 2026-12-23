@@ -71,6 +71,7 @@ async function there() {
   // And from one of the big systems, from the inside of a part, and when a lesson sent you there.
   for (const at of ['web', 'web/cache']) { await pg.evaluate(h => { location.hash = '#' + h; }, at); await pg.waitForTimeout(900); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(600); need(/average lies/.test(await title()) && /#tail$/.test(pg.url()), `[there] the example doesn’t open from ${at}`); need(!await pg.innerText('#crumbs'), `[there] a way back to a lesson nobody came from (${at})`); }
   await pg.goto(pg.url().replace(/#.*/, '#lesson-1-recap')); await pg.reload(); await pg.waitForTimeout(700); await pg.evaluate(() => { document.querySelector('[data-full]').closest('details').open = true; }); await pg.click('[data-full]'); await pg.waitForTimeout(600); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(600); need(/average lies/.test(await title()) && await pg.innerText('#crumbs') === '← Lesson 1', '[there] the way back to the lesson got lost on the way');
+  await pg.goBack(); await pg.waitForTimeout(700); need(/#web$/.test(pg.url()) && await pg.innerText('#crumbs') === '← Lesson 1', '[there] Back loses the way back to the lesson'); await pg.click('#crumbs button'); await pg.waitForTimeout(500); need(/#lesson-1-recap$/.test(pg.url()), `[there] the way back leads to ${pg.url().replace(/.*#/, '#')}`);
   await ctx.close(); step('from a lesson to the example and back');
 }
 

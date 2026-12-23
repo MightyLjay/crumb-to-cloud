@@ -38,7 +38,8 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
       const tag = `${LANGS[id]} lesson ${n}`, text = [r.code, r.flipped || [], r.says, r.recap].flat().join('\n');
       codes[id + n] = r.code.join('\n'); if (r.flipped) codes[id + n + '*'] = r.flipped.join('\n');
       // A value beside a step, such as “user_id = 7”, has the name it has in this language's code.
-      for (const v of r.vals) { const name = /^([$a-z][\w$.]*(?:->\w+|\(\))?) = /.exec(v); if (name && !codes[id + n].includes(name[1])) errors.push(`[${tag}] “${v}”: there is no ${name[1]} in the code`); }
+      for (const v of r.vals) { const name = /^([$a-z][\w$.]*(?:->\w+|\(\))?) = /.exec(v); if (name && !new RegExp(`(^|[^$\\w])${name[1].replace(/[$().]/g, '\\$&')}(?!\\w)`, 'm').test(codes[id + n])) errors.push(`[${tag}] “${v}”: there is no ${name[1]} in the code`); }
+      if (id === 'rs' && n === 2 && !r.vals.includes('TURN = 1')) errors.push('[Rust lesson 2] the counter is TURN; `turn` is what it was before'); // the only listing with both
       if (/¤|undefined|NaN/.test(text)) errors.push(`[${tag}] stray text`);
       if (!r.marks && n !== 5) errors.push(`[${tag}] "Change it" marks no line`);
       if (r.flipped && (!r.marks2 || codes[id + n] === codes[id + n + '*'])) errors.push(`[${tag}] the switch does not change the code`);

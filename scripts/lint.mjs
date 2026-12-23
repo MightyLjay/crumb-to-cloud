@@ -14,12 +14,14 @@ const rules = {
   'no-debugger': 2, 'no-cond-assign': [2, 'except-parens'], 'no-constant-condition': [2, { checkLoops: false }], 'no-compare-neg-zero': 2, 'no-unmodified-loop-condition': 2, 'no-template-curly-in-string': 2,
   'use-isnan': 2, 'valid-typeof': 2, 'getter-return': 2, 'no-this-before-super': 2, 'no-var': 2, 'no-unused-labels': 2, 'no-useless-escape': 2, 'no-promise-executor-return': 0,
 };
+// Safari before 16.4 can’t read “(?<=” in a pattern, and then runs nothing of the whole page.
+const page = { 'no-restricted-syntax': [2, { selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]', message: 'Older versions of Safari can’t read a pattern that looks behind.' }] };
 const linter = new Linter(), problems = [];
-const check = (code, name, globals, sourceType, at) => {
-  for (const m of linter.verify(code, [{ languageOptions: { ecmaVersion: 2024, sourceType, globals }, linterOptions: { reportUnusedDisableDirectives: 'error' }, rules }], { filename: 'x.js' })) problems.push(`${at(m.line)}:${m.column}  ${m.message}${m.ruleId ? `  (${m.ruleId})` : ''}`);
+const check = (code, name, globals, sourceType, at, more) => {
+  for (const m of linter.verify(code, [{ languageOptions: { ecmaVersion: 2024, sourceType, globals }, linterOptions: { reportUnusedDisableDirectives: 'error' }, rules: { ...rules, ...more } }], { filename: 'x.js' })) problems.push(`${at(m.line)}:${m.column}  ${m.message}${m.ruleId ? `  (${m.ruleId})` : ''}`);
 };
 const { text, from } = script();
-check(text, 'index.html', BROWSER, 'script', l => (from[l - 1] || ['?', l]).join(':'));
+check(text, 'index.html', BROWSER, 'script', l => (from[l - 1] || ['?', l]).join(':'), page);
 let files = 1;
 for (const dir of ['scripts', 'tests']) for (const f of readdirSync(join(root, dir))) if (f.endsWith('.mjs')) {
   files++; check(readFileSync(join(root, dir, f), 'utf8'), f, { ...NODE, ...known('document innerWidth innerHeight getComputedStyle location localStorage sessionStorage Storage window Event NodeFilter requestAnimationFrame') }, 'module', l => `${dir}/${f}:${l}`);
