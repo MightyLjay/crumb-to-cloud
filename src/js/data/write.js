@@ -29,17 +29,18 @@ app.listen(3000);`,
  win:'Every visitor gets the right product again.||The browser ran your line four times, for products 42, 7, 318 and 42 again.',
  test:async(w,make)=>{
   const item=n=>({id:String(n),name:['Mug','Lamp','Plate','Chair'][n%4],price:5+n%40}),s=w.server(),r={right:0,n:4,rows:0};
-  const db={find:async id=>{r.rows++;await w.wait(10);return id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
+  const db={find:async id=>{r.rows++;if(id&&typeof id==='object')r.box=true;else if(typeof id==='string'&&/\D/.test(id))r.text=id;await w.wait(10);return id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
   make({express:s.express,db});
   for(const id of ['42','7','318','42']){
-   const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;
+   const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;if(a.none)r.silent=true;
    let got=null;try{got=JSON.parse(a.body)}catch(e){/* nothing came back */}
    if(got&&got.id===id&&got.price===item(+id).price)r.right++;else if(!r.asked){r.asked=id;r.list=Array.isArray(got);r.got=got&&got.id||null}
   }
   r.rows/=r.n;return r},
  judge:r=>r.promise?'The answer left before the database had replied, so visitors got an empty `{}`. Put `await` in front of `db`.'
+  :r.silent?'The visitor waits and never gets an answer. Don’t `return` on this line: the next one still has to run.'
   :r.list?`Someone asked for product ${r.asked} and got a whole list of products. \`db.find\` gives you just one.`
-  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. Is it the product with this \`id\` that you send back?`)
+  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. ${r.box?'This `db.find` wants only the `id` itself, without anything around it.':r.text?`You gave \`db.find\` the text “${quoted(r.text)}”. Without quotes, \`id\` is what the visitor asked for.`:'Is it the product with this `id` that you send back?'}`)
   :r.rows>2?'The answers are right, but the database reads all 1,000 products for every visitor, and it’s swamped. Ask for just one.':'',
  show:(s,r)=>{const {app,db}=s.N,all=r.rows>2;app.fail=1-share(r.right,r.n);app.note=app.fail?'wrong answers':'';db.capMul=all?.05:1;db.latMul=all?12:1}},
 
@@ -147,9 +148,10 @@ function pickServer() {
    if(to!=='primary'&&!two.includes(to)){r.none++;continue}
    if(write){if(to!=='primary'){r.lost++;if(sql.includes('SELECT'))r.tricky++;const k=sql.split(' ')[0];if(!kinds.includes(k))kinds.push(k)}}else if(to==='primary')r.late++;else r[to==='replica 1'?'one':'two']++;
   }
-  return r},
+  r.unused=t-r.one-r.two-r.lost;return r},
  judge:r=>r.none?'Some questions got no database at all. Return `pickOne(replicas)`, which gives you one of them.'
   :r.lost?(r.lost===r.tricky?'“INSERT INTO archive SELECT …” has the word SELECT in it too, but it writes. Look at how the text *starts*.':`${r.kinds.map(k=>`\`${k}\``).join(', ').replace(/, (?=[^,]*$)/,' and ')} went to a replica. Replicas only answer reads, so those changes are lost. Only SELECT may go there.`)
+  :r.late>.6*r.reads&&r.unused>=r.late?'Your line picks a replica, but doesn’t hand it back, so the code carries on to `return primary`. Put `return` in front of `pickOne`.'
   :r.late>.6*r.reads?'Reads still go to the primary, so it stays full.'
   :r.late>180?`${Math.round(r.late/r.reads*100)}% of the reads still go to the primary. Replicas can take all of them, and then it has time for the orders.`
   :Math.max(r.one,r.two)>.8*r.reads?'All reads go to the same replica, and the other one has nothing to do. `pickOne` spreads them out.':'',
@@ -240,11 +242,13 @@ function shardFor(customer) {
   const find=make({shardA:'A',shardB:'B',shardC:'C'}),r={n:900,A:0,B:0,C:0,none:0,moved:0},names=['ana','ben'],first=[];
   while(names.length<r.n)names.push(Array.from({length:3+Math.floor(w.random()*6)},()=>String.fromCharCode(97+Math.floor(w.random()*26))).join(''));
   for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else{r.none++;if(typeof s==='number')r.number=true}}
+  // Names nobody has. They show what the line does with a name that looks like a number, and with a very small hash.
+  const some=l=>l.some(x=>{try{return ['A','B','C'].includes(find(x))}catch(e){return false}});if(r.none===r.n){r.raw=some(['1','304']);r.big=some(['\u0000','\u0001','\u0002'])}
   names.forEach((x,i)=>{const s=find(x);if(s!==first[i]&&!r.moved++)Object.assign(r,{who:x,from:String(first[i]),to:String(s)})});
   return r},
  judge:r=>{
   const ids=['A','B','C'],most=ids.reduce((a,b)=>r[a]>=r[b]?a:b),least=ids.reduce((a,b)=>r[a]<=r[b]?a:b);
-  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?'Nobody got a shard. Either nothing is handed back (use `return`), or the number is too big: there are only shards 0, 1 and 2.':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
+  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?r.raw?'Nobody got a shard. A customer is a name, such as “ana”, and you can’t count with a name. `hash(customer)` turns it into a number first.':r.big?'Nobody got a shard, because the number is too big, or not a whole one: there are only shards 0, 1 and 2. `%` brings it back.':'Nobody got a shard. Does your line hand one back with `return`?':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
    :r.moved?`The first time, “${r.who}” went to shard ${r.from}, and the second time to shard ${r.to}. Now nobody can find those orders. Use \`hash(customer)\`.`
    :r[most]>.55*r.n?`${r[most]===r.n?'All':'Most'} customers ended up in shard ${most}, and it can’t take that many. Let \`hash(customer)\` spread them out.`:r[least]<.15*r.n?`Shard ${least} stays almost empty, so the others do its work.`:''},
  show:(s,r)=>{const {app}=s.N,ok=r.n-r.none;app.split={a:share(r.A,ok),b:share(r.B,ok),c:share(r.C,ok)};app.fail=Math.min(1,(r.none+r.moved)/r.n);app.note=r.none?'no shard':r.moved?'orders not found':'';
@@ -342,12 +346,13 @@ async function ordersOf(customer) {
    if(/^select \* from orders where customer_id = \$1$/i.test(t)){
     const fast=idx.some(l=>l[0]==='customer_id');r.read=fast?3:1e7;await w.wait(fast?1:1000);const id=Number((p||q.values||[])[0]);return {rows:[812,5204,9377].map(n=>({id:n,customer_id:id}))};
    }
+   if(/^alter table "?orders"? add (index|key)\b/i.test(t))r.mysql=true;
    if(/^(select|insert|update|delete|alter|analyze|vacuum|drop|explain|reindex|set|create table)\b/i.test(t)){r.other=true;return {rows:[]}}
    no(`syntax error in “${t.slice(0,40)}${t.length>40?'…':''}”`);
   };
   const app=make({db:{query}}),up=await w.run(()=>app.setUp());if(up.err){if(up.err.sql)r.sql=up.err.message;else throw up.err}
   const a=await w.run(()=>app.ordersOf(7));if(a.err)throw a.err;return r},
- judge:r=>r.sql?`The database didn’t understand it: ${r.sql}.`:!r.made&&r.other?'That’s SQL, but it doesn’t make an index, and this small stand-in for a database understands only `CREATE INDEX` and the question below.':!r.made?'There’s still no index, so the database reads all 10 million rows for every visitor.'
+ judge:r=>r.sql?`The database didn’t understand it: ${r.sql}.`:!r.made&&r.mysql?'That’s how you can do it in MySQL. This small stand-in for a database works like PostgreSQL, where it’s `CREATE INDEX ON`, then the table and the column.':!r.made&&r.other?'That’s SQL, but there’s still no index. This small stand-in for a database understands only `CREATE INDEX` and the question below.':!r.made?'There’s still no index, so the database reads all 10 million rows for every visitor.'
   :r.read>100&&r.why?{order:`This index on \`${r.on}\` is sorted by \`${r.on.split(',')[0]}\` first, so the rows of one customer are spread all over it. Put \`customer_id\` first.`,brin:'A “brin” index only notes the smallest and largest value of each block of rows. One customer’s orders are all over the table, so the database can’t skip any block. Leave out `USING brin`.',some:'With `WHERE`, the index covers only some of the orders, so it can’t answer the question below. Leave that part out.'}[r.why]
   :r.read>100?`Now there’s an index on \`${r.on}\`, but the question below searches by \`customer_id\`. The database still reads all 10 million rows.`:'',
  show:(s,r)=>{const n=s.N.idx;n.flag=r.read>100;n.note=!n.flag?'':r.made?'no use here':'missing'}},
@@ -396,8 +401,22 @@ function explain(x,ex){
  if(c)return `Your line asks for \`.${c[1]||c[2]}\` of something that is empty. The program stopped there.`;
  return `The program stopped with an error: “${quoted(m)}”.`;
 }
-// {ok, why}: the verdict on one run. word: what the model says next to a program that can't run.
-function verdict(ex,x){
- if(x.r){const why=ex.judge(x.r);return {ok:!why,why}}
- return {ok:false,why:explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
+// Learners often paste more than the missing line. Gives a sentence about that, or nothing.
+function tooMuch(ex,x,line){
+ const flat=t=>t.replace(/\s+/g,' ').trim(),all=ex.code.split('\n'),gap=all.findIndex(l=>/^ *¤$/.test(l)),typed=flat(line);
+ let a=gap,b=gap;while(a>0&&!/^\S.*\{$/.test(all[a]))a--;while(b<all.length-1&&!/^\}/.test(all[b]))b++; // the function around the gap
+ if(typed.includes(flat(all[a])))return 'That’s the whole function. Only the missing line belongs in the gap: everything around it is there already.';
+ if(x.err||x.syntax&&!/already been declared|redeclaration|duplicate variable/i.test(x.syntax))return '';
+ const again=all.slice(a+1,b).map(flat).find(l=>l.length>7&&/;$/.test(l)&&typed.includes(l));
+ return again?`\`${again}\` is there already, close to the gap. Type only the line that’s missing.`:'';
+}
+// {ok, why}: the verdict on one run of this line. word: what the model says next to a program that can't run, or that answers twice.
+function verdict(ex,x,line=''){
+ const more=tooMuch(ex,x,line);
+ if(x.r){
+  const why=ex.judge(x.r);if(why||!x.twice)return {ok:!why,why:why&&(more||why)};
+  return x.twice==='next'?{ok:false,why:'Your line calls `next()`, and so does the line below it. So every visitor’s request is passed on twice. Leave it out of your line.',word:'goes on twice'}
+   :{ok:false,why:'Every request gets two answers: one from your line, and one from the line below it. A server can only answer once, so the second one is an error.',word:'answers twice'};
+ }
+ return {ok:false,why:more||explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
 }

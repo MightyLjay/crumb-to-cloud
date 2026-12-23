@@ -74,7 +74,7 @@ function refreshNode(n){
 }
 function queueCubes(n){
  const v=n.v;let secs=0;n.stall=false;
- for(const e of n.outs){const b=e.b;if(capOf(b)<=0&&e.bl>1)n.stall=true;secs=Math.max(secs,e.bl/Math.max(capOf(b)||b.n*b.cap*b.capMul,1e-3))}
+ for(const e of n.outs){const b=e.b,c=capOf(b);if(c<=0&&e.bl>1)n.stall=true;secs=Math.max(secs,e.bl/Math.max(c||b.n*b.cap*b.capMul,1e-3))}
  n.secs=secs;const c=Math.min(32,Math.ceil(secs-.2));if(v.cubesN===c)return;v.cubesN=c;
  if(v.cubes&&v.cubes.parent)v.cubes.parent.remove(v.cubes);v.cubes=new THREE.Group();const pc=compile('parcel','async');
  for(let i=0;i<c;i++){const me=new THREE.Mesh(pc.geo,n.v.mat);me.castShadow=true;me.position.set(-1.37+(i%8)*.39,.77+Math.floor(i/8)*.31,(i*7%3-1)*.05);v.cubes.add(me)}

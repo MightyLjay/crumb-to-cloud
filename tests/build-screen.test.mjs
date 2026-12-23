@@ -102,7 +102,13 @@ async function store() {
   await pg.click('[data-add="queue"]'); await pg.click('[data-b="home"]'); await pg.click('[data-open="0"]'); await pg.waitForTimeout(300); let s = await saved(pg);
   need(s.d[0].parts.length === 3 && s.saved.some(x => x.n === 'Unsaved 1' && x.d.parts.length === 4), '[store] opening a system loses what wasn’t saved');
   await pg.click('[data-b="undo"]'); s = await saved(pg); need(s.d[0].parts.length === 4, '[store] opening can’t be undone');
-  const n = s.saved.length; await pg.click('[data-drop="0"]'); s = await saved(pg); need(s.saved.length === n && /Really delete/.test(await text(pg)), '[store] deletes without asking'); await pg.click('[data-drop="0"]'); need((await saved(pg)).saved.length === n - 1, '[store] doesn’t delete');
+  const n = s.saved.length; await pg.click('[data-drop="0"]'); s = await saved(pg); need(s.saved.length === n && /Really delete/.test(await text(pg)), '[store] deletes without asking'); await pg.waitForTimeout(700); await pg.click('[data-drop="0"]'); need((await saved(pg)).saved.length === n - 1, '[store] doesn’t delete');
+  // What can't be undone isn't done by a double click, by clicking on and on, or by holding Enter: there has to be time to read the question.
+  await pg.fill('#bsave input', 'Second'); await pg.click('#bsave button'); const count = async () => (await saved(pg)).saved.length, two = await count(), drop = i => pg.locator(`[data-drop="${i}"]`);
+  for (const [i, delay] of [[0, 90], [1, 200], [0, 300], [1, 450]]) { await drop(i).click(); await pg.waitForTimeout(delay); await drop(i).click(); need(await count() === two, `[store] two clicks in ${delay} ms delete a system`); }
+  for (let k = 0; k < 8; k++) { await drop(0).click(); await pg.waitForTimeout(100); } need(await count() === two, '[store] clicking on and on deletes a system');
+  await drop(1).focus(); for (let k = 0; k < 30; k++) { await pg.keyboard.down('Enter'); await pg.waitForTimeout(33); } await pg.keyboard.up('Enter'); need(await count() === two, '[store] holding Enter deletes a system');
+  for (const name of ['\u200b', '\u2060 \u00ad', '\u3164']) { await pg.fill('#bsave input', name); await pg.click('#bsave button'); await pg.waitForTimeout(100); need(await count() === two, '[store] saves under a name nobody can see'); } await pg.fill('#bsave input', '');
   await ctx.close();
   // Garbage in storage never breaks the page.
   const junk = ['{', '[]', '{"d":{"0":{"parts":[{"id":"u","t":"users","x":0,"z":0},{"id":"p1","t":"constructor","x":0,"z":0},{"id":"p2","t":"app","x":1e99,"z":null,"n":-5},{"id":"p2","t":"app"},{"id":"__proto__","t":"app"}],"links":[["u","p2"],["p2","u"],["u","nope"],7]},"1":{"parts":[],"links":[]}},"ok":["x",9,2],"saved":[{"n":"a"},null,{"n":"b","d":{"parts":5}}],"at":77}', '{"d":7,"ok":7,"saved":7}'];
@@ -161,7 +167,8 @@ async function keeps() {
   // Saving over another one asks first. Deleting asks for the right one.
   if (!await a.locator('#bsave').isVisible()) await a.click('details[data-m="mine"] summary');
   await a.fill('#bsave input', 'My best shop'); await a.click('#bsave button'); s = await saved(a); need(s.saved.find(x => x.n === 'My best shop').d.parts.length === 4 && /Press Save again/.test(await logs(a)), '[keeps] overwrites without asking');
-  await a.click('#bsave button'); s = await saved(a); need(s.saved.find(x => x.n === 'My best shop').d.parts.length === 3, '[keeps] can’t replace a saved system');
+  await a.dblclick('#bsave button'); s = await saved(a); need(s.saved.find(x => x.n === 'My best shop').d.parts.length === 4, '[keeps] a double click replaces a saved system');
+  await a.waitForTimeout(700); await a.click('#bsave button'); s = await saved(a); need(s.saved.find(x => x.n === 'My best shop').d.parts.length === 3, '[keeps] can’t replace a saved system');
   await a.click('[data-drop="0"]'); await a.fill('#bsave input', 'New one'); await a.click('#bsave button'); await a.waitForTimeout(400); const n = (await saved(a)).saved.length; await a.click('[data-drop="0"]'); need((await saved(a)).saved.length === n, '[keeps] “Really delete?” jumps to another system');
   // Nothing can be stored any more: it says so once, and work goes on.
   await a.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; }); await a.click('[data-add="lb"]'); need(/can’t keep your work/.test(await logs(a)), '[keeps] a full storage goes unnoticed'); await a.waitForTimeout(400); await a.click('[data-b="home"]'); await a.click('[data-add="cdn"]'); need(await a.locator('.nl').count() === 5, '[keeps] parts vanish when nothing can be stored');

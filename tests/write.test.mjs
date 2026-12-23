@@ -13,8 +13,8 @@ ${files.map(src).join('\n')}
 ${src('app/sim')}
 // Runs one line, then the model for 40 simulated seconds, and gives back the verdict and how the model feels.
 window.attempt=async(i,line)=>{
- const ex=WRITE[i],x=await runLine(ex,line),v=verdict(ex,x),k={...LESSONS[i].k,...(ex.k?ex.k(x.r):null)},d=LESSONS[i].scene(k,'write'),hook=d.hook,s=buildSim(d,d.traffic);
- d.hook=(s,dt)=>{if(hook)hook(s,dt);if(x.r)ex.show(s,x.r,dt);else if(ex.crash)ex.crash(s,v.word,dt);else for(const id of [].concat(ex.at)){s.N[id].fail=1;s.N[id].note=v.word}};
+ const ex=WRITE[i],x=await runLine(ex,line),v=verdict(ex,x,line),k={...LESSONS[i].k,...(ex.k?ex.k(x.r):null)},d=LESSONS[i].scene(k,'write'),hook=d.hook,s=buildSim(d,d.traffic);
+ d.hook=(s,dt)=>{if(hook)hook(s,dt);if(x.r){ex.show(s,x.r,dt);if(v.word)for(const id of [].concat(ex.at)){s.N[id].flag=true;s.N[id].note=v.word}}else if(ex.crash)ex.crash(s,v.word,dt);else for(const id of [].concat(ex.at)){s.N[id].fail=1;s.N[id].note=v.word}};
  let bad=0,lat=0;for(let t=0;t<400;t++){tick(s,.1);if(t>40){bad+=s.err>.02||s.nodes.some(n=>n.down||n.flag&&!/^cut off/.test(n.note)||n.fail>0||!n.q&&n.util>1);lat=Math.max(lat,s.lat)}}
  return {ok:v.ok,why:v.why,sick:bad>0,lat:Math.round(lat),r:x.r,busy:s.nodes.map(n=>n.id+' '+Math.round(n.util*100)+(n.note?' '+n.note:'')).join(', ')}};
 window.exercises=WRITE.map((w,i)=>({t:LESSONS[i].t,hints:w.hints,code:w.code,missing:!w.code.includes('¤'),lesson:LANGS.js.code[i]?LANGS.js.code[i](LESSONS[i].k).replace(/ ¤.*$/gm,''):null}));
@@ -45,6 +45,13 @@ for (const [i, e] of all.entries()) {
       if (!a.sick && !(i === 5 && a.lat > 500) && !(i === 3 && a.lat > 100)) errors.push(`[${e.t}] wrong answer, but the model looks fine: ${bad || '(nothing)'}\n   ${a.lat} ms, ${a.busy}`);
     }
     if (process.env.SHOW) step(`${e.t} NO   ${bad}  | ${a.why} | ${a.lat} ms | ${a.busy}`);
+  }
+  // Pasting the whole function, from the lesson or with the gap filled in. The box makes one line of it, and stops at 400 letters.
+  const one = t => t.split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter(Boolean).join(' ').slice(0, 400);
+  for (const [what, text] of [['the lesson’s code', e.lesson], ['the listing', e.code.replace('¤', TRY[i].good[0])]]) if (text) {
+    const lines = text.split('\n'), gap = e.code.split('\n').findIndex(l => /^ *¤$/.test(l)), start = e.code.split('\n').slice(0, gap).findLastIndex(l => /^\S.*\{$/.test(l)), from = lines.indexOf(e.code.split('\n')[start]);
+    const a = await pg.evaluate(([i, l]) => window.attempt(i, l), [i, one(lines.slice(from).join('\n'))]);
+    if (from < 0 || a.ok || !/whole function/.test(a.why)) errors.push(`[${e.t}] pasting ${what}: ${a.ok ? 'accepted' : a.why}`);
   }
   step(`${e.t}: ${TRY[i]?.good.length} right and ${TRY[i]?.bad.length} wrong answers`);
 }

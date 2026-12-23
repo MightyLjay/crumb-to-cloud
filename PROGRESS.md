@@ -113,6 +113,10 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | A circuit breaker also opens when most calls fail, and tries again 3 seconds after that ends | It only looked at slow calls, so it did nothing for a broken provider |
 | Final | What waits in a part, or is broken, is kept when a switch takes that part away | “The jobs wait” was untrue after turning the switch off and on |
 | Final | A part that moves in Build stops the test when you let go of it, not when it starts to move | A pinch stopped the test although nothing had changed |
+| Final | Deleting or replacing a saved system needs a second press at least 0.6 seconds after the first | A double click deleted it for good before anyone could read “Really delete?” |
+| Final | A worker behind a queue stops while a part that every job needs is down, in every mode | Lesson 6 says the job can be tried again later, but the emails got lost |
+| Final | A line that answers a request twice isn’t right, although the visitor gets a page | In real Express the second answer is an error |
+| Final | Write looks at the typed text only after the line has failed, to say that too much was pasted | “The cache stays empty” was no help to someone who pasted the whole function |
 | Final | A short phone gives half the screen to the model, and Write leaves out the percentiles there | The objects were 30% smaller |
 
 ## Known issues
@@ -149,4 +153,6 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Found by the tests in the same round: on a phone, the keyboard focus was nowhere for half a second while the camera flew into a part. Fixed.
 - Final pass, round 5: another fresh tester: fingers in every mode, experiments with switches flipped by hand, every task from odd starts, the server models, lesson 9 and the challenges solved in unusual ways, 6,500 random designs. 8 findings, 2 of them significant, all fixed: a task’s button could do nothing after you had tried other things first, and the circuit breaker ignored a broken provider.
 - New tests for it: `odd` in `reach` starts every task from 396 odd situations (the version before fails 91 of them, 19 of those in lesson 9, which the tester hadn’t seen), the breaker, jobs that wait, and advice after a failed test in `truth`. All 15 test files pass.
+- Final pass, round 6: another fresh tester: about 340 lines in Write, saved systems, two tabs, blocked storage, every part of every system broken once, code steps in five languages, all twelve lessons on a phone and on a desktop. 7 findings, 2 of them significant, all fixed: a double click on Delete removed a saved system for good, and in lessons 6 and 9 a broken email service lost the jobs that the queue should keep.
+- New tests for it: two presses in 90, 200, 300 and 450 ms, clicking on and on, and holding Enter never delete or replace a system; jobs wait and go out after the repair in lessons 6 and 9, Build, the video system and Kubernetes; 14 new answers in Write, and the whole function pasted in every lesson. The version before fails 13 of these checks. All 15 test files pass.
 - The “page crashed” that showed up in a few test runs is explained: it’s what the test browser reports when a time limit stops it. Stopping two tests on purpose gives the same message.

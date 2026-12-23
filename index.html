@@ -757,7 +757,7 @@ queue:{title:'Inside the queue (Kafka)',
   {t:'Skewed key',d:'Most messages share one key, so Partition 0 gets 70%. Consumer 1 falls behind while the others idle; more consumers won’t help, because one partition has one consumer.',run:s=>{s.tog.sk=true;renderChips()}},
   {t:'Consumer 1 crashes',d:'Partition 0 stops draining and its backlog grows. In a real group, a rebalance hands the partition to a surviving consumer.',run:s=>{s.N.c0.down=true}}]},
 pod:{title:'Inside one pod',
- sum:'With a service mesh, every pod runs your app container next to a proxy sidecar. All traffic in and out goes through the sidecar, which adds mTLS, retries, timeouts and metrics without code changes.',
+ sum:'In a classic service mesh, every pod runs your app container next to a proxy sidecar. All traffic in and out goes through the sidecar, which adds mTLS, retries, timeouts and metrics without code changes.',
  flow:['The Service’s virtual IP picks a ready pod.','The inbound sidecar terminates mTLS and records metrics.','Your container handles the request.','Calls out leave through the sidecar, which applies timeouts and retries.'],
  nodes:[
   {id:'vip',t:'int',obj:'sign',like:['a shop sign that never moves','Staff come and go behind it, but the address stays the same.'],sh:'hex',k:'edge',label:'Service IP',x:-10,z:0,o:[['si',1]],what:'A stable virtual IP for a set of pods; kube-proxy or the mesh spreads connections over the ready ones.',trade:'Pods failing their readiness probe are removed from the pool automatically.'},
@@ -1210,7 +1210,7 @@ const LESSONS=[
 // Time in there is virtual. “4 seconds” pass in an instant, but they are measured, so a slow answer still counts as slow.
 // Everything in world() and in an exercise's test() is sent to the worker as text, so it can't use anything outside itself.
 function world(){
- const post=self.postMessage.bind(self),pipe=new MessageChannel(),wake=[];
+ const post=self.postMessage.bind(self),double={},pipe=new MessageChannel(),wake=[];
  pipe.port1.onmessage=()=>wake.shift()();
  const settle=()=>new Promise(r=>{wake.push(r);pipe.port2.postMessage(0)}); // lets everything that can go on do so
  for(const k of ['fetch','XMLHttpRequest','WebSocket','WebSocketStream','WebTransport','EventSource','importScripts','indexedDB','caches','BroadcastChannel','Worker','SharedWorker','navigator','location','name','origin'])for(let o=self;o;o=Object.getPrototypeOf(o))try{delete o[k]}catch(e){/* some can't be removed */}
@@ -1245,14 +1245,14 @@ function world(){
   for(const m of ['get','post','put','delete'])app[m]=(p,...h)=>{routes[m+' '+p]=h;return app};
   const call=(route,req)=>{
    const out={headers:{}},t0=now;let done;const ended=new Promise(r=>{done=r});
-   const end=more=>{if(out.sent)return res;Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
+   const end=more=>{if(out.sent){double.twice='answer';return res}Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
    const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
    const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
    const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status:c=>{out.status=Number(c);return res},json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
     sendStatus:c=>{out.status=Number(c);return end({})},writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
    // Middleware first, then the route: each one goes on only if the one before called next().
-   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else on=true});if(!on)break}await ended}; // an answer may still come after the function has returned
+   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else{if(on)double.twice='next';on=true}});if(!on)break}await ended}; // an answer may still come after the function has returned
    return run(()=>Promise.race([ended,all()]),1e4).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
   };
   return {app,express:Object.assign(()=>app,{json:()=>()=>{}}),call};
@@ -1260,23 +1260,23 @@ function world(){
  const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  Math.random=random; // the same line always gets the same verdict
- return {post,say,w:{now:()=>now,wait,run,goTo,later,server,say,random,signal},names:{setTimeout:later,setInterval:again,clearTimeout:stop,clearInterval:stop,Date:Clock,performance:{now:()=>now},AbortSignal:signal,
+ return {post,say,double,w:{now:()=>now,wait,run,goTo,later,server,say,random,signal},names:{setTimeout:later,setInterval:again,clearTimeout:stop,clearInterval:stop,Date:Clock,performance:{now:()=>now},AbortSignal:signal,
   self:undefined,globalThis:undefined,postMessage:undefined,fetch:undefined,close:undefined,console:new Proxy({},{get:()=>()=>{}})}};
 }
 const HIDDEN='setTimeout setInterval clearTimeout clearInterval Date performance AbortSignal self globalThis postMessage fetch close console';
 // Puts the line into the program and runs the exercise's test on it. The answer is one of
-// {r}: what the test measured, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
+// {r, twice}: what the test measured, and whether a request was answered or passed on two times, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
 // {blocked}: this browser gave us no worker, {stopped}: a newer run took over.
 let runner=null;
 function runLine(ex,line){
  if(runner)runner.stop();
  return new Promise(done=>{
   const code=ex.code.replace(/^import .*$/gm,'').replace(/^( *)¤$/m,(m,i)=>i+line+'\n'),names=[...new Set(`${HIDDEN} ${ex.uses||''}`.trim().split(/\s+/))];
-  const text=`"use strict";const {post,say,w,names}=(${world})();const test=${ex.test};
+  const text=`"use strict";const {post,say,double,w,names}=(${world})();const test=${ex.test};
 const make=stand=>{const {${names.join(',')}}={...names,...stand};{
 ${code}
 ;return ${ex.out}}};
-self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({r:JSON.stringify(r,(k,v)=>typeof v==='string'?v.slice(0,200):v)}),e=>post({err:say(e)}))};post('ready');`;
+self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({...double,r:JSON.stringify(r,(k,v)=>typeof v==='string'?v.slice(0,200):v)}),e=>post({err:say(e)}))};post('ready');`;
   let wk,url,clock,over=false;
   const end=x=>{if(over)return;over=true;clearTimeout(clock);if(wk)wk.terminate();URL.revokeObjectURL(url);runner=null;done(x)};
   runner={stop:()=>end({stopped:true})};
@@ -1288,7 +1288,7 @@ self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({r:JSON.string
   };
   wk.onmessage=e=>{
    if(e.data==='ready'){clearTimeout(clock);clock=setTimeout(()=>end({endless:true}),2000);wk.postMessage(0)}
-   else end(e.data&&e.data.r?{r:JSON.parse(e.data.r)}:e.data||{});
+   else end(e.data&&e.data.r?{...e.data,r:JSON.parse(e.data.r)}:e.data||{});
   };
  });
 }
@@ -1323,17 +1323,18 @@ app.listen(3000);`,
  win:'Every visitor gets the right product again.||The browser ran your line four times, for products 42, 7, 318 and 42 again.',
  test:async(w,make)=>{
   const item=n=>({id:String(n),name:['Mug','Lamp','Plate','Chair'][n%4],price:5+n%40}),s=w.server(),r={right:0,n:4,rows:0};
-  const db={find:async id=>{r.rows++;await w.wait(10);return id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
+  const db={find:async id=>{r.rows++;if(id&&typeof id==='object')r.box=true;else if(typeof id==='string'&&/\D/.test(id))r.text=id;await w.wait(10);return id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
   make({express:s.express,db});
   for(const id of ['42','7','318','42']){
-   const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;
+   const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;if(a.none)r.silent=true;
    let got=null;try{got=JSON.parse(a.body)}catch(e){/* nothing came back */}
    if(got&&got.id===id&&got.price===item(+id).price)r.right++;else if(!r.asked){r.asked=id;r.list=Array.isArray(got);r.got=got&&got.id||null}
   }
   r.rows/=r.n;return r},
  judge:r=>r.promise?'The answer left before the database had replied, so visitors got an empty `{}`. Put `await` in front of `db`.'
+  :r.silent?'The visitor waits and never gets an answer. Don’t `return` on this line: the next one still has to run.'
   :r.list?`Someone asked for product ${r.asked} and got a whole list of products. \`db.find\` gives you just one.`
-  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. Is it the product with this \`id\` that you send back?`)
+  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. ${r.box?'This `db.find` wants only the `id` itself, without anything around it.':r.text?`You gave \`db.find\` the text “${quoted(r.text)}”. Without quotes, \`id\` is what the visitor asked for.`:'Is it the product with this `id` that you send back?'}`)
   :r.rows>2?'The answers are right, but the database reads all 1,000 products for every visitor, and it’s swamped. Ask for just one.':'',
  show:(s,r)=>{const {app,db}=s.N,all=r.rows>2;app.fail=1-share(r.right,r.n);app.note=app.fail?'wrong answers':'';db.capMul=all?.05:1;db.latMul=all?12:1}},
 
@@ -1441,9 +1442,10 @@ function pickServer() {
    if(to!=='primary'&&!two.includes(to)){r.none++;continue}
    if(write){if(to!=='primary'){r.lost++;if(sql.includes('SELECT'))r.tricky++;const k=sql.split(' ')[0];if(!kinds.includes(k))kinds.push(k)}}else if(to==='primary')r.late++;else r[to==='replica 1'?'one':'two']++;
   }
-  return r},
+  r.unused=t-r.one-r.two-r.lost;return r},
  judge:r=>r.none?'Some questions got no database at all. Return `pickOne(replicas)`, which gives you one of them.'
   :r.lost?(r.lost===r.tricky?'“INSERT INTO archive SELECT …” has the word SELECT in it too, but it writes. Look at how the text *starts*.':`${r.kinds.map(k=>`\`${k}\``).join(', ').replace(/, (?=[^,]*$)/,' and ')} went to a replica. Replicas only answer reads, so those changes are lost. Only SELECT may go there.`)
+  :r.late>.6*r.reads&&r.unused>=r.late?'Your line picks a replica, but doesn’t hand it back, so the code carries on to `return primary`. Put `return` in front of `pickOne`.'
   :r.late>.6*r.reads?'Reads still go to the primary, so it stays full.'
   :r.late>180?`${Math.round(r.late/r.reads*100)}% of the reads still go to the primary. Replicas can take all of them, and then it has time for the orders.`
   :Math.max(r.one,r.two)>.8*r.reads?'All reads go to the same replica, and the other one has nothing to do. `pickOne` spreads them out.':'',
@@ -1534,11 +1536,13 @@ function shardFor(customer) {
   const find=make({shardA:'A',shardB:'B',shardC:'C'}),r={n:900,A:0,B:0,C:0,none:0,moved:0},names=['ana','ben'],first=[];
   while(names.length<r.n)names.push(Array.from({length:3+Math.floor(w.random()*6)},()=>String.fromCharCode(97+Math.floor(w.random()*26))).join(''));
   for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else{r.none++;if(typeof s==='number')r.number=true}}
+  // Names nobody has. They show what the line does with a name that looks like a number, and with a very small hash.
+  const some=l=>l.some(x=>{try{return ['A','B','C'].includes(find(x))}catch(e){return false}});if(r.none===r.n){r.raw=some(['1','304']);r.big=some(['\u0000','\u0001','\u0002'])}
   names.forEach((x,i)=>{const s=find(x);if(s!==first[i]&&!r.moved++)Object.assign(r,{who:x,from:String(first[i]),to:String(s)})});
   return r},
  judge:r=>{
   const ids=['A','B','C'],most=ids.reduce((a,b)=>r[a]>=r[b]?a:b),least=ids.reduce((a,b)=>r[a]<=r[b]?a:b);
-  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?'Nobody got a shard. Either nothing is handed back (use `return`), or the number is too big: there are only shards 0, 1 and 2.':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
+  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?r.raw?'Nobody got a shard. A customer is a name, such as “ana”, and you can’t count with a name. `hash(customer)` turns it into a number first.':r.big?'Nobody got a shard, because the number is too big, or not a whole one: there are only shards 0, 1 and 2. `%` brings it back.':'Nobody got a shard. Does your line hand one back with `return`?':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
    :r.moved?`The first time, “${r.who}” went to shard ${r.from}, and the second time to shard ${r.to}. Now nobody can find those orders. Use \`hash(customer)\`.`
    :r[most]>.55*r.n?`${r[most]===r.n?'All':'Most'} customers ended up in shard ${most}, and it can’t take that many. Let \`hash(customer)\` spread them out.`:r[least]<.15*r.n?`Shard ${least} stays almost empty, so the others do its work.`:''},
  show:(s,r)=>{const {app}=s.N,ok=r.n-r.none;app.split={a:share(r.A,ok),b:share(r.B,ok),c:share(r.C,ok)};app.fail=Math.min(1,(r.none+r.moved)/r.n);app.note=r.none?'no shard':r.moved?'orders not found':'';
@@ -1636,12 +1640,13 @@ async function ordersOf(customer) {
    if(/^select \* from orders where customer_id = \$1$/i.test(t)){
     const fast=idx.some(l=>l[0]==='customer_id');r.read=fast?3:1e7;await w.wait(fast?1:1000);const id=Number((p||q.values||[])[0]);return {rows:[812,5204,9377].map(n=>({id:n,customer_id:id}))};
    }
+   if(/^alter table "?orders"? add (index|key)\b/i.test(t))r.mysql=true;
    if(/^(select|insert|update|delete|alter|analyze|vacuum|drop|explain|reindex|set|create table)\b/i.test(t)){r.other=true;return {rows:[]}}
    no(`syntax error in “${t.slice(0,40)}${t.length>40?'…':''}”`);
   };
   const app=make({db:{query}}),up=await w.run(()=>app.setUp());if(up.err){if(up.err.sql)r.sql=up.err.message;else throw up.err}
   const a=await w.run(()=>app.ordersOf(7));if(a.err)throw a.err;return r},
- judge:r=>r.sql?`The database didn’t understand it: ${r.sql}.`:!r.made&&r.other?'That’s SQL, but it doesn’t make an index, and this small stand-in for a database understands only `CREATE INDEX` and the question below.':!r.made?'There’s still no index, so the database reads all 10 million rows for every visitor.'
+ judge:r=>r.sql?`The database didn’t understand it: ${r.sql}.`:!r.made&&r.mysql?'That’s how you can do it in MySQL. This small stand-in for a database works like PostgreSQL, where it’s `CREATE INDEX ON`, then the table and the column.':!r.made&&r.other?'That’s SQL, but there’s still no index. This small stand-in for a database understands only `CREATE INDEX` and the question below.':!r.made?'There’s still no index, so the database reads all 10 million rows for every visitor.'
   :r.read>100&&r.why?{order:`This index on \`${r.on}\` is sorted by \`${r.on.split(',')[0]}\` first, so the rows of one customer are spread all over it. Put \`customer_id\` first.`,brin:'A “brin” index only notes the smallest and largest value of each block of rows. One customer’s orders are all over the table, so the database can’t skip any block. Leave out `USING brin`.',some:'With `WHERE`, the index covers only some of the orders, so it can’t answer the question below. Leave that part out.'}[r.why]
   :r.read>100?`Now there’s an index on \`${r.on}\`, but the question below searches by \`customer_id\`. The database still reads all 10 million rows.`:'',
  show:(s,r)=>{const n=s.N.idx;n.flag=r.read>100;n.note=!n.flag?'':r.made?'no use here':'missing'}},
@@ -1690,10 +1695,24 @@ function explain(x,ex){
  if(c)return `Your line asks for \`.${c[1]||c[2]}\` of something that is empty. The program stopped there.`;
  return `The program stopped with an error: “${quoted(m)}”.`;
 }
-// {ok, why}: the verdict on one run. word: what the model says next to a program that can't run.
-function verdict(ex,x){
- if(x.r){const why=ex.judge(x.r);return {ok:!why,why}}
- return {ok:false,why:explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
+// Learners often paste more than the missing line. Gives a sentence about that, or nothing.
+function tooMuch(ex,x,line){
+ const flat=t=>t.replace(/\s+/g,' ').trim(),all=ex.code.split('\n'),gap=all.findIndex(l=>/^ *¤$/.test(l)),typed=flat(line);
+ let a=gap,b=gap;while(a>0&&!/^\S.*\{$/.test(all[a]))a--;while(b<all.length-1&&!/^\}/.test(all[b]))b++; // the function around the gap
+ if(typed.includes(flat(all[a])))return 'That’s the whole function. Only the missing line belongs in the gap: everything around it is there already.';
+ if(x.err||x.syntax&&!/already been declared|redeclaration|duplicate variable/i.test(x.syntax))return '';
+ const again=all.slice(a+1,b).map(flat).find(l=>l.length>7&&/;$/.test(l)&&typed.includes(l));
+ return again?`\`${again}\` is there already, close to the gap. Type only the line that’s missing.`:'';
+}
+// {ok, why}: the verdict on one run of this line. word: what the model says next to a program that can't run, or that answers twice.
+function verdict(ex,x,line=''){
+ const more=tooMuch(ex,x,line);
+ if(x.r){
+  const why=ex.judge(x.r);if(why||!x.twice)return {ok:!why,why:why&&(more||why)};
+  return x.twice==='next'?{ok:false,why:'Your line calls `next()`, and so does the line below it. So every visitor’s request is passed on twice. Leave it out of your line.',word:'goes on twice'}
+   :{ok:false,why:'Every request gets two answers: one from your line, and one from the line below it. A server can only answer once, so the second one is an error.',word:'answers twice'};
+ }
+ return {ok:false,why:more||explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
 }
 /* ---------- Build your own system: parts, rules and challenges ---------- */
 // A design is {parts:[{id,t,x,z,n}], links:[[from,to]]}. Everything it does comes out of tick(): this file only says where each kind of request goes.
@@ -1801,7 +1820,7 @@ function route(s,dt){
   else if(is(n,'db')){for(const e of n.outs)send(e,'copy',t.order)}
   else if(is(n,'replica')){if(!n.ins.some(e=>is(e.a,'db'))){n.fail=1;n.note='no data';n.say='It’s empty, because no database copies its data to it.'}else if(reach(n)&&n.ins.some(e=>is(e.a,'db')&&e.a.down&&lead(e.a)===n)){n.note='took over';n.say='It took over from the broken database.'}}
   else if(is(n,'queue')){const w=works(n.outs),all=w.reduce((a,e)=>a+e.b.n,0);for(const e of n.outs)e.frac=w.includes(e)?e.b.n/all:0;for(const e of w)send(e,'mail',t.mail*e.b.n/all);if(!n.outs.length){n.flag=true;n.note='nobody takes jobs out';n.say='Nobody takes the jobs out.';n.miss='noworker'}}
-  else if(is(n,'worker')){if(!n.outs.length){n.fail=1;n.note='can’t send emails';n.say='It has no way to send an email.';n.miss='nomail'}else if(n.outs.every(e=>e.b.down))n.capMul=0;else spread(works(n.outs),'mail',t.mail)} // no answer from the email service: the job stays in the queue
+  else if(is(n,'worker')){if(!n.outs.length){n.fail=1;n.note='can’t send emails';n.say='It has no way to send an email.';n.miss='nomail'}else spread(works(n.outs),'mail',t.mail)}
   n.spare=n.spare&&!tot;if(n.spare&&!n.down&&!n.hurt){n.note='spare';n.say='A spare: it takes over when the one before it breaks.'+(is(n,'app')?' With a load balancer in front, both work.':'')}
   if(tot||is(n,'users')){
    const all=is(n,'users')?1:tot;if(lost)n.fail=Math.min(1,lost/all);
@@ -1847,7 +1866,7 @@ function troubles(s){
    else add(n,Math.max(lost,.6),`${all?`All ${n.n} ${low(n.name)}s are`:n.name+' is'} full: `+(many(come)===can?`more than ${can} ${what} a second come in, and that’s all ${all?'they':'it'} can take.`:`${many(come)} ${what} a second come in, and ${all?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.say} ${n.note==='uneven'?'Send everyone to the load balancer.':'Put a load balancer in front.'}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
   }
   else if(is(n,'app')&&n.capMul<1&&on)add(n,.3,n.note==='uneven'?n.say:`Only one of the ${n.n} servers gets visitors, because they know one address.`,n.note==='uneven'?'Connect the visitors to the load balancer only.':'Put a load balancer in front.');
-  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>e.b.down||!e.b.capMul)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
+  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>!e.b.capT)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
  }
  const apps=s.nodes.filter(n=>is(n,'app')&&n.in>0&&!n.down),slow=apps.find(n=>n.outs.some(e=>is(e.b,'notify')&&e.flow>0&&!e.b.down)),key=n=>to(n,'db').map(x=>x.id).sort().join(),own=apps.filter(key),odd=own.find(n=>key(n)!==key(own[0]));
  if(slow)add(slow,.1,'Everyone who orders waits almost a second for the email to go out.','Put the email on a queue, and let a worker send it.');
@@ -3516,7 +3535,11 @@ const G={play:!RM,speed:1,daily:false,auto:false};
 let cur=null,stack=[],scId='web',sel=null,ls=null,bd=null;
 const clockH=t=>(6+t/120*24)%24;
 const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,1):1;
-const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);
+// A worker that only takes jobs from a queue can't finish any while a part that every job needs is down. The jobs stay in the queue. Gives that part.
+const stuckOn=n=>{
+ if(n.q||!n.ins.length||!n.ins.every(e=>e.a.q))return null;const out=n.outs.filter(e=>e.kind!=='a'&&e.kind!=='r'),off=e=>e.b.down&&!e.b.bypass;
+ const e=out.find(e=>off(e)&&((n.split&&n.split[e.b.id])??e.frac)>.999)||(out.every(off)?out[0]:null);return e?e.b:null};
+const capOf=n=>n.down||stuckOn(n)?0:n.n*n.cap*n.capMul*pfOf(n);
 
 function buildSim(def,base){
  const s={def,f:{},t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,waits:new Float32Array(WINDOW).fill(-1),asked:0,wSum:0,wN:0,avg:0,seed:11,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};
@@ -3841,7 +3864,7 @@ function refreshNode(n){
 }
 function queueCubes(n){
  const v=n.v;let secs=0;n.stall=false;
- for(const e of n.outs){const b=e.b;if(capOf(b)<=0&&e.bl>1)n.stall=true;secs=Math.max(secs,e.bl/Math.max(capOf(b)||b.n*b.cap*b.capMul,1e-3))}
+ for(const e of n.outs){const b=e.b,c=capOf(b);if(c<=0&&e.bl>1)n.stall=true;secs=Math.max(secs,e.bl/Math.max(c||b.n*b.cap*b.capMul,1e-3))}
  n.secs=secs;const c=Math.min(32,Math.ceil(secs-.2));if(v.cubesN===c)return;v.cubesN=c;
  if(v.cubes&&v.cubes.parent)v.cubes.parent.remove(v.cubes);v.cubes=new THREE.Group();const pc=compile('parcel','async');
  for(let i=0;i<c;i++){const me=new THREE.Mesh(pc.geo,n.v.mat);me.castShadow=true;me.position.set(-1.37+(i%8)*.39,.77+Math.floor(i/8)*.31,(i*7%3-1)*.05);v.cubes.add(me)}
@@ -4080,6 +4103,9 @@ function drawPanel(){
  ${fold('node','Tell me more',`${ls?'':sec('Why it’s here','why')+sec('Trade-offs','trade')+sec('Numbers to know','nums')}<h3>Right now</h3><div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>${multi?`<div class="acts"><button class="btn" data-act="crash" data-f="a-crash">Crash one of them</button></div>`:''}`)}${ls?'':wordFold(n.name,...['what','why','trade','nums'].map(k=>getI(n,k)))}`}`;
  updPanel();
 }
+// Nothing is lost at a part that only gets its work from a queue: whoever takes the jobs waits until it's back.
+const behind=n=>n.ins.length>0&&n.ins.every(e=>e.a.q||stuckOn(e.a)===n);
+const plainly=n=>'the '+n.name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
 function updPanel(){
  const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
  $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
@@ -4091,13 +4117,18 @@ function updPanel(){
  const t=[];
  // A part loses requests because it's full, or because something is missing or broken. Say which.
  const full=n.down||!(n.util>1)?0:Math.max(0,n.in-n.cut-n.capT),bad=n.down?0:n.drop-full,why=bd&&!n.down&&troubles(cur).find(x=>x.id===n.id);
- if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':n.ins.length&&n.ins.every(e=>e.a.q)?'Down: the work waits in the queue until it’s back.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
+ if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':behind(n)?'Down: the work waits in the queue until it’s back.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
  else{if(n.say&&(!why||n.hurt))t.push(n.say);if(why)t.push(why.t)}
  if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
  if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
  if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
- if(n.q&&n.bl>1)t.push(`${fmt(n.bl)} messages waiting${n.stall?', and nobody is picking them up':''}.`);
+ if(n.q&&n.bl>1){
+  const idle=n.outs.filter(e=>e.bl>1&&capOf(e.b)<=0).map(e=>e.b),on=idle.map(stuckOn).find(Boolean);
+  t.push(`${fmt(n.bl)} messages waiting${on?`, because ${plainly(on)} is down`:!idle.length?'':idle.length===n.outs.length?', and nobody is picking them up':`, and ${plainly(idle[0])} can’t pick them up`}.`);
+ }
+ const held=!n.down&&stuckOn(n);if(held)t.push(`Every job needs ${plainly(held)}, and that’s down. So the jobs wait in the queue.`);
+ if(!n.down&&n.latMul>1.5&&!n.say)t.push(`Slow: it takes ${fms(n.lat*n.latMul)} instead of ${fms(n.lat)}.`);
  if(n.pending.length)t.push(`Booting ${n.pending.length} instance${n.pending.length>1?'s':''}…`);
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
@@ -4426,7 +4457,7 @@ const straight=t=>t.replace(/[\u2018\u2019\u201a]/g,"'").replace(/[\u201c\u201d\
 // The scene keeps its own rules, and on top of them come the results of the learner's code.
 const asWritten=hook=>(s,dt)=>{
  if(hook)hook(s,dt);const w=ls&&ls.w,ex=w&&WRITE[ls.i],x=w&&w.x;if(!x||x.blocked)return;
- if(x.r)ex.show(s,x.r,dt);else if(ex.crash)ex.crash(s,w.v.word,dt);else for(const id of [].concat(ex.at)){const n=s.N[id];n.fail=1;n.note=w.v.word}
+ if(x.r){ex.show(s,x.r,dt);if(w.v.word)for(const id of [].concat(ex.at)){const n=s.N[id];n.flag=true;n.note=w.v.word}}else if(ex.crash)ex.crash(s,w.v.word,dt);else for(const id of [].concat(ex.at)){const n=s.N[id];n.fail=1;n.note=w.v.word}
 };
 // quiet: the first run, when the part opens. It shows on the model what the shop does now, without judging a line nobody asked to run.
 async function runWrite(quiet){
@@ -4434,7 +4465,7 @@ async function runWrite(quiet){
  if(w.busy&&w.trying===line){if(!quiet&&w.quiet){w.quiet=false;showRun()}return} // already on its way
  const turn=w.turn=(w.turn||0)+1;Object.assign(w,{busy:true,trying:line,quiet:!!quiet});showRun();
  const x=await runLine(ex,line);if(!ls||ls.w!==w||w.turn!==turn)return;
- w.busy=false;w.ran=line;w.v=verdict(ex,x);w.x=x;w.blank=!line.trim();w.shown=!w.quiet||w.v.ok;
+ w.busy=false;w.ran=line;w.v=verdict(ex,x,line);w.x=x;w.blank=!line.trim();w.shown=!w.quiet||w.v.ok;
  for(const n of cur.nodes)n.down=false; // what the last run broke
  const open=sel;buildLesson('live');cur.f={};if(!w.quiet&&!G.play)setPlay(true);
  if(open)select(open);else showRun(!w.quiet);
@@ -4619,7 +4650,7 @@ function homePanel(c){
  return `<p class="lvl">${bd.i?`Challenge ${bd.i} of ${CHALLENGES.length}`:'Build your own system'}</p><h2>${c.t}</h2><p>${md(c.say)}</p>${goals()}
  ${won?`<div class="task ok"><p>${okI}Solved, for ${costNow().v} coins a day.</p><p>${md(typeof c.win==='function'?c.win(bd.d):c.win)}</p></div>`:''}${bd.res&&bd.res.end&&!bd.res.ok&&!bd.res.old?'':'<div id="b-why"></div>'}
  ${on?'':`<h3>Add a part</h3><div class="kit">${kit}</div><p class="note">Drag a part to move it. Tap it to connect it, break it or delete it.</p>`}
- ${fold('mine',`My saved systems${mine.saved.length?` (${mine.saved.length})`:''}`,`<form class="ask" id="bsave"><input name="n" maxlength="30" autocomplete="off" placeholder="Name this system" aria-label="A name for this system"><button class="btn" data-f="save">Save</button></form>${mine.saved.map((x,i)=>`<div class="svd"><span>${esc(x.n)}<small>${x.d.parts.length} parts, ${costOf(x.d)} coins</small></span><button class="btn" data-open="${i}" data-f="open${i}">Open</button><button class="btn warn" data-drop="${i}" data-f="drop${i}">${bd.sure===x.n?'Really delete?':'Delete'}</button></div>`).join('')}<p class="note">${bdSafe?'What you build is kept in this browser as you go. Save a copy here to come back to it later.':'This browser doesn’t let the page keep anything, so your work is gone when you close it.'}</p>`)}
+ ${fold('mine',`My saved systems${mine.saved.length?` (${mine.saved.length})`:''}`,`<form class="ask" id="bsave"><input name="n" maxlength="30" autocomplete="off" placeholder="Name this system" aria-label="A name for this system"><button class="btn" data-f="save">Save</button></form>${mine.saved.map((x,i)=>`<div class="svd"><span>${esc(x.n)}<small>${x.d.parts.length} parts, ${costOf(x.d)} coins</small></span><button class="btn" data-open="${i}" data-f="open${i}">Open</button><button class="btn warn" data-drop="${i}" data-f="drop${i}">${bd.ask&&bd.ask.what==='drop '+x.n?'Really delete?':'Delete'}</button></div>`).join('')}<p class="note">${bdSafe?'What you build is kept in this browser as you go. Save a copy here to come back to it later.':'This browser doesn’t let the page keep anything, so your work is gone when you close it.'}</p>`)}
  ${fold('bhow','How this model works',`<p>Of every 10 requests, 5 ask for a photo, 4 read from the database and 1 is an order. The simulation sends each one along your connections, so nothing here is decided in advance.</p><p>The numbers are small on purpose, so you reach the limits quickly. Real servers and databases can take far more. Prices are made up.</p><p>A test starts each round with full caches and empty queues.</p>`)}
  ${bar(won?`<button class="btn go" data-b="next" data-f="next">${CHALLENGES[bd.i]?'Next':'Free build'}</button>`:c.stages?`<button class="btn ${on?'':'go'}" data-b="test" data-f="test">${on?'Stop the test':'Test it'}</button>`:'')}`;
 }
@@ -4640,24 +4671,29 @@ function partPanel(p){
 const nextTo=t=>{const list=chal().kit.filter(k=>k!==t&&(KIT[t].to.includes(k)||KIT[k].to.includes(t))).slice(0,2).map(k=>'a '+(((KIT[k].more||{}).label)||EASY[k].label).toLowerCase().replace('cdn','CDN'));return list.join(' or ')||'another part'};
 const linkPanel=()=>`<div class="ph"><button class="btn" data-b="nolink" data-f="home" aria-label="Cancel">←</button><h2>Connect ${esc(cur.N[bd.link].name)} to…</h2></div><p>Tap a part in the model, or pick one here.</p><div class="cn can">${chips(mates(bd.link).filter(q=>!linked(bd.d,bd.link,q.id)&&!linked(bd.d,q.id,bd.link)),'join','+','Connect to')}</div>${bar()}`;
 const edgePanel=()=>`<div class="ph"><button class="btn" data-b="home" data-f="home" aria-label="Back to all parts">←</button><h2>${esc(cur.N[bd.edge[0]].name)} to ${esc(cur.N[bd.edge[1]].name).replace(/^(?!CDN)./,c=>c.toLowerCase())}</h2></div><p id="b-flow"></p><div class="acts"><button class="btn warn" data-b="cut" data-f="cut">Remove this connection</button></div>${bar()}`;
+// What can't be undone takes two presses, with time to read the question in between. A press that comes too soon starts the wait again, so holding Enter never confirms.
+function sure(what){
+ const now=performance.now(),asked=bd.ask&&bd.ask.what===what?bd.ask:null;if(asked&&now-asked.t>600){bd.ask=null;return true}
+ bd.ask={what,t:now};return false;
+}
 $('pbody').addEventListener('click',e=>{
  if(!bd)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.b;
- if(slipped(e,b,d.f))return;
+ if(slipped(e,b,d.f+b.textContent))return;
  if(d.add){addPart(d.add);return}
  if(d.join){join(bd.link||sel,d.join);return}
  if(d.cut){const r=pair(bd.d,sel,d.cut);cut(...r);return}
  if(d.open){const x=mine.saved[+d.open];if(bd.i)goBuild(0);setAside();sel=null;change(copyOf(x.d),`Opened “${x.n}”. Undo brings back what you had.`);$('panel').scrollTop=0;return}
- if(d.drop){const n=mine.saved[+d.drop].n;if(bd.sure!==n){bd.sure=n;renderPanel();return}bd.sure=null;keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
+ if(d.drop){const n=mine.saved[+d.drop].n;if(!sure('drop '+n)){renderPanel();return}keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
  if(!a)return;
  if(b.getAttribute('aria-disabled')==='true'){log(a==='undo'?'Nothing to undo.':'Nothing to redo.');return}
  ({undo,redo,test:runTest,home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
   reset:()=>{if(alike(readDesign(bd.d),readDesign(chal().start))){log('This is the start already.');return}if(!bd.i)setAside();sel=null;change(copyOf(chal().start),'Back to the start. Undo brings back what you had.')},next:()=>goBuild(CHALLENGES[bd.i]?bd.i+1:0)})[a]();
 });
 $('pbody').addEventListener('submit',e=>{
- if(e.target.id!=='bsave')return;const n=e.target.n.value.trim().slice(0,30);if(!n){log('Give it a name first.');e.target.n.focus();return}
+ if(e.target.id!=='bsave')return;const n=e.target.n.value.trim().slice(0,30);if(!/[^\p{C}\p{Z}\u115f\u1160\u2800\u3164\uffa0]/u.test(n)){log('Give it a name first.');e.target.n.focus();return}
  const old=mine.saved.findIndex(x=>x.n===n);if(old<0&&mine.saved.length>=30){log('That’s 30 saved systems. Delete one first.');return}
- const x={n,d:copyOf(bd.d)};if(old>=0&&bd.over!==n&&!alike(mine.saved[old].d,readDesign(bd.d))){bd.over=n;log(`You already have “${n}”. Press Save again to replace it.`);return}
- bd.over=null;keepBuild(m=>{m.saved=[x,...m.saved.filter(y=>y.n!==n)].slice(0,30)});e.target.n.value='';if(bdSafe)log(`Saved “${n}”.`);renderPanel();
+ const x={n,d:copyOf(bd.d)};if(old>=0&&!alike(mine.saved[old].d,readDesign(bd.d))&&!sure('save '+n)){log(`You already have “${n}”. Press Save again to replace it.`);return}
+ bd.ask=null;keepBuild(m=>{m.saved=[x,...m.saved.filter(y=>y.n!==n)].slice(0,30)});e.target.n.value='';if(bdSafe)log(`Saved “${n}”.`);renderPanel();
 });
 
 /* Moving and connecting parts in the model */

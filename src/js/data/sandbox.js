@@ -3,7 +3,7 @@
 // Time in there is virtual. “4 seconds” pass in an instant, but they are measured, so a slow answer still counts as slow.
 // Everything in world() and in an exercise's test() is sent to the worker as text, so it can't use anything outside itself.
 function world(){
- const post=self.postMessage.bind(self),pipe=new MessageChannel(),wake=[];
+ const post=self.postMessage.bind(self),double={},pipe=new MessageChannel(),wake=[];
  pipe.port1.onmessage=()=>wake.shift()();
  const settle=()=>new Promise(r=>{wake.push(r);pipe.port2.postMessage(0)}); // lets everything that can go on do so
  for(const k of ['fetch','XMLHttpRequest','WebSocket','WebSocketStream','WebTransport','EventSource','importScripts','indexedDB','caches','BroadcastChannel','Worker','SharedWorker','navigator','location','name','origin'])for(let o=self;o;o=Object.getPrototypeOf(o))try{delete o[k]}catch(e){/* some can't be removed */}
@@ -38,14 +38,14 @@ function world(){
   for(const m of ['get','post','put','delete'])app[m]=(p,...h)=>{routes[m+' '+p]=h;return app};
   const call=(route,req)=>{
    const out={headers:{}},t0=now;let done;const ended=new Promise(r=>{done=r});
-   const end=more=>{if(out.sent)return res;Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
+   const end=more=>{if(out.sent){double.twice='answer';return res}Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
    const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
    const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
    const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status:c=>{out.status=Number(c);return res},json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
     sendStatus:c=>{out.status=Number(c);return end({})},writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
    // Middleware first, then the route: each one goes on only if the one before called next().
-   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else on=true});if(!on)break}await ended}; // an answer may still come after the function has returned
+   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else{if(on)double.twice='next';on=true}});if(!on)break}await ended}; // an answer may still come after the function has returned
    return run(()=>Promise.race([ended,all()]),1e4).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
   };
   return {app,express:Object.assign(()=>app,{json:()=>()=>{}}),call};
@@ -53,23 +53,23 @@ function world(){
  const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  Math.random=random; // the same line always gets the same verdict
- return {post,say,w:{now:()=>now,wait,run,goTo,later,server,say,random,signal},names:{setTimeout:later,setInterval:again,clearTimeout:stop,clearInterval:stop,Date:Clock,performance:{now:()=>now},AbortSignal:signal,
+ return {post,say,double,w:{now:()=>now,wait,run,goTo,later,server,say,random,signal},names:{setTimeout:later,setInterval:again,clearTimeout:stop,clearInterval:stop,Date:Clock,performance:{now:()=>now},AbortSignal:signal,
   self:undefined,globalThis:undefined,postMessage:undefined,fetch:undefined,close:undefined,console:new Proxy({},{get:()=>()=>{}})}};
 }
 const HIDDEN='setTimeout setInterval clearTimeout clearInterval Date performance AbortSignal self globalThis postMessage fetch close console';
 // Puts the line into the program and runs the exercise's test on it. The answer is one of
-// {r}: what the test measured, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
+// {r, twice}: what the test measured, and whether a request was answered or passed on two times, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
 // {blocked}: this browser gave us no worker, {stopped}: a newer run took over.
 let runner=null;
 function runLine(ex,line){
  if(runner)runner.stop();
  return new Promise(done=>{
   const code=ex.code.replace(/^import .*$/gm,'').replace(/^( *)¤$/m,(m,i)=>i+line+'\n'),names=[...new Set(`${HIDDEN} ${ex.uses||''}`.trim().split(/\s+/))];
-  const text=`"use strict";const {post,say,w,names}=(${world})();const test=${ex.test};
+  const text=`"use strict";const {post,say,double,w,names}=(${world})();const test=${ex.test};
 const make=stand=>{const {${names.join(',')}}={...names,...stand};{
 ${code}
 ;return ${ex.out}}};
-self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({r:JSON.stringify(r,(k,v)=>typeof v==='string'?v.slice(0,200):v)}),e=>post({err:say(e)}))};post('ready');`;
+self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({...double,r:JSON.stringify(r,(k,v)=>typeof v==='string'?v.slice(0,200):v)}),e=>post({err:say(e)}))};post('ready');`;
   let wk,url,clock,over=false;
   const end=x=>{if(over)return;over=true;clearTimeout(clock);if(wk)wk.terminate();URL.revokeObjectURL(url);runner=null;done(x)};
   runner={stop:()=>end({stopped:true})};
@@ -81,7 +81,7 @@ self.onmessage=()=>{self.onmessage=null;test(w,make).then(r=>post({r:JSON.string
   };
   wk.onmessage=e=>{
    if(e.data==='ready'){clearTimeout(clock);clock=setTimeout(()=>end({endless:true}),2000);wk.postMessage(0)}
-   else end(e.data&&e.data.r?{r:JSON.parse(e.data.r)}:e.data||{});
+   else end(e.data&&e.data.r?{...e.data,r:JSON.parse(e.data.r)}:e.data||{});
   };
  });
 }

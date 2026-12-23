@@ -104,7 +104,7 @@ function route(s,dt){
   else if(is(n,'db')){for(const e of n.outs)send(e,'copy',t.order)}
   else if(is(n,'replica')){if(!n.ins.some(e=>is(e.a,'db'))){n.fail=1;n.note='no data';n.say='It’s empty, because no database copies its data to it.'}else if(reach(n)&&n.ins.some(e=>is(e.a,'db')&&e.a.down&&lead(e.a)===n)){n.note='took over';n.say='It took over from the broken database.'}}
   else if(is(n,'queue')){const w=works(n.outs),all=w.reduce((a,e)=>a+e.b.n,0);for(const e of n.outs)e.frac=w.includes(e)?e.b.n/all:0;for(const e of w)send(e,'mail',t.mail*e.b.n/all);if(!n.outs.length){n.flag=true;n.note='nobody takes jobs out';n.say='Nobody takes the jobs out.';n.miss='noworker'}}
-  else if(is(n,'worker')){if(!n.outs.length){n.fail=1;n.note='can’t send emails';n.say='It has no way to send an email.';n.miss='nomail'}else if(n.outs.every(e=>e.b.down))n.capMul=0;else spread(works(n.outs),'mail',t.mail)} // no answer from the email service: the job stays in the queue
+  else if(is(n,'worker')){if(!n.outs.length){n.fail=1;n.note='can’t send emails';n.say='It has no way to send an email.';n.miss='nomail'}else spread(works(n.outs),'mail',t.mail)}
   n.spare=n.spare&&!tot;if(n.spare&&!n.down&&!n.hurt){n.note='spare';n.say='A spare: it takes over when the one before it breaks.'+(is(n,'app')?' With a load balancer in front, both work.':'')}
   if(tot||is(n,'users')){
    const all=is(n,'users')?1:tot;if(lost)n.fail=Math.min(1,lost/all);
@@ -150,7 +150,7 @@ function troubles(s){
    else add(n,Math.max(lost,.6),`${all?`All ${n.n} ${low(n.name)}s are`:n.name+' is'} full: `+(many(come)===can?`more than ${can} ${what} a second come in, and that’s all ${all?'they':'it'} can take.`:`${many(come)} ${what} a second come in, and ${all?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.say} ${n.note==='uneven'?'Send everyone to the load balancer.':'Put a load balancer in front.'}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
   }
   else if(is(n,'app')&&n.capMul<1&&on)add(n,.3,n.note==='uneven'?n.say:`Only one of the ${n.n} servers gets visitors, because they know one address.`,n.note==='uneven'?'Connect the visitors to the load balancer only.':'Put a load balancer in front.');
-  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>e.b.down||!e.b.capMul)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
+  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>!e.b.capT)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
  }
  const apps=s.nodes.filter(n=>is(n,'app')&&n.in>0&&!n.down),slow=apps.find(n=>n.outs.some(e=>is(e.b,'notify')&&e.flow>0&&!e.b.down)),key=n=>to(n,'db').map(x=>x.id).sort().join(),own=apps.filter(key),odd=own.find(n=>key(n)!==key(own[0]));
  if(slow)add(slow,.1,'Everyone who orders waits almost a second for the email to go out.','Put the email on a queue, and let a worker send it.');

@@ -98,6 +98,18 @@ await Promise.all([
     const note = (id, down) => pg.evaluate(([id, down]) => { const L = window.lab; if (down) L.cur.N[id].down = true; for (let i = 0; i < 30; i++) L.tick(L.cur, .1); L.pick(id); return document.getElementById('st-note').textContent; }, [id, down]);
     await run(3, 1); let t = await note('inv', true); claim('jobs wait for a broken part behind a queue', /waits in the queue/.test(t), t); await run(3, 1); await pg.evaluate(() => { window.lab.cur.traffic = 15000; }); t = await note('bus'); claim('an empty belt isn’t “almost full”', !/lmost full/.test(t) && /parts it feeds/.test(t) && await pg.evaluate(() => parseFloat(document.getElementById('st-bar').style.width)) < 5, t);
     await at('#scale'); await run(2, 1); t = await note('q', true); claim('nobody waits for a broken queue', /no visitor is waiting/.test(t), t);
+    // A job stays in the queue while the part that every job needs is broken, and goes out once it's repaired. In the lessons, in Build and in the big systems.
+    for (const [where, q, wk, end, knobs, shared] of [['lesson-6-change', 'q', 'wk', 'mail', {}], ['lesson-9', 'q', 'wk', 'mail', { lb: 1, srv: 4, q: 1 }], ['streaming', 'tq', 'tc', '', {}, true /* visitors read from that storage too */], ['k8s', 'bus', 'inv', '', {}]]) {
+      if (where.startsWith('lesson')) { await pg.evaluate(([w, knobs]) => { const T = window.lab.tasks, l = +w.split('-')[1] - 1; T.go(l ? 0 : 1, 'recap'); T.go(l, 'change'); for (const k in knobs) T.set(k, knobs[k]); }, [where, knobs]); } else await at('#' + where);
+      const r = await pg.evaluate(([q, wk, end]) => {
+        const L = window.lab, s = L.cur, N = s.N, run = secs => { L.G.play = false; for (let i = 0; i < secs * 10; i++) L.tick(s, .1); }, down = end ? N[end] : N[wk].outs[0].b, edge = N[q].outs.find(e => e.b.id === wk), say = id => { L.pick(id); return document.getElementById('st-note').textContent; };
+        run(5); const before = edge.bl; down.down = true; run(30); const waiting = edge.bl, err = s.err, texts = [say(q), say(wk), say(down.id)]; const got = down.in; down.down = false; let peak = 0; for (let i = 0; i < 1200 && edge.bl > 1; i++) { L.tick(s, .1); peak = Math.max(peak, down.in); }
+        return { before, waiting, err, texts, got, left: edge.bl, peak, per: N[q].in };
+      }, [q, wk, end]);
+      claim(`${where}: jobs wait for a broken part`, r.before < 5 && Math.abs(r.waiting - r.per * 30) < r.per && r.left <= 1 && r.peak > r.per && (shared ? r.got > 0 && r.err > .01 : r.got === 0 && r.err < .01), JSON.stringify(r));
+      claim(`${where}: every part says so`, /waiting, because the .* is down/.test(r.texts[0]) && /Every job needs the .*wait in the queue/.test(r.texts[1]) && !/Healthy/.test(r.texts[1]) && /the work waits in the queue/.test(r.texts[2]) === !shared && /^Down: /.test(r.texts[2]), r.texts.join(' | '));
+    }
+    await at('#k8s'); await run(1, 3); t = await note('prov'); claim('a slow provider isn’t healthy', /Slow: it takes 3.0 s instead of 250 ms/.test(t) && !/Healthy/.test(t), t);
     // Bold words in an experiment's text, also in the panel of a part
     await at('#tail'); await run(1, 1); for (const i of [0, 1, 2]) { await run(i, 1); const id = await pg.evaluate(() => { const n = window.lab.cur.nodes[1]; window.lab.pick(n.id); return document.getElementById('pbody').textContent; }); claim('no asterisks', !/\*\*/.test(id), id.slice(0, 200)); }
     // Inside a server
@@ -139,6 +151,11 @@ await Promise.all([
     ]) {
       const { pg, ctx } = await build(i, d); await pg.click('[data-b="test"]'); await pg.waitForSelector('.goals .no', { timeout: 40000 }).catch(() => no(`challenge ${i}`, `${name}: the test doesn’t fail`)); await pg.waitForTimeout(300); const say = (await pg.locator('.goals .no').textContent().catch(() => '')).replace(/\s+/g, ' ');
       if (!want.test(say) || not.test(say)) no(`challenge ${i}`, `${name}: “${say}”`); await ctx.close();
+    }
+    { // The same in Build: a broken email service behind a queue loses nothing, and says so.
+      const { pg, ctx } = await build(4, { parts: start(4, p('p4', 'notify', 13, 5), p('p5', 'queue', 1.5, 5), p('p6', 'worker', 7.5, 5, 2)), links: [...base, ['p2', 'p5'], ['p5', 'p6'], ['p6', 'p4']] });
+      const say = await pg.evaluate(() => { const L = window.lab, s = L.cur; L.G.play = false; s.N.p4.down = true; for (let i = 0; i < 200; i++) L.tick(s, .1); return [s.N.p5.bl, ...['p5', 'p6', 'p4'].map(id => { L.pick(id); return document.getElementById('st-note').textContent; })]; });
+      if (!(say[0] > 1500) || !/because the email service is down/.test(say[1]) || !/Every job needs the email service/.test(say[2]) || !/the work waits in the queue/.test(say[3])) no('Build, a broken email service', say.join(' | ')); await ctx.close();
     }
     step('advice after a failed test');
   })(),

@@ -9,7 +9,7 @@ const straight=t=>t.replace(/[\u2018\u2019\u201a]/g,"'").replace(/[\u201c\u201d\
 // The scene keeps its own rules, and on top of them come the results of the learner's code.
 const asWritten=hook=>(s,dt)=>{
  if(hook)hook(s,dt);const w=ls&&ls.w,ex=w&&WRITE[ls.i],x=w&&w.x;if(!x||x.blocked)return;
- if(x.r)ex.show(s,x.r,dt);else if(ex.crash)ex.crash(s,w.v.word,dt);else for(const id of [].concat(ex.at)){const n=s.N[id];n.fail=1;n.note=w.v.word}
+ if(x.r){ex.show(s,x.r,dt);if(w.v.word)for(const id of [].concat(ex.at)){const n=s.N[id];n.flag=true;n.note=w.v.word}}else if(ex.crash)ex.crash(s,w.v.word,dt);else for(const id of [].concat(ex.at)){const n=s.N[id];n.fail=1;n.note=w.v.word}
 };
 // quiet: the first run, when the part opens. It shows on the model what the shop does now, without judging a line nobody asked to run.
 async function runWrite(quiet){
@@ -17,7 +17,7 @@ async function runWrite(quiet){
  if(w.busy&&w.trying===line){if(!quiet&&w.quiet){w.quiet=false;showRun()}return} // already on its way
  const turn=w.turn=(w.turn||0)+1;Object.assign(w,{busy:true,trying:line,quiet:!!quiet});showRun();
  const x=await runLine(ex,line);if(!ls||ls.w!==w||w.turn!==turn)return;
- w.busy=false;w.ran=line;w.v=verdict(ex,x);w.x=x;w.blank=!line.trim();w.shown=!w.quiet||w.v.ok;
+ w.busy=false;w.ran=line;w.v=verdict(ex,x,line);w.x=x;w.blank=!line.trim();w.shown=!w.quiet||w.v.ok;
  for(const n of cur.nodes)n.down=false; // what the last run broke
  const open=sel;buildLesson('live');cur.f={};if(!w.quiet&&!G.play)setPlay(true);
  if(open)select(open);else showRun(!w.quiet);

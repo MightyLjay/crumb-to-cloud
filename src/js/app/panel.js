@@ -64,6 +64,9 @@ function drawPanel(){
  ${fold('node','Tell me more',`${ls?'':sec('Why it’s here','why')+sec('Trade-offs','trade')+sec('Numbers to know','nums')}<h3>Right now</h3><div class="stats"><div><span>Load</span><b id="st-l">–</b></div><div><span>Capacity</span><b id="st-c">–</b></div><div><span>Latency</span><b id="st-t">–</b></div><div><span>${n.q?'Backlog':'Busy'}</span><b id="st-u">–</b></div></div>${multi?`<div class="acts"><button class="btn" data-act="crash" data-f="a-crash">Crash one of them</button></div>`:''}`)}${ls?'':wordFold(n.name,...['what','why','trade','nums'].map(k=>getI(n,k)))}`}`;
  updPanel();
 }
+// Nothing is lost at a part that only gets its work from a queue: whoever takes the jobs waits until it's back.
+const behind=n=>n.ins.length>0&&n.ins.every(e=>e.a.q||stuckOn(e.a)===n);
+const plainly=n=>'the '+n.name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
 function updPanel(){
  const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
  $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
@@ -75,13 +78,18 @@ function updPanel(){
  const t=[];
  // A part loses requests because it's full, or because something is missing or broken. Say which.
  const full=n.down||!(n.util>1)?0:Math.max(0,n.in-n.cut-n.capT),bad=n.down?0:n.drop-full,why=bd&&!n.down&&troubles(cur).find(x=>x.id===n.id);
- if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':n.ins.length&&n.ins.every(e=>e.a.q)?'Down: the work waits in the queue until it’s back.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
+ if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':behind(n)?'Down: the work waits in the queue until it’s back.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
  else{if(n.say&&(!why||n.hurt))t.push(n.say);if(why)t.push(why.t)}
  if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
  if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
  if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
- if(n.q&&n.bl>1)t.push(`${fmt(n.bl)} messages waiting${n.stall?', and nobody is picking them up':''}.`);
+ if(n.q&&n.bl>1){
+  const idle=n.outs.filter(e=>e.bl>1&&capOf(e.b)<=0).map(e=>e.b),on=idle.map(stuckOn).find(Boolean);
+  t.push(`${fmt(n.bl)} messages waiting${on?`, because ${plainly(on)} is down`:!idle.length?'':idle.length===n.outs.length?', and nobody is picking them up':`, and ${plainly(idle[0])} can’t pick them up`}.`);
+ }
+ const held=!n.down&&stuckOn(n);if(held)t.push(`Every job needs ${plainly(held)}, and that’s down. So the jobs wait in the queue.`);
+ if(!n.down&&n.latMul>1.5&&!n.say)t.push(`Slow: it takes ${fms(n.lat*n.latMul)} instead of ${fms(n.lat)}.`);
  if(n.pending.length)t.push(`Booting ${n.pending.length} instance${n.pending.length>1?'s':''}…`);
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}

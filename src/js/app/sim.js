@@ -3,7 +3,11 @@ const G={play:!RM,speed:1,daily:false,auto:false};
 let cur=null,stack=[],scId='web',sel=null,ls=null,bd=null;
 const clockH=t=>(6+t/120*24)%24;
 const pfOf=n=>n.pool?clamp(n.slack*(n.lat+n.bDE)/Math.max(n.lat+n.pDE,1e-6),.06,1):1;
-const capOf=n=>n.down?0:n.n*n.cap*n.capMul*pfOf(n);
+// A worker that only takes jobs from a queue can't finish any while a part that every job needs is down. The jobs stay in the queue. Gives that part.
+const stuckOn=n=>{
+ if(n.q||!n.ins.length||!n.ins.every(e=>e.a.q))return null;const out=n.outs.filter(e=>e.kind!=='a'&&e.kind!=='r'),off=e=>e.b.down&&!e.b.bypass;
+ const e=out.find(e=>off(e)&&((n.split&&n.split[e.b.id])??e.frac)>.999)||(out.every(off)?out[0]:null);return e?e.b:null};
+const capOf=n=>n.down||stuckOn(n)?0:n.n*n.cap*n.capMul*pfOf(n);
 
 function buildSim(def,base){
  const s={def,f:{},t:0,nodes:[],N:{},edges:[],tog:{},mul:{},timers:[],hist:[],histT:0,waits:new Float32Array(WINDOW).fill(-1),asked:0,wSum:0,wN:0,avg:0,seed:11,spikeEnd:-1,err:0,deg:0,lat:0,rate:0,Rs:0,maxF:1,base,traffic:base};

@@ -67,7 +67,7 @@ queue:{title:'Inside the queue (Kafka)',
   {t:'Skewed key',d:'Most messages share one key, so Partition 0 gets 70%. Consumer 1 falls behind while the others idle; more consumers won’t help, because one partition has one consumer.',run:s=>{s.tog.sk=true;renderChips()}},
   {t:'Consumer 1 crashes',d:'Partition 0 stops draining and its backlog grows. In a real group, a rebalance hands the partition to a surviving consumer.',run:s=>{s.N.c0.down=true}}]},
 pod:{title:'Inside one pod',
- sum:'With a service mesh, every pod runs your app container next to a proxy sidecar. All traffic in and out goes through the sidecar, which adds mTLS, retries, timeouts and metrics without code changes.',
+ sum:'In a classic service mesh, every pod runs your app container next to a proxy sidecar. All traffic in and out goes through the sidecar, which adds mTLS, retries, timeouts and metrics without code changes.',
  flow:['The Service’s virtual IP picks a ready pod.','The inbound sidecar terminates mTLS and records metrics.','Your container handles the request.','Calls out leave through the sidecar, which applies timeouts and retries.'],
  nodes:[
   {id:'vip',t:'int',obj:'sign',like:['a shop sign that never moves','Staff come and go behind it, but the address stays the same.'],sh:'hex',k:'edge',label:'Service IP',x:-10,z:0,o:[['si',1]],what:'A stable virtual IP for a set of pods; kube-proxy or the mesh spreads connections over the ready ones.',trade:'Pods failing their readiness probe are removed from the pool automatically.'},

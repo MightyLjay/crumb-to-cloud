@@ -143,7 +143,7 @@ function homePanel(c){
  return `<p class="lvl">${bd.i?`Challenge ${bd.i} of ${CHALLENGES.length}`:'Build your own system'}</p><h2>${c.t}</h2><p>${md(c.say)}</p>${goals()}
  ${won?`<div class="task ok"><p>${okI}Solved, for ${costNow().v} coins a day.</p><p>${md(typeof c.win==='function'?c.win(bd.d):c.win)}</p></div>`:''}${bd.res&&bd.res.end&&!bd.res.ok&&!bd.res.old?'':'<div id="b-why"></div>'}
  ${on?'':`<h3>Add a part</h3><div class="kit">${kit}</div><p class="note">Drag a part to move it. Tap it to connect it, break it or delete it.</p>`}
- ${fold('mine',`My saved systems${mine.saved.length?` (${mine.saved.length})`:''}`,`<form class="ask" id="bsave"><input name="n" maxlength="30" autocomplete="off" placeholder="Name this system" aria-label="A name for this system"><button class="btn" data-f="save">Save</button></form>${mine.saved.map((x,i)=>`<div class="svd"><span>${esc(x.n)}<small>${x.d.parts.length} parts, ${costOf(x.d)} coins</small></span><button class="btn" data-open="${i}" data-f="open${i}">Open</button><button class="btn warn" data-drop="${i}" data-f="drop${i}">${bd.sure===x.n?'Really delete?':'Delete'}</button></div>`).join('')}<p class="note">${bdSafe?'What you build is kept in this browser as you go. Save a copy here to come back to it later.':'This browser doesn’t let the page keep anything, so your work is gone when you close it.'}</p>`)}
+ ${fold('mine',`My saved systems${mine.saved.length?` (${mine.saved.length})`:''}`,`<form class="ask" id="bsave"><input name="n" maxlength="30" autocomplete="off" placeholder="Name this system" aria-label="A name for this system"><button class="btn" data-f="save">Save</button></form>${mine.saved.map((x,i)=>`<div class="svd"><span>${esc(x.n)}<small>${x.d.parts.length} parts, ${costOf(x.d)} coins</small></span><button class="btn" data-open="${i}" data-f="open${i}">Open</button><button class="btn warn" data-drop="${i}" data-f="drop${i}">${bd.ask&&bd.ask.what==='drop '+x.n?'Really delete?':'Delete'}</button></div>`).join('')}<p class="note">${bdSafe?'What you build is kept in this browser as you go. Save a copy here to come back to it later.':'This browser doesn’t let the page keep anything, so your work is gone when you close it.'}</p>`)}
  ${fold('bhow','How this model works',`<p>Of every 10 requests, 5 ask for a photo, 4 read from the database and 1 is an order. The simulation sends each one along your connections, so nothing here is decided in advance.</p><p>The numbers are small on purpose, so you reach the limits quickly. Real servers and databases can take far more. Prices are made up.</p><p>A test starts each round with full caches and empty queues.</p>`)}
  ${bar(won?`<button class="btn go" data-b="next" data-f="next">${CHALLENGES[bd.i]?'Next':'Free build'}</button>`:c.stages?`<button class="btn ${on?'':'go'}" data-b="test" data-f="test">${on?'Stop the test':'Test it'}</button>`:'')}`;
 }
@@ -164,24 +164,29 @@ function partPanel(p){
 const nextTo=t=>{const list=chal().kit.filter(k=>k!==t&&(KIT[t].to.includes(k)||KIT[k].to.includes(t))).slice(0,2).map(k=>'a '+(((KIT[k].more||{}).label)||EASY[k].label).toLowerCase().replace('cdn','CDN'));return list.join(' or ')||'another part'};
 const linkPanel=()=>`<div class="ph"><button class="btn" data-b="nolink" data-f="home" aria-label="Cancel">←</button><h2>Connect ${esc(cur.N[bd.link].name)} to…</h2></div><p>Tap a part in the model, or pick one here.</p><div class="cn can">${chips(mates(bd.link).filter(q=>!linked(bd.d,bd.link,q.id)&&!linked(bd.d,q.id,bd.link)),'join','+','Connect to')}</div>${bar()}`;
 const edgePanel=()=>`<div class="ph"><button class="btn" data-b="home" data-f="home" aria-label="Back to all parts">←</button><h2>${esc(cur.N[bd.edge[0]].name)} to ${esc(cur.N[bd.edge[1]].name).replace(/^(?!CDN)./,c=>c.toLowerCase())}</h2></div><p id="b-flow"></p><div class="acts"><button class="btn warn" data-b="cut" data-f="cut">Remove this connection</button></div>${bar()}`;
+// What can't be undone takes two presses, with time to read the question in between. A press that comes too soon starts the wait again, so holding Enter never confirms.
+function sure(what){
+ const now=performance.now(),asked=bd.ask&&bd.ask.what===what?bd.ask:null;if(asked&&now-asked.t>600){bd.ask=null;return true}
+ bd.ask={what,t:now};return false;
+}
 $('pbody').addEventListener('click',e=>{
  if(!bd)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.b;
- if(slipped(e,b,d.f))return;
+ if(slipped(e,b,d.f+b.textContent))return;
  if(d.add){addPart(d.add);return}
  if(d.join){join(bd.link||sel,d.join);return}
  if(d.cut){const r=pair(bd.d,sel,d.cut);cut(...r);return}
  if(d.open){const x=mine.saved[+d.open];if(bd.i)goBuild(0);setAside();sel=null;change(copyOf(x.d),`Opened “${x.n}”. Undo brings back what you had.`);$('panel').scrollTop=0;return}
- if(d.drop){const n=mine.saved[+d.drop].n;if(bd.sure!==n){bd.sure=n;renderPanel();return}bd.sure=null;keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
+ if(d.drop){const n=mine.saved[+d.drop].n;if(!sure('drop '+n)){renderPanel();return}keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
  if(!a)return;
  if(b.getAttribute('aria-disabled')==='true'){log(a==='undo'?'Nothing to undo.':'Nothing to redo.');return}
  ({undo,redo,test:runTest,home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
   reset:()=>{if(alike(readDesign(bd.d),readDesign(chal().start))){log('This is the start already.');return}if(!bd.i)setAside();sel=null;change(copyOf(chal().start),'Back to the start. Undo brings back what you had.')},next:()=>goBuild(CHALLENGES[bd.i]?bd.i+1:0)})[a]();
 });
 $('pbody').addEventListener('submit',e=>{
- if(e.target.id!=='bsave')return;const n=e.target.n.value.trim().slice(0,30);if(!n){log('Give it a name first.');e.target.n.focus();return}
+ if(e.target.id!=='bsave')return;const n=e.target.n.value.trim().slice(0,30);if(!/[^\p{C}\p{Z}\u115f\u1160\u2800\u3164\uffa0]/u.test(n)){log('Give it a name first.');e.target.n.focus();return}
  const old=mine.saved.findIndex(x=>x.n===n);if(old<0&&mine.saved.length>=30){log('That’s 30 saved systems. Delete one first.');return}
- const x={n,d:copyOf(bd.d)};if(old>=0&&bd.over!==n&&!alike(mine.saved[old].d,readDesign(bd.d))){bd.over=n;log(`You already have “${n}”. Press Save again to replace it.`);return}
- bd.over=null;keepBuild(m=>{m.saved=[x,...m.saved.filter(y=>y.n!==n)].slice(0,30)});e.target.n.value='';if(bdSafe)log(`Saved “${n}”.`);renderPanel();
+ const x={n,d:copyOf(bd.d)};if(old>=0&&!alike(mine.saved[old].d,readDesign(bd.d))&&!sure('save '+n)){log(`You already have “${n}”. Press Save again to replace it.`);return}
+ bd.ask=null;keepBuild(m=>{m.saved=[x,...m.saved.filter(y=>y.n!==n)].slice(0,30)});e.target.n.value='';if(bdSafe)log(`Saved “${n}”.`);renderPanel();
 });
 
 /* Moving and connecting parts in the model */
