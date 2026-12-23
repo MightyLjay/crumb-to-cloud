@@ -109,6 +109,10 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | “Run again” keeps the switch the text told you to flip, and tells what happens then. Everything else starts fresh | “Run it again with Auto-failover off” turned it on again |
 | Final | On a phone, “Guide” becomes “What’s happening?” while an experiment runs | The explanation was behind it, and nothing said so |
 | Final | A finger that starts on a name also turns or zooms the view | Names cover much of a small screen |
+| Final | A task’s button first repairs everything and brings back the usual traffic | From an odd start it could do nothing at all: 91 of 396 tries |
+| Final | A circuit breaker also opens when most calls fail, and tries again 3 seconds after that ends | It only looked at slow calls, so it did nothing for a broken provider |
+| Final | What waits in a part, or is broken, is kept when a switch takes that part away | “The jobs wait” was untrue after turning the switch off and on |
+| Final | A part that moves in Build stops the test when you let go of it, not when it starts to move | A pinch stopped the test although nothing had changed |
 | Final | A short phone gives half the screen to the model, and Write leaves out the percentiles there | The objects were 30% smaller |
 
 ## Known issues
@@ -143,4 +147,6 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Final pass, round 4: another fresh tester, on what was still unchecked: every lesson on a phone, five more languages, the big systems’ texts against the model, 114 odd answers in Write, and Build with fingers. 15 findings, 6 of them significant, all fixed: an undo button crashed when a switch had taken its part away; “Run again” undid the switch it told you to flip; retries made “Answered” drop to 46% while 80% was answered; the dashed line in Build never left; pinching moved parts; and two texts promised what autoscaling didn’t do.
 - New tests for it: `fingers` in `reach` (9 of its checks fail on the version before), what the texts of the experiments claim in `truth`, the undo buttons after a switch, double clicks in Explore, and whether every value beside a code step has the name it has in that language. All 15 test files pass.
 - Found by the tests in the same round: on a phone, the keyboard focus was nowhere for half a second while the camera flew into a part. Fixed.
+- Final pass, round 5: another fresh tester: fingers in every mode, experiments with switches flipped by hand, every task from odd starts, the server models, lesson 9 and the challenges solved in unusual ways, 6,500 random designs. 8 findings, 2 of them significant, all fixed: a task’s button could do nothing after you had tried other things first, and the circuit breaker ignored a broken provider.
+- New tests for it: `odd` in `reach` starts every task from 396 odd situations (the version before fails 91 of them, 19 of those in lesson 9, which the tester hadn’t seen), the breaker, jobs that wait, and advice after a failed test in `truth`. All 15 test files pass.
 - The “page crashed” that showed up in a few test runs is explained: it’s what the test browser reports when a time limit stops it. Stopping two tests on purpose gives the same message.

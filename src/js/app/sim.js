@@ -134,7 +134,10 @@ function tick(s,dt){
    if(e.kind==='m')f=pass?1:1-n.hit*n.warm;
    if(n.d.bal)f=e.b.down?0:e.frac/alive;
    let flow=served*f;const sync=e.kind!=='a'&&e.kind!=='r';
-   if(e.kind==='cb'){if(s.tog.cb){if(e.b.E>900)e.open=true;else if(e.b.E<400)e.open=false}else e.open=false;if(e.open){deg+=flow*sr;flow=0}}
+   if(e.kind==='cb'){ // a circuit breaker opens when calls get slow or most of them fail, and tries again 3 seconds after that ends
+    const b=e.b;if(!s.tog.cb)e.open=false;else if(b.down||b.E>900||b.pF>.5){e.open=true;e.at=s.t}else if(e.open&&b.E<400&&s.t-e.at>3)e.open=false;
+    if(e.open){deg+=flow*sr;flow=0}
+   }
    if(sync&&s.tog.rt){const q=e.b.pF;e.tries=1+q+q*q;flow*=e.tries}else e.tries=0; // how often a call is made on average, if it's turned away with chance q
    if(n.d.serial){flow*=e.thru=thru;if(sync)thru*=e.b.okP??1}
    e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;

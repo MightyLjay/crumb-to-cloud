@@ -135,6 +135,7 @@ function troubles(s){
   else if(n.miss==='readonly'&&on)add(n,lost,`Orders fail at ${the(n)}, because replicas only answer reads.`,`Connect ${the(n)} to the database itself too.`);
   else if(n.miss==='noworker'&&on)add(n,.5,'Jobs go into the queue, and nobody takes them out.',some('worker')?'Connect it to your worker.':'Add a worker, and connect them.');
   else if(n.miss==='nomail'&&on)add(n,.4,`${n.name} has no way to send an email.`,'Connect it to the email service.');
+  if(is(n,'app')&&!n.down&&n.in>0&&some('notify')&&!to(n,'queue').length&&!to(n,'notify').length)add(n,.35,`${n.name} doesn’t hand its emails to anyone, so they never go out.`,some('queue')?'Connect it to the queue.':'Connect it to the email service. Or use a queue, with a worker that sends them.');
   if(is(n,'replica')&&!n.ins.some(e=>is(e.a,'db'))&&n.ins.length)add(n,.2,`${n.name} is empty, because no database copies its data to it.`,'Connect it to the database.');
   if(n.down&&is(n,'queue')&&on)add(n,.5,`${n.name} is broken, so the emails get lost.`,'Repair it, or give your servers a second queue.');
   else if(n.down&&!n.bypass&&lost>.5){
@@ -160,6 +161,15 @@ function troubles(s){
 const TEST={settle:4,measure:4,back:2};
 const stagesFor=(c,d)=>c.stages.flatMap(g=>g.each?d.parts.filter(p=>KIT[p.t].price&&d.links.some(l=>l.includes(p.id))).map(p=>({...g,part:p.id,t:g.each(nameIn(d,p),p.n||1)})):[g]);
 const newTest=(c,d)=>({list:stagesFor(c,d),cost:costOf(d),at:0,t:0,m:null,res:[],over:false,ok:false});
+// Everything works, but it costs too much: where the money goes.
+const dear=(r,g)=>!!g.max&&r.cost>g.max&&r.ok>=.99;
+function thrift(s){
+ const n=t=>s.nodes.filter(x=>x.d.t===t),idle=s.nodes.filter(x=>KIT[x.d.t].many&&x.n>1&&x.util<.6).sort((a,b)=>a.util-b.util)[0];
+ if(!n('cdn').some(x=>x.in>0))return `A CDN costs ${KIT.cdn.price} coins, and takes half of the requests away from your servers. Then you need fewer of them.`;
+ if(!n('cache').some(x=>x.in>0)&&(n('replica').length||n('db').length>1))return `A cache costs ${KIT.cache.price} coins and answers most of the reads. A replica costs ${KIT.replica.price}, and you may not need any then.`;
+ const spare=s.nodes.find(x=>KIT[x.d.t].price&&!(x.in>0));if(spare&&!s.def.kit.includes('queue'))return `${spare.name} does nothing here. Without it, you save ${KIT[spare.d.t].price*spare.n} coins.`;
+ return idle?`${/\d$/.test(idle.name)?`${idle.name} is`:`Your ${idle.n} ${low(idle.name)}s are`} only ${Math.round(idle.util*100)}% busy, so you need fewer.`:'Tap a part to see how busy it is. One that has little to do is one you can take out.';
+}
 function stepTest(T,s,dt){
  if(T.over)return;const g=T.list[T.at],n=g.part&&s.N[g.part];
  if(!T.m){T.m={n:0,ok:0,lat:0,mail:0,order:0};T.t=0;if(g.tr)s.traffic=g.tr;
@@ -170,7 +180,7 @@ function stepTest(T,s,dt){
  const end=TEST.settle+TEST.measure;
  if(!T.done&&T.t>end){
   const m=T.m,r={ok:m.ok/m.n,lat:m.lat/m.n,mail:m.order?m.mail/m.order:0,cost:T.cost},why=g.need(r);T.done=true;
-  T.res.push({t:g.t,ok:!why,say:why||g.good(r),trouble:why?troubles(s)[0]||null:null});
+  T.res.push({t:g.t,ok:!why,say:why||g.good(r),trouble:!why?null:dear(r,g)?{t:'',fix:thrift(s)}:troubles(s)[0]||null});
   if(why)T.fail=true; // what broke stays broken, so you can look at it
   else if(n){if(n.down){n.down=false;if(n.hit0!=null)n.warm=0}else{n.n++;n.hurt=0}T.broke=null}
  }
@@ -190,7 +200,7 @@ const CHALLENGES=[
  win:'One address in front, and as many servers behind it as you need.'},
 {t:'Everybody’s looking',say:'You’re on TV: 6,000 requests a second, and you may spend 120 coins a day. More servers alone won’t fit.',budget:120,
  kit:['cdn','lb','app','cache','db','replica'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,0)],links:[['u','p1'],['p1','p2'],['p2','p3']]},traffic:1800,
- stages:[{t:'6,000 a second, for 120 coins or less',tr:6000,need:r=>answered(.99)(r)||(r.cost>120?`Everyone got an answer, but this costs ${r.cost} coins a day. You have 120.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`}],
+ stages:[{t:'6,000 a second, for 120 coins or less',tr:6000,max:120,need:r=>answered(.99)(r)||(r.cost>120?`Everyone got an answer, but this costs ${r.cost} coins a day. You have 120.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`}],
  win:d=>`You gave the shop less to do. The CDN hands out the photos, ${d.parts.some(p=>p.t==='cache')&&d.links.some(l=>d.parts.some(p=>p.t==='cache'&&l.includes(p.id)))?'and the cache answers most of the rest':'so half of the requests never reach your servers'}.`},
 {t:'The slow email',say:'Everyone who orders waits almost a second, until the “thank you” email is out. Nobody should wait for that, and every email must still go out.',
  kit:['cdn','lb','app','cache','db','replica','queue','worker'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,-2),p0('p4','notify',13,5)],links:[['u','p1'],['p1','p2'],['p2','p3'],['p2','p4']]},traffic:1000,
@@ -200,7 +210,7 @@ const CHALLENGES=[
  win:'The customer gets an answer as soon as the order is safe. The email has all the time in the world, even when its service is down.'},
 {t:'Nothing may stop it',say:'Something always breaks. Build a shop for 3,000 requests a second that survives losing any part, for 170 coins a day or less.',budget:170,
  kit:['cdn','lb','app','cache','db','replica','queue','worker'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,6),p0('p3','cache',7.5,-4.5),p0('p4','db',7.5,.5)],links:[['u','p1'],['p1','p2'],['p2','p3'],['p2','p4']]},traffic:3000,
- stages:[{t:'3,000 a second, for 170 coins or less',tr:3000,need:r=>answered(.99)(r)||(r.cost>170?`This costs ${r.cost} coins a day. You have 170.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`},
+ stages:[{t:'3,000 a second, for 170 coins or less',tr:3000,max:170,need:r=>answered(.99)(r)||(r.cost>170?`This costs ${r.cost} coins a day. You have 170.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`},
   {each:(name,n)=>n<2?`${name} breaks`:/\d$/.test(name)?`One of ${n} in ${low(name)} breaks`:`One of the ${n} ${low(name)}s breaks`,need:answered(.99),good:okLine}],
  win:'No part is so important that losing it stops the shop. Architects call that having no **single point of failure**.'}
 ];

@@ -90,11 +90,22 @@ await Promise.all([
     await at('#rides'); [a] = await run(1, 8); claim('the location service loses more than half', a.loc.drop > .5 && a.loc.drop < .65 && a.geo.util < 1 && a.bus.util > 1, a.loc.drop, a.geo.util, a.bus.util);
     // Kubernetes: retries
     await at('#k8s'); [a] = await run(0, 12); [b] = await run(2, 12); claim('retries triple the calls, and help nobody', b.ord.in / a.ord.in > 2.5 && b.ord.in / a.ord.in < 3 && Math.abs(a.ok - b.ok) < .015 && b.ok > .8, b.ord.in / a.ord.in, a.ok, b.ok);
+    // A circuit breaker stops the calls when they are slow, and when they fail. It tries again once that is over.
+    const cb = (...steps) => pg.evaluate(steps => { const L = window.lab, out = []; L.G.play = false; for (const [what, id, secs] of steps) { if (what === 'break') L.cur.N[id].down = true; if (what === 'repair') L.cur.N[id].down = false; if (what === 'run') L.run(id); if (what === 'on') { L.run(3); L.cur.tog.cb = true; } L.G.play = false; let ok = 1; for (let i = 0; i < secs * 10; i++) { L.tick(L.cur, .1); if (i > 10) ok = Math.min(ok, 1 - L.cur.err); } out.push([ok, L.cur.N.pay.outs[0].open, L.cur.deg]); } return out; }, steps);
+    let c = await cb(['on', '', 5], ['break', 'prov', 10], ['repair', 'prov', 2], ['repair', 'prov', 6]); claim('the breaker opens for a broken provider, and closes after the repair', !c[0][1] && c[1][0] > .999 && c[1][1] && c[1][2] > .15 && c[2][1] && c[3][0] > .999 && !c[3][1], ...c.map(String));
+    c = await cb(['run', 1, 8], ['break', 'prov', 8]); claim('breaking a slow provider keeps the breaker open', c[0][1] && c[1][1] && c[1][0] > .999, ...c.map(String));
+    // Parts beside the way of a request
+    const note = (id, down) => pg.evaluate(([id, down]) => { const L = window.lab; if (down) L.cur.N[id].down = true; for (let i = 0; i < 30; i++) L.tick(L.cur, .1); L.pick(id); return document.getElementById('st-note').textContent; }, [id, down]);
+    await run(3, 1); let t = await note('inv', true); claim('jobs wait for a broken part behind a queue', /waits in the queue/.test(t), t); await run(3, 1); await pg.evaluate(() => { window.lab.cur.traffic = 15000; }); t = await note('bus'); claim('an empty belt isn’t “almost full”', !/lmost full/.test(t) && /parts it feeds/.test(t) && await pg.evaluate(() => parseFloat(document.getElementById('st-bar').style.width)) < 5, t);
+    await at('#scale'); await run(2, 1); t = await note('q', true); claim('nobody waits for a broken queue', /no visitor is waiting/.test(t), t);
+    // Bold words in an experiment's text, also in the panel of a part
+    await at('#tail'); await run(1, 1); for (const i of [0, 1, 2]) { await run(i, 1); const id = await pg.evaluate(() => { const n = window.lab.cur.nodes[1]; window.lab.pick(n.id); return document.getElementById('pbody').textContent; }); claim('no asterisks', !/\*\*/.test(id), id.slice(0, 200)); }
     // Inside a server
     await at('#web/app'); const calm = await pg.evaluate(() => { const L = window.lab; L.G.play = false; for (let i = 0; i < 60; i++) L.tick(L.cur, .1); return L.cur.N.pool.util; }); [a] = await run(1, 8); claim('without the cache the pool is over twice as busy, and copes', a.pool.util / calm > 2 && a.pool.util < 1, calm, a.pool.util);
     await pg.evaluate(() => { const L = window.lab; L.cur.traffic *= 1.3; for (let i = 0; i < 60; i++) L.tick(L.cur, .1); }); claim('a bit more traffic is too much', await pg.evaluate(() => window.lab.cur.err > .02));
     // Go
     await at('#server'); await pg.selectOption('#lg', 'go'); await pg.waitForTimeout(500); await pg.evaluate(() => { const L = window.lab; L.run(L.cur.def.exps.findIndex(x => x.t === 'Let everybody in')); L.G.play = false; for (let i = 0; i < 300; i++) L.tick(L.cur, .1); }); const pile = await pg.evaluate(() => window.lab.cur.nodes.map(n => n.note || '').join(' ')); claim('6,000 goroutines, and they stay', /6,?0\d\d|6k|5,?9\d\d/.test(pile), pile);
+    for (const lang of ['js', 'cs', 'go', 'kt', 'rs', 'ts']) { await pg.selectOption('#lg', lang); await pg.waitForTimeout(300); await pg.evaluate(() => window.lab.pick('wait')); claim(`${lang}: visitors who wait can’t be broken, or busy`, !await pg.locator('[data-act="fail"]').count() && !await pg.locator('.ubar').isVisible() && !/busy/.test(await pg.textContent('#st-note')), await pg.textContent('#st-note')); }
     step('the experiments do what their texts say');
   })(),
   (async () => { // designs with something missing
@@ -117,6 +128,19 @@ await Promise.all([
       ['a queue, and no worker', 'Add a worker, and connect them.', { parts: spot(p('p5', 'queue', 0, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
     ]) { const { pg, ctx } = await build(5, d); await pg.waitForTimeout(700); const why = await pg.textContent('#b-why'); if (!why.includes(want)) no('challenge 5', `${name}: “${why}” doesn’t say “${want}”`); await ctx.close(); }
     step('hints fit what is on the floor');
+  })(),
+  (async () => { // when a test fails, the advice is about the reason
+    const start = (n, ...more) => [U, p('p1', 'lb', -3.5, 0), p('p2', 'app', 1.5, 0, n), p('p3', 'db', 7.5, -2), ...more], base = [['u', 'p1'], ['p1', 'p2'], ['p2', 'p3']];
+    for (const [i, name, want, not, d] of [
+      [4, 'emails that go nowhere', /doesn’t hand its emails to anyone.*Connect it to the email service/, /0%.*0%/, { parts: start(4, p('p4', 'notify', 13, 5)), links: base }],
+      [4, 'a queue beside the servers', /Connect it to the queue/, /with a worker that/, { parts: start(4, p('p4', 'notify', 13, 5), p('p5', 'queue', 1.5, 5), p('p6', 'worker', 7.5, 5, 2)), links: [...base, ['p5', 'p6'], ['p6', 'p4']] }],
+      [3, 'replicas that cost too much', /costs 150 coins.*A cache costs 8 coins/, /CDN costs/, { parts: [U, p('p5', 'cdn', -7.5, 0), ...start(8).slice(1), p('p6', 'replica', 13, -2, 2)], links: [['u', 'p5'], ['p5', 'p1'], ...base.slice(1), ['p2', 'p6'], ['p3', 'p6']] }],
+      [3, 'far too many servers', /Your 16 servers are only \d+% busy/, /cache costs/, { parts: [U, p('p5', 'cdn', -7.5, 0), ...start(16).slice(1), p('p6', 'cache', 7.5, -7)], links: [['u', 'p5'], ['p5', 'p1'], ...base.slice(1), ['p2', 'p6']] }],
+    ]) {
+      const { pg, ctx } = await build(i, d); await pg.click('[data-b="test"]'); await pg.waitForSelector('.goals .no', { timeout: 40000 }).catch(() => no(`challenge ${i}`, `${name}: the test doesn’t fail`)); await pg.waitForTimeout(300); const say = (await pg.locator('.goals .no').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!want.test(say) || not.test(say)) no(`challenge ${i}`, `${name}: “${say}”`); await ctx.close();
+    }
+    step('advice after a failed test');
   })(),
   (async () => { // numbers in the texts of “When the average lies”
     const { pg } = await open(DESK, '#tail', 'tail', null, url);

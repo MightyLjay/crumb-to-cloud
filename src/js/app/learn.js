@@ -74,8 +74,14 @@ function goLesson(i,st=0,step=0,was=null){
 function buildLesson(keep){
  const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
  cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
- if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
+ if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);carry(old)}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
+}
+// What was going on in each part carries over. A switch can take parts away: what was broken or waiting there is kept in f.away, for when they come back.
+function carry(old){
+ const away=cur.f.away=cur.f.away||{},keep=o=>({down:o.down,warm:o.warm,util:o.util,in:o.in,bl:Object.fromEntries(o.outs.map(e=>[e.b.id,e.bl]))});
+ for(const o of old.nodes)if(!cur.N[o.id])away[o.id]=keep(o);
+ for(const n of cur.nodes){const o=old.N[n.id]?keep(old.N[n.id]):away[n.id];if(!o)continue;const {bl,...rest}=o;Object.assign(n,rest);for(const e of n.outs)e.bl=bl[e.b.id]||0;delete away[n.id]}
 }
 function setKnob(id,v){
  const le=LESSONS[ls.i],kb=le.knobs.find(x=>x.id===id),no=le.guard&&le.guard(ls.k,id,v);if(no){log(no);return}
@@ -84,6 +90,8 @@ function setKnob(id,v){
 // What a task button may do to the model.
 const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
  down:(id,v=true)=>{const n=cur.N[id];if(!n||n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
+// Nothing broken, and the usual visitors. A task's text describes what happens from there, whatever you tried before. Your own shop in lesson 9 keeps its visitors.
+function lineUp(own){if(!own)setTraffic(cur.def.traffic);cur.f.away={};for(const n of cur.nodes)if(n.down){n.down=false;n.warm=1}}
 function lookUp(text){
  const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
  ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
@@ -175,7 +183,7 @@ $('pbody').addEventListener('click',e=>{
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
  else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
- else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
+ else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);if(d.do==='do'||d.do==='run'&&!le.parts)lineUp(le.parts);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});

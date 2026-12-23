@@ -198,18 +198,19 @@ stage.addEventListener('pointerdown',e=>{
  aimAt(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
 },true);
 // A second finger means pinching: the part goes back to where it was. Gives the finger that held it.
-function dropPart(){const g=grab;if(!g)return null;grab=null;noTap=performance.now();if(g.on)rebuild();return g.pid}
+function dropPart(){const g=grab;if(!g)return null;grab=null;noTap=performance.now();putBack(g);return g.pid}
 function holding(){return !!(grab||pull)}
 hd.addEventListener('pointerdown',e=>{if(!bd||!sel||e.button)return;e.preventDefault();ctl.enabled=false;pull={id:sel,pid:e.pointerId,sx:e.clientX,sy:e.clientY,on:false}});
 addEventListener('pointermove',e=>{
- const g=grab||pull;if(!g||e.pointerId!==g.pid)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<8)return;g.on=true;if(testing())stopTest('The test stopped, because you changed something.')}
+ const g=grab||pull;if(!g||e.pointerId!==g.pid)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<8)return;g.on=true;if(pull&&testing())stopTest('The test stopped, because you changed something.')} // a part that moves stops the test when you let go of it
  const m=aimAt(e);if(pull){pull.at=m;return}
- if(!ray.ray.intersectPlane(flat,dp))return;const at=spotFor(bd.d,dp.x+g.ox,dp.z+g.oz,g.id),n=cur.N[g.id];if(!at||!n)return;g.to=at;n.d.x=at.x;n.d.z=at.z;n.v.g.position.set(at.x,0,at.z);
- for(const x of cur.edges)if(x.a===n||x.b===n)drawEdge(x);if(sel===g.id)placeSel();shadowDirty=true;
+ if(!ray.ray.intersectPlane(flat,dp))return;const at=spotFor(bd.d,dp.x+g.ox,dp.z+g.oz,g.id),n=cur.N[g.id];if(!at||!n)return;g.to=at;slide(n,at);
 });
+function slide(n,at){n.d.x=at.x;n.d.z=at.z;n.v.g.position.set(at.x,0,at.z);for(const x of cur.edges)if(x.a===n||x.b===n)drawEdge(x);if(sel===n.id)placeSel();shadowDirty=true}
+const putBack=g=>{const n=cur.N[g.id],p=part(g.id);if(g.on&&n&&p)slide(n,p)};
 const letGo=e=>{
  const g=grab||pull;if(!g||e.pointerId!==g.pid)return;ctl.enabled=true;grab=pull=null;
- if(e.type==='pointercancel'){if(g.on)rebuild();return}
+ if(e.type==='pointercancel'){if('ox' in g)putBack(g);return}
  if('ox' in g){if(g.on){noTap=performance.now();if(g.to){const p=part(g.id);if(p&&(p.x!==g.to.x||p.z!==g.to.z)){const d=copyOf(bd.d);Object.assign(d.parts.find(q=>q.id===g.id),g.to);change(d)}}}return}
  if(!g.on){bd.link=bd.link?null:g.id;fresh=true;log(bd.link?'Now tap the part to connect it to.':'Never mind.');renderPanel();return}
  const to=partAt(e);noTap=performance.now();if(to&&to!==g.id)join(g.id,to);else log('Let go on top of another part to connect them.');
@@ -238,7 +239,7 @@ function placeHandle(){
 }
 addEventListener('keydown',e=>{
  const k=e.key,z=(e.ctrlKey||e.metaKey)&&!e.altKey;if(!bd||e.target.closest('input:not([type=range]),select,textarea')||e.target.type==='range'&&!z)return;
- if(grab&&grab.on||pull&&pull.on){if(k==='Escape'){ctl.enabled=true;grab=pull=null;noTap=performance.now();rebuild()}return} // one thing at a time
+ if(grab&&grab.on||pull&&pull.on){if(k==='Escape'){const g=grab;ctl.enabled=true;grab=pull=null;noTap=performance.now();if(g)putBack(g);else rebuild()}return} // one thing at a time
  if(z&&k.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?redo:undo)();return}if(z&&k.toLowerCase()==='y'){e.preventDefault();redo();return}if(z||e.altKey)return;
  if(k==='Escape'){if(bd.link){bd.link=null;fresh=true;renderPanel()}else if(sel||bd.edge){bd.edge=null;select(null)}return}
  if((k==='Delete'||k==='Backspace')&&(sel||bd.edge)){e.preventDefault();if(sel)removePart(sel);else cut(...bd.edge);return}

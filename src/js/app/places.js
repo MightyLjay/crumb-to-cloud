@@ -16,7 +16,7 @@ function zoomIn(n,instant){
   buildScene(cur);const v=fitView();cam.position.copy(v.tgt.clone().lerp(v.pos,.3));ctl.target.copy(v.tgt);flyTo(v.pos,v.tgt,instant?0:650);afterSwap();
   log(`Inside ${n.name}. The rest of the system is paused while you’re here.`);if(key)$('crumbs').querySelector('button').focus({preventScroll:true});
  };
- if(instant||RM){go();return}
+ if(instant||RM||key){go();return} // with the keyboard there's no flight first, because the focus would have nowhere to be
  const dir=cam.position.clone().sub(ctl.target).normalize();const p=new THREE.Vector3(n.d.x,0,n.d.z);flyTo(p.clone().add(dir.multiplyScalar(7)),p,450,go);
 }
 function zoomOut(){

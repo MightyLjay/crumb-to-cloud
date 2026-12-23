@@ -891,11 +891,11 @@ const LESSONS=[
   {go:'lb>b',say:'GET /products/7',t:'1 divided by 3 leaves 1: server B. Then C, then A again. Taking turns like this is called **round robin**.',v:'1 % 3 = 1, so server B'}],
  say:'The line that makes `ready` decides what happens when a server dies.',
  knobs:[{id:'health',label:'Skip broken servers',sw:1},{id:'n',label:'Servers',vals:[2,3,4],re:1}],
- tasks:[{t:'Break server B and watch “Answered” at the top.',b:'Break server B',run:a=>{a.set('health',true);a.down('b')},ok:(s,k)=>k.health&&s.N.b.down&&s.err<.01,
+ tasks:[{t:'Break server B and watch “Answered” at the top.',b:'Break server B',run:a=>{if(a.k.n<3)a.set('n',3);a.set('health',true);a.down('b')},ok:(s,k)=>k.health&&s.N.b.down&&s.err<.01,
    then:'Nobody noticed. B fell off the `ready` list, and the others share its work.'},
   {t:'Keep B broken and turn “Skip broken servers” off.',b:'Do it for me',run:a=>{a.down('b');a.set('health',false)},ok:(s,k)=>!k.health&&s.N.b.down&&s.err>.15,
    then:'Requests still go to the dead server, and they all fail. One line of code made the difference.'},
-  {t:'Everything gets repaired, but 1,700 requests a second are coming. Add servers until nothing is red.',b:'Send them in',run:a=>{a.set('health',true);a.down('b',false);a.tr(1700)},do:a=>a.set('n',4),ok:s=>s.traffic>1600&&calm(s),
+  {t:'Everything gets repaired, but 1,700 requests a second are coming. Add servers until nothing is red.',b:'Send them in',run:a=>{a.set('health',true);a.tr(1700)},do:a=>{a.set('health',true);a.set('n',4);a.tr(1700)},ok:s=>s.traffic>1600&&calm(s),
    then:'That’s **horizontal scaling**: more machines instead of a bigger one.'}],
  recap:{key:'Two small servers beat one big one: you can add more, and one can fail.',cost:'Every server must be able to take any request, so none of them can keep things to itself.||If server A remembers who is logged in, visitors sent to B are logged out. Lesson 10 is about that.',
   words:[['Load balancer','shares requests out between servers'],['Health check','asking a server “are you OK?” every few seconds'],['Round robin','taking turns in a circle'],['Vertical scaling','a bigger machine'],['Horizontal scaling','more machines'],['Single point of failure','one part that takes everything down']],
@@ -1832,6 +1832,7 @@ function troubles(s){
   else if(n.miss==='readonly'&&on)add(n,lost,`Orders fail at ${the(n)}, because replicas only answer reads.`,`Connect ${the(n)} to the database itself too.`);
   else if(n.miss==='noworker'&&on)add(n,.5,'Jobs go into the queue, and nobody takes them out.',some('worker')?'Connect it to your worker.':'Add a worker, and connect them.');
   else if(n.miss==='nomail'&&on)add(n,.4,`${n.name} has no way to send an email.`,'Connect it to the email service.');
+  if(is(n,'app')&&!n.down&&n.in>0&&some('notify')&&!to(n,'queue').length&&!to(n,'notify').length)add(n,.35,`${n.name} doesn’t hand its emails to anyone, so they never go out.`,some('queue')?'Connect it to the queue.':'Connect it to the email service. Or use a queue, with a worker that sends them.');
   if(is(n,'replica')&&!n.ins.some(e=>is(e.a,'db'))&&n.ins.length)add(n,.2,`${n.name} is empty, because no database copies its data to it.`,'Connect it to the database.');
   if(n.down&&is(n,'queue')&&on)add(n,.5,`${n.name} is broken, so the emails get lost.`,'Repair it, or give your servers a second queue.');
   else if(n.down&&!n.bypass&&lost>.5){
@@ -1857,6 +1858,15 @@ function troubles(s){
 const TEST={settle:4,measure:4,back:2};
 const stagesFor=(c,d)=>c.stages.flatMap(g=>g.each?d.parts.filter(p=>KIT[p.t].price&&d.links.some(l=>l.includes(p.id))).map(p=>({...g,part:p.id,t:g.each(nameIn(d,p),p.n||1)})):[g]);
 const newTest=(c,d)=>({list:stagesFor(c,d),cost:costOf(d),at:0,t:0,m:null,res:[],over:false,ok:false});
+// Everything works, but it costs too much: where the money goes.
+const dear=(r,g)=>!!g.max&&r.cost>g.max&&r.ok>=.99;
+function thrift(s){
+ const n=t=>s.nodes.filter(x=>x.d.t===t),idle=s.nodes.filter(x=>KIT[x.d.t].many&&x.n>1&&x.util<.6).sort((a,b)=>a.util-b.util)[0];
+ if(!n('cdn').some(x=>x.in>0))return `A CDN costs ${KIT.cdn.price} coins, and takes half of the requests away from your servers. Then you need fewer of them.`;
+ if(!n('cache').some(x=>x.in>0)&&(n('replica').length||n('db').length>1))return `A cache costs ${KIT.cache.price} coins and answers most of the reads. A replica costs ${KIT.replica.price}, and you may not need any then.`;
+ const spare=s.nodes.find(x=>KIT[x.d.t].price&&!(x.in>0));if(spare&&!s.def.kit.includes('queue'))return `${spare.name} does nothing here. Without it, you save ${KIT[spare.d.t].price*spare.n} coins.`;
+ return idle?`${/\d$/.test(idle.name)?`${idle.name} is`:`Your ${idle.n} ${low(idle.name)}s are`} only ${Math.round(idle.util*100)}% busy, so you need fewer.`:'Tap a part to see how busy it is. One that has little to do is one you can take out.';
+}
 function stepTest(T,s,dt){
  if(T.over)return;const g=T.list[T.at],n=g.part&&s.N[g.part];
  if(!T.m){T.m={n:0,ok:0,lat:0,mail:0,order:0};T.t=0;if(g.tr)s.traffic=g.tr;
@@ -1867,7 +1877,7 @@ function stepTest(T,s,dt){
  const end=TEST.settle+TEST.measure;
  if(!T.done&&T.t>end){
   const m=T.m,r={ok:m.ok/m.n,lat:m.lat/m.n,mail:m.order?m.mail/m.order:0,cost:T.cost},why=g.need(r);T.done=true;
-  T.res.push({t:g.t,ok:!why,say:why||g.good(r),trouble:why?troubles(s)[0]||null:null});
+  T.res.push({t:g.t,ok:!why,say:why||g.good(r),trouble:!why?null:dear(r,g)?{t:'',fix:thrift(s)}:troubles(s)[0]||null});
   if(why)T.fail=true; // what broke stays broken, so you can look at it
   else if(n){if(n.down){n.down=false;if(n.hit0!=null)n.warm=0}else{n.n++;n.hurt=0}T.broke=null}
  }
@@ -1887,7 +1897,7 @@ const CHALLENGES=[
  win:'One address in front, and as many servers behind it as you need.'},
 {t:'Everybody’s looking',say:'You’re on TV: 6,000 requests a second, and you may spend 120 coins a day. More servers alone won’t fit.',budget:120,
  kit:['cdn','lb','app','cache','db','replica'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,0)],links:[['u','p1'],['p1','p2'],['p2','p3']]},traffic:1800,
- stages:[{t:'6,000 a second, for 120 coins or less',tr:6000,need:r=>answered(.99)(r)||(r.cost>120?`Everyone got an answer, but this costs ${r.cost} coins a day. You have 120.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`}],
+ stages:[{t:'6,000 a second, for 120 coins or less',tr:6000,max:120,need:r=>answered(.99)(r)||(r.cost>120?`Everyone got an answer, but this costs ${r.cost} coins a day. You have 120.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`}],
  win:d=>`You gave the shop less to do. The CDN hands out the photos, ${d.parts.some(p=>p.t==='cache')&&d.links.some(l=>d.parts.some(p=>p.t==='cache'&&l.includes(p.id)))?'and the cache answers most of the rest':'so half of the requests never reach your servers'}.`},
 {t:'The slow email',say:'Everyone who orders waits almost a second, until the “thank you” email is out. Nobody should wait for that, and every email must still go out.',
  kit:['cdn','lb','app','cache','db','replica','queue','worker'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,-2),p0('p4','notify',13,5)],links:[['u','p1'],['p1','p2'],['p2','p3'],['p2','p4']]},traffic:1000,
@@ -1897,7 +1907,7 @@ const CHALLENGES=[
  win:'The customer gets an answer as soon as the order is safe. The email has all the time in the world, even when its service is down.'},
 {t:'Nothing may stop it',say:'Something always breaks. Build a shop for 3,000 requests a second that survives losing any part, for 170 coins a day or less.',budget:170,
  kit:['cdn','lb','app','cache','db','replica','queue','worker'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,6),p0('p3','cache',7.5,-4.5),p0('p4','db',7.5,.5)],links:[['u','p1'],['p1','p2'],['p2','p3'],['p2','p4']]},traffic:3000,
- stages:[{t:'3,000 a second, for 170 coins or less',tr:3000,need:r=>answered(.99)(r)||(r.cost>170?`This costs ${r.cost} coins a day. You have 170.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`},
+ stages:[{t:'3,000 a second, for 170 coins or less',tr:3000,max:170,need:r=>answered(.99)(r)||(r.cost>170?`This costs ${r.cost} coins a day. You have 170.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`},
   {each:(name,n)=>n<2?`${name} breaks`:/\d$/.test(name)?`One of ${n} in ${low(name)} breaks`:`One of the ${n} ${low(name)}s breaks`,need:answered(.99),good:okLine}],
  win:'No part is so important that losing it stops the shop. Architects call that having no **single point of failure**.'}
 ];
@@ -3243,6 +3253,7 @@ let app = routes.layer(from_fn(limit)); // in front of everything else ¤1`],
 const CREW=['a kitchen with four quick cooks','One per stove. While an order simmers, its slip goes on the pile and the cook takes the next one.'];
 const PILE=['a pile of order slips','Every visitor who waits is one slip of paper. Slips take hardly any room, so thousands can wait.'];
 const ONE='An error usually ends only one request. But when the whole program stops, for example because memory runs out, everybody is cut off until it starts again, here after 5 seconds. So real shops run several copies.';
+// whole: it's a piece of the program itself, so it can't break on its own.
 const part=(id,obj,k,label,x,z,o,like,what,more)=>({id,t:'int',obj,k,sh:'hex',label,x,z,o,like,what,...more});
 const reviews=(x,z)=>nd('rev','ext',x,z,[],{cap:1e6});
 const slow=s=>{s.N.rev.latMul=50},hog=(n,left,note)=>{n.hog=left;n.note=note;n.flag=true};
@@ -3250,7 +3261,7 @@ const slow=s=>{s.N.rev.latMul=50},hog=(n,left,note)=>{n.hog=left;n.note=note;n.f
 const tasks=(door,doorWhat,crew,crewWhat,pile,pileWhat)=>()=>[nd('u','users',-12,0,[['door',1]]),
  part('door','desk','edge',door,-6,0,[['run',1]],['a reception desk','Writes each order on a slip and puts it where a cook can take it.'],doorWhat),
  part('run','cook','compute',crew,.5,0,[['rev',1],['wait',1,'a']],CREW,crewWhat,{cap:2400,lat:2,work:1,back:5}),
- reviews(7,-4.6),part('wait','papers','data',pile,7,4.6,[],PILE,pileWhat)];
+ reviews(7,-4.6),part('wait','papers','data',pile,7,4.6,[],PILE,pileWhat,{whole:1})];
 // Copies of the whole program, side by side.
 const copies=(door,doorWhat,name,like,what,more)=>()=>[nd('u','users',-12,0,[['door',1]]),
  part('door','desk','edge',door,-6,0,['w1','w2','w3','w4'].map(i=>[i,.25]),['a host at the door','Shows each visitor to a kitchen with room, and opens a new one when one closes.'],doorWhat),
@@ -3260,7 +3271,7 @@ const LOOP={title:'one worker that never stands still',
   part('run','cook','compute','Event loop',-2.5,0,[['rev',1],['help',.1],['wait',1,'a']],['one cook with many pans','They put a pan on the stove and start the next order while it cooks. But while they chop, nothing else moves.'],'One worker that runs all your code, a small piece at a time. While an answer is on its way, it helps the next visitor.',{sh:'blade',cap:600,lat:2,work:1,back:5}),
   reviews(5,-5.4),
   part('help','forklift','async','Helpers',6.5,.2,[],['helpers in the storeroom','They fetch and carry, so the cook can stay at the stove.'],'Four extra workers inside Node.js, for things like reading files and encryption. Your own code doesn’t run here.',{lat:5}),
-  part('wait','papers','data','Waiting visitors',4,5.6,[],PILE,'The visitors whose answer is still on its way. When it comes in, the loop carries on where it left off.')],
+  part('wait','papers','data','Waiting visitors',4,5.6,[],PILE,'The visitors whose answer is still on its way. When it comes in, the loop carries on where it left off.',{whole:1})],
  flow:['The loop runs your code until it has to wait for something.','It notes down who is waiting, and takes the next request.','When an answer comes in, it carries on where that visitor left off.'],
  slow:'Reviews take 4 seconds, but nobody is turned away. About 400 visitors wait, and the loop keeps taking new ones. This is what Node.js is good at.',
  heavy:['The only worker is busy calculating, so everybody waits until it’s done. Real projects move such work to a queue (lesson 6) or to a “worker thread”.',s=>hog(s.N.run,.04,'calculating')],
@@ -3636,7 +3647,10 @@ function tick(s,dt){
    if(e.kind==='m')f=pass?1:1-n.hit*n.warm;
    if(n.d.bal)f=e.b.down?0:e.frac/alive;
    let flow=served*f;const sync=e.kind!=='a'&&e.kind!=='r';
-   if(e.kind==='cb'){if(s.tog.cb){if(e.b.E>900)e.open=true;else if(e.b.E<400)e.open=false}else e.open=false;if(e.open){deg+=flow*sr;flow=0}}
+   if(e.kind==='cb'){ // a circuit breaker opens when calls get slow or most of them fail, and tries again 3 seconds after that ends
+    const b=e.b;if(!s.tog.cb)e.open=false;else if(b.down||b.E>900||b.pF>.5){e.open=true;e.at=s.t}else if(e.open&&b.E<400&&s.t-e.at>3)e.open=false;
+    if(e.open){deg+=flow*sr;flow=0}
+   }
    if(sync&&s.tog.rt){const q=e.b.pF;e.tries=1+q+q*q;flow*=e.tries}else e.tries=0; // how often a call is made on average, if it's turned away with chance q
    if(n.d.serial){flow*=e.thru=thru;if(sync)thru*=e.b.okP??1}
    e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;
@@ -3926,7 +3940,7 @@ function zoomIn(n,instant){
   buildScene(cur);const v=fitView();cam.position.copy(v.tgt.clone().lerp(v.pos,.3));ctl.target.copy(v.tgt);flyTo(v.pos,v.tgt,instant?0:650);afterSwap();
   log(`Inside ${n.name}. The rest of the system is paused while you’re here.`);if(key)$('crumbs').querySelector('button').focus({preventScroll:true});
  };
- if(instant||RM){go();return}
+ if(instant||RM||key){go();return} // with the keyboard there's no flight first, because the focus would have nowhere to be
  const dir=cam.position.clone().sub(ctl.target).normalize();const p=new THREE.Vector3(n.d.x,0,n.d.z);flyTo(p.clone().add(dir.multiplyScalar(7)),p,450,go);
 }
 function zoomOut(){
@@ -4055,11 +4069,11 @@ function drawPanel(){
  const multi=!ls&&many(n),x=!ls&&cur.exp!=null&&d.exps[cur.exp];
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
  b.innerHTML=`<button class="btn back" data-act="ov" data-f="a-ov">${ls?'← Back to the lesson':'← Back'}</button>
- <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${aboutExp(x)}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
- ${tracing()?sec('What it does','what'):`<div class="ubar"><i id="st-bar"></i></div><p class="note" id="st-note"></p>
+ <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${md(aboutExp(x))}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
+ ${tracing()?sec('What it does','what'):`<div class="ubar"${n.d.whole?' hidden':''}><i id="st-bar"></i></div><p class="note" id="st-note"></p>
  <div class="acts">
   ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" data-f="a-minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" data-f="a-plus" aria-label="Add an instance">+</button></div>`:''}
-  <button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>
+  ${n.d.whole?'':`<button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>`}
   ${n.inside&&!stack.length?`<button class="btn" data-act="inside" data-f="a-inside">Look inside</button>`:''}
  </div>
  ${sec('What it does','what')}
@@ -4073,11 +4087,11 @@ function updPanel(){
  $('st-t').textContent=n.down?'–':fms(n.E);
  $('st-u').textContent=n.q?(n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s':'none'):n.down?'down':pct(n);
  const sn=$('st-n');if(sn)sn.textContent=n.n+(n.hurt||0);
- const u=n.down?1:Math.min(n.util,1),bar=$('st-bar');bar.style.width=(u*100)+'%';bar.style.background=n.down||n.util>1||n.pF>.01?'var(--red)':n.util>.75?'var(--amber)':'var(--em)';
+ const u=n.down?1:n.q?Math.min((n.secs||0)/32,1):Math.min(n.util,1),bar=$('st-bar');bar.style.width=(u*100)+'%';bar.style.background=n.down||n.util>1||n.pF>.01?'var(--red)':n.util>.75?'var(--amber)':'var(--em)';
  const t=[];
  // A part loses requests because it's full, or because something is missing or broken. Say which.
  const full=n.down||!(n.util>1)?0:Math.max(0,n.in-n.cut-n.capT),bad=n.down?0:n.drop-full,why=bd&&!n.down&&troubles(cur).find(x=>x.id===n.id);
- if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':'Down: requests sent to it fail.'));
+ if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':n.ins.length&&n.ins.every(e=>e.a.q)?'Down: the work waits in the queue until it’s back.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
  else{if(n.say&&(!why||n.hurt))t.push(n.say);if(why)t.push(why.t)}
  if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
  if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
@@ -4088,7 +4102,7 @@ function updPanel(){
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
  for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
- if(!t.length)t.push(n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?'Almost full.':'Healthy.');if(!n.down&&!n.q&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
+ if(!t.length)t.push(n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
  $('st-note').textContent=t.join(' ');
 }
 function act(a){
@@ -4100,7 +4114,7 @@ function act(a){
  if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one left: use Break it instead')}
  if(a==='fail'){n.down=true;log(`${n.name} failed`)}
  if(a==='revive'){n.down=false;if(n.hit0!=null){n.warm=0;log(`${n.name} is back, but empty: hit rate is warming up`)}else log(`${n.name} is back`)}
- if(a==='inside'){if(mobile()){sheet(false);if(byKey)n.v.el.focus({preventScroll:true})}zoomIn(n);return} // the closed sheet can't keep the focus
+ if(a==='inside'){if(mobile())sheet(false);zoomIn(n);return}
  renderPanel();
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}if(!bd&&slipped(e,b,b.dataset.f+b.textContent))return;
@@ -4284,8 +4298,14 @@ function goLesson(i,st=0,step=0,was=null){
 function buildLesson(keep){
  const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
  cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
- if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);for(const n of cur.nodes){const o=old.N[n.id];if(o)Object.assign(n,{down:o.down,warm:o.warm,util:o.util,in:o.in})}}
+ if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);carry(old)}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
+}
+// What was going on in each part carries over. A switch can take parts away: what was broken or waiting there is kept in f.away, for when they come back.
+function carry(old){
+ const away=cur.f.away=cur.f.away||{},keep=o=>({down:o.down,warm:o.warm,util:o.util,in:o.in,bl:Object.fromEntries(o.outs.map(e=>[e.b.id,e.bl]))});
+ for(const o of old.nodes)if(!cur.N[o.id])away[o.id]=keep(o);
+ for(const n of cur.nodes){const o=old.N[n.id]?keep(old.N[n.id]):away[n.id];if(!o)continue;const {bl,...rest}=o;Object.assign(n,rest);for(const e of n.outs)e.bl=bl[e.b.id]||0;delete away[n.id]}
 }
 function setKnob(id,v){
  const le=LESSONS[ls.i],kb=le.knobs.find(x=>x.id===id),no=le.guard&&le.guard(ls.k,id,v);if(no){log(no);return}
@@ -4294,6 +4314,8 @@ function setKnob(id,v){
 // What a task button may do to the model.
 const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
  down:(id,v=true)=>{const n=cur.N[id];if(!n||n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
+// Nothing broken, and the usual visitors. A task's text describes what happens from there, whatever you tried before. Your own shop in lesson 9 keeps its visitors.
+function lineUp(own){if(!own)setTraffic(cur.def.traffic);cur.f.away={};for(const n of cur.nodes)if(n.down){n.down=false;n.warm=1}}
 function lookUp(text){
  const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
  ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
@@ -4385,7 +4407,7 @@ $('pbody').addEventListener('click',e=>{
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
  else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
- else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
+ else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);if(d.do==='do'||d.do==='run'&&!le.parts)lineUp(le.parts);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
@@ -4652,18 +4674,19 @@ stage.addEventListener('pointerdown',e=>{
  aimAt(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
 },true);
 // A second finger means pinching: the part goes back to where it was. Gives the finger that held it.
-function dropPart(){const g=grab;if(!g)return null;grab=null;noTap=performance.now();if(g.on)rebuild();return g.pid}
+function dropPart(){const g=grab;if(!g)return null;grab=null;noTap=performance.now();putBack(g);return g.pid}
 function holding(){return !!(grab||pull)}
 hd.addEventListener('pointerdown',e=>{if(!bd||!sel||e.button)return;e.preventDefault();ctl.enabled=false;pull={id:sel,pid:e.pointerId,sx:e.clientX,sy:e.clientY,on:false}});
 addEventListener('pointermove',e=>{
- const g=grab||pull;if(!g||e.pointerId!==g.pid)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<8)return;g.on=true;if(testing())stopTest('The test stopped, because you changed something.')}
+ const g=grab||pull;if(!g||e.pointerId!==g.pid)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<8)return;g.on=true;if(pull&&testing())stopTest('The test stopped, because you changed something.')} // a part that moves stops the test when you let go of it
  const m=aimAt(e);if(pull){pull.at=m;return}
- if(!ray.ray.intersectPlane(flat,dp))return;const at=spotFor(bd.d,dp.x+g.ox,dp.z+g.oz,g.id),n=cur.N[g.id];if(!at||!n)return;g.to=at;n.d.x=at.x;n.d.z=at.z;n.v.g.position.set(at.x,0,at.z);
- for(const x of cur.edges)if(x.a===n||x.b===n)drawEdge(x);if(sel===g.id)placeSel();shadowDirty=true;
+ if(!ray.ray.intersectPlane(flat,dp))return;const at=spotFor(bd.d,dp.x+g.ox,dp.z+g.oz,g.id),n=cur.N[g.id];if(!at||!n)return;g.to=at;slide(n,at);
 });
+function slide(n,at){n.d.x=at.x;n.d.z=at.z;n.v.g.position.set(at.x,0,at.z);for(const x of cur.edges)if(x.a===n||x.b===n)drawEdge(x);if(sel===n.id)placeSel();shadowDirty=true}
+const putBack=g=>{const n=cur.N[g.id],p=part(g.id);if(g.on&&n&&p)slide(n,p)};
 const letGo=e=>{
  const g=grab||pull;if(!g||e.pointerId!==g.pid)return;ctl.enabled=true;grab=pull=null;
- if(e.type==='pointercancel'){if(g.on)rebuild();return}
+ if(e.type==='pointercancel'){if('ox' in g)putBack(g);return}
  if('ox' in g){if(g.on){noTap=performance.now();if(g.to){const p=part(g.id);if(p&&(p.x!==g.to.x||p.z!==g.to.z)){const d=copyOf(bd.d);Object.assign(d.parts.find(q=>q.id===g.id),g.to);change(d)}}}return}
  if(!g.on){bd.link=bd.link?null:g.id;fresh=true;log(bd.link?'Now tap the part to connect it to.':'Never mind.');renderPanel();return}
  const to=partAt(e);noTap=performance.now();if(to&&to!==g.id)join(g.id,to);else log('Let go on top of another part to connect them.');
@@ -4692,7 +4715,7 @@ function placeHandle(){
 }
 addEventListener('keydown',e=>{
  const k=e.key,z=(e.ctrlKey||e.metaKey)&&!e.altKey;if(!bd||e.target.closest('input:not([type=range]),select,textarea')||e.target.type==='range'&&!z)return;
- if(grab&&grab.on||pull&&pull.on){if(k==='Escape'){ctl.enabled=true;grab=pull=null;noTap=performance.now();rebuild()}return} // one thing at a time
+ if(grab&&grab.on||pull&&pull.on){if(k==='Escape'){const g=grab;ctl.enabled=true;grab=pull=null;noTap=performance.now();if(g)putBack(g);else rebuild()}return} // one thing at a time
  if(z&&k.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?redo:undo)();return}if(z&&k.toLowerCase()==='y'){e.preventDefault();redo();return}if(z||e.altKey)return;
  if(k==='Escape'){if(bd.link){bd.link=null;fresh=true;renderPanel()}else if(sel||bd.edge){bd.edge=null;select(null)}return}
  if((k==='Delete'||k==='Backspace')&&(sel||bd.edge)){e.preventDefault();if(sel)removePart(sel);else cut(...bd.edge);return}

@@ -6,6 +6,7 @@
 const CREW=['a kitchen with four quick cooks','One per stove. While an order simmers, its slip goes on the pile and the cook takes the next one.'];
 const PILE=['a pile of order slips','Every visitor who waits is one slip of paper. Slips take hardly any room, so thousands can wait.'];
 const ONE='An error usually ends only one request. But when the whole program stops, for example because memory runs out, everybody is cut off until it starts again, here after 5 seconds. So real shops run several copies.';
+// whole: it's a piece of the program itself, so it can't break on its own.
 const part=(id,obj,k,label,x,z,o,like,what,more)=>({id,t:'int',obj,k,sh:'hex',label,x,z,o,like,what,...more});
 const reviews=(x,z)=>nd('rev','ext',x,z,[],{cap:1e6});
 const slow=s=>{s.N.rev.latMul=50},hog=(n,left,note)=>{n.hog=left;n.note=note;n.flag=true};
@@ -13,7 +14,7 @@ const slow=s=>{s.N.rev.latMul=50},hog=(n,left,note)=>{n.hog=left;n.note=note;n.f
 const tasks=(door,doorWhat,crew,crewWhat,pile,pileWhat)=>()=>[nd('u','users',-12,0,[['door',1]]),
  part('door','desk','edge',door,-6,0,[['run',1]],['a reception desk','Writes each order on a slip and puts it where a cook can take it.'],doorWhat),
  part('run','cook','compute',crew,.5,0,[['rev',1],['wait',1,'a']],CREW,crewWhat,{cap:2400,lat:2,work:1,back:5}),
- reviews(7,-4.6),part('wait','papers','data',pile,7,4.6,[],PILE,pileWhat)];
+ reviews(7,-4.6),part('wait','papers','data',pile,7,4.6,[],PILE,pileWhat,{whole:1})];
 // Copies of the whole program, side by side.
 const copies=(door,doorWhat,name,like,what,more)=>()=>[nd('u','users',-12,0,[['door',1]]),
  part('door','desk','edge',door,-6,0,['w1','w2','w3','w4'].map(i=>[i,.25]),['a host at the door','Shows each visitor to a kitchen with room, and opens a new one when one closes.'],doorWhat),
@@ -23,7 +24,7 @@ const LOOP={title:'one worker that never stands still',
   part('run','cook','compute','Event loop',-2.5,0,[['rev',1],['help',.1],['wait',1,'a']],['one cook with many pans','They put a pan on the stove and start the next order while it cooks. But while they chop, nothing else moves.'],'One worker that runs all your code, a small piece at a time. While an answer is on its way, it helps the next visitor.',{sh:'blade',cap:600,lat:2,work:1,back:5}),
   reviews(5,-5.4),
   part('help','forklift','async','Helpers',6.5,.2,[],['helpers in the storeroom','They fetch and carry, so the cook can stay at the stove.'],'Four extra workers inside Node.js, for things like reading files and encryption. Your own code doesn’t run here.',{lat:5}),
-  part('wait','papers','data','Waiting visitors',4,5.6,[],PILE,'The visitors whose answer is still on its way. When it comes in, the loop carries on where it left off.')],
+  part('wait','papers','data','Waiting visitors',4,5.6,[],PILE,'The visitors whose answer is still on its way. When it comes in, the loop carries on where it left off.',{whole:1})],
  flow:['The loop runs your code until it has to wait for something.','It notes down who is waiting, and takes the next request.','When an answer comes in, it carries on where that visitor left off.'],
  slow:'Reviews take 4 seconds, but nobody is turned away. About 400 visitors wait, and the loop keeps taking new ones. This is what Node.js is good at.',
  heavy:['The only worker is busy calculating, so everybody waits until it’s done. Real projects move such work to a queue (lesson 6) or to a “worker thread”.',s=>hog(s.N.run,.04,'calculating')],
