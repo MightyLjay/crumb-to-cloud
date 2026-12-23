@@ -20,7 +20,8 @@ const valOf=st=>{const L=LANGS[lang],own=(L.val||{})[`${ls.i+1}.${ls.step+1}`];r
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
 let from=null; // set when a lesson or your own system sent you to one of the big systems: {to, i: that lesson} or {to, own: that system}
 let rest=null; // the lesson you left for Build or Explore: {ls, sim}
-function leaveFor(id){const was=bd?{own:bd.i}:{i:ls.i};loadScenario(id);from={to:id,...was};renderCrumbs()}
+// From one system to another, the way back to your lesson stays.
+function leaveFor(id){const was=bd?{own:bd.i}:ls?{i:ls.i}:canReturn()?from:null;loadScenario(id);from=was&&{...was,to:id};renderCrumbs()}
 const canReturn=()=>!!from&&!ls&&!bd&&scId===from.to;
 function comeBack(){if(from.own!=null)goBuild(from.own);else resume()}
 // Back to the lesson you were in. Everything is as you left it: the part, the step, the finished tasks, your changes and the model.

@@ -279,7 +279,7 @@ const LESSONS=[
    then:'Two things make customers wait here: the email, and servers that are almost full.||A queue, a CDN and some spare room all help.'},
   {t:'Goal 4: crash one server and keep everything running.',b:'Crash one',run:a=>{a.s.f.crash=1},do:a=>shop(a,{srv:16,cache:1,q:1},5000),hold:2,ok:s=>s.f.crash&&s.traffic>=4900&&calm(s),
    then:'You had a spare. Good systems are built so that losing one part is boring.',fix:['Repair it',a=>{a.s.f.crash=0},s=>!!s.f.crash]},
-  {t:'Goal 5: the same speed and traffic, for 130 coins or less. What can you take out?',do:a=>shop(a,{srv:8,cache:1,q:1,cdn:1,rep:0},5000),hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
+  {t:'Goal 5: the same speed and traffic, for 130 coins or less. Which part could do the work of many servers?',do:a=>shop(a,{srv:8,cache:1,q:1,cdn:1,rep:0},5000),hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
    then:'That’s the job: enough parts to do the work, and not one more. You just did system architecture.'}],
  recap:{key:'Start simple. Find the bottleneck. Fix that one thing. Repeat.',cost:'Every part you add costs money and can break. So ask: do we need this yet?',
   words:[['System architecture','deciding which parts you need and how they talk to each other'],['Docker Compose','one file that starts all the programs of a system together']],

@@ -1,6 +1,6 @@
 /* ---------- 3D setup ---------- */
 const stage=$('stage'),glBox=$('gl'),labelsBox=$('labels');
-let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){msgEl.textContent='This lab needs WebGL, which this browser has turned off.';return}
+let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){msgEl.textContent='This lab draws in 3D, and this browser has that turned off (it’s called WebGL). Try another browser, or turn on graphics acceleration in the settings of this one.';return}
 R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;glBox.appendChild(R.domElement);msgEl.remove();
 const scene=new THREE.Scene();scene.background=new THREE.Color('#fff');scene.fog=new THREE.Fog('#fff',80,220);
 const cam=new THREE.PerspectiveCamera(42,1,.1,600);

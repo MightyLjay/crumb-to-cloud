@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, 'src', f), 'utf8').replace(/\r\n/g, '\n').trimEnd();
 
-const CSS = ['base', 'header', 'stage', 'dock', 'panel', 'build', 'waits'].map(f => `css/${f}.css`);
+const CSS = ['base', 'header', 'stage', 'dock', 'panel', 'build', 'waits', 'contrast'].map(f => `css/${f}.css`);
 // Data and helpers first. The app itself runs inside main(), so a missing 3D engine or an error can be reported.
 const DATA = ['start', 'data/parts', 'data/systems', 'data/insides', 'data/lessons', 'data/sandbox', 'data/write', 'data/builder',
   ...['index', 'js', 'ts', 'py', 'java', 'kt', 'cs', 'go', 'php', 'rb', 'rs'].map(l => `data/languages/${l}`), 'data/servers', 'data/words', 'data/hooks'];

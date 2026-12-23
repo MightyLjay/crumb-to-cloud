@@ -265,6 +265,25 @@ body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build 
 #pbody .wd dt{display:block}#pbody .wd dt::after{content:none}#pbody .wd dd{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;align-items:baseline}
 .wd b{font-weight:800;white-space:nowrap}.wd b.bad{color:var(--bad)}.wd span{font-size:15px;color:var(--mute)}
 #pbody [data-w]{justify-self:start;align-self:flex-start}[data-w=tail]{margin-top:14px}
+/* A high-contrast theme replaces every colour by a few of its own, and leaves out backgrounds and shadows. So what only a colour says gets the theme’s own highlight here, and every button gets an edge. */
+@media (forced-colors:active){
+button:not(.cl,:focus-visible){outline:1px solid;outline-offset:-1px}
+:is(.stg,.lb) button:not(:focus-visible),:is(.exi,.sw,#hx):not(:focus-visible){outline:0}
+button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
+#mode button[aria-pressed=true],.chip:is([aria-pressed=true],[aria-expanded=true],.on),.btn.go,#hd,.nl.sel,#tag{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+.nl.sel:not(.hot,.down,.warm) :is(b,i){color:inherit}
+.nl:is(.hot,.warm,.down):not(.sel):not(:focus-visible){outline:3px solid;outline-offset:-1px}
+.nl.far{outline:0!important}
+.stg button{border-color:GrayText}.stg button.dn{border-color:CanvasText}
+.stg button[aria-current=step]{border-bottom:6px solid Highlight}
+.sw i::after{background:ButtonText;forced-color-adjust:none}
+.sw[aria-checked=true] i{background:Highlight;border-color:Highlight;forced-color-adjust:none}.sw[aria-checked=true] i::after{background:HighlightText}
+#traffic{forced-color-adjust:none;--em:Highlight;--line:GrayText;--panel:Canvas}
+.ubar{outline:1px solid}.ubar i{forced-color-adjust:none;background:Highlight!important}
+.cl:is(.on,.mk){forced-color-adjust:none;background:Highlight;color:HighlightText}.cl:is(.on,.mk) *{color:inherit!important}.tr .cl:not(.on){opacity:1}
+.like,.why,.task,#hud,#log div{border:1px solid}
+.why>p:first-child::before{forced-color-adjust:none;background:CanvasText}
+}
 </style>
 </head>
 <body class="loading">
@@ -489,7 +508,7 @@ web:{title:'Web app fundamentals',traffic:8000,
   {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then repair the cache: it comes back empty, so it needs a while to help again.',run:s=>{s.N.cache.down=true;select('cache')}},
   {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',alt:{id:'auto',d:'The new servers need about 8 s to boot, so the first half of the spike still hurts. Then nearly everyone gets an answer, and the primary database is the next to fill up.'},run:s=>spike(s)},
   {t:'Primary database dies',d:'Writes fail until a replica is promoted after about 10 s. Only 6 in 100 requests are writes, but those are the orders. Turn off Auto-failover (under Controls) and run it again to see an outage that waits for a human.',alt:{id:'fo',off:1,d:'With Auto-failover off, nobody takes over. The writes keep failing until you repair the primary yourself.'},run:s=>{s.N.db.down=true;select('db')}},
-  {t:'Find the write ceiling',d:'Traffic jumps to 36,000 requests a second with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
+  {t:'Find the write ceiling',d:'Traffic jumps to 36,000 requests a second with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists: see “Shards, queues and hot keys”.',run:()=>{setTraffic(36000);setAuto(true)}}]},
 
 tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
  sum:'Customers open “My orders”. The average wait looks fine, so is everyone happy? Look at p99: only 1 in 100 waits longer than that.||Most customers have a few orders. Two in 100 have 5,000, and for them the database reads all of them.',
@@ -1086,7 +1105,7 @@ const LESSONS=[
    then:'Two things make customers wait here: the email, and servers that are almost full.||A queue, a CDN and some spare room all help.'},
   {t:'Goal 4: crash one server and keep everything running.',b:'Crash one',run:a=>{a.s.f.crash=1},do:a=>shop(a,{srv:16,cache:1,q:1},5000),hold:2,ok:s=>s.f.crash&&s.traffic>=4900&&calm(s),
    then:'You had a spare. Good systems are built so that losing one part is boring.',fix:['Repair it',a=>{a.s.f.crash=0},s=>!!s.f.crash]},
-  {t:'Goal 5: the same speed and traffic, for 130 coins or less. What can you take out?',do:a=>shop(a,{srv:8,cache:1,q:1,cdn:1,rep:0},5000),hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
+  {t:'Goal 5: the same speed and traffic, for 130 coins or less. Which part could do the work of many servers?',do:a=>shop(a,{srv:8,cache:1,q:1,cdn:1,rep:0},5000),hold:2,ok:(s,k)=>s.traffic>=4900&&calm(s)&&s.avg<80&&coins(k)<=130,
    then:'That’s the job: enough parts to do the work, and not one more. You just did system architecture.'}],
  recap:{key:'Start simple. Find the bottleneck. Fix that one thing. Repeat.',cost:'Every part you add costs money and can break. So ask: do we need this yet?',
   words:[['System architecture','deciding which parts you need and how they talk to each other'],['Docker Compose','one file that starts all the programs of a system together']],
@@ -1539,14 +1558,14 @@ function shardFor(customer) {
  test:async(w,make)=>{
   const find=make({shardA:'A',shardB:'B',shardC:'C'}),r={n:900,A:0,B:0,C:0,none:0,moved:0},names=['ana','ben'],first=[];
   while(names.length<r.n)names.push(Array.from({length:3+Math.floor(w.random()*6)},()=>String.fromCharCode(97+Math.floor(w.random()*26))).join(''));
-  for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else{r.none++;if(typeof s==='number')r.number=true}}
+  for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else{r.none++;if(typeof s==='number')r.number=true;if(typeof s==='string')r.text=r.text??s.slice(0,30)}}
   // Names nobody has. They show what the line does with a name that looks like a number, and with a very small hash.
   const some=l=>l.some(x=>{try{return ['A','B','C'].includes(find(x))}catch(e){return false}});if(r.none===r.n){r.nan=w.seen.nan;r.raw=some(['1','304']);r.big=some(['\u0000','\u0001','\u0002'])}
   names.forEach((x,i)=>{const s=find(x);if(s!==first[i]&&!r.moved++)Object.assign(r,{who:x,from:String(first[i]),to:String(s)})});
   return r},
  judge:r=>{
   const ids=['A','B','C'],most=ids.reduce((a,b)=>r[a]>=r[b]?a:b),least=ids.reduce((a,b)=>r[a]<=r[b]?a:b);
-  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?r.raw?'Nobody got a shard. A customer is a name, such as “ana”, and you can’t count with a name. `hash(customer)` turns it into a number first.':r.big?'Nobody got a shard, because the number is too big, or not a whole one: there are only shards 0, 1 and 2. `%` brings it back.':r.nan?'Nobody got a shard, because what’s between the brackets isn’t a number. How long a list is, is its `length`.':'Nobody got a shard. Does your line hand one back with `return`?':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
+  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?r.raw?'Nobody got a shard. A customer is a name, such as “ana”, and you can’t count with a name. `hash(customer)` turns it into a number first.':r.big?'Nobody got a shard, because the number is too big, or not a whole one: there are only shards 0, 1 and 2. `%` brings it back.':r.nan?'Nobody got a shard, because what’s between the brackets isn’t a number. How long a list is, is its `length`.':r.text!=null?`Your line hands back the text “${r.text}”, not the shard itself. Take one out of the list: \`shards[…]\`.`:'Nobody got a shard. Hand one back with `return`: `shards[…]`, with 0, 1 or 2 between the brackets, and nothing after them.':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
    :r.moved?`The first time, “${r.who}” went to shard ${r.from}, and the second time to shard ${r.to}. Now nobody can find those orders. Use \`hash(customer)\`.`
    :r[most]>.55*r.n?`${r[most]===r.n?'All':'Most'} customers ended up in shard ${most}, and it can’t take that many. Let \`hash(customer)\` spread them out.`:r[least]<.15*r.n?`Shard ${least} stays almost empty, so the others do its work.`:''},
  show:(s,r)=>{const {app}=s.N,ok=r.n-r.none;app.split={a:share(r.A,ok),b:share(r.B,ok),c:share(r.C,ok)};app.fail=Math.min(1,(r.none+r.moved)/r.n);app.note=r.none?'no shard':r.moved?'orders not found':'';
@@ -3733,7 +3752,7 @@ function tick(s,dt){
 }
 /* ---------- 3D setup ---------- */
 const stage=$('stage'),glBox=$('gl'),labelsBox=$('labels');
-let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){msgEl.textContent='This lab needs WebGL, which this browser has turned off.';return}
+let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){msgEl.textContent='This lab draws in 3D, and this browser has that turned off (it’s called WebGL). Try another browser, or turn on graphics acceleration in the settings of this one.';return}
 R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;glBox.appendChild(R.domElement);msgEl.remove();
 const scene=new THREE.Scene();scene.background=new THREE.Color('#fff');scene.fog=new THREE.Fog('#fff',80,220);
 const cam=new THREE.PerspectiveCamera(42,1,.1,600);
@@ -3831,6 +3850,7 @@ function unpack([names,packed],k){
  const g=new THREE.BufferGeometry();g.setIndex(idx);[['position',pos],['normal',nor],['color',col]].forEach(([a,v])=>g.setAttribute(a,new THREE.Float32BufferAttribute(v,3)));return g;
 }
 const MC={};let shadowDirty=true;
+R.domElement.addEventListener('webglcontextrestored',()=>{shadowDirty=true}); // a phone may drop the picture’s memory while you’re in another app
 const tint=(c,k)=>c==='K'?PC[k]:c==='K2'?PC.k2[k]:PC.acc[c];
 // A box with rounded edges, so the objects look like toys instead of drawings.
 function softBox(w,h,d){
@@ -4313,7 +4333,8 @@ const valOf=st=>{const L=LANGS[lang],own=(L.val||{})[`${ls.i+1}.${ls.step+1}`];r
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
 let from=null; // set when a lesson or your own system sent you to one of the big systems: {to, i: that lesson} or {to, own: that system}
 let rest=null; // the lesson you left for Build or Explore: {ls, sim}
-function leaveFor(id){const was=bd?{own:bd.i}:{i:ls.i};loadScenario(id);from={to:id,...was};renderCrumbs()}
+// From one system to another, the way back to your lesson stays.
+function leaveFor(id){const was=bd?{own:bd.i}:ls?{i:ls.i}:canReturn()?from:null;loadScenario(id);from=was&&{...was,to:id};renderCrumbs()}
 const canReturn=()=>!!from&&!ls&&!bd&&scId===from.to;
 function comeBack(){if(from.own!=null)goBuild(from.own);else resume()}
 // Back to the lesson you were in. Everything is as you left it: the part, the step, the finished tasks, your changes and the model.
@@ -4857,44 +4878,57 @@ function stepPackets(dt){
 }
 /* ---------- Labels ---------- */
 // Landscape: the nearest label keeps its spot above its object; any label it would cover moves up and gets a stem.
-// Portrait: labels go beside their object (right, left or above), wherever they cover the least. The same on a small stage in landscape, as on a short phone: there they may also go below.
-// A big system on a phone on its side: a name that finds no free spot stays away until you tap the part, or until it's in trouble.
+// Portrait, or a small stage: a label takes the best of twelve spots around its object (beside, above, below, or at a corner), where it covers the least.
+// A label that would still cover another, or the stats box, goes to the closest free place.
+// A big system on a phone: a name that finds no free spot near its object stays away until you tap the part, or until it's in trouble.
 function placeLabels(){
- const tight=!port&&H<330&&!ls&&!bd,near=!port&&!!(ls||bd)&&W<560,L=[],done=[],hud=$('hud'),hr=hud.offsetLeft+hud.offsetWidth+4,hb=hud.offsetTop+hud.offsetHeight+4;
+ const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9,L=[],done=[],hud=$('hud'),hr=hud.offsetLeft+hud.offsetWidth+4,hb=hud.offsetTop+hud.offsetHeight+4;
  for(const n of cur.nodes){
   v3.set(n.d.x,n.v.top+.3,n.d.z).project(cam);const v=n.v;if(v3.z>1||v3.z<-1){v.el.style.visibility='hidden';continue}
   const l={v,x:(v3.x+1)/2*W,y:(1-v3.y)/2*H,w:v.w||100,h:v.h||25};v.el.style.visibility='';L.push(l);
-  l.first=tight&&(sel===n.id||trouble(n)||document.activeElement===v.el);
-  if(port||tight||near){v3.set(n.d.x,0,n.d.z);const u=H/(2*cam.position.distanceTo(v3)*Math.tan(cam.fov*Math.PI/360));v3.project(cam);l.r=n.v.rad*u*.72;l.b=(1-v3.y)/2*H+l.r*.5}
+  l.first=(tight||near)&&(sel===n.id||trouble(n)||document.activeElement===v.el);
+  v3.set(n.d.x,0,n.d.z);const u=H/(2*cam.position.distanceTo(v3)*Math.tan(cam.fov*Math.PI/360));v3.project(cam);l.r=n.v.rad*u*.72;l.b=(1-v3.y)/2*H+l.r*.5;
+  l.out=l.x+l.r<0||l.x-l.r>W||l.b<4||l.y>H-4;
  }
  L.sort((a,b)=>(b.first||0)-(a.first||0)||b.y-a.y);
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
- // Two rounds: in the second, every name knows where all the others went.
- if(near)for(let round=0;round<2;round++)for(const l of L){
-  const mid=(l.y+l.b)/2+l.h/2+3,opt=[[l.x+l.r+l.w/2+3,mid],[l.x-l.r-l.w/2-3,mid],[l.x,l.y],[l.x,l.b+l.h+4]];let best=1e12;
-  opt.forEach(([x,y],k)=>{const cx=clamp(x,l.w/2+5,W-l.w/2-5),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===l.v.side?-60:0)+[40,40,0,80][k]+9*l.w*(Math.max(0,4-y0)+Math.max(0,y-H+4))+9*over(x0,y0,l.w,l.h,0,0,hr,hb);
-   for(const o of L){if(o!==l||k<2)c+=(o===l?1:3)*over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(o!==l&&o.at)c+=6*over(x0-3,y0-3,l.w+6,l.h+6,o.at[0]-o.w/2,o.at[1]-o.h,o.w,o.h)}
-   if(c<best){best=c;l.at=[cx,y,k]}});
+ const hits=(x,y,l,o)=>over(x-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.cx-o.w/2,o.yy-o.h,o.w,o.h)>0;
+ // The closest free place around (x, y); of the places that are equally close, the one that covers the least.
+ const roam=(l,x,y,far)=>{for(let r=6;r<far;r+=6){let best=1e12,at=null;for(let i=0;i<16;i++){const a=i*Math.PI/8,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,x0=cx-l.w/2,y0=cy-l.h;
+   if(x0<4||x0+l.w>W-4||y0<4||cy>H-4||over(x0,y0,l.w,l.h,0,0,hr,hb)||done.some(o=>hits(cx,cy,l,o)))continue;let c=0;for(const o of L)if(o!==l)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(c<best){best=c;at=[cx,cy]}}
+  if(at)return at}return null};
+ if(near){
+  const price=port?[0,1,20,60,40,41,40,41,50,51,90,91]:[40,40,0,80,60,60,60,60,40,40,110,110];
+  // What it costs to put a label at its spot k: what it covers, and whether that is outside the picture.
+  const cost=(l,k)=>{const [x,y]=l.opt[k],cx=clamp(x,l.w/2+5,W-l.w/2-5),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===l.v.side?-60:0)+price[k]+9*l.w*(Math.max(0,4-y0)+Math.max(0,y-H+4))+9*over(x0,y0,l.w,l.h,0,0,hr,hb);
+   for(const o of L){if(o!==l||k!==2&&k!==3)c+=(o===l?1:3)*over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(o!==l&&o.at)c+=6*clash(cx,y,l,o)}return c};
+  const clash=(cx,y,l,o)=>over(cx-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.at[0]-o.w/2,o.at[1]-o.h,o.w,o.h),put=(l,k)=>{l.at=[clamp(l.opt[k][0],l.w/2+5,W-l.w/2-5),l.opt[k][1],k]};
+  const best=l=>{l.c=1e12;let at=0;l.opt.forEach((_,k)=>{const c=cost(l,k);if(c<l.c){l.c=c;at=k}});put(l,at)};
+  for(const l of L){const mid=(l.y+l.b)/2+l.h/2+3,R=l.x+l.r+l.w/2+3,Q=l.x-l.r-l.w/2-3,low=l.b+l.h+4,s=Math.max(12,l.w*.36);l.opt=[[R,mid],[Q,mid],[l.x,l.y],[l.x,low],[R,l.y+l.h*.8],[Q,l.y+l.h*.8],[R,l.b],[Q,l.b],[l.x+s,l.y],[l.x-s,l.y],[l.x+s,low],[l.x-s,low]]}
+  // Two rounds: in the second, every name knows where all the others went.
+  // A part outside the picture keeps its name with it.
+  const show=L.filter(l=>!l.out);for(const l of L)if(l.out)l.at=[l.x<0?l.x-l.w:l.x>W?l.x+l.w:l.x,l.y>H-4?l.b+l.h+4:l.y,2];
+  for(let round=0;round<2;round++)show.forEach(best);
+  // A name that still covers a lot may take the spot of another one, if that one has a good place to go.
+  for(const l of show){l.c=cost(l,l.at[2]);if(l.c<900)continue;let low=l.c,keep=null;
+   for(let k=0;k<12;k++){const was=L.map(o=>o.at);put(l,k);const gone=show.filter(o=>o!==l&&clash(l.at[0],l.at[1],l,o)>0);if(gone.length===1){const o=gone[0],mine=cost(o,o.at[2])-6*clash(l.at[0],l.at[1],l,o);best(o);const c=cost(l,k)+o.c-mine;if(c<low-200){low=c;keep=L.map(p=>p.at)}}L.forEach((o,i)=>{o.at=was[i]})}
+   if(keep)L.forEach((o,i)=>{o.at=keep[i]})}
  }
  for(const l of L){
-  const v=l.v,inX=l.x>-20&&l.x<W+20,fit=x=>inX?clamp(x,l.w/2+5,W-l.w/2-5):x;l.cx=fit(l.x);l.yy=l.y;let side=2;if(near)[l.cx,l.yy,side]=l.at;
-  if(port){
-   const mid=(l.y+l.b)/2+l.h/2+3,opt=[[l.x+l.r+l.w/2+3,mid],[l.x-l.r-l.w/2-3,mid],[l.x,l.y]];let best=1e12;
-   opt.forEach(([x,y],k)=>{const cx=fit(x),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===v.side?-60:0)+k;
-    for(const o of L)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);for(const o of done)c+=6*over(x0-3,y0-3,l.w+6,l.h+6,o.cx-o.w/2,o.yy-o.h,o.w,o.h);c+=9*over(x0,y0,l.w,l.h,0,0,hr,hb);
-    if(c<best){best=c;side=k;l.cx=cx;l.yy=y}});
-  }
+  const v=l.v,inX=near?!l.out:l.x>-20&&l.x<W+20,fit=x=>inX?clamp(x,l.w/2+5,W-l.w/2-5):x;l.cx=fit(l.x);l.yy=l.y;let side=2,hid=false;if(near)[l.cx,l.yy,side]=l.at;
+  if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||over(l.cx-l.w/2,l.yy-l.h,l.w,l.h,0,0,hr,hb)||done.some(o=>hits(l.cx,l.yy,l,o)))){const at=roam(l,l.cx,l.yy,many&&!l.first?54:170);if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}
   if(tight){
    const mid=(l.y+l.b)/2+l.h/2,free=[[l.x,l.y],[l.x+l.r+l.w/2+2,mid],[l.x-l.r-l.w/2-2,mid]].find(([x,y])=>x-l.w/2>2&&x+l.w/2<W-2&&y-l.h>2&&y<H-2&&!over(x-l.w/2,y-l.h,l.w,l.h,0,0,hr,hb)
-    &&!done.some(o=>over(x-l.w/2-3,y-l.h-2,l.w+6,l.h+4,o.cx-o.w/2,o.yy-o.h,o.w,o.h))&&L.every(o=>o===l||over(x-l.w/2,y-l.h,l.w,l.h,o.x-o.r,o.y,o.r*2,o.b-o.y)<l.w*l.h*.35)),hid=!free&&!l.first;
-   if(hid!==!!v.hid){v.hid=hid;v.el.style.opacity=hid?0:'';v.el.style.pointerEvents=hid?'none':''}
-   if(hid){v.ox=v.oy=null;v.el.style.transform=`translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`;continue}
+    &&!done.some(o=>over(x-l.w/2-3,y-l.h-2,l.w+6,l.h+4,o.cx-o.w/2,o.yy-o.h,o.w,o.h))&&L.every(o=>o===l||over(x-l.w/2,y-l.h,l.w,l.h,o.x-o.r,o.y,o.r*2,o.b-o.y)<l.w*l.h*.35));hid=!free&&!l.first;
    if(free){l.cx=free[0];l.yy=free[1];if(free[1]!==l.y)side=0}
-  }else if(v.hid){v.hid=false;v.el.style.opacity=v.el.style.pointerEvents=''}
-  if(!port&&l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
-  for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
-  // Pushed up behind the stats box: go below it instead, and down past the labels that are already there.
-  if(l.yy>0&&l.yy-l.h<hb&&l.cx-l.w/2<hr){l.yy=hb+l.h;for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy+l.h+4;hit=true}}}
+  }
+  if(hid!==!!v.hid){v.hid=hid;v.el.style.opacity=hid?0:'';v.el.style.pointerEvents=hid?'none':''}
+  if(hid){v.ox=v.oy=null;v.el.style.transform=`translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`;continue}
+  if(!near){
+   if(l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
+   for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
+   if(l.yy>0&&l.yy-l.h<hb&&l.cx-l.w/2<hr){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}} // pushed up behind the stats box
+  }
   done.push(l);v.side=side;
   const tx=l.cx-l.x,ty=l.yy-l.y,ease=(a,t)=>a==null||Math.abs(t-a)<.6?t:a+(t-a)*.25;v.ox=ease(v.ox,tx);v.oy=ease(v.oy,ty);if(inX)v.ox=fit(l.x+v.ox)-l.x;
   v.box=[l.x+v.ox-l.w/2,l.y+v.oy-l.h,l.w,l.h];

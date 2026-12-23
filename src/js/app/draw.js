@@ -8,6 +8,7 @@ function unpack([names,packed],k){
  const g=new THREE.BufferGeometry();g.setIndex(idx);[['position',pos],['normal',nor],['color',col]].forEach(([a,v])=>g.setAttribute(a,new THREE.Float32BufferAttribute(v,3)));return g;
 }
 const MC={};let shadowDirty=true;
+R.domElement.addEventListener('webglcontextrestored',()=>{shadowDirty=true}); // a phone may drop the picture’s memory while you’re in another app
 const tint=(c,k)=>c==='K'?PC[k]:c==='K2'?PC.k2[k]:PC.acc[c];
 // A box with rounded edges, so the objects look like toys instead of drawings.
 function softBox(w,h,d){

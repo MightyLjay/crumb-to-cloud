@@ -57,7 +57,7 @@ async function sums() {
 }
 // From a lesson to the example and back: the part, the finished task and the change are still there. A task can finish behind the panel.
 async function there() {
-  const { ctx, pg } = await open(DESK, '#lesson-6', 'there'), state = () => pg.evaluate(() => [document.querySelector('[data-st][aria-current]').textContent, document.querySelectorAll('.task.ok').length, document.querySelector('.sw')?.getAttribute('aria-checked') ?? null, document.getElementById('v-rps')?.textContent ?? null]);
+  const { ctx, pg } = await open(DESK, '#lesson-6', 'there'), title = () => pg.innerText('#pbody h2'), state = () => pg.evaluate(() => [document.querySelector('[data-st][aria-current]').textContent, document.querySelectorAll('.task.ok').length, document.querySelector('.sw')?.getAttribute('aria-checked') ?? null, document.getElementById('v-rps')?.textContent ?? null]);
   await pg.click('[data-st="2"]'); await pg.click('.task [data-do]'); await pg.waitForSelector('.task.ok', { timeout: 8000 }); const was = await state();
   for (const back of [() => pg.click('#crumbs button'), () => pg.goBack(), () => pg.click('[data-m="learn"]')]) {
     await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(400); need(await pg.innerText('#crumbs') === '← Lesson 6', '[there] no way back to the lesson'); need(await pg.evaluate(() => document.activeElement.tagName === 'H2'), '[there] the focus isn’t on the title');
@@ -68,6 +68,9 @@ async function there() {
   await pg.selectOption('#ls', '4'); await pg.waitForTimeout(300); await pg.click('[data-m="explore"]'); await pg.waitForTimeout(400); need(!await pg.innerText('#crumbs'), '[there] a way back that nobody needs');
   // The same from your own system.
   await pg.click('[data-m="build"]'); await pg.click('[data-add="app"]'); const parts = await pg.locator('.nl').count(); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(400); await pg.click('#crumbs button'); await pg.waitForTimeout(400); need(await pg.locator('.nl').count() === parts && await pg.locator('#bs').isVisible(), '[there] your system isn’t back');
+  // And from one of the big systems, from the inside of a part, and when a lesson sent you there.
+  for (const at of ['web', 'web/cache']) { await pg.evaluate(h => { location.hash = '#' + h; }, at); await pg.waitForTimeout(900); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(600); need(/average lies/.test(await title()) && /#tail$/.test(pg.url()), `[there] the example doesn’t open from ${at}`); need(!await pg.innerText('#crumbs'), `[there] a way back to a lesson nobody came from (${at})`); }
+  await pg.goto(pg.url().replace(/#.*/, '#lesson-1-recap')); await pg.reload(); await pg.waitForTimeout(700); await pg.evaluate(() => { document.querySelector('[data-full]').closest('details').open = true; }); await pg.click('[data-full]'); await pg.waitForTimeout(600); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(600); need(/average lies/.test(await title()) && await pg.innerText('#crumbs') === '← Lesson 1', '[there] the way back to the lesson got lost on the way');
   await ctx.close(); step('from a lesson to the example and back');
 }
 
