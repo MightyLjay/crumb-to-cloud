@@ -10,7 +10,7 @@
  #h-r>div:not([hidden]),#h-w>i{display:flex;align-items:baseline;gap:5px}#hud b{font-size:15px}#hud[data-all="0"] .x{display:none}
  #h-w{min-height:0;margin:0 -6px;padding:1px 8px}#hx{height:32px;margin:-4px -10px -4px -8px}
 }}
-@media(max-width:600px){body.build #h-r{gap:9px}body.build #hud :is(span,b){letter-spacing:-.02em}}
+@media(max-width:600px),(max-width:899px) and (max-height:480px){body.build #h-r{flex-wrap:wrap;gap:2px 9px}body.build #hud :is(span,b){letter-spacing:-.02em}}
 .wc{position:relative;height:150px;margin:34px 0 34px}
 .wc svg{display:block;width:100%;height:100%;border-bottom:1px solid var(--mute);overflow:visible}
 .wc path{vector-effect:non-scaling-stroke;fill:none}

@@ -2,7 +2,7 @@
 // Then the keyboard, reduced motion, typing on a small screen, the end of each lesson, and no connection. Where taps land and what the keyboard does is in reach.test.mjs.
 import { open, browser, page, errors, step, finish } from './helpers.mjs';
 
-const SIZES = [[360, 640], [390, 760], [768, 1024], [1440, 900], [740, 360], [640, 360]], found = new Map(), tell = (key, where, what) => { if (!found.has(key)) found.set(key, `[${where}] ${what}`); };
+const SIZES = [[360, 640], [390, 760], [768, 1024], [1440, 900], [740, 360], [640, 360], [683, 384]], found = new Map(), tell = (key, where, what) => { if (!found.has(key)) found.set(key, `[${where}] ${what}`); };
 
 // Runs in the page: controls that are too small, text that is too faint, and things that stick out at the side.
 const look = () => {
@@ -25,6 +25,7 @@ const look = () => {
   // Text must fit in its button, and a name next to a control must have room for itself.
   for (const e of document.querySelectorAll('button:not(.nl), .btn')) if (e.getClientRects().length && e.innerText && e.scrollWidth > e.clientWidth + 1) out.push(['sticks out ' + e.innerText, `“${e.innerText.replace(/\n/g, ' ')}” doesn’t fit in its button`]);
   for (const e of panel.querySelectorAll('.knob > span')) { const a = e.getBoundingClientRect(), b = e.nextElementSibling.getBoundingClientRect(); if (e.scrollWidth > e.clientWidth + 1 || a.right > b.left + 1 || a.width < 1) out.push(['cut ' + e.innerText, `“${e.innerText}” is under its buttons`]); }
+  const hud = document.getElementById('hud'), box = hud.getBoundingClientRect(); if (seen(hud)) for (const e of hud.querySelectorAll('span, b, button')) if (seen(e)) { const r = e.getBoundingClientRect(); if (r.right > box.right + 1 || r.bottom > box.bottom + 1) out.push(['sticks out of the numbers ' + e.innerText, `“${e.innerText}” sticks out of the box with the numbers`]); }
   if (document.documentElement.scrollWidth > innerWidth) out.push(['wide', 'the page scrolls sideways']);
   const rgb = c => { const m = c.match(/[\d.]+/g).map(Number); return /^color\(/.test(c) ? [m[0] * 255, m[1] * 255, m[2] * 255, m[3] ?? 1] : [m[0], m[1], m[2], m[3] ?? 1]; };
   const light = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); }, over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
@@ -87,6 +88,21 @@ async function calm() {
   await ctx.close(); step('reduced motion: paused at the start, nothing slides, tests still run');
 }
 
+// Whatever you do, the page itself stays where it is: only the panel scrolls. With reduced motion there are no slides to hide a jump.
+async function stays() {
+  let n = 0;
+  for (const [w, h] of [[844, 390], [683, 384], [390, 844], [1280, 800]]) {
+    const { ctx, pg } = await open({ viewport: { width: w, height: h }, reducedMotion: 'reduce', hasTouch: w < 900, isMobile: w < 900 }, '#web', 'stays'), moved = where => pg.evaluate(() => ['html', 'body', '#app', '#stage', '#gl'].filter(s => { const e = document.querySelector(s); return e && (e.scrollLeft || e.scrollTop); }).join()).then(m => { n++; if (m) errors.push(`[stays ${w}×${h}] ${where}: ${m} has scrolled`); });
+    for (const id of ['web', 'tail', 'chat']) {
+      await pg.selectOption('#sc', id); await pg.waitForTimeout(400); const all = await pg.locator('[data-ex]').count();
+      for (let i = 0; i < all; i++) { if (w < 900 && !await pg.evaluate(() => document.getElementById('panel').classList.contains('open'))) await pg.click('#guide'); await pg.waitForTimeout(400); if (await pg.locator('[data-act="ov"]').count()) { await pg.click('[data-act="ov"]'); await pg.waitForTimeout(400); } await pg.locator('[data-ex]').nth(i).click(); await pg.waitForTimeout(350); await moved(`${id}, experiment ${i + 1}`); }
+    }
+    await pg.click('[data-m="build"]'); await pg.waitForTimeout(400); await pg.locator('[data-add]').last().click(); await pg.waitForTimeout(300); await moved('Build'); await pg.click('[data-m="learn"]'); await pg.waitForTimeout(400);
+    for (const p of [1, 2, 3, 4]) { await pg.click(`[data-st="${p}"]`); await pg.waitForTimeout(250); await moved(`Learn, part ${p + 1}`); } await ctx.close();
+  }
+  step(`the page stays in place: ${n} times`);
+}
+
 // The missing line on a small phone, with the browser's bars taking their share: the box to type in and Run it are on the screen in every lesson, and nothing covers them.
 async function typing(w, h) {
   const { ctx, pg } = await open({ viewport: { width: w, height: h }, hasTouch: w < 900, isMobile: w < 900 }, '#lesson-1', 'typing');
@@ -113,6 +129,6 @@ async function offline() {
 }
 
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f();
-await Promise.all([go('small', async () => { await screens(SIZES[0]); await screens(SIZES[4]); await typing(360, 640); await typing(390, 664); }), go('wide', async () => { await screens(SIZES[2], true); await screens(SIZES[5], true); await keyboard(); await calm(); await offline(); await typing(740, 360); await typing(1280, 600); }), go('desk', () => screens(SIZES[3])), go('dark', async () => { await screens(SIZES[3], true); await screens(SIZES[1], true); await endings(); })]);
+await Promise.all([go('small', async () => { await screens(SIZES[0]); await screens(SIZES[4]); await typing(360, 640); await typing(390, 664); }), go('wide', async () => { await screens(SIZES[2], true); await screens(SIZES[5], true); await keyboard(); await calm(); await offline(); await typing(740, 360); await typing(1280, 600); }), go('desk', async () => { await screens(SIZES[3]); await screens(SIZES[6]); await stays(); }), go('dark', async () => { await screens(SIZES[3], true); await screens(SIZES[1], true); await endings(); })]);
 errors.push(...found.values());
 await finish();

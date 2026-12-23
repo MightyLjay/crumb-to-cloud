@@ -2,7 +2,7 @@
 #top h1{margin:0;font-size:18px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
 #sc,#ls,#bs,#lg,.pick select{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%;text-overflow:ellipsis}
 #crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px;color:var(--mute)}
-#mode{display:flex;border-radius:10px;background:var(--soft)}
+#mode{display:flex;flex:none;border-radius:10px;background:var(--soft)}
 #mode button{min-height:44px;padding:0 14px;border:3px solid transparent;border-radius:11px;background:transparent padding-box;color:var(--mute);font-weight:700}
 #mode button[aria-pressed=true]{background-color:var(--em);color:var(--dk)}
 body:is(.learn,.build) :is(#sc,#crumbs),body:not(.learn) #ls,body:not(.build) #bs,body:not(.srv) #lg,#crumbs:empty{display:none}

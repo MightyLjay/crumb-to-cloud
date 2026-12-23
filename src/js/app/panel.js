@@ -50,7 +50,7 @@ function drawPanel(){
   <p class="note">${stack.length?'Tap a part to learn about it.':scId==='server'?'Tap a part to learn about it.':mobile()?'Tap a part to learn about it, or to look inside.':'Tap a part to learn about it. Double-click it to look inside.'} Drag to turn the view.</p>`;
   updWaits();return;
  }
- const multi=!ls&&many(n),x=!ls&&cur.exp!=null&&d.exps[cur.exp];
+ const multi=!ls&&many(n)&&!(n.d.one??n.L.one),x=!ls&&cur.exp!=null&&d.exps[cur.exp];
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
  b.innerHTML=`<button class="btn back" data-act="ov" data-f="a-ov">${ls?'← Back to the lesson':'← Back'}</button>
  <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${md(aboutExp(x))}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
@@ -65,8 +65,9 @@ function drawPanel(){
  updPanel();
 }
 // Nothing is lost at a part that only gets its work from a queue: whoever takes the jobs waits until it's back.
-const behind=n=>n.ins.length>0&&n.ins.every(e=>e.a.q||stuckOn(e.a)===n);
+const behind=n=>n.ins.length>0&&n.ins.every(e=>e.a.q||(stuckOn(e.a)||[]).includes(n));
 const plainly=n=>'the '+n.name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
+const down=l=>`${l.map(plainly).join(' and ')} ${l.length>1||/[^s]s$/.test(l[0].name)?'are':'is'} down`;
 function updPanel(){
  const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
  $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
@@ -86,15 +87,16 @@ function updPanel(){
  if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
  if(n.q&&n.bl>1){
   const idle=n.outs.filter(e=>e.bl>1&&capOf(e.b)<=0).map(e=>e.b),on=idle.map(stuckOn).find(Boolean);
-  t.push(`${fmt(n.bl)} messages waiting${on?`, because ${plainly(on)} is down`:!idle.length?'':idle.length===n.outs.length?', and nobody is picking them up':`, and ${plainly(idle[0])} can’t pick them up`}.`);
+  t.push(`${fmt(n.bl)} messages waiting${on?`, because ${down(on)}`:!idle.length?'':idle.length===n.outs.length?', and nobody is picking them up':`, and ${plainly(idle[0])} can’t pick them up`}.`);
  }
- const held=!n.down&&stuckOn(n);if(held)t.push(`Every job needs ${plainly(held)}, and that’s down. So the jobs wait in the queue.`);
+ const held=!n.down&&stuckOn(n);if(held)t.push(`Every job needs ${held.map(plainly).join(' or ')}, and ${held.length>1?'they’re both':/[^s]s$/.test(held[0].name)?'they’re':'that’s'} down. So the jobs wait in the queue.`);
  if(!n.down&&n.latMul>1.5&&!n.say)t.push(`Slow: it takes ${fms(n.lat*n.latMul)} instead of ${fms(n.lat)}.`);
+ if(!n.down&&n.util>1&&!why){const q=n.ins.filter(e=>e.a.q),come=q.reduce((a,e)=>a+e.a.in*e.frac,0);if(q.length&&n.capT>0)t.push(come>n.capT?`It can’t keep up: ${fmt(come)} jobs a second come in, and it can take ${fmt(n.capT)}. The rest wait in the queue.`:'It’s catching up with the jobs that were waiting.')}
  if(n.pending.length)t.push(`Booting ${n.pending.length} instance${n.pending.length>1?'s':''}…`);
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
  for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
- if(!t.length)t.push(n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
+ if(!t.length)t.push(n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':n.util>1?'Full.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&n.k!=='client')t.unshift(pct(n).replace(/^o/,'O')+' busy.');
  $('st-note').textContent=t.join(' ');
 }
 function act(a){
@@ -116,7 +118,7 @@ const aboutExp=x=>cur.flipped?x.alt.d:x.d;
 // An experiment starts from the usual traffic, because its text describes what happens then. A switch it told you to flip stays that way, and so does autoscaling if you turned it on yourself.
 function runExp(i){
  const x=cur.def.exps[i],a=x.alt,on=a&&(a.id==='auto'?!!G.hand:!!cur.tog[a.id]);resetScene();setAuto(!!G.hand);if(a&&a.id!=='auto'){cur.tog[a.id]=on;renderChips()}
- cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d)d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
+ cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d&&(!mobile()||$('panel').classList.contains('open')))d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
 // While an experiment runs, the button that opens the guide says what's behind it: the explanation.
 function renderGuide(){const b=$('guide'),on=cur.exp!=null,t=on?'What’s happening?':'Guide';if(b.textContent!==t){b.textContent=t;b.classList.toggle('tell',on)}}
 function resetScene(){const def=cur.def,par=cur.parent;setDaily(false);cur=buildSim(def,cur.base);cur.parent=par;sel=null;buildScene(cur);afterSwap()}

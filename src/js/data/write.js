@@ -60,14 +60,14 @@ function pickServer() {
  test:async(w,make)=>{
   const by={};
   for(const broken of ['','A','B','C','AB','AC','BC','ABC']){const pick=make({isHealthy:x=>!broken.includes(x)}),n={A:0,B:0,C:0,none:0,bad:0,last:0};for(let i=0;i<3000;i++){let x;try{x=pick()}catch(e){if(broken!=='ABC')throw e}if(x==='A'||x==='B'||x==='C'){n[x]++;if(broken.includes(x))n.bad++}else{n.none++;n.last=i+1}}by[broken]=n}
-  return {by}},
+  return {by,nan:w.seen.nan}},
  // Which servers have to be broken to make it go wrong: none, one, or nothing helps (null means it always works).
  weak:r=>{const all=r.by[''],m=[all.A,all.B,all.C];if(all.none||Math.max(...m)>1650||Math.min(...m)<450)return '';const x=['B','A','C'].find(b=>{const n=r.by[b];return n.none||n.bad||Math.max(n.A,n.B,n.C)>2250});return x||null},
  judge:r=>{
   const b=WRITE[1].weak(r);if(b===null)return '';
   const n=r.by[b],ids=['A','B','C'],most=ids.reduce((a,x)=>n[a]>=n[x]?a:x),least=ids.reduce((a,x)=>n[a]<=n[x]?a:x);
   if(b)return n.bad?`Server ${b} broke, and it still got requests. Choose from \`ready\`, not from \`servers\`.`:n.none?`Server ${b} broke, so only two servers are ready, but your line still counts to 3. Use \`ready.length\`.`:`Server ${b} broke, and one of the other two got almost everything.`;
-  return n.none===3000?'No request got a server. Take one from the list `ready`.':n.none>2900&&n.last===3000?'It worked for the first few requests, and then the list ran out: there is no fourth server. `%` brings the count back to 0.':n.last===1?'The very first request got no server. `turn` starts at 0, and so does the list: its first server is `ready[0]`.':n.none?`${Math.round(n.none/30)||'Less than 1'}% of the requests got no server. The three servers in the list are \`ready[0]\`, \`ready[1]\` and \`ready[2]\`, so the number between the brackets has to be 0, 1 or 2.`:n[most]===3000?`Server ${most} got every single request. Use \`turn\`, so they take turns. With \`return\` on this line, \`turn\` would never go up.`:n[most]>1650?`Server ${most} got ${Math.round(n[most]/30)}% of all requests, more than it can handle. Use \`turn\`, so they take turns.`:`Server ${least} hardly got any requests, so the others have to do its work.`},
+  return n.none===3000?r.nan?'No request got a server, because the number between the brackets isn’t a number. How long a list is, is its `length`.':'No request got a server. Take one from the list `ready`.':n.none>2900&&n.last===3000?'It worked for the first few requests, and then the list ran out: there is no fourth server. `%` brings the count back to 0.':n.last===1?'The very first request got no server. `turn` starts at 0, and so does the list: its first server is `ready[0]`.':n.none?`${Math.round(n.none/30)||'Less than 1'}% of the requests got no server. The three servers in the list are \`ready[0]\`, \`ready[1]\` and \`ready[2]\`, so the number between the brackets has to be 0, 1 or 2.`:n[most]===3000?`Server ${most} got every single request. Use \`turn\`, so they take turns. With \`return\` on this line, \`turn\` would never go up.`:n[most]>1650?`Server ${most} got ${Math.round(n[most]/30)}% of all requests, more than it can handle. Use \`turn\`, so they take turns.`:`Server ${least} hardly got any requests, so the others have to do its work.`},
  show:(s,r)=>{
   const N=s.N,b=WRITE[1].weak(r),ids=['a','b','c'];if(b&&!s.f.broke){s.f.broke=1;N[b.toLowerCase()].down=true}
   const n=r.by[ids.filter(i=>N[i].down).join('').toUpperCase()],ok=3000-n.none;N.lb.d.bal=false;N.lb.fail=n.none/3000;N.lb.note=n.none?'nowhere to go':'';N.lb.split={a:share(n.A,ok),b:share(n.B,ok),c:share(n.C,ok)};
@@ -243,12 +243,12 @@ function shardFor(customer) {
   while(names.length<r.n)names.push(Array.from({length:3+Math.floor(w.random()*6)},()=>String.fromCharCode(97+Math.floor(w.random()*26))).join(''));
   for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else{r.none++;if(typeof s==='number')r.number=true}}
   // Names nobody has. They show what the line does with a name that looks like a number, and with a very small hash.
-  const some=l=>l.some(x=>{try{return ['A','B','C'].includes(find(x))}catch(e){return false}});if(r.none===r.n){r.raw=some(['1','304']);r.big=some(['\u0000','\u0001','\u0002'])}
+  const some=l=>l.some(x=>{try{return ['A','B','C'].includes(find(x))}catch(e){return false}});if(r.none===r.n){r.nan=w.seen.nan;r.raw=some(['1','304']);r.big=some(['\u0000','\u0001','\u0002'])}
   names.forEach((x,i)=>{const s=find(x);if(s!==first[i]&&!r.moved++)Object.assign(r,{who:x,from:String(first[i]),to:String(s)})});
   return r},
  judge:r=>{
   const ids=['A','B','C'],most=ids.reduce((a,b)=>r[a]>=r[b]?a:b),least=ids.reduce((a,b)=>r[a]<=r[b]?a:b);
-  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?r.raw?'Nobody got a shard. A customer is a name, such as “ana”, and you can’t count with a name. `hash(customer)` turns it into a number first.':r.big?'Nobody got a shard, because the number is too big, or not a whole one: there are only shards 0, 1 and 2. `%` brings it back.':'Nobody got a shard. Does your line hand one back with `return`?':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
+  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?r.raw?'Nobody got a shard. A customer is a name, such as “ana”, and you can’t count with a name. `hash(customer)` turns it into a number first.':r.big?'Nobody got a shard, because the number is too big, or not a whole one: there are only shards 0, 1 and 2. `%` brings it back.':r.nan?'Nobody got a shard, because what’s between the brackets isn’t a number. How long a list is, is its `length`.':'Nobody got a shard. Does your line hand one back with `return`?':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
    :r.moved?`The first time, “${r.who}” went to shard ${r.from}, and the second time to shard ${r.to}. Now nobody can find those orders. Use \`hash(customer)\`.`
    :r[most]>.55*r.n?`${r[most]===r.n?'All':'Most'} customers ended up in shard ${most}, and it can’t take that many. Let \`hash(customer)\` spread them out.`:r[least]<.15*r.n?`Shard ${least} stays almost empty, so the others do its work.`:''},
  show:(s,r)=>{const {app}=s.N,ok=r.n-r.none;app.split={a:share(r.A,ok),b:share(r.B,ok),c:share(r.C,ok)};app.fail=Math.min(1,(r.none+r.moved)/r.n);app.note=r.none?'no shard':r.moved?'orders not found':'';
@@ -401,22 +401,24 @@ function explain(x,ex){
  if(c)return `Your line asks for \`.${c[1]||c[2]}\` of something that is empty. The program stopped there.`;
  return `The program stopped with an error: “${quoted(m)}”.`;
 }
-// Learners often paste more than the missing line. Gives a sentence about that, or nothing.
+// Learners often paste more than the missing line. Gives {all}: a sentence that explains everything, or {too}: one to add to the reason.
 function tooMuch(ex,x,line){
  const flat=t=>t.replace(/\s+/g,' ').trim(),all=ex.code.split('\n'),gap=all.findIndex(l=>/^ *¤$/.test(l)),typed=flat(line);
  let a=gap,b=gap;while(a>0&&!/^\S.*\{$/.test(all[a]))a--;while(b<all.length-1&&!/^\}/.test(all[b]))b++; // the function around the gap
- if(typed.includes(flat(all[a])))return 'That’s the whole function. Only the missing line belongs in the gap: everything around it is there already.';
- if(x.err||x.syntax&&!/already been declared|redeclaration|duplicate variable/i.test(x.syntax))return '';
- const again=all.slice(a+1,b).map(flat).find(l=>l.length>7&&/;$/.test(l)&&typed.includes(l));
- return again?`\`${again}\` is there already, close to the gap. Type only the line that’s missing.`:'';
+ if(typed.includes(flat(all[a])))return {all:'That’s the whole function. Only the missing line belongs in the gap: everything around it is there already.'};
+ if(x.err||x.syntax&&!/already been declared|redeclaration|duplicate variable/i.test(x.syntax))return {};
+ // On its own, not as a part of something else, such as the end of an if.
+ const alone=l=>{for(let i=typed.indexOf(l);i>=0;i=typed.indexOf(l,i+1))if(/(^|[;}]) ?$/.test(typed.slice(0,i)))return true;return false};
+ const again=all.slice(a+1,b).map(flat).find(l=>l.length>7&&/;$/.test(l)&&alone(l)),say=again&&`\`${again}\` is there already, close to the gap. Type only the line that’s missing.`;
+ return !say?{}:x.syntax?{all:say}:{too:say};
 }
 // {ok, why}: the verdict on one run of this line. word: what the model says next to a program that can't run, or that answers twice.
 function verdict(ex,x,line=''){
  const more=tooMuch(ex,x,line);
  if(x.r){
-  const why=ex.judge(x.r);if(why||!x.twice)return {ok:!why,why:why&&(more||why)};
+  const why=ex.judge(x.r);if(why||!x.twice)return {ok:!why,why:why&&(more.all||[why,more.too].filter(Boolean).join(' '))};
   return x.twice==='next'?{ok:false,why:'Your line calls `next()`, and so does the line below it. So every visitor’s request is passed on twice. Leave it out of your line.',word:'goes on twice'}
    :{ok:false,why:'Every request gets two answers: one from your line, and one from the line below it. A server can only answer once, so the second one is an error.',word:'answers twice'};
  }
- return {ok:false,why:more||explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
+ return {ok:false,why:more.all||explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
 }

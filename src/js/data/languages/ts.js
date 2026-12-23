@@ -1,9 +1,9 @@
 LANGS.ts={name:'TypeScript',c:'//',kw:'import from type const let async function await return if for of new try catch',nil:'null',
  code:[
-k=>`import express, { type Request, type Response } from 'express'; ¤1
+k=>`import express from 'express'; ¤1
 const app = express(); ¤1
 
-app.get('/products/:id', async (req: Request, res: Response) => { ¤3
+app.get('/products/:id', async (req, res) => { ¤3
   const id: string = req.params.id; ¤4
 ${k.all?`  const all: Product[] = await db.findAll(); ¤*
   const product = all.find(p => p.id === id); ¤*`:`  const product: Product = await db.find(id); ¤5 6 *`}
@@ -28,7 +28,7 @@ k=>`async function getProduct(id: string): Promise<Product> { ¤1 8
   await cache.set(id, product, { ttl: ${k.ttl} }); ¤6 *
   return product; ¤7
 }`,
-k=>`app.get('/photos/:name', (req: Request, res: Response) => { ¤3
+k=>`app.get('/photos/:name', (req, res) => { ¤3
   res.set('Cache-Control', 'max-age=${k.age}'); ¤4 *
   res.sendFile(req.params.name, { root: 'photos' }); ¤5
 });`,
@@ -38,7 +38,7 @@ k=>`app.get('/photos/:name', (req: Request, res: Response) => { ¤3
   }
   return primary; ¤6
 }`,
-k=>`app.post('/orders', async (req: Request, res: Response) => { ¤1
+k=>`app.post('/orders', async (req, res) => { ¤1
   const order: Order = await db.save(req.body); ¤2
   ${k.later?`await emailQueue.add('thanks', order);`:`await sendEmail(order);`} ¤3 *
   res.json({ ok: true }); ¤4
@@ -79,7 +79,7 @@ function shardFor(customer: string): Database { ¤2 7
 null, // lesson 9 has its own listing
 k=>`const sessions = new ${k.shared?'RedisStore':'MemoryStore'}(); ¤1 *
 
-app.post('/login', async (req: Request, res: Response) => { ¤2
+app.post('/login', async (req, res) => { ¤2
   const user = await checkPassword(req.body); ¤3
   if (!user) return res.sendStatus(401); ¤4
 
@@ -89,7 +89,7 @@ app.post('/login', async (req: Request, res: Response) => { ¤2
   res.json({ ok: true }); ¤7
 });
 
-app.get('/cart', async (req: Request, res: Response) => { ¤8
+app.get('/cart', async (req, res) => { ¤8
   const userId = await sessions.get(req.cookies.session); ¤9 10
   if (!userId) return res.sendStatus(401); ¤10
   res.json(await db.cartOf(userId)); ¤11 12

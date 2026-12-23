@@ -12,6 +12,7 @@ window.play=(text,{traffic=300,secs=20,down=[],from=5,up=0}={})=>{const s=buildS
  return {ok:1-err/k,lat:lat/k,why:troubles(s),served:Object.fromEntries(s.nodes.map(n=>[n.id,Math.round(n.served)])),back:Object.fromEntries(s.nodes.filter(n=>n.q).map(n=>[n.id,Math.round(n.bl)]))}};
 window.nine=(k,traffic)=>{const s=buildSim(sceneOf(fromLesson(k)),traffic);for(let i=0;i<200;i++)tick(s,.1);return {ok:1-s.err,lat:s.lat,why:troubles(s)}};
 window.shuffled=(i,text,times)=>{const c=CHALLENGES[i],out=[];for(let k=0;k<times;k++){const d=read(text);for(let a=d.parts.length-1;a>0;a--){const b=(k*7+a*3)%(a+1);[d.parts[a],d.parts[b]]=[d.parts[b],d.parts[a]]}const s=buildSim(sceneOf(d,c.traffic),c.traffic),T=s.test=newTest(c,d);for(let j=0;!T.over&&j<9000;j++)tick(s,.1);out.push(T.ok)}return out};
+window.spare=(text,id,broken)=>{const s=buildSim(sceneOf(read(text),300),300),says=()=>{for(let i=0;i<40;i++)tick(s,.1);return s.N[id].say||''},before=says();s.N[broken].down=true;return [before,says()]};
 window.challenge=(i,text,first)=>{const c=CHALLENGES[i],d=text?read(text):c.start,s=buildSim(sceneOf(d,c.traffic),c.traffic),T=s.test=newTest(c,d);if(first)first(s);let k=0;for(;!T.over&&k<9000;k++)tick(s,.1);return {ok:T.ok,over:T.over,secs:Math.round(k/10),res:T.res,cost:T.cost,left:s.nodes.filter(n=>n.down).map(n=>n.id)}};
 window.advice=(i,text)=>{const c=CHALLENGES[i],out=[];for(const traffic of [c.traffic,c.traffic*4,c.traffic*20]){const d=text?read(text):c.start;for(const down of [null,...d.parts.filter(p=>p.t!=='users').map(p=>p.id)]){const s=buildSim(Object.assign(sceneOf(d,traffic),{kit:c.kit}),traffic);if(down)s.N[down].down=true;for(let k=0;k<80;k++)tick(s,.1);out.push(...troubles(s).map(w=>w.fix))}}return [...new Set(out)]};
 `);
@@ -60,7 +61,7 @@ await Promise.all([
   play('every server broken behind a balancer', 'users>lb lb>app*4 app>db', { down: ['app'] }, r => r.ok > .01 && 'answers' || worst(r, 'Server is broken, so nobody')),
   play('unequal spots behind a balancer', 'users>lb lb>app lb>app2*3 app>db app2>db', { traffic: 1800 }, r => r.ok < .99 && 'the small spot gets too much' || !near(r.served.app2, 3 * r.served.app, 5) && 'unfair shares'),
   play('queue broken', 'users>app app>db app>queue queue>worker worker>notify', { down: ['queue'] }, r => r.ok < .99 && 'visitors notice' || worst(r, 'emails get lost')),
-  play('a balancer nobody uses', 'users>app*4 lb>app app>db', { traffic: 1800 }, r => !near(r.ok, .28) && 'it shares out requests it never sees' || !/load balancer in front/.test(r.why[0].fix) && 'wrong advice'),
+  play('a balancer nobody uses', 'users>app*4 lb>app app>db', { traffic: 1800 }, r => !near(r.ok, .28) && 'it shares out requests it never sees' || !/Connect the visitors to the load balancer/.test(r.why[0].fix) && 'wrong advice'),
   play('some come in past the balancer', 'users>lb users>cdn cdn>app lb>app*4 app>db', { traffic: 1800 }, r => r.ok > .9 && 'all four servers work'),
   play('separate servers, one address', 'users>app users>app2 app>db app2>db', { traffic: 900 }, r => !near(r.ok, .556) && 'visitors know two addresses' || !/they|leads here/.test(r.why[0].fix) && 'wrong advice'),
   play('a spare server', 'users>app users>app2 app>db app2>db', { down: ['app'] }, r => r.ok < .99 && 'the spare doesn’t take over'),
@@ -101,6 +102,24 @@ for (const [i, t] of TRY.entries()) {
   for (const d of ['', ...t.good, ...t.bad.map(b => b[0])]) if (own(d)) for (const fix of await pg.evaluate(([i, d]) => window.advice(i, d), [i, d])) for (const p of Object.keys(words)) if (!given.has(p) && words[p].test(fix)) errors.push(`[${c.t}] suggests a ${p}, which isn’t offered: “${fix}”`);
   step(`${c.t}: ${t.good.length} solutions pass, ${t.bad.length} others fail`);
 }
+// Leave one connection out of a working design. The advice names the connection, never a part that's there already, and following it is enough.
+const NAMES = { users: /visitors/i, cdn: /CDN/, lb: /load balancer/i, app: /servers?\b/i, cache: /cache/i, db: /database/i, replica: /replica/i, queue: /queue/i, worker: /worker/i, notify: /email service/i }, kindOf = w => w.replace(/\d*(\*\d+)?$/, '');
+let left = 0; for (const [i, d] of [[1, 'users>lb lb>app*4 app>db'], [2, 'users>cdn cdn>lb lb>app*8 app>cache app>db'], [3, 'users>lb lb>app*4 app>db app>queue queue>worker*2 worker>notify'],
+  [4, 'users>lb users>lb2 lb>app*4 lb>app2*4 lb2>app lb2>app2 app>cache app2>cache app>db app2>db app>replica app2>replica db>replica'], [4, 'users>cdn cdn>lb cdn>lb2 lb>app*4 lb>app2*4 lb2>app lb2>app2 app>cache app2>cache app>db app2>db app>replica app2>replica db>replica']]) {
+  const all = d.split(' '), size = Object.fromEntries([...d.matchAll(/([a-z]+\d*)\*(\d+)/g)].map(m => [m[1], m[2]]));
+  for (const gone of all) {
+    const rest = all.filter(l => l !== gone).join(' ') + gone.replace(/\*\d+/, '').split('>').map(n => ` ${n}${size[n] ? '*' + size[n] : ''}`).join(''), r = await pg.evaluate(([i, d]) => window.challenge(i, d), [i, rest]), bad = r.res.find(x => !x.ok); if (r.ok) continue; left++;
+    const fix = bad.trouble?.fix || '', said = `${bad.trouble?.t} ${fix}`, [a, b] = gone.split('>').map(kindOf);
+    if (!/^Connect /.test(fix) || !NAMES[b].test(said) || !NAMES[a].test(said) && !/^Connect (it|them)/.test(fix) || /\b(Add|Give|Put|second)\b/.test(fix)) errors.push(`[${kit.challenges[i].t}] without ${gone}: “${said}”`);
+  }
+}
+for (const [d, want, not] of [ // the tips a fresh pair of eyes got stuck on
+  ['users>cdn cdn>lb users>lb2 lb>app*8 lb2>app app>cache app>db app>replica*2 db>replica', /^Connect the CDN to load balancer 2 too/, /second load balancer/],
+  ['users>lb users>lb2 lb>app*8 lb2>app app>cache app>db replica*2', /^Connect the database to the replica.*Connect the server to the replica/, /if your servers/]]) {
+  const r = await pg.evaluate(d => window.challenge(4, d), d), fix = r.res.find(x => !x.ok)?.trouble?.fix || ''; left++; if (!want.test(fix) || not.test(fix)) errors.push(`challenge 5, ${d}: “${fix}”`);
+}
+{ const r = await pg.evaluate(() => window.spare('users>cdn cdn>lb users>lb2 lb>app lb2>app app>db', 'lb2', 'lb')); if (r.some(t => !/takes over when the CDN breaks/.test(t))) errors.push(`a spare that can’t stand in for load balancer 1: “${r.join('” “')}”`); }
+step(`${left} designs with a connection missing: the advice says which one`);
 // The verdict depends on the design, never on the order you placed things in, on what broke before, or on a cold cache.
 const order = await pg.evaluate(() => window.shuffled(4, 'users>cdn cdn>lb cdn>lb2 lb>app*6 lb2>app app>cache app>db app>replica*2 db>replica', 12));
 if (new Set(order).size !== 1) errors.push(`challenge 5: the order of placing parts changes the verdict: ${order}`);

@@ -9,6 +9,7 @@ const lies = (pg, secs) => pg.evaluate(secs => {
   for (const n of L.cur.nodes) {
     L.pick(n.id); const t = document.getElementById('st-note')?.textContent || ''; if (!t) continue;
     if (/Overloaded/.test(t) && !(n.util > 1)) out.push(`${n.name} at ${Math.round(n.util * 100)}%: “${t}”`);
+    if (/Almost full/.test(t) && !(n.util > .75 && n.util <= 1)) out.push(`${n.name} at ${Math.round(n.util * 100)}%: “${t}”`);
     if (/Healthy/.test(t) && (n.down || n.pF > .01 || n.flag && n.note || n.util > .75)) out.push(`${n.name} (${n.note || 'in trouble'}): “${t}”`);
     if (/undefined|NaN|\.\.|busy\. \S+$/.test(t.replace(/Healthy\.|Almost full\./, 'All is well.'))) out.push(`${n.name}: “${t}”`);
   }
@@ -136,10 +137,29 @@ await Promise.all([
     for (const [name, want, d] of [
       ['a server without the database', 'Connect it to your database.', { parts: spot(), links: base }],
       ['a queue without the worker', 'Connect it to your worker.', { parts: spot(p('p5', 'queue', 0, 8), p('p6', 'worker', 7, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
-      ['visitors without the server', 'Connect the visitors to your server.', { parts: spot(), links: base.slice(1) }],
+      ['visitors without the server', 'Connect the visitors to the load balancer.', { parts: spot(), links: base.slice(1) }],
       ['a queue, and no worker', 'Add a worker, and connect them.', { parts: spot(p('p5', 'queue', 0, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
     ]) { const { pg, ctx } = await build(5, d); await pg.waitForTimeout(700); const why = await pg.textContent('#b-why'); if (!why.includes(want)) no('challenge 5', `${name}: “${why}” doesn’t say “${want}”`); await ctx.close(); }
     step('hints fit what is on the floor');
+  })(),
+  (async () => { // “more of them won’t help” stays true, whatever you press
+    const { pg } = await open(DESK, '#web', 'plus', null, url);
+    for (const [at, exp, id, busy] of [['#scale/q', 'Skewed key', 'c0', /can’t keep up/], ['#web/cache', 'Hot key', 'a', /Overloaded/], ['#scale', 'Celebrity hot key', 'sa', /Overloaded/]]) {
+      await pg.evaluate(h => { location.hash = h; }, at); await pg.waitForTimeout(900);
+      const r = await pg.evaluate(([exp, id]) => {
+        const L = window.lab, i = L.cur.def.exps.findIndex(x => x.t === exp), run = secs => { L.G.play = false; for (let k = 0; k < secs * 10; k++) L.tick(L.cur, .1); }; if (i < 0) return { gone: true }; L.run(i); run(3); let pressed = 0;
+        for (const n of [...L.cur.nodes]) { L.pick(n.id); for (let k = 0; k < 4; k++) { const b = document.querySelector('[data-act="plus"]'); if (b) { b.click(); if (n.id === id) pressed++; } } }
+        run(15); const n = L.cur.N[id]; L.pick(id); return { util: n.util, pressed, say: document.getElementById('st-note').textContent };
+      }, [exp, id]);
+      if (r.gone || r.pressed || !(r.util > 1) || !busy.test(r.say)) no(at, `${exp}: ${JSON.stringify(r)}`);
+    }
+    // Two parts that take jobs, both broken: every line says so, and names both.
+    for (const [at, wk, a, b] of [['#scale', 'wk', 'search index', 'notifications'], ['#chat', 'del', 'recipient gateways', 'APNs']]) {
+      await pg.evaluate(h => { location.hash = h; }, at); await pg.waitForTimeout(700);
+      const say = await pg.evaluate(wk => { const L = window.lab, w = L.cur.N[wk], to = w.outs.map(e => e.b), line = id => { L.pick(id); return document.getElementById('st-note').textContent; }; for (const n of to) n.down = true; L.G.play = false; for (let i = 0; i < 100; i++) L.tick(L.cur, .1); const both = [line(w.ins[0].a.id), line(wk), ...to.map(n => line(n.id))]; to[1].down = false; for (let i = 0; i < 10; i++) L.tick(L.cur, .1); return [...both, line(wk)]; }, wk);
+      if (![a, b].every(x => say[0].includes(x) && say[1].includes(x)) || !/ are down/.test(say[0]) || !say.slice(2, 4).every(x => /the work waits in the queue/.test(x)) || /Every job needs/.test(say[4])) no(at, `two broken parts: ${say.join(' | ')}`);
+    }
+    step('more of them doesn’t help where the text says so, and two broken parts');
   })(),
   (async () => { // when a test fails, the advice is about the reason
     const start = (n, ...more) => [U, p('p1', 'lb', -3.5, 0), p('p2', 'app', 1.5, 0, n), p('p3', 'db', 7.5, -2), ...more], base = [['u', 'p1'], ['p1', 'p2'], ['p2', 'p3']];
