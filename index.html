@@ -263,7 +263,8 @@ html{scroll-padding-top:16px}
 #mine{list-style:none;margin:12px 0 0;padding:0}
 #mine:empty{display:none}
 #mine li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
-#mine button{flex:none;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--card);border-radius:4px;font-size:14px}
+#mine .gone span{color:var(--mute)}
+#mine button{flex:none;min-width:72px;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--card);border-radius:4px;font-size:14px}
 .tbox{border:1px solid var(--line);border-radius:4px;padding:12px 14px;background:var(--soft)}
 .tbox:empty{display:none}
 .tsum{font-size:15px;font-weight:500;margin:0 0 8px}
@@ -2246,11 +2247,18 @@ function mountPg(s){
  const openTab=t=>{tab=t;tabs.forEach(x=>{const on=x.dataset.t===t;x.setAttribute('aria-selected',String(on));x.tabIndex=on?0:-1});$('#edp').setAttribute('aria-labelledby','tab-'+t);ed.value=code()[t]};openTab(tab);
  function run(){if(!ed.isConnected)return;const f=freshFrame('#out'),con=$('#con');const c=code();con.textContent='';let js=guard(c.js||'');if(cfg.mode==='node')js+=NODE_RUN;if(cfg.mode==='test')js=TEST_LIB+js+TEST_RUN;
   f.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:14px;color:#111;background:#fff}'+(c.css||'')+'</style><script>('+LOOPS+')();('+SHIM+')()'+END+guardHtml(cfg.html??c.html??'')+'<script>'+js+END;runChk(s.id,cfg,c)}
- ed.addEventListener('input',()=>{(P.code[s.id]||(P.code[s.id]={}))[tab]=ed.value;save();clearTimeout(tm);tm=setTimeout(run,450)});
+ ed.addEventListener('input',()=>{(P.code[s.id]||(P.code[s.id]={}))[tab]=ed.value;save();offer(null);clearTimeout(tm);tm=setTimeout(run,450)});
  ed.addEventListener('keydown',e=>{if(e.key==='Escape'){escNext=true;return}if(e.key==='Tab'&&!e.shiftKey&&!escNext){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}escNext=false});
  tabs.forEach((b,i)=>{b.addEventListener('click',()=>openTab(b.dataset.t));
   b.addEventListener('keydown',e=>{const n=tabs.length,k={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key];if(k===undefined)return;e.preventDefault();openTab(tabs[k].dataset.t);tabs[k].focus()})});
- $('#pgReset').addEventListener('click',()=>{delete P.code[s.id];save();ed.value=code()[tab];run()});
+ /* Reset code throws away every tab, so the same button then undoes it, until you type something new */
+ const rst=$('#pgReset');let old=null;
+ const offer=c=>{old=c;rst.textContent=c?'Undo reset':'Reset code'};
+ rst.addEventListener('click',e=>{if(old&&e.detail>1)return; /* the second half of a double click */
+  const mine=P.code[s.id],was=JSON.stringify(code());
+  if(old){P.code[s.id]=old;offer(null);announce('Undone: your code is back.')}
+  else{delete P.code[s.id];if(JSON.stringify(code())!==was){offer(mine);announce('The starter code is back. Press the button again to undo.')}}
+  save();ed.value=code()[tab];run()});
  run()}
 
 /* ---------- HTTP simulator ---------- */
@@ -2864,17 +2872,20 @@ function bindCard(root,q,done){let over=false,prev;const why=root.querySelector(
 const QZ={id:null,list:[],i:0,res:{}};
 function qmapHTML(id){return stopQs(id).map((q,k)=>{const c=P.srs[q.id],st=strength(q.id),now=QZ.list[QZ.i]===q.id;
  return `<button type="button" data-qm="${esc(q.id)}" class="${now?'now':''}${q.mine?' mine':''}${c&&c.b===0?' miss':''}"${now?' aria-current="true"':''} aria-label="Question ${k+1}${q.mine?', one you wrote':''}: ${!c?'new':c.b===0?'missed last time':Math.round(st*100)+'% locked in'}"><i style="height:${Math.round(st*100)}%"></i><span>${k+1}</span></button>`}).join('')}
+const qPos=q=>`Question ${stopQs(QZ.id).findIndex(x=>x.id===q.id)+1}${q.mine?', one you wrote':''} · ${QZ.i+1} of ${QZ.list.length} this round`;
+const qNext=()=>QZ.i===QZ.list.length-1?'Finish':'Next question';
 function renderQuiz(reset){const s=STOPS[cur],box=$('#quiz');
  if(reset||QZ.id!==s.id){QZ.id=s.id;QZ.list=orderWeak(stopQs(s.id)).map(q=>q.id);QZ.i=0;QZ.res={}}
  const head=`<div class="qmap" role="group" aria-label="Memory map: one square per question, filled as you lock it in">${qmapHTML(s.id)}</div>`;
  if(QZ.i>=QZ.list.length){const got=Object.values(QZ.res),r=got.filter(Boolean).length;
   box.innerHTML=`<div class="qr">${head}<p class="qq" tabindex="-1">${got.length?`Round done: ${r} of ${got.length} right.`:'Round done. You skipped every question.'}</p><p class="qend">${got.length>r?'The ones you missed come back first in your next review. ':''}Each question you got right returns tomorrow, then in 3 days, a week and longer. Remembering it again on a new day is what locks it in.</p><div class="qnav"><button type="button" class="btn ink" data-qz="review">Start a review</button><button type="button" class="btn" data-qz="again">Go again</button></div></div>`;return}
  const q=QBY(QZ.list[QZ.i]);if(!q){QZ.list.splice(QZ.i,1);renderQuiz();return}
- box.innerHTML=`<div class="qr">${head}<div class="qhead"><span>Question ${stopQs(s.id).findIndex(x=>x.id===q.id)+1}${q.mine?', one you wrote':''} · ${QZ.i+1} of ${QZ.list.length} this round</span>${memHTML(q.id)}</div><div class="card">${cardHTML(q)}</div><div class="qnav"><button type="button" class="btn ink" data-qz="next" hidden>${QZ.i===QZ.list.length-1?'Finish':'Next question'}</button><button type="button" class="btn" data-qz="skip">Skip</button></div></div>`;
+ box.innerHTML=`<div class="qr">${head}<div class="qhead"><span>${qPos(q)}</span>${memHTML(q.id)}</div><div class="card">${cardHTML(q)}</div><div class="qnav"><button type="button" class="btn ink" data-qz="next" hidden>${qNext()}</button><button type="button" class="btn" data-qz="skip">Skip</button></div></div>`;
  bindCard(box.querySelector('.card'),q,ok=>{QZ.res[q.id]=ok;box.querySelector('.qmap').innerHTML=qmapHTML(s.id);const mh=box.querySelector('.qhead .mem');if(mh)mh.outerHTML=memHTML(q.id);
   const n=box.querySelector('[data-qz=next]');n.hidden=false;box.querySelector('[data-qz=skip]').hidden=true;n.focus({preventScroll:true})})}
 const focusQ=()=>{const q=$('#quiz .qq');if(q)q.focus({preventScroll:true})};
-const refreshQmap=()=>{const m=$('#quiz .qmap');if(m)m.innerHTML=qmapHTML(STOPS[cur].id)};
+const refreshQmap=()=>{const m=$('#quiz .qmap'),h=$('#quiz .qhead>span'),q=QBY(QZ.list[QZ.i]);if(m)m.innerHTML=qmapHTML(STOPS[cur].id);
+ if(h&&q){h.textContent=qPos(q);$('#quiz [data-qz=next]').textContent=qNext()}};
 
 /* ---------- review: the model turns to where each answer lives ---------- */
 const RV={on:false,q:[],i:0,right:0,n:0,again:new Set()};
@@ -2898,7 +2909,8 @@ function rvShow(){const id=RV.q[RV.i],q=QBY(id);if(!q){rvEnd();return}const s=by
 function rvDrop(id){if(!RV.on||RV.i>=RV.q.length||!RV.q.includes(id))return;const shown=RV.q[RV.i]===id;
  RV.i-=RV.q.slice(0,RV.i).filter(x=>x===id).length;RV.q=RV.q.filter(x=>x!==id);RV.again.delete(id);
  if(shown){if(RV.i<RV.q.length)rvShow();else rvEnd();return}
- $('#panel .kick').textContent=`Review · ${RV.i+1} of ${RV.q.length}`;const n=$('#panel [data-r=next]');if(n&&RV.i===RV.q.length-1)n.textContent='Finish'}
+ rvCount()}
+function rvCount(){$('#panel .kick').textContent=`Review · ${RV.i+1} of ${RV.q.length}`;$('#panel [data-r=next]').textContent=RV.i===RV.q.length-1?'Finish':'Next'}
 function rvEnd(){const now=Date.now(),fut=Object.values(P.srs).map(c=>c.d).filter(d=>d>now),nx=fut.length?Math.min(...fut):0;RV.i=RV.q.length;
  if(sc)sc.highlight([]);
  $('#panel').innerHTML=`<p class="kick">Review done</p><h2>${RV.n?`${RV.right} of ${RV.n} remembered`:'You skipped them all'}</h2><p>${RV.again.size?'Questions you missed came back once in this review, and they will return sooner than the rest. ':''}${nx?`Your next question is due ${rel(nx-now)}.`:''}</p><p class="cap">Why this works: pulling an answer out of memory strengthens it far more than rereading, and spacing the reviews out (a day, 3 days, a week…) makes it last. The glow on the model shows how much of each part you have locked in.</p><div class="jctl"><button type="button" class="btn ink" data-r="exit">Back to the model</button></div>`;
@@ -2907,8 +2919,28 @@ function rvExit(){if(!RV.on)return;RV.on=false;rvLabel();if(sc)sc.focus(STOPS[cu
 function rvNav(a){if(a==='exit'){rvExit();return}RV.i++;if(RV.i>=RV.q.length)rvEnd();else{rvShow();const q=$('#panel .qq');if(q)q.focus({preventScroll:true})}}
 
 /* ---------- write your own questions ---------- */
-function renderMine(){const s=STOPS[cur],mine=P.mine.filter(m=>m.s===s.id);$('#mkFor').textContent=s.name;
- $('#mine').innerHTML=mine.map(m=>`<li><span>${fmt(m.q)}</span><button type="button" data-del="${esc(m.id)}" aria-label="Delete your question: ${esc(plain(m.q))}">Delete</button></li>`).join('')}
+/* A deleted question keeps its row, with Undo, until you move to another stop.
+   m: the question, c: how well you remembered it, at: its row,
+   on: it was the quiz question on screen, rv: it was still to come in the review */
+let GONE=[];
+function mineRows(){const rows=P.mine.filter(m=>m.s===STOPS[cur].id).map(m=>({m}));GONE=GONE.filter(g=>!QBY(g.m.id)).sort((x,y)=>x.at-y.at);
+ for(const g of GONE)rows.splice(g.at,0,g);return rows}
+function renderMine(){$('#mkFor').textContent=STOPS[cur].name;
+ $('#mine').innerHTML=mineRows().map(r=>{const id=esc(r.m.id),name=esc(plain(r.m.q));
+  return GONE.includes(r)?`<li class="gone"><span>Deleted: ${fmt(r.m.q)}</span><button type="button" data-undo="${id}" aria-label="Undo deleting your question: ${name}">Undo</button></li>`
+   :`<li><span>${fmt(r.m.q)}</span><button type="button" data-del="${id}" aria-label="Delete your question: ${name}">Delete</button></li>`}).join('')}
+function mineDrop(id){const at=mineRows().findIndex(r=>r.m.id===id),c=P.srs[id],k=QZ.list.indexOf(id),onIt=QZ.list[QZ.i]===id;
+ GONE.push({m:QBY(id),c,at,on:onIt&&!(id in QZ.res),rv:RV.on&&RV.q.lastIndexOf(id)>=RV.i&&(!c||c.d<=Date.now())});
+ P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];save();
+ if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}
+ if(onIt)renderQuiz();else refreshQmap();
+ progress();rvDrop(id)}
+function mineBack(id){const rows=mineRows(),k=rows.findIndex(r=>r.m.id===id),g=rows[k],next=rows.slice(k+1).find(r=>!GONE.includes(r));
+ P.mine.splice(next?P.mine.indexOf(next.m):P.mine.length,0,g.m);if(g.c)P.srs[id]=g.c;save();
+ /* the question on screen stays: one you already answered goes behind it, the others wait at the end */
+ if(id in QZ.res){QZ.list.unshift(id);QZ.i++}else if(QZ.i<QZ.list.length)QZ.list.push(id);
+ else if(g.on){QZ.list.push(id);renderQuiz()} /* deleting it had ended the round */
+ refreshQmap();progress();if(g.rv&&RV.on&&RV.i<RV.q.length){RV.q.push(id);rvCount()}}
 
 /* ---------- auto-checked challenges ---------- */
 const CHK={
@@ -3005,7 +3037,7 @@ function renderViz(){stopPlay();const s=STOPS[cur],list=VIS[s.id]||[];VS.k=[0,0,
 
 /* ---------- navigation ---------- */
 function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i>=0)select(i)}
-function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur){$('#mkMsg').textContent='';announce(`${STOPS[i].name}. Stop ${i+1} of ${STOPS.length}.`)}cur=i;
+function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur){$('#mkMsg').textContent='';GONE=[];announce(`${STOPS[i].name}. Stop ${i+1} of ${STOPS.length}.`)}cur=i;
  renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
  try{if(location.hash.slice(1)!==STOPS[i].id)history.replaceState(null,'','#'+STOPS[i].id)}catch{/* some embeds do not allow this */}
  /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
@@ -3052,8 +3084,10 @@ function start(d){
   if(a===b||a===c||b===c){say('Make every answer different, or there is no single right one.');f.elements[a===b?'b':'c'].focus();return}
   const m={id:'me-'+Date.now().toString(36),s:STOPS[cur].id,t:'mc',q,o:c?[a,b,c]:[a,b],a:0,w,mine:true};P.mine.push(m);save();f.reset();
   if(QZ.id===m.s&&QZ.i<QZ.list.length)QZ.list.push(m.id);renderMine();refreshQmap();progress();say('Added. It is the last square in this quiz, and it will turn up in your reviews.')});
- $('#mine').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del,k=QZ.list.indexOf(id),onIt=QZ.list[QZ.i]===id;
-  P.mine=P.mine.filter(m=>m.id!==id);delete P.srs[id];if(k>=0){QZ.list.splice(k,1);if(QZ.i>k)QZ.i--}save();const at=$$('#mine [data-del]').indexOf(b);renderMine();const left=$$('#mine [data-del]');focusOn(left[at]||left.pop()||$('#mkf').elements.q);if(onIt)renderQuiz();else refreshQmap();progress();rvDrop(id);$('#mkMsg').textContent='Deleted.'});
+ $('#mine').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const back=b.dataset.undo,at=$$('#mine button').indexOf(b);
+  if(back&&e.detail>1)return; /* the second half of a double click on Delete */
+  if(back){mineBack(back);announce('Your question is back.')}else mineDrop(b.dataset.del);
+  $('#mkMsg').textContent='';renderMine();focusOn($$('#mine button')[at])});
  addEventListener('message',e=>{const m=e.data,fr=$('#chk');if(!m||m.pgc!==1||!fr||e.source!==fr.contentWindow||m.n!==CN)return;clearTimeout(CT);showTests(m.r)});
  setInterval(()=>{rvLabel();renderMeter()},60000);
  $('#noSaveX').addEventListener('click',()=>{const n=$('#noSave');n.dataset.closed='1';n.hidden=true});

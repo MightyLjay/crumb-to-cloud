@@ -70,7 +70,13 @@ test('markup hidden in a saved question id stays text', async ({ page }) => {
   await expect(page.locator('#mine li')).toHaveCount(1);
   await expect(page.locator('#mine img, #quiz img')).toHaveCount(0);
   await page.locator('#mine [data-del]').click();
-  await expect(page.locator('#mine li')).toHaveCount(0);
+  await expect(page.locator('#mine [data-del]')).toHaveCount(0);
+  expect((await progress(page)).mine).toEqual([]);
+  await page.locator('#mine [data-undo]').click();
+  await expect(page.locator('#mine [data-del]')).toHaveCount(1);
+  await expect(page.locator('#mine img, #quiz img')).toHaveCount(0);
+  expect((await progress(page)).mine).toHaveLength(1);
+  expect(await page.evaluate(() => window.hacked)).toBeUndefined();
 });
 
 test('two open tabs keep each other’s progress', async ({ page, context }) => {
@@ -188,4 +194,23 @@ test('answers stay at their stop after storage is cleared in another tab', async
   await page.locator('#quiz .opts button').first().click();
   await page.reload();
   expect(Object.keys((await progress(page)).srs)).toEqual(['hero-0']);
+});
+
+test('Undo works after a change in another tab, and shows up there', async ({ page, context }) => {
+  const own = [1, 2].map(n => ({ id: `me-${n}`, s: 'css', t: 'mc', q: `Mine ${n}?`, o: ['yes', 'no'], a: 0, w: '', mine: true }));
+  await open(page, { hash: 'css', saved: { v: 2, mine: own, code: { css: { css: '.row { color: teal }' } } } });
+  const other = await context.newPage();
+  await open(other, { hash: 'css' });
+  await page.locator('#mine button').first().click();
+  await page.locator('#pgReset').click();
+  await expect(other.locator('#mine li')).toHaveCount(1);
+  await other.locator('#built').check();
+  await expect(page.locator('#built')).toBeChecked();
+  await page.locator('#mine button').first().click();
+  await page.locator('#pgReset').click();
+  await expect(other.locator('#mine li')).toHaveText([/^Mine 1/, /^Mine 2/]);
+  const { mine, code, built } = await progress(page);
+  expect(mine.map(m => m.id)).toEqual(['me-1', 'me-2']);
+  expect(code).toEqual({ css: { css: '.row { color: teal }' } });
+  expect(built).toEqual({ css: true });
 });

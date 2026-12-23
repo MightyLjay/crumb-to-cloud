@@ -250,6 +250,58 @@ test('your code is kept per stop, and Reset code brings the starter back', async
   await expect(page.locator('#ed')).toHaveValue(starter);
 });
 
+test('Undo after Reset code brings back the code of every tab', async ({ page }) => {
+  await open(page, { hash: 'css' });
+  const reset = page.locator('#pgReset');
+  await type(page, 'html', '<b>mine</b>');
+  await type(page, 'css', 'b { color: teal }');
+  const before = (await progress(page)).code;
+  await reset.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#ed')).not.toHaveValue('b { color: teal }');
+  expect((await progress(page)).code).toEqual({});
+  await expect(reset).toHaveText('Undo reset');
+  await expect(reset).toBeFocused();
+  await expect(page.locator('#say')).toContainText('starter code is back');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#ed')).toHaveValue('b { color: teal }');
+  await expect(reset).toHaveText('Reset code');
+  await expect(page.locator('#say')).toContainText('your code is back');
+  await expect(page.frameLocator('#out').locator('b')).toHaveCSS('color', 'rgb(0, 128, 128)');
+  expect((await progress(page)).code).toEqual(before);
+});
+
+test('Undo is only offered while there is code to bring back', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  const reset = page.locator('#pgReset'), ed = page.locator('#ed');
+  const starter = await ed.inputValue();
+  await reset.click();
+  await expect(reset).toHaveText('Reset code');
+  await ed.fill('');
+  await reset.click();
+  await expect(ed).toHaveValue(starter);
+  await expect(reset).toHaveText('Undo reset'); // an emptied editor is a change too
+  await ed.press('End');
+  await ed.pressSequentially('// new');
+  await expect(reset).toHaveText('Reset code');
+  await reset.click();
+  await reset.click();
+  await expect(ed).toHaveValue(/\/\/ new/);
+  await reset.click();
+  await page.locator('#next').click();
+  await page.locator('#prev').click();
+  await expect(reset).toHaveText('Reset code');
+  await expect(ed).toHaveValue(starter);
+});
+
+test('a double click on Reset code does not undo itself', async ({ page }) => {
+  await open(page, { hash: 'js' });
+  await page.locator('#ed').fill('console.log(1)');
+  await page.locator('#pgReset').dblclick();
+  await expect(page.locator('#pgReset')).toHaveText('Undo reset');
+  expect((await progress(page)).code).toEqual({});
+});
+
 test('a script error is announced once, in plain words', async ({ page }) => {
   await open(page, { hash: 'js' });
   for (const [code, message] of [

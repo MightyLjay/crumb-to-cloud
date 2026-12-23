@@ -53,13 +53,20 @@ test('the scene buttons hand over the focus at both ends', async ({ page }) => {
   await expect(next).toBeFocused();
 });
 
-test('deleting your own question moves the focus to the next one, then to the form', async ({ page }) => {
+test('deleting your own question moves the focus to its Undo, one Tab before the next question', async ({ page }) => {
   const mine = [1, 2].map(n => ({ id: 'me-' + n, s: 'html', t: 'mc', q: `Mine ${n}?`, o: ['yes', 'no'], a: 0, w: '', mine: true }));
   await open(page, { saved: { v: 2, mine } });
+  const button = name => page.getByRole('button', { name });
   await press(page, page.locator('#mine button').first());
-  await expect(page.getByRole('button', { name: 'Delete your question: Mine 2?' })).toBeFocused();
+  await expect(button('Undo deleting your question: Mine 1?')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#mkf [name=q]')).toBeFocused();
+  await expect(button('Delete your question: Mine 1?')).toBeFocused();
+  await expect(page.locator('#say')).toHaveText('Your question is back.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(button('Delete your question: Mine 2?')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(button('Undo deleting your question: Mine 2?')).toBeFocused();
 });
 
 test('ending a review puts the focus back on the stop', async ({ page }) => {

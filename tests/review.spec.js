@@ -106,6 +106,32 @@ test('deleting a question that waits its turn only shortens the review', async (
   await expect(panel(page).locator('.qq')).toHaveText(shown);
 });
 
+test('Undo puts a deleted question back into the running review', async ({ page }) => {
+  const mine = n => ({ id: 'me-' + n, s: 'html', t: 'mc', q: `Mine ${n}?`, o: ['yes', 'no'], a: 0, w: '', mine: true });
+  const srs = Object.fromEntries([1, 2].map(n => ['me-' + n, { b: 1, d: 1000, n: 1, r: 1 }]));
+  for (const which of ['shown', 'waiting']) {
+    await open(page, { hooks: true });
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), ['webstack-v1', JSON.stringify({ v: 2, mine: [1, 2].map(mine), srs })]);
+    await page.reload();
+    await page.locator('#rv').click();
+    const shown = await panel(page).locator('.qq').innerText();
+    const n = [1, 2].find(n => (shown === `Mine ${n}?`) === (which === 'shown'));
+    const button = page.locator('#mine button').nth(n - 1);
+    await button.click();
+    await expect(panel(page)).toContainText('Review · 1 of 6');
+    await expect(button).toBeFocused();
+    await button.click();
+    await expect(panel(page)).toContainText('Review · 1 of 7');
+    const seen = [];
+    while (await panel(page).locator('.card').count()) {
+      seen.push(await panel(page).locator('.qq').innerText());
+      await panel(page).locator('[data-r=skip]').click();
+    }
+    expect(seen.filter(q => q === `Mine ${n}?`), which).toHaveLength(1);
+    expect(seen).toHaveLength(7);
+  }
+});
+
 test('skipping every question does not claim a score', async ({ page }) => {
   await open(page);
   await page.locator('#rv').click();
