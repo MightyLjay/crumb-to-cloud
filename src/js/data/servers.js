@@ -78,7 +78,7 @@ go:{sum:'Every visitor gets their own tiny worker, as many as it takes.||Those w
  slow:'Reviews take 4 seconds, but nobody is turned away. About 400 goroutines wait, and each takes only a few kilobytes.',
  heavy:['One of the four threads is busy calculating. Go moves the other goroutines to the rest, so nobody is stuck behind it.',s=>hog(s.N.run,.75,'1 of 4 busy')],
  crash:[ONE,s=>{s.N.run.down=true}],
- own:['Let everybody in','Go never says no. Reviews are slow and 1,500 requests a second come in, so 6,000 goroutines pile up. If that goes on, memory runs out. A timeout (lesson 7) keeps the pile small.',s=>{slow(s);setTraffic(1500)}],
+ own:['Let everybody in','Go never says no. Reviews are slow and 1,500 requests a second come in, so 6,000 goroutines pile up. If the reviews get slower still, the pile grows until memory runs out. A timeout (lesson 7) keeps it small.',s=>{slow(s);setTraffic(1500)}],
  tools:['net/http, Gin','Asynq','pgx, GORM'],fit:'A tiny worker per visitor. Made for servers: Docker and Kubernetes are written in it.'},
 php:{sum:'Every request starts with a clean slate, and at the end PHP forgets everything.||A web server, NGINX, passes each request to one of a fixed number of PHP processes. They share nothing, so one that goes wrong can’t harm the others. What must be remembered goes into a session store or a database.',
  nodes:()=>[nd('u','users',-12,0,[['door',1]]),

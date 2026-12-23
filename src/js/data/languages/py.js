@@ -1,4 +1,4 @@
-LANGS.py={name:'Python',c:'#',kw:'from import async await def return if for in global try except True False None',nil:'None',
+LANGS.py={name:'Python',c:'#',kw:'from import async await def return if for in global try except True False None',val:{'10.10':'user_id = 7'},nil:'None',
  w:{':id':'{id}',catch:'except',fetch:'client.get',hash:'hash_of'},
  code:[
 k=>`from fastapi import FastAPI ¤1

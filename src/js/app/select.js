@@ -48,10 +48,19 @@ function partAt(e){
  for(const n of cur.nodes){const v=n.v;if(!v.box||v.hid)continue;const [x,y,w,h]=v.box,dx=Math.abs(at.x-x-w/2),dy=Math.abs(at.y-y-h/2);if(dx>Math.max(44,w)/2||dy>22)continue;const d=Math.hypot(Math.max(0,dx-w/2),Math.max(0,dy-h/2));if(d<far){far=d;best=n.id}}
  return best;
 }
+// The camera only hears fingers on the canvas. So a finger that drags from a name, or two fingers of which one is on a name or holds a part, are passed on to it from here.
+const fingers=new Map();let two=false;
+const passOn=(id,f)=>{f.on=true;ctl.enabled=true;R.domElement.setPointerCapture(id);R.domElement.dispatchEvent(new PointerEvent('pointerdown',{pointerId:id,pointerType:f.kind,clientX:f.x,clientY:f.y,button:0,buttons:1}));pd=null};
+stage.addEventListener('pointerdown',e=>{
+ if(e.button||e.target.closest('#hd,#hud,#log'))return;fingers.set(e.pointerId,{kind:e.pointerType,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,on:e.target===R.domElement});
+ if(fingers.size<2)return;two=true;const held=dropPart();for(const [id,f] of fingers)if(!f.on||id===held)passOn(id,f);
+},true);
+addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;if(!f.on&&!holding()&&Math.hypot(f.x-f.sx,f.y-f.sy)>8)passOn(e.pointerId,f)});
+for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{fingers.delete(e.pointerId);if(!fingers.size)two=false});
 R.domElement.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now()}});
 R.domElement.addEventListener('pointerup',e=>{
  if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,quick=performance.now()-pd.t<500;pd=null;
- if(dx*dx+dy*dy>64||!quick)return;
+ if(dx*dx+dy*dy>64||!quick||two)return;
  const id=partAt(e);
  if(id)tapNode(id);else if(bd)tapBuild(null,e);else{select(null);closeSheet()}
 });

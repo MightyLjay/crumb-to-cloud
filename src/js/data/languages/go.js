@@ -1,4 +1,4 @@
-LANGS.go={name:'Go',c:'//',kw:'package import func return if for range var defer nil true',nil:'nothing, found = false',
+LANGS.go={name:'Go',c:'//',kw:'package import func return if for range var defer nil true',val:{'10.4':'user.ID = 7','10.10':'userID = 7','12.2':'ip = "203.0.113.7"'},nil:'nothing, found = false',
  w:{':id':'{id}',fetch:'client.Get'},
  code:[
 k=>`package main ¤1

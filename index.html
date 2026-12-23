@@ -40,7 +40,7 @@ body:is(.learn,.build) :is(#sc,#crumbs),body:not(.learn) #ls,body:not(.build) #b
 #stage{position:relative;overflow:hidden;background:var(--bg)}
 #gl,#gl canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.nl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:6px;align-items:baseline;white-space:nowrap;padding:4px 10px;border:0;border-radius:999px;background:var(--panel);box-shadow:0 1px 4px #1d262218;transition:background-color .2s,color .2s,opacity .2s;color:var(--ink);font-size:13px;line-height:1.25;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.nl{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;display:flex;gap:6px;align-items:baseline;white-space:nowrap;padding:4px 10px;border:0;border-radius:999px;background:var(--panel);box-shadow:0 1px 4px #1d262218;transition:background-color .2s,color .2s,opacity .2s;color:var(--ink);font-size:13px;line-height:1.25;font-weight:700;font-family:inherit;cursor:pointer;}
 .nl b{font-weight:600;color:var(--mute)}.nl b:empty,.nl i:empty{display:none}
 .nl i{font-style:normal;font-weight:600;color:var(--mute)}
 .nl.far{background:transparent;text-shadow:0 0 3px var(--bg),0 0 6px var(--bg),0 0 9px var(--bg);box-shadow:none;color:var(--mute);font-weight:600}
@@ -83,6 +83,7 @@ body.ctrls:not(.learn,.build) .r2{display:flex}
 #evs{display:contents}
 .chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);font-weight:600;white-space:nowrap}
 .chip[aria-pressed=true],.chip[aria-expanded=true]{background:var(--em);color:var(--dk)}
+.chip.tell{background:var(--em);color:var(--dk)}
 .chip.on{background:var(--pink);color:var(--dk)}
 #guide,body:is(.learn,.build) #ctl,body.recap #dock{display:none}
 @media(max-width:600px){body:not(.learn,.build) .r1{flex-wrap:wrap}#guide,#ctl{flex:1 1 40%}}
@@ -204,10 +205,9 @@ body.writing .acts{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom
 .stuck{margin-top:10px!important}
 /* Very little room (a phone on its side, or a page zoomed in to 200%). */
 @media(max-width:899px) and (max-height:480px){body:is(.learn,.build) #panel{padding:4px 14px 0}.lnav{margin:10px -14px 0;padding:8px 14px max(8px,env(safe-area-inset-bottom,0px))}.stg{gap:3px;margin-bottom:8px}.stg button{font-size:13px}#panel .lvl,.tracing #pbody>.lt,.writing #pbody>.lt{display:none}#panel h2{font-size:20px;margin:0 0 6px}.say>p{font-size:15px!important}.lb button{font-size:13px;white-space:nowrap}.bt.bt{gap:4px}.bt.bt .btn{padding:0 7px;font-size:14px}}
-body.build #gl,body.build .nl{touch-action:none}
 #hd{position:absolute;left:0;top:0;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--em);color:var(--dk);font-weight:700;font-size:15px;box-shadow:0 1px 4px #1d262230;touch-action:none;cursor:crosshair;z-index:2}
 #hd[hidden]{display:none}
-#rub{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rub path{fill:none;stroke:var(--em);stroke-width:3;stroke-dasharray:7 6;stroke-linecap:round}
+#rub[hidden]{display:none}#rub{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rub path{fill:none;stroke:var(--em);stroke-width:3;stroke-dasharray:7 6;stroke-linecap:round}
 .kit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .kit button{display:grid;overflow:hidden;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
 .kit img{width:min(88px,100%);height:auto;aspect-ratio:1;mix-blend-mode:normal}
@@ -469,7 +469,7 @@ int:{name:'Component',obj:'stall',k:'compute',sh:'blade',cap:1e9,lat:1}
 const SC={
 web:{title:'Web app fundamentals',traffic:8000,
  sum:'The shop from the lessons, with the parts a bigger one adds.||Requests cross the edge (DNS, CDN, load balancer), run on stateless app servers, and read mostly from a cache in front of a replicated database.',
- flow:['DNS points the browser at a nearby CDN edge.','The CDN answers about 60% of requests from its cache.','The rest pass the load balancer and API gateway to an app server.','App servers read from Redis first; misses go to the read replicas.','Writes (15%) go to the primary, which streams them to the replicas.'],
+ flow:['DNS points the browser at a nearby CDN edge.','The CDN answers about 60% of requests from its cache.','The rest pass the load balancer and API gateway to an app server.','App servers read from Redis first; misses go to the read replicas.','Of what reaches the app servers, 15% are writes. Those go to the primary, which streams them to the replicas.'],
  zones:[['Edge',-19,-8,-3.6,8.5],['Stateless app tier',-3.6,-8,5.8,8.5],['Data tier',5.8,-8,17,8.5]],
  nodes:[
   {id:'u',t:'users',x:-16,z:0,o:[['dns',.05],['cdn',1]]},
@@ -487,8 +487,8 @@ web:{title:'Web app fundamentals',traffic:8000,
  hook:(s,dt)=>{const p=s.N.db;if(p.down&&s.tog.fo){p.fo=(p.fo||0)+dt;if(p.fo>10){p.down=false;p.fo=0;const r=s.N.rep;if(r.n>1){r.n--;r.n0=Math.min(r.n0,r.n)}log('Failover: a read replica was promoted to primary')}}else p.fo=0},
  exps:[
   {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then repair the cache: it comes back empty, so it needs a while to help again.',run:s=>{s.N.cache.down=true;select('cache')}},
-  {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',run:s=>spike(s)},
-  {t:'Primary database dies',d:'Writes (15% of requests) fail until a replica is promoted after about 10 s. Turn off Auto-failover (under Controls) to see an outage that waits for a human.',run:s=>{s.N.db.down=true;select('db')}},
+  {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',alt:{id:'auto',d:'The new servers need about 8 s to boot, so the first half of the spike still hurts. Then nearly everyone gets an answer, and the primary database is the next to fill up.'},run:s=>spike(s)},
+  {t:'Primary database dies',d:'Writes fail until a replica is promoted after about 10 s. Only 6 in 100 requests are writes, but those are the orders. Turn off Auto-failover (under Controls) and run it again to see an outage that waits for a human.',alt:{id:'fo',off:1,d:'With Auto-failover off, nobody takes over. The writes keep failing until you repair the primary yourself.'},run:s=>{s.N.db.down=true;select('db')}},
   {t:'Find the write ceiling',d:'Traffic jumps to 36,000 requests a second with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
 
 tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
@@ -531,7 +531,7 @@ scale:{title:'Shards, queues and hot keys',traffic:5000,
   {t:'Celebrity hot key',d:'One celebrity’s posts all hash to Shard A. A turns red while B and C idle. Real fixes: cache that key hard, or split it into key#1…key#N across shards.',run:s=>{s.tog.hot=true;renderChips();select('sa')}},
   {t:'Bulk import job',d:'2,500 extra jobs per second for 15 s. The backlog grows but user latency stays flat: the queue protects the request path. Add workers to drain it faster.',run:()=>{fireEvent(0);select('q')}},
   {t:'Lose Shard B',d:'A third of the data is unreachable, but two thirds of users notice nothing. That small blast radius is a big reason to shard; replicas per shard would cover it.',run:s=>{s.N.sb.down=true;select('sb')}},
-  {t:'Spike with autoscaling',d:'App servers and workers scale out. The shards don’t, so they become the limit.',run:s=>{setAuto(true);spike(s)}}]},
+  {t:'Spike with autoscaling',d:'New app servers and workers are ready after about 10 s. The shards don’t scale out, so from then on they are the limit.',run:s=>{setAuto(true);spike(s)}}]},
 
 streaming:{title:'Video streaming, Netflix-style',traffic:50000,
  sum:'Videos come from computers close to the viewer. Your own servers only decide what to play.||Video bytes never touch the core services: almost all segments come from CDN boxes placed inside internet providers. A small control plane handles login, recommendations and playback decisions; a separate pipeline transcodes new titles.',
@@ -569,7 +569,7 @@ streaming:{title:'Video streaming, Netflix-style',traffic:50000,
  events:[{id:'prem',label:'Premiere night',secs:25,on:s=>{s.mul.u=4;s.prem=1},off:s=>{s.mul.u=1;s.prem=0}}],
  hook:s=>{s.N.cdn.hit=s.tog.pp?.98:(s.prem?.8:.95)},
  exps:[
-  {t:'Premiere night',d:'Viewers ×4 and the new episode isn’t cached yet, so CDN misses hammer origin storage. Run it again with Pre-position content on (under Controls).',run:()=>{fireEvent(0);select('org')}},
+  {t:'Premiere night',d:'Viewers ×4 and the new episode isn’t cached yet, so CDN misses hammer origin storage. Turn on Pre-position content (under Controls) and run it again.',alt:{id:'pp',d:'The episode was already copied to the CDN, so origin storage stays calm. Viewers ×4 are still a lot for the playback and recommendation services: those need more servers.'},run:()=>{fireEvent(0);select('org')}},
   {t:'Lose the CDN',d:'Every segment falls back to origin storage, which melts. This is why big streamers spread traffic over several CDNs.',run:s=>{s.N.cdn.down=true;select('cdn')}},
   {t:'Recommendation cache fails',d:'Every home-screen lookup goes to Cassandra, which can’t take it. Netflix designs for this with fallbacks such as a generic popular-titles row.',run:s=>{s.N.evc.down=true;select('cas')}},
   {t:'Upload flood',d:'Twenty extra uploads a second for 20 s. The encoding backlog grows, but viewers notice nothing: the pipeline is fully decoupled.',run:s=>{s.N.tq.extraIn=20;s.timers.push({end:s.t+20,off:x=>{x.N.tq.extraIn=0}});select('tq')}}]},
@@ -649,7 +649,7 @@ rides:{title:'Ride hailing, Uber-style',traffic:120000,
  hook:s=>{s.mul.drv=s.tog.p1?4:1},
  exps:[
   {t:'Rainstorm',d:'Ride requests ×4. Matching saturates; with Autoscaling on it recovers after the boot delay. Surge pricing exists partly to shape this demand.',run:()=>{fireEvent(0);select('match')}},
-  {t:'Drivers ping every second',d:'Four times the location writes. The location service and geo index overload and Kafka builds a backlog for pricing. Real apps ping less often when a driver is idle.',run:s=>{s.tog.p1=true;renderChips();select('loc')}},
+  {t:'Drivers ping every second',d:'Four times the location writes. The location service can’t keep up and loses more than half of them, and in Kafka a backlog builds up for pricing. Real apps ping less often when a driver is idle.',run:s=>{s.tog.p1=true;renderChips();select('loc')}},
   {t:'Lose a geo index node',d:'Half the index capacity is gone and every ping and every match depends on it. The survivor runs at about 80%.',run:s=>{s.N.geo.n=1;s.N.geo.n0=1;select('geo')}}]},
 
 k8s:{title:'Microservices on Kubernetes',traffic:5000,selfHeal:1,
@@ -685,7 +685,7 @@ k8s:{title:'Microservices on Kubernetes',traffic:5000,selfHeal:1,
  exps:[
   {t:'Slow payment provider',d:'The provider takes 3 s instead of 250 ms. Payments’ threads all wait, Payments stops answering, and Orders fails too: a cascading failure. Catalog keeps working because it doesn’t depend on Payments.',run:()=>{fireEvent(0);select('ord')}},
   {t:'Same, with a circuit breaker',d:'Once calls get slow the breaker opens: Payments answers instantly with “payment pending” and settles later. Orders stays up; those requests count as degraded, not failed.',run:s=>{s.tog.cb=true;renderChips();fireEvent(0);select('pay')}},
-  {t:'Retry storm',d:'Every failed call is tried up to 3 times, so the struggling Payments service gets up to 3× the load and can’t recover. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('pay')}},
+  {t:'Retry storm',d:'Orders is stuck waiting for Payments. Now every call it refuses is tried up to 3 times, so it gets almost 3× the calls, and just as many checkouts fail. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('ord')}},
   {t:'Crash a pod',d:'One Orders pod dies. Kubernetes notices and starts a replacement in about 6 s; the other pods carry the load meanwhile.',run:s=>{const o=s.N.ord;o.n--;o.respawn.push(s.t+6);select('ord')}}]}
 };
 /* ---------- Inside components (zoom level 2) ---------- */
@@ -787,7 +787,7 @@ app:{title:'Inside one app server',
  hook:s=>{s.N.dbx.latMul=s.tog.sq?4:1},
  exps:[
   {t:'Slow queries',d:'Each query holds a connection 4× longer, so the pool runs dry: requests queue for a connection and time out, while the CPU looks idle.',run:s=>{s.tog.sq=true;renderChips();select('pool')}},
-  {t:'Cache unreachable',d:'Every read becomes a database query and the connection pool overloads.',run:s=>{s.N.ca.down=true;select('pool')}}]},
+  {t:'Cache unreachable',d:'Every read becomes a database query, so the connection pool is more than twice as busy. It just copes. Push the traffic up a little and requests start to fail.',run:s=>{s.N.ca.down=true;select('pool')}}]},
 cdn:{title:'Inside the CDN',
  sum:'Tiered caching: an edge server near the viewer, then a regional shield, then your origin. Each layer catches most of what the one before missed.',
  flow:['The viewer reaches the nearest point of presence through anycast or DNS.','The edge cache serves a hit or asks the regional shield.','The shield collapses many edges’ misses into one request to origin.'],
@@ -841,6 +841,7 @@ const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
 const ROWS=n=>n>=1e6?`${Math.round(n/1e6)} million`:n>=1e4?Math.round(n/1e3)+',000':Math.round(n).toLocaleString('en-US');
 const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
 const GROUPS=[[0,'Grow a shop'],[9,'Go further']]; // the headings in the lesson picker, and the lesson each one starts at
+const isDown=id=>s=>!!s.N[id]&&s.N[id].down;
 const calm=s=>s.err<.005&&s.nodes.every(n=>n.q||n.util<=1);
 
 const LESSONS=[
@@ -877,7 +878,7 @@ const LESSONS=[
  try:[{t:'Try the obvious fix: buy a bigger server.',b:'Make it 2× bigger',run:a=>{a.s.N.app.capMul=2},ok:s=>s.N.app.capMul>1&&s.N.app.util<1,
    then:'That’s **vertical scaling**: the same server with more power. It works until there’s no bigger machine to buy.'},
   {t:'Now break that one server.',b:'Break the server',run:a=>a.down('app'),ok:s=>s.N.app.down&&s.err>.9,
-   then:'No server, no shop. One part that takes everything down is a **single point of failure**.||Several servers would solve both problems. But then who decides which server gets each request? That’s the code in the next part.',fix:['Repair it',a=>a.down('app',false)]}],
+   then:'No server, no shop. One part that takes everything down is a **single point of failure**.||Several servers would solve both problems. But then who decides which server gets each request? That’s the code in the next part.',fix:['Repair it',a=>a.down('app',false),isDown('app')]}],
  steps:[
   {at:'lb',t:'Meet the **load balancer**. It shares the requests out between your servers, so first it needs a list of them.'},
   {at:'lb',t:'`turn` counts requests, so it knows whose turn it is.',v:'turn = 0'},
@@ -926,7 +927,7 @@ const LESSONS=[
   {t:'Set it to 60, then change the price of the mug from 9 to 12. Watch the cache.',b:'Change the price',run:a=>{if(a.k.ttl<60)a.set('ttl',60);a.s.f.old=a.k.ttl},ok:s=>s.f.old>0,
    then:'The database says 12, but the cache still says 9 until the copy runs out. Less work, older data: that’s a **trade-off**.||A trade-off means you gain one thing and pay with another. A longer TTL saves more work, but visitors see the old price for longer.'},
   {t:'Break the cache. What happens to the database?',b:'Break the cache',run:a=>a.down('cache'),ok:s=>s.N.cache.down&&s.N.db.util>1,
-   then:'All the traffic lands on the database at once. The cache made you fast, and now you depend on it.',fix:['Bring it back',a=>a.down('cache',false)]}],
+   then:'All the traffic lands on the database at once. The cache made you fast, and now you depend on it.',fix:['Bring it back',a=>a.down('cache',false),isDown('cache')]}],
  recap:{key:'Don’t work out the same answer twice. Keep a copy.',cost:'Copies go out of date. A product description can be a minute old; a bank balance can’t.',
   words:[['Cache','a small, fast store for recent answers'],['Cache hit','the answer was there'],['Cache miss','it wasn’t, so you ask the database'],['TTL (time to live)','how long to keep a copy'],['Trade-off','you gain one thing and pay with another']],
   real:'Redis is the usual choice. This pattern is called cache-aside, and you’ll meet it in a lot of backends.'}},
@@ -984,7 +985,7 @@ const LESSONS=[
    then:'You read from a replica that didn’t have the copy yet.||A common fix: for a few seconds after someone buys, read *their* orders from the primary.'}],
  recap:{key:'Many can read at once. Only one place writes.',cost:'Replicas are a moment behind, and they don’t help with writes.||So someone may not see their own change yet.',
   words:[['Primary','the one database that accepts changes'],['Replica','a copy that answers reads'],['Replication lag','how far the copies are behind'],['SQL','the language most databases understand']],
-  real:'PostgreSQL and MySQL have this built in. Most cloud databases let you add a replica in a few clicks.'}},
+  real:'PostgreSQL and MySQL have the copying built in. Most cloud databases let you add a replica in a few clicks.'}},
 
 {t:'Do it later',stat:'lat',star:['q','wk'],full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
@@ -992,7 +993,7 @@ const LESSONS=[
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
  intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
  try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
-  then:'Nobody can buy a mug, because an *email* can’t be sent. The order is urgent. The email isn’t.',fix:['Repair it',a=>a.down('mail',false)]}],
+  then:'Nobody can buy a mug, because an *email* can’t be sent. The order is urgent. The email isn’t.',fix:['Repair it',a=>a.down('mail',false),isDown('mail')]}],
  steps:[
   {go:'u>app',say:'POST /orders: 1 mug',t:'Someone buys a mug. POST means “here is something new”, and the order travels inside the request.'},
   {go:'app>db>app',say:'save: 1 mug',t:'Save the order. This has to happen now, so the code waits until it’s done.',v:'order = { id: 981, item: "Mug" }'},
@@ -1005,7 +1006,7 @@ const LESSONS=[
  tasks:[{t:'Turn the switch off and watch Avg latency.',b:'Do it for me',run:a=>a.set('later',false),ok:(s,k)=>!k.later&&s.avg>700,
    then:'Every customer waits for the email again. One line decides who waits: the customer or a worker.'},
   {t:'Turn it back on, then stop all the workers. Watch the belt.',b:'Stop the workers',run:a=>{a.set('later',true);a.down('wk')},ok:(s,k)=>k.later&&s.N.wk.down&&s.N.q.bl>400&&s.err<.01,
-   then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>a.down('wk',false)]}],
+   then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>a.down('wk',false),isDown('wk')]}],
  recap:{key:'Answer first. Do the slow work later.',cost:'“Later” can be minutes if the pile gets long.||And a job that’s tried again may run twice, so make sure that does no harm.',
   words:[['Queue','a waiting line for jobs'],['Worker','a separate program that does the jobs'],['Asynchronous','carrying on without waiting for the result'],['Retry','trying a failed job again']]}},
 
@@ -1056,7 +1057,7 @@ const LESSONS=[
  tasks:[{t:'Find the shard for your name. Then change the number of shards and look again.',b:'Do it for me',run:a=>{a.look('ana');a.set('n',a.k.n===4?3:4);a.look('ana')},ok:(s,k,l)=>l.asked.size>1,
    then:'With another number of shards, the same name often lands somewhere else. So adding a shard means moving data.||**Consistent hashing** is a cleverer rule that moves only a little of it.'},
   {t:'A superstar opens a fan shop, and all its orders count as one customer.',b:'Let the fans in',run:a=>{a.s.f.hot=1},ok:s=>s.f.hot&&s.N.a.util>1,
-   then:'Shard A is red while the others are bored. One very busy customer is called a **hot key**.||More shards don’t help: all those orders still land on A. It needs its own solution.',fix:['Send the fans home',a=>{a.s.f.hot=0}]}],
+   then:'Shard A is red while the others are bored. One very busy customer is called a **hot key**.||More shards don’t help: all those orders still land on A. It needs its own solution.',fix:['Send the fans home',a=>{a.s.f.hot=0},s=>!!s.f.hot]}],
  recap:{key:'When one database can’t take the writes, split the customers between several.',cost:'Anything that needs all customers, like “total sales today”, now has to ask every shard.||It’s the last step, not the first: a cache and replicas are much simpler.',
   words:[['Shard','a database that holds a part of the data'],['Hash','a rule that turns text into a number, always the same one'],['Hot key','one customer or item that gets most of the traffic'],['Consistent hashing','a rule that moves little data when you add a shard']],
   real:'MongoDB, Cassandra and Vitess (for MySQL) shard for you. Our `hash` is about the simplest one that works; real ones mix the letters better.'}},
@@ -1121,9 +1122,9 @@ const LESSONS=[
  tasks:[{t:'Turn the switch off, so every server keeps its own list again.',b:'Do it for me',run:a=>{if(a.k.n<2)a.set('n',3);a.set('shared',false)},hold:1.5,ok:(s,k)=>!k.shared&&k.n>1&&s.err>.3,
    then:'A click that lands on another server ends at the login page. The code still works on your laptop, because there you have only one server.'},
   {t:'Turn it on again and break server A. Guess first: who gets logged out?',b:'Do it for me',run:a=>{if(a.k.n<2)a.set('n',3);a.set('shared',true);a.tr(350);a.down('a')},hold:2,ok:(s,k)=>k.shared&&s.N.a.down&&s.err<.01,
-   then:'Nobody: the list isn’t in server A, so another server carries on. Servers like these are **stateless**, and you can add, restart or lose one at any time.',fix:['Repair it',a=>a.down('a',false),s=>!!s.N.a&&s.N.a.down]},
+   then:'Nobody: the list isn’t in server A, so another server carries on. Servers like these are **stateless**, and you can add, restart or lose one at any time.',fix:['Repair it',a=>a.down('a',false),isDown('a')]},
   {t:'Now break the session store.',b:'Break it',run:a=>{if(!a.k.shared)a.set('shared',true);a.down('a',false);a.down('store')},hold:1,ok:s=>!!s.N.store&&s.N.store.down&&s.err>.9,
-   then:'Everyone is logged out at once. You moved the list to one place, so that place needs a spare copy in real life.',fix:['Repair it',a=>a.down('store',false)]}],
+   then:'Everyone is logged out at once. You moved the list to one place, so that place needs a spare copy in real life.',fix:['Repair it',a=>a.down('store',false),isDown('store')]}],
  recap:{key:'Let the servers forget. Keep what they must remember in one place they all share.',cost:'Every request now asks the session store first, and nobody can use their account when it’s down.||Another way is a signed token (often a **JWT**): the browser carries who you are, and the server only checks the signature. That needs no store, but logging someone out early gets harder.',
   words:[['Session','one visitor’s time on your site, from logging in to logging out'],['Session id','the long random number that stands for it'],['Cookie','a small note the browser keeps and sends with every request'],['Stateless','keeps nothing between two requests'],['401','the answer for “I don’t know who you are”']],
   real:'Redis is a common session store. In the cookie, `httpOnly` hides the number from scripts on the page, and `secure` sends it only over an encrypted connection. For the passwords, use a hash made for that, such as Argon2id.'}},
@@ -1159,7 +1160,7 @@ const LESSONS=[
   {t:'Leave it off, and go back to 1,000 orders.',b:'Do it for me',run:a=>{a.set('ix',false);a.set('rows',1e3);a.tr(400)},hold:1,ok:(s,k)=>!k.ix&&k.rows===1e3&&s.err<.01,
    then:'Without an index, and nobody notices. That’s the trap: it’s fine on the first day, and gets slow just when the shop is a success.'},
   {t:'Index on, 10 million orders, and 8 other indexes “just in case”. Then start the sale: 2,400 new orders a second.',b:'Do it for me',run:a=>{a.set('ix',true);a.set('rows',1e7);a.set('more',8);a.s.f.sale=1;a.tr(3000)},hold:1.5,ok:(s,k)=>k.ix&&k.rows===1e7&&k.more===8&&s.f.sale&&s.N.tbl.util>1,also:['Only start the sale',a=>{a.s.f.sale=1;a.tr(3000)}],
-   then:'Every new order goes into the table and into all 9 indexes, so now saving is the slow part. Make an index for a question you really ask, not for every column.',fix:['Drop the 8 others',a=>a.set('more',0)]}],
+   then:'Every new order goes into the table and into all 9 indexes, so now saving is the slow part. Make an index for a question you really ask, not for every column.',fix:['Drop the 8 others',a=>a.set('more',0),(s,k)=>k.more>0]}],
  recap:{key:'Don’t read everything to find one thing. Keep a sorted list of where things are.',cost:'An index takes space, and every new row has to be added to it. So you make a few, for the questions you ask most.',
   words:[['Row','one entry in a table, such as one order'],['Index','a sorted list that says where each row is'],['Full scan','reading the whole table to find a few rows'],['SQL','the language you ask most databases questions in']],
   real:'Put `EXPLAIN` in front of a question and the database tells you how it will search. In PostgreSQL, “Seq Scan” on a big table means it reads everything.'}},
@@ -1199,10 +1200,10 @@ const LESSONS=[
   {t:'Now be very strict: 10 a minute.',b:'Do it for me',run:a=>{a.s.f.many=0;a.set('max',10)},hold:1.5,ok:(s,k)=>k.max===10&&!s.f.many&&s.err>.2,
    then:'The script is stopped, but so are your best customers. Opening a few pages quickly takes more than 10 requests.||People who share one connection, such as a school or an office, often share one IP address too. So leave plenty of room.'},
   {t:'Set it to 100. Then let 5,000 computers attack at the same time.',b:'Do it for me',run:a=>{a.set('max',100);a.s.f.many=1},also:['Only start the attack',a=>{a.s.f.many=1}],hold:1.5,ok:(s,k)=>k.max===100&&s.f.many&&s.err>.5,
-   then:'Each of them stays under the limit, so nobody is stopped. That’s a **DDoS attack**, and it takes a CDN or cloud provider, big enough to absorb it, to stop one.',fix:['End the attack',a=>{a.s.f.many=0}]}],
+   then:'Each of them stays under the limit, so nobody is stopped. That’s a **DDoS attack**, and it takes a CDN or cloud provider, big enough to absorb it, to stop one.',fix:['End the attack',a=>{a.s.f.many=0},s=>!!s.f.many]}],
  recap:{key:'Decide how much one visitor may ask for, and say no early.',cost:'A limit that’s too low annoys real people, and one that’s too high stops nobody. Start generous, and look at who gets refused.',
   words:[['Rate limiting','only so many requests per visitor per minute'],['Middleware','code that every request passes through first'],['IP address','the number of an internet connection'],['429','the answer for “too many requests”'],['DDoS','an attack from thousands of computers at once']],
-  real:'If the program stops right between the two calls to the cache, that counter never disappears. So real limiters count and set the time in one step. And behind a load balancer, everyone seems to have the load balancer’s address: you have to tell your server to use the one it passes along.'}}
+  real:'Counting and starting the clock should be one step. Otherwise, a program that stops right in between leaves a counter that never disappears. And behind a load balancer, everyone seems to have the load balancer’s address: you have to tell your server to use the one it passes along.'}}
 ];
 /* ---------- Running the learner's line ---------- */
 // The code runs for real, in a Web Worker: a separate thread without access to the page, its storage or the network.
@@ -1911,6 +1912,7 @@ const FREE={t:'Free build',say:'No goal and no budget. Build what you like, send
 // The same programs in ten languages. The model and the letter's trip never change; only the code and a few explanations do.
 // code[lesson](k): the listing. A line can end with ' ¤' and the numbers of the steps that point at it; '*' marks a line the knobs change.
 // say: explanations that differ, as 'lesson.step'. w: what a `word` in the lesson text is called here. real: the tools, per lesson.
+// val: values beside a step ('lesson.step') that have another name here. sigil: what every variable starts with.
 // c: how a comment starts. kw: words to colour. nil: what “nothing” is called. How its server works inside is in RUN.
 const abc=(k,q="'")=>['A','B','C','D'].slice(0,k.n).map(x=>q+x+q).join(', ');
 const shardList=(k,f)=>['A','B','C','D'].slice(0,k.n).map(f).join(', ');
@@ -2153,7 +2155,7 @@ app.use(limit); // in front of everything else ¤1`],
  say:{'1.1':'This is TypeScript: JavaScript plus labels such as `: string` that say what kind of value is expected. Express is a small library for writing servers.'},
  real:{1:'Node.js with Express, as here, or NestJS for bigger teams.',6:'BullMQ for Node.js. The code above is a shortened version.',7:'`AbortSignal` is built into Node.js and browsers. The opossum library adds circuit breakers.',
   10:'The express-session package does all of this for you. `RedisStore`, `MemoryStore` and `checkPassword` are small pieces of your own here, and `req.cookies` comes from the cookie-parser package.',11:'`$1` is a gap that the database fills in. Never paste a visitor’s text into the SQL yourself, or they can slip in commands of their own: **SQL injection**.',12:'The express-rate-limit package, or your load balancer.'}};
-LANGS.py={name:'Python',c:'#',kw:'from import async await def return if for in global try except True False None',nil:'None',
+LANGS.py={name:'Python',c:'#',kw:'from import async await def return if for in global try except True False None',val:{'10.10':'user_id = 7'},nil:'None',
  w:{':id':'{id}',catch:'except',fetch:'client.get',hash:'hash_of'},
  code:[
 k=>`from fastapi import FastAPI ¤1
@@ -2265,7 +2267,7 @@ async def limit(request: Request, call_next): ¤1 8
   '8.3':'We need a rule that turns a name into a number. That’s a **hash**. (Python has its own, but that one gives other numbers after each restart.)'},
  real:{1:'FastAPI, as here, or Django, which brings more ready-made parts.',5:'Django calls this a database router.',6:'Celery, as here, with Redis or RabbitMQ as the queue.',7:'httpx, as here, gives up after 5 seconds if you don’t set a timeout. `None` turns that off.',
   10:'Django has sessions built in. `check_password` and the two stores are your own code here.',11:'asyncpg, as here, or an ORM such as SQLAlchemy. `$1` is a gap that the database fills in. Never paste a visitor’s text into the SQL yourself, or they can slip in commands of their own: **SQL injection**.',12:'The slowapi package, or your load balancer.'}};
-LANGS.java={name:'Java',c:'//',kw:'class private final public return if for try catch new void int char var null true this',nil:'null',
+LANGS.java={name:'Java',c:'//',kw:'class private final public return if for try catch new void int char var null true this',val:{'10.4':'user.id() = 7','10.5':'session id = "9f3c7ab2…"'},nil:'null',
  w:{':id':'{id}',fetch:'http.send'},
  code:[
 k=>`@RestController ¤1
@@ -2410,7 +2412,7 @@ class Limit extends OncePerRequestFilter { ¤1
   '11.4':'This asks for all orders of customer 7. Spring turns it into **SQL**, the language of databases.'},
  real:{1:'Spring Boot, as here. Quarkus and Micronaut are lighter choices.',5:'In Spring this is called a routing data source.',6:'RabbitMQ, as here, or Kafka for very large systems.',7:'This HTTP client is part of Java, and waits forever unless you set a timeout. Resilience4j adds circuit breakers.',
   10:'Spring Session, as here. Spring Security does the login itself, and `users.check` stands in for it.',11:'Spring Data JPA, as here. The method’s name, `findByCustomerId`, is all it needs. On a live shop, a tool such as Flyway adds the index.',12:'Bucket4j, or the limiter in Spring Cloud Gateway.'}};
-LANGS.kt={name:'Kotlin',c:'//',kw:'fun suspend val var return if for in to try catch null true',nil:'null',
+LANGS.kt={name:'Kotlin',c:'//',kw:'fun suspend val var return if for in to try catch null true',val:{'10.5':'session id = "9f3c7ab2…"','10.10':'me.userId = 7'},nil:'null',
  w:{':id':'{id}',fetch:'client.get'},
  code:[
 k=>`fun main() { ¤1
@@ -2541,7 +2543,7 @@ k=>`intercept(ApplicationCallPipeline.Plugins) { // in front of everything else 
   '11.4':'This asks for all orders of customer 7. Exposed, a library for databases, turns it into **SQL**, the language of databases.'},
  real:{1:'Ktor, as here, or Spring Boot, which Kotlin shares with Java.',6:'RabbitMQ, or Kafka for very large systems. `emailQueue` stands in for their libraries here.',7:'`withTimeout` is part of Kotlin’s coroutines. Resilience4j adds circuit breakers.',
   10:'Ktor’s Sessions, as here. `RedisStorage` and `checkPassword` stand for small pieces of your own.',11:'Exposed, as here, or jOOQ. `SchemaUtils.create(Orders)` makes the table and its index.',12:'`cache` stands in for a Redis library here. Ktor has a RateLimit plugin that does this for you.'}};
-LANGS.cs={name:'C#',c:'//',kw:'var async await return if foreach in try catch new using string int char null true',nil:'null',
+LANGS.cs={name:'C#',c:'//',kw:'var async await return if foreach in try catch new using string int char null true',val:{'10.4':'user.Id = 7','10.5':'session id = "9f3c7ab2…"'},nil:'null',
  w:{':id':'{id}',fetch:'GetFromJsonAsync',hash:'Hash'},
  code:[
 k=>`var app = WebApplication.Create(args); ¤1
@@ -2660,7 +2662,7 @@ k=>`app.Use(async (http, next) => { // in front of everything else ¤1 8
   '11.4':'This asks for all orders of customer 7. Entity Framework turns it into **SQL**, the language of databases.'},
  real:{1:'ASP.NET Core, as here. It’s free and runs on Windows, Mac and Linux.',6:'Hangfire, or RabbitMQ with a library. `emailQueue` stands in for them here.',7:'`HttpClient` only gives up after 100 seconds if you don’t set a timeout. The Polly library adds retries and circuit breakers.',
   10:'ASP.NET Core’s own sessions, as here. ASP.NET Core Identity does the login itself, and `CheckPassword` stands in for it.',11:'Entity Framework Core, as here: `dotnet ef database update` makes the table and its indexes. Dapper is for people who’d rather write the SQL.',12:'`cache` stands in for Redis here. ASP.NET Core has a rate limiter built in: `AddRateLimiter`. It counts per server, so a shared count needs Redis.'}};
-LANGS.go={name:'Go',c:'//',kw:'package import func return if for range var defer nil true',nil:'nothing, found = false',
+LANGS.go={name:'Go',c:'//',kw:'package import func return if for range var defer nil true',val:{'10.4':'user.ID = 7','10.10':'userID = 7','12.2':'ip = "203.0.113.7"'},nil:'nothing, found = false',
  w:{':id':'{id}',fetch:'client.Get'},
  code:[
 k=>`package main ¤1
@@ -2819,7 +2821,7 @@ k=>`func limit(next http.Handler) http.Handler { // in front of everything else 
   '10.6':'Write it down in the shared store: this number belongs to user 7. It’s forgotten after 24 hours.'},
  real:{1:'Go’s own `net/http`, as here. Gin and Echo add some comfort.',6:'Asynq, RabbitMQ or Kafka. `emailQueue` stands in for their libraries here.',7:'Go’s HTTP client waits forever unless you set a timeout. The gobreaker library adds circuit breakers.',
   10:'The scs package does all of this for you. The two stores, `checkPassword` and `sessionCookie` are small functions of your own.',11:'pgx, as here, shortened a little. `$1` is a gap that the database fills in. Never paste a visitor’s text into the SQL yourself, or they can slip in commands of their own: **SQL injection**.',12:'The redis_rate package, or your load balancer. `cache` stands in for a Redis library here.'}};
-LANGS.php={name:'PHP',c:'//',kw:'function return if foreach as try catch class implements use public new true array string int',nil:'null',
+LANGS.php={name:'PHP',c:'//',kw:'function return if foreach as try catch class implements use public new true array string int',sigil:'$$$&',val:{'7.8':'[] (no reviews)','10.4':'$ok = true','10.5':'session id = "9f3c7ab2…"','10.10':'$user->id = 7'},nil:'null',
  w:{':id':'{id}',turn:'$turn',ready:'$ready',product:'$product',fetch:'get',hash:'hashOf'},
  code:[
 k=>`// routes/web.php ¤1
@@ -2941,7 +2943,7 @@ k=>`class Limit { // in front of everything else ¤1
   '11.4':'This asks for all orders of customer 7. Laravel turns it into **SQL**, the language of databases.'},
  real:{1:'Laravel, as here, or Symfony. WordPress is written in PHP too.',5:'Laravel has this built in: give it a `read` and a `write` address in its settings.',6:'Laravel’s own queues, as here. `php artisan queue:work` starts a worker.',7:'Laravel’s `Http` gives up after 30 seconds if you don’t set a timeout. 0 turns that off.',
   10:'Laravel’s own login and sessions, as here.',11:'Laravel’s Eloquent, as here.',12:'Laravel has this built in: `throttle:100,1` allows 100 requests a minute.'}};
-LANGS.rb={name:'Ruby',c:'#',kw:'class def end do return if rescue true nil',nil:'nil',
+LANGS.rb={name:'Ruby',c:'#',kw:'class def end do return if rescue true nil',val:{'10.5':'session id = "9f3c7ab2…"','10.10':'user_id = 7'},nil:'nil',
  w:{turn:'$turn',fetch:'Faraday.get',hash:'hash_of','max-age':'expires_in'},
  code:[
 k=>`# config/routes.rb
@@ -3088,7 +3090,7 @@ end`],
   '12.10':'That’s too many. `too_many_requests` is **429**, which means “try again later”. The shop never even sees this request.'},
  real:{1:'Ruby on Rails, as here, or Sinatra for something tiny.',5:'Rails has this built in: name a writing and a reading database in `database.yml`.',6:'Rails’ own jobs, as here, with Sidekiq or Solid Queue doing the work.',7:'Faraday, as here. Ruby’s own HTTP library gives up after 60 seconds if you don’t set a timeout.',
   10:'Rails’ own sessions, as here. Out of the box, Rails keeps the whole session in a sealed cookie instead, which needs no store at all.',11:'Rails’ Active Record, as here.',12:'Rails 8 has this built in: `rate_limit to: 100, within: 1.minute`.'}};
-LANGS.rs={name:'Rust',c:'//',kw:'async fn let mut return if while for in match static use await true',nil:'None',
+LANGS.rs={name:'Rust',c:'//',kw:'async fn let mut return if while for in match static use await true',val:{'10.5':'session id = "9f3c7ab2…"','10.10':'user_id = 7'},nil:'None',
  w:{':id':'{id}',fetch:'get'},
  code:[
 k=>`#[tokio::main] ¤1
@@ -3313,7 +3315,7 @@ go:{sum:'Every visitor gets their own tiny worker, as many as it takes.||Those w
  slow:'Reviews take 4 seconds, but nobody is turned away. About 400 goroutines wait, and each takes only a few kilobytes.',
  heavy:['One of the four threads is busy calculating. Go moves the other goroutines to the rest, so nobody is stuck behind it.',s=>hog(s.N.run,.75,'1 of 4 busy')],
  crash:[ONE,s=>{s.N.run.down=true}],
- own:['Let everybody in','Go never says no. Reviews are slow and 1,500 requests a second come in, so 6,000 goroutines pile up. If that goes on, memory runs out. A timeout (lesson 7) keeps the pile small.',s=>{slow(s);setTraffic(1500)}],
+ own:['Let everybody in','Go never says no. Reviews are slow and 1,500 requests a second come in, so 6,000 goroutines pile up. If the reviews get slower still, the pile grows until memory runs out. A timeout (lesson 7) keeps it small.',s=>{slow(s);setTraffic(1500)}],
  tools:['net/http, Gin','Asynq','pgx, GORM'],fit:'A tiny worker per visitor. Made for servers: Docker and Kubernetes are written in it.'},
 php:{sum:'Every request starts with a clean slate, and at the end PHP forgets everything.||A web server, NGINX, passes each request to one of a fixed number of PHP processes. They share nothing, so one that goes wrong can’t harm the others. What must be remembered goes into a session store or a database.',
  nodes:()=>[nd('u','users',-12,0,[['door',1]]),
@@ -3512,7 +3514,7 @@ function buildSim(def,base){
   const L=LIB[d.t]||LIB.int,g=k=>d[k]!==undefined?d[k]:L[k];
   const n={d,L,id:d.id,name:d.label||L.name,k:g('k'),sh:g('sh'),obj:g('obj'),like:d.obj&&!d.like?null:g('like'),n:d.n||1,n0:d.n||1,
    cap:d.cr!=null?d.cr*base:g('cap'),lat:g('lat'),hit0:g('hit'),bypass:!!g('bypass'),q:!!g('q'),pool:!!g('pool'),scal:!!g('scal'),slack:d.slack||1.6,inside:g('inside')||null,
-   warm:1,down:false,fail:0,pending:[],respawn:[],capMul:1,latMul:1,extraIn:0,split:null,
+   warm:1,down:false,fail:0,pending:[],respawn:[],look:0,capMul:1,latMul:1,extraIn:0,split:null,
    in:0,inS:0,served:0,drop:0,util:0,dem:0,E:0,DE:0,pDE:0,bDE:0,pF:0,low:0,bl:0,sr:0,capT:0,outs:[],ins:[]};
   n.hit=n.hit0;s.nodes.push(n);s.N[d.id]=n;
  }
@@ -3533,7 +3535,7 @@ function planOf(n){
  const kinds=new Map();let open=0;
  for(const e of n.outs){
   if(e.kind==='a'||e.kind==='r')continue;if(e.open){open+=2;continue}
-  const f=e.flow/n.served/(e.thru||1),t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
+  const f=e.flow/n.served/(e.thru||1)/(e.tries||1),t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
  }
  return {open,kinds:[...kinds.values()].map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
 }
@@ -3541,19 +3543,26 @@ function planOf(n){
 function walk(s){
  let all=0,at=null;for(const [id,sh,abs] of s.def.entry)if(!abs)all+=sh*(s.mul[id]??1);
  let r=rnd(s)*all;for(const [id,sh,abs] of s.def.entry)if(!abs){at=s.N[id];if((r-=sh*(s.mul[id]??1))<=0)break}
- return at&&at.in>0?visit(s,at):null;
+ return at&&at.in>0?call(s,{b:at}):null;
 }
+const refused=n=>{const come=n.in-n.cut;return come>0?n.drop/come:0}; // the share a part turns away because it's full or down
 // The share of requests that come out of a part with an answer, counting everything it still has to ask. The same way as visit below, but exact.
 function chance(n){
  const come=n.in-n.cut;let p=come>0?1-n.drop/come:1;if(!n.plan)return p;
  for(const {l,turns} of n.plan.kinds){
-  const one=e=>(1-(e.no||0))*e.b.okP;
+  const one=e=>{const q=refused(e.b),ok=(1-(e.no||0))*e.b.okP;return e.tries&&q<1?ok/(1-q)*(1-q**3):ok};
   if(turns)p*=1-l.reduce((a,[f,e])=>a+f*(1-one(e)),0);else for(const [f,e] of l)p*=one(e)**Math.floor(f)*(1-f%1*(1-one(e)));
  }
  return p;
 }
+// One call to another part. With retries on, a part that turns it away is asked up to three times.
+function call(s,e){
+ if(e.no&&rnd(s)<e.no)return null;
+ const q=refused(e.b);for(let left=e.tries?3:1;left--;)if(!(q>0&&rnd(s)<q))return visit(s,e.b);
+ return null;
+}
+// What happens to a request once a part has let it in.
 function visit(s,n){
- const come=n.in-n.cut;if(come>0&&rnd(s)<n.drop/come)return null;
  let ms=0;
  if(!n.down){
   // The work itself varies a bit. Then there's the wait in line: nobody waits at an empty part, and at a busy one the wait gets long, and very different from one visitor to the next (as in an M/M/1 queue).
@@ -3565,7 +3574,7 @@ function visit(s,n){
   let r=turns?rnd(s):0;
   for(const [f,e] of l){
    if(turns&&r>=f){r-=f;continue}
-   for(let times=turns?1:Math.floor(f)+(rnd(s)<f%1?1:0);times>0;times--){if(e.no&&rnd(s)<e.no)return null;const x=visit(s,e.b);if(x==null)return null;ms+=x}
+   for(let times=turns?1:Math.floor(f)+(rnd(s)<f%1?1:0);times>0;times--){const x=call(s,e);if(x==null)return null;ms+=x}
    if(turns)break;
   }
  }
@@ -3628,7 +3637,7 @@ function tick(s,dt){
    if(n.d.bal)f=e.b.down?0:e.frac/alive;
    let flow=served*f;const sync=e.kind!=='a'&&e.kind!=='r';
    if(e.kind==='cb'){if(s.tog.cb){if(e.b.E>900)e.open=true;else if(e.b.E<400)e.open=false}else e.open=false;if(e.open){deg+=flow*sr;flow=0}}
-   if(sync&&s.tog.rt&&e.b.pF>0)flow*=1+2*e.b.pF;
+   if(sync&&s.tog.rt){const q=e.b.pF;e.tries=1+q+q*q;flow*=e.tries}else e.tries=0; // how often a call is made on average, if it's turned away with chance q
    if(n.d.serial){flow*=e.thru=thru;if(sync)thru*=e.b.okP??1}
    e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;
   }
@@ -3646,7 +3655,7 @@ function tick(s,dt){
  let mf=1;for(const e of s.edges)if(e.flow>mf)mf=e.flow;s.maxF=mf;
  if(G.auto)for(const n of s.nodes){
   if(!n.scal||n.down)continue;const u=n.util;
-  if(u>.75&&!n.pending.length&&n.n<16){const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`Autoscaling ${n.name}: booting ${add} more, ready in about 8 s`)}}
+  if(u>.75&&s.t>=n.look){n.look=s.t+2;const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n-n.pending.length;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`${n.name}: ${add} more in about 8 s`)}}
   if(u<.3&&n.n>n.n0){n.low+=dt;if(n.low>15){n.n--;n.low=0;log(`${n.name} scaled in to ${n.n}`)}}else n.low=0;
  }
  sample(s,Math.round(PER_TICK*Math.min(1,dt*10)));
@@ -3975,10 +3984,19 @@ function partAt(e){
  for(const n of cur.nodes){const v=n.v;if(!v.box||v.hid)continue;const [x,y,w,h]=v.box,dx=Math.abs(at.x-x-w/2),dy=Math.abs(at.y-y-h/2);if(dx>Math.max(44,w)/2||dy>22)continue;const d=Math.hypot(Math.max(0,dx-w/2),Math.max(0,dy-h/2));if(d<far){far=d;best=n.id}}
  return best;
 }
+// The camera only hears fingers on the canvas. So a finger that drags from a name, or two fingers of which one is on a name or holds a part, are passed on to it from here.
+const fingers=new Map();let two=false;
+const passOn=(id,f)=>{f.on=true;ctl.enabled=true;R.domElement.setPointerCapture(id);R.domElement.dispatchEvent(new PointerEvent('pointerdown',{pointerId:id,pointerType:f.kind,clientX:f.x,clientY:f.y,button:0,buttons:1}));pd=null};
+stage.addEventListener('pointerdown',e=>{
+ if(e.button||e.target.closest('#hd,#hud,#log'))return;fingers.set(e.pointerId,{kind:e.pointerType,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,on:e.target===R.domElement});
+ if(fingers.size<2)return;two=true;const held=dropPart();for(const [id,f] of fingers)if(!f.on||id===held)passOn(id,f);
+},true);
+addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;if(!f.on&&!holding()&&Math.hypot(f.x-f.sx,f.y-f.sy)>8)passOn(e.pointerId,f)});
+for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{fingers.delete(e.pointerId);if(!fingers.size)two=false});
 R.domElement.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now()}});
 R.domElement.addEventListener('pointerup',e=>{
  if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,quick=performance.now()-pd.t<500;pd=null;
- if(dx*dx+dy*dy>64||!quick)return;
+ if(dx*dx+dy*dy>64||!quick||two)return;
  const id=partAt(e);
  if(id)tapNode(id);else if(bd)tapBuild(null,e);else{select(null);closeSheet()}
 });
@@ -4006,7 +4024,7 @@ function settle(){
 }
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
- const h=heldIn();drawPanel();giveBack(h);keepPlace();
+ const h=heldIn();drawPanel();renderGuide();giveBack(h);keepPlace();
  const bar=$('pbody').querySelector('.lnav');$('panel').style.scrollPaddingBottom=bar?bar.offsetHeight+10+'px':''; // what gets the focus must not end up behind the bar
 }
 // Keeps the marked line of code in view.
@@ -4026,18 +4044,18 @@ function drawPanel(){
  if(!n){
   const [lead,rest]=(d.sum.includes('||')?d.sum:d.sum.replace('. ','.||')).split('||');
   b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>${d.waits?waitChart()+waitList()+waitMore():''}
-  ${d.exps?`<h3>${d.tryit||'Break something'}</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}" data-f="ex${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${md(x.d)}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
+  ${d.exps?`<h3>${d.tryit||'Break something'}</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}" data-f="ex${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${md(aboutExp(x))}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
   ${fold('how','How it works',`${rest?`<p>${rest}</p>`:''}<ol class="flow">${d.flow.map(x=>`<li>${x}</li>`).join('')}</ol>`)}
-  ${wordFold(d.sum,d.flow,(d.exps||[]).map(x=>[x.t,x.d]).flat(),d.hint)}
+  ${wordFold(d.sum,d.flow,(d.exps||[]).map(x=>[x.t,x.d,x.alt?x.alt.d:'']).flat(),d.hint)}
   ${(d.folds||[]).map(f=>fold(...f)).join('')}
   ${fold('key','What the letters mean',`<p>${d.key||'The letters are requests: more traffic, more letters. Green ones are background jobs, pink ones are copies going to a replica, and red ones failed.'}</p>`)}
-  <p class="note">${stack.length?'Tap a part to learn about it.':'Tap a part to learn about it. '+(scId==='server'?'':'Double-tap to look inside.')} Drag to turn the view.</p>`;
+  <p class="note">${stack.length?'Tap a part to learn about it.':scId==='server'?'Tap a part to learn about it.':mobile()?'Tap a part to learn about it, or to look inside.':'Tap a part to learn about it. Double-click it to look inside.'} Drag to turn the view.</p>`;
   updWaits();return;
  }
  const multi=!ls&&many(n),x=!ls&&cur.exp!=null&&d.exps[cur.exp];
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
  b.innerHTML=`<button class="btn back" data-act="ov" data-f="a-ov">${ls?'← Back to the lesson':'← Back'}</button>
- <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${x.d}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
+ <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${aboutExp(x)}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
  ${tracing()?sec('What it does','what'):`<div class="ubar"><i id="st-bar"></i></div><p class="note" id="st-note"></p>
  <div class="acts">
   ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" data-f="a-minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" data-f="a-plus" aria-label="Add an instance">+</button></div>`:''}
@@ -4082,13 +4100,19 @@ function act(a){
  if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one left: use Break it instead')}
  if(a==='fail'){n.down=true;log(`${n.name} failed`)}
  if(a==='revive'){n.down=false;if(n.hit0!=null){n.warm=0;log(`${n.name} is back, but empty: hit rate is warming up`)}else log(`${n.name} is back`)}
- if(a==='inside'){if(mobile())sheet(false);zoomIn(n);return}
+ if(a==='inside'){if(mobile()){sheet(false);if(byKey)n.v.el.focus({preventScroll:true})}zoomIn(n);return} // the closed sheet can't keep the focus
  renderPanel();
 }
-$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}if(!bd&&slipped(e,b,b.dataset.f+b.textContent))return;
  if(b.dataset.ex!=null&&!ls&&!bd){runExp(+b.dataset.ex);return}if(b.dataset.act&&!bd)act(b.dataset.act)});
-// An experiment starts from the usual traffic, because its text describes what happens then.
-function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d)d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
+// alt: {id: a switch that the text asks you to flip, off: if it's about turning it off, d: what to say when you run it like that}.
+const aboutExp=x=>cur.flipped?x.alt.d:x.d;
+// An experiment starts from the usual traffic, because its text describes what happens then. A switch it told you to flip stays that way, and so does autoscaling if you turned it on yourself.
+function runExp(i){
+ const x=cur.def.exps[i],a=x.alt,on=a&&(a.id==='auto'?!!G.hand:!!cur.tog[a.id]);resetScene();setAuto(!!G.hand);if(a&&a.id!=='auto'){cur.tog[a.id]=on;renderChips()}
+ cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d)d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
+// While an experiment runs, the button that opens the guide says what's behind it: the explanation.
+function renderGuide(){const b=$('guide'),on=cur.exp!=null,t=on?'What’s happening?':'Guide';if(b.textContent!==t){b.textContent=t;b.classList.toggle('tell',on)}}
 function resetScene(){const def=cur.def,par=cur.parent;setDaily(false);cur=buildSim(def,cur.base);cur.parent=par;sel=null;buildScene(cur);afterSwap()}
 /* ---------- Waiting times ---------- */
 // The average next to p50, p95 and p99, and a picture of 100 visitors in a line. The numbers come from single simulated requests (see sim.js).
@@ -4154,15 +4178,17 @@ function setPlay(v){G.play=v;$('play').innerHTML=v?pauseI:playI;$('play').setAtt
 setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. Press play to run the simulation.');
 $('play').onclick=()=>setPlay(!G.play);
 const setSpeed=v=>{G.speed=v;$('spd').textContent=`Speed ${v}×`},setDaily=v=>{G.daily=v;$('daily').setAttribute('aria-pressed',v)};
-const quiet=()=>{setDaily(false);setAuto(false);setSpeed(1)}; // every button under Controls back to how it was
+const quiet=()=>{setDaily(false);G.hand=false;setAuto(false);setSpeed(1)}; // every button under Controls back to how it was
 $('spd').onclick=()=>setSpeed(G.speed===1?2:G.speed===2?4:1);
 $('spike').onclick=()=>spike(cur);
 $('daily').onclick=()=>{setDaily(!G.daily);log(G.daily?'Daily cycle on: one simulated day every 2 minutes at 1×':'Daily cycle off')};
 setAuto=v=>{G.auto=v;$('auto').setAttribute('aria-pressed',v)};
-$('auto').onclick=()=>{setAuto(!G.auto);log(G.auto?'Autoscaling on: scales out above 75% busy, new instances need about 8 s to boot':'Autoscaling off')};
+$('auto').onclick=()=>{G.hand=!G.auto;setAuto(G.hand);log(G.auto?'Autoscaling on: scales out above 75% busy, new instances need about 8 s to boot':'Autoscaling off')};
 $('reset').onclick=()=>{quiet();resetScene();log('Reset')};
 $('ctl').onclick=()=>{const on=document.body.classList.toggle('ctrls');$('ctl').setAttribute('aria-expanded',on)};
 $('guide').onclick=()=>{if($('panel').classList.contains('open')){closeSheet();return}sheet(true);if(byKey)giveBack({f:''})};
+// The second click of a double click doesn't count for the button that has just come up in the same place.
+$('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&slipped(e,b,b.id||b.dataset.tg||b.dataset.ev)){e.preventDefault();e.stopPropagation()}},true);
 renderChips=()=>{const d=cur.def;$('evs').innerHTML=(d.toggles||[]).map(t=>`<button class="chip" data-tg="${t.id}" aria-pressed="${!!cur.tog[t.id]}">${t.label}</button>`).join('')+(d.events||[]).map((e,i)=>`<button class="chip ev" data-ev="${i}">${e.label}${e.secs?` · ${e.secs} s`:''}</button>`).join('')};
 fireEvent=i=>{const e=cur.def.events[i];if(e.secs){if(cur.timers.some(x=>x.ev===e))return;e.on(cur);cur.timers.push({ev:e,end:cur.t+e.secs,off:e.off});log(`${e.label} for ${e.secs} s`)}else e.run(cur)};
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -4199,7 +4225,8 @@ function listing(le){
 }
 // What a step says: the language's own words where they differ.
 const sayOf=(i,j)=>LANGS[lang].say[`${i+1}.${j+1}`]||LESSONS[i].steps[j].t;
-const valOf=v=>v.replace(/\bnull\b/,LANGS[lang].nil).replace(/^hash(?=\()/,(LANGS[lang].w||{}).hash||'hash');
+// The value beside a step, written as this language writes it.
+const valOf=st=>{const L=LANGS[lang],own=(L.val||{})[`${ls.i+1}.${ls.step+1}`];return own||st.v.replace(/\bnull\b/,L.nil).replace(/^hash(?=\()/,(L.w||{}).hash||'hash').replace(/^[a-z]\w*(?= = )/,L.sigil||'$&')};
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
 let from=null; // set when a lesson or your own system sent you to one of the big systems: {to, i: that lesson} or {to, own: that system}
 let rest=null; // the lesson you left for Build or Explore: {ls, sim}
@@ -4266,7 +4293,7 @@ function setKnob(id,v){
 }
 // What a task button may do to the model.
 const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
- down:(id,v=true)=>{const n=cur.N[id];if(n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
+ down:(id,v=true)=>{const n=cur.N[id];if(!n||n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
 function lookUp(text){
  const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
  ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
@@ -4285,7 +4312,7 @@ for(const [g,o] of [[IM.geometry,20],[flapGeo,21]]){const m=new THREE.Mesh(g,new
 TL.scale.setScalar(2.3);TL.visible=false;scene.add(TL);
 const restOf=id=>{const n=cur.N[id],az=port?HP-.2:-.4,r=n.v.rad+.7;return new THREE.Vector3(n.d.x+Math.sin(az)*r,.75,n.d.z+Math.cos(az)*r)};
 function playStep(){
- const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([sayOf(ls.i,ls.step),st.v?valOf(st.v):''].join(' '));
+ const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([sayOf(ls.i,ls.step),st.v?valOf(st):''].join(' '));
  fly=st.say?{p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
 }
 function stepTrace(dt){
@@ -4313,7 +4340,7 @@ const knobBox=kb=>{
 const taskBox=list=>list.map((t,i)=>{
  const ok=ls.done.has(i);if(i>ls.done.size)return '';const bt=(k,x,c='')=>`<button class="btn ${c}" data-f="t-${k}${i}" data-do="${k}" data-i="${i}">${x}</button>`;
  const tick='<svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>',key=`${ls.i}${ls.kind}${i}`;
- const undo=ok&&t.fix&&!ls.undone.has(i)&&(!t.fix[2]||t.fix[2](cur))?bt('fix',t.fix[0]):'';
+ const undo=ok&&t.fix&&!ls.undone.has(i)&&(!t.fix[2]||t.fix[2](cur,ls.k))?bt('fix',t.fix[0]):'';
  if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>${undo?`<div class="acts late">${undo}</div>`:''}`;
  return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${undo}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
 function renderLesson(){
@@ -4334,7 +4361,7 @@ function renderLesson(){
  return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2 class="lt">${le.t}</h2>
  <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
  ${body}
- <div class="lnav">${st?`<div class="say"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st.v))}</code>`:''}</div>`:''}
+ <div class="lnav">${st?`<div class="say"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st))}</code>`:''}</div>`:''}
  <div class="nv">${ls.i||ls.st||ls.step?'<button class="btn" data-nv="-1" data-f="prev">Back</button>':'<span></span>'}<span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
 }
 function turn(d){
@@ -4621,9 +4648,12 @@ function edgeAt(e){
  return best;
 }
 stage.addEventListener('pointerdown',e=>{
- if(!bd||grab||pull||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
+ if(!bd||grab||pull||two||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
  aimAt(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
 },true);
+// A second finger means pinching: the part goes back to where it was. Gives the finger that held it.
+function dropPart(){const g=grab;if(!g)return null;grab=null;noTap=performance.now();if(g.on)rebuild();return g.pid}
+function holding(){return !!(grab||pull)}
 hd.addEventListener('pointerdown',e=>{if(!bd||!sel||e.button)return;e.preventDefault();ctl.enabled=false;pull={id:sel,pid:e.pointerId,sx:e.clientX,sy:e.clientY,on:false}});
 addEventListener('pointermove',e=>{
  const g=grab||pull;if(!g||e.pointerId!==g.pid)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<8)return;g.on=true;if(testing())stopTest('The test stopped, because you changed something.')}

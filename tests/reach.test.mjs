@@ -44,6 +44,33 @@ async function drags() {
   await ctx.close(); step('a drag moves the part under the finger');
 }
 
+// Two fingers move the camera and never a part, wherever they come down. One finger that starts on a name turns the view. The line you draw between parts leaves with the finger.
+async function fingers() {
+  const state = pg => pg.evaluate(() => { const L = window.lab, p = L.cam.position, t = L.ctl.target; return { far: p.distanceTo(t), turn: Math.atan2(p.x - t.x, p.z - t.z), spots: L.cur.nodes.map(n => [n.d.x, n.d.z, n.v.g.position.x, n.v.g.position.z].join()).join(' '), sel: L.sel }; });
+  for (const [w, h, hash, kind] of [[390, 844, '#build-4', 'bodies'], [390, 844, '#build-4', 'labels'], [390, 844, '#web', 'labels'], [740, 360, '#lesson-3', 'labels']]) {
+    const tag = `fingers ${w}×${h} ${hash} on ${kind}`, { ctx, pg } = await open(phone(w, h), hash, tag, null, url), cdp = await ctx.newCDPSession(pg); await pg.click('#play'); await still(pg, tag);
+    const send = (type, ...at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) });
+    const box = await pg.locator('#gl').boundingBox(), all = (await pg.evaluate(inPage[kind])).filter(b => !b.hidden).map(b => ({ ...b, x: b.x + (b.w || 0) / 2, y: b.y + (b.h || 0) / 2 })).filter(b => b.id !== 'u' && b.y > box.y + 20 && b.y < box.y + box.height - 20);
+    let a, b, far = 0; for (const p of all) for (const q of all) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > far && d < 260) { far = d; a = p; b = q; } }
+    const was = await state(pg), mid = [(a.x + b.x) / 2, (a.y + b.y) / 2], at = (p, k) => [mid[0] + (p.x - mid[0]) * k, mid[1] + (p.y - mid[1]) * k];
+    // The first finger already moved a bit, as real ones do.
+    await send('touchStart', at(a, 1)); await pg.waitForTimeout(60); await send('touchMove', at(a, .8)); await pg.waitForTimeout(60); await send('touchStart', at(a, .8), at(b, 1)); for (let k = .75; k > .35; k -= .1) { await send('touchMove', at(a, k), at(b, k)); await pg.waitForTimeout(30); } await send('touchEnd'); await pg.waitForTimeout(700);
+    const now = await state(pg); if (now.spots !== was.spots) no(tag, `a pinch over ${a.name} and ${b.name} moves a part`); if (!(now.far > was.far * 1.1)) no(tag, `a pinch over ${a.name} and ${b.name} doesn’t zoom out: ${was.far.toFixed(1)} → ${now.far.toFixed(1)}`); if (now.sel !== was.sel) no(tag, `a pinch selects ${now.sel}`);
+    if (kind === 'labels' && !hash.startsWith('#build')) {
+      const l = (await pg.evaluate(inPage.labels)).filter(l => !l.hidden && l.y > box.y + 20 && l.y < box.y + box.height - 40)[2], x = l.x + l.w / 2, y = l.y + l.h / 2; const hit = await pg.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.nl'), [x, y]);
+      await send('touchStart', [x, y]); for (let k = 1; k < 8; k++) { await send('touchMove', [x + k * 12, y]); await pg.waitForTimeout(25); } await send('touchEnd'); await pg.waitForTimeout(500); const then = await state(pg);
+      if (!hit || Math.abs(then.turn - now.turn) < .1) no(tag, `a finger that drags from ${l.name} doesn’t turn the view`); if (then.sel) no(tag, `it selects ${then.sel}`);
+    }
+    // After all that, one finger still does what it did.
+    await still(pg, tag); const spot = (await pg.evaluate(inPage.labels)).find(l => !l.hidden && l.y > box.y + 20 && l.y < box.y + box.height - 40), c = [spot.x + spot.w / 2, spot.y + spot.h / 2], want = await pg.evaluate(inPage.part, c); await pg.touchscreen.tap(...c); await pg.waitForTimeout(500); if ((await state(pg)).sel !== want) no(tag, `after a pinch, a tap on ${want} selects ${(await state(pg)).sel}`);
+    await ctx.close();
+  }
+  const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '#build-4', 'fingers line', null, url); await pg.click('#play'); await still(pg, 'fingers line');
+  const b = await pg.evaluate(inPage.bodies), from = b.find(x => x.name === 'Server'); await pg.mouse.click(from.x, from.y); await pg.waitForTimeout(500); const h = await pg.locator('#hd').boundingBox(), seen = () => pg.locator('#rub').isVisible();
+  await pg.mouse.move(h.x + 20, h.y + 20); await pg.mouse.down(); await pg.mouse.move(h.x + 90, h.y + 90, { steps: 5 }); await pg.waitForTimeout(100); const during = await seen(); await pg.mouse.up(); await pg.waitForTimeout(300); if (!during || await seen()) no('fingers', `the dashed line: ${during} while you pull, ${await seen()} after you let go`);
+  await ctx.close(); step('two fingers move the camera and never a part');
+}
+
 // What has the focus is on the screen, has an outline, and nothing lies over it.
 const focus = () => {
   const e = document.activeElement; if (!e || e === document.body) return { lost: true };
@@ -88,7 +115,7 @@ async function spoken() {
 async function late() {
   const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'late', null, url);
   // What you leave broken can still be repaired after the next task, and a button never offers to repair what works.
-  for (const [l, bad] of [[4, s => s.f.w > .5], [8, s => !!s.f.crash], [9, s => s.N.a.down]]) {
+  for (const [l, bad] of [[4, s => s.f.w > .5], [8, s => !!s.f.crash], [9, s => !!s.N.a && s.N.a.down]]) {
     await pg.selectOption('#ls', String(l)); await pg.click('[data-p="change"]'); const broken = () => pg.evaluate(`(${bad})(window.lab.cur)`), offered = () => pg.locator('.late [data-do="fix"]').count(); let most = 0;
     for (let k = 0; await pg.locator('.task:not(.ok)').count() && k < 12; k++) { const n = await pg.evaluate(() => window.lab.ls.done.size), b = pg.locator('.task:not(.ok) [data-do="do"],.task:not(.ok) [data-do="run"]').last(); await b.click(); await pg.waitForFunction(n => window.lab.ls.done.size > n, n, { timeout: 4000 }).catch(() => 0); await pg.waitForTimeout(400); if (!!await offered() !== (await broken() && !await pg.locator('.task.ok [data-do="fix"]').count())) no('late', `lesson ${l + 1}: ${await offered()} late undo buttons, broken: ${await broken()}`); most = Math.max(most, await offered()); }
     if (l < 9 && !most) no('late', `lesson ${l + 1}: you can’t repair what an earlier task broke`);
@@ -101,7 +128,27 @@ async function late() {
     let at = await pg.evaluate(() => `${window.lab.ls.kind} ${window.lab.ls.step}`); if (at !== 'code 0') no('late', `lesson ${l + 1}: a double click on “Read the code” lands on ${at}`);
     await pg.waitForTimeout(400); for (let k = 0; k < 3; k++) await pg.click('[data-nv="1"]'); at = await pg.evaluate(() => window.lab.ls.step); if (at !== 3) no('late', `lesson ${l + 1}: three quick clicks on “Next step” lead to step ${at + 1}`);
   }
-  await ctx.close(); step('what a task broke can be repaired later, and a double click counts once');
+  // A switch can take away the part that an undo button repairs. The button then leaves, or at least does no harm.
+  for (const [l, knob, part] of [[5, 'later', 'wk'], [9, 'shared', 'store']]) {
+    await pg.selectOption('#ls', String(l)); await pg.click('[data-p="change"]');
+    for (let k = 0; await pg.locator('.task:not(.ok)').count() && k < 12; k++) { const n = await pg.evaluate(() => window.lab.ls.done.size); await pg.locator('.task:not(.ok) [data-do="do"],.task:not(.ok) [data-do="run"]').last().click(); await pg.waitForFunction(n => window.lab.ls.done.size > n, n, { timeout: 4000 }).catch(() => 0); await pg.waitForTimeout(400); }
+    const undo = () => pg.locator('[data-do="fix"]').count(); if (!await undo()) no('late', `lesson ${l + 1}: no undo button at the end`); await pg.locator(`[data-kb="${knob}"]`).first().click(); await pg.waitForTimeout(500);
+    if (await pg.evaluate(id => !!window.lab.cur.N[id], part)) no('late', `lesson ${l + 1}: the switch leaves ${part}`); if (await undo()) no('late', `lesson ${l + 1}: still offers to repair a part that is gone`);
+  }
+  // In Explore too. Every other test clicks “Controls” once.
+  await pg.setViewportSize({ width: 1280, height: 720 }); await pg.evaluate(() => { location.hash = '#web'; }); await pg.waitForTimeout(900); await pg.click('[data-ex="0"]'); await pg.waitForTimeout(500); await pg.locator('#ctl').dblclick(); await pg.waitForTimeout(400);
+  if (!await pg.evaluate(() => window.lab.cur.N.cache.down && document.body.classList.contains('ctrls'))) no('late', 'a double click on “Controls” also presses what comes up under it');
+  await pg.evaluate(() => window.lab.pick('app')); await pg.waitForTimeout(400); await pg.locator('[data-act="fail"]').dblclick(); await pg.waitForTimeout(300); if (!await pg.evaluate(() => window.lab.cur.N.app.down)) no('late', 'a double click on “Break it” breaks and repairs');
+  await pg.waitForTimeout(400); await pg.click('[data-act="revive"]'); await pg.waitForTimeout(400); const n0 = await pg.evaluate(() => window.lab.cur.N.app.n); for (let k = 0; k < 3; k++) await pg.click('[data-act="plus"]'); if (await pg.evaluate(() => window.lab.cur.N.app.n) !== n0 + 3) no('late', 'three quick clicks on + don’t add three');
+  await ctx.close();
+  // On a phone the explanation of an experiment is behind the sheet. The button says so, until you reset.
+  for (const [w, h] of [[360, 640], [740, 360]]) {
+    const { ctx, pg } = await open(phone(w, h), '#web', `late ${w}×${h}`, null, url), says = () => pg.textContent('#guide'); if (await says() !== 'Guide') no('late', `the button starts as “${await says()}”`);
+    await pg.tap('#guide'); await pg.waitForTimeout(450); if (/ouble/.test(await pg.textContent('#pbody > .note'))) no('late', 'a phone asks for a double tap'); await pg.tap('[data-ex="0"]'); await pg.waitForTimeout(900); if (await says() !== 'What’s happening?') no('late', `${w}×${h}: after Run, the button says “${await says()}”`);
+    await pg.tap('#guide'); await pg.waitForTimeout(500); const r = await pg.evaluate(() => { const b = document.querySelector('.exd').getBoundingClientRect(); return [b.top, b.bottom, innerHeight]; }); if (!(r[0] > 0 && r[0] < r[2] - 60)) no('late', `${w}×${h}: the explanation is out of view: ${r}`);
+    await pg.keyboard.press('Escape'); await pg.evaluate(() => document.getElementById('reset').click()); if (await says() !== 'Guide') no('late', 'after Reset, the button still talks about the experiment'); await ctx.close();
+  }
+  step('what a task broke can be repaired later, and a double click counts once');
 }
 
 // Every task can be finished with only its own buttons, also after undoing the one before. An undo button leaves once it’s used.
@@ -166,6 +213,6 @@ async function solid() {
   await ctx.close(); step(`${holes.length} objects have no holes`);
 }
 
-const only = process.env.ONLY, all = { unstuck, taps, drags, keys, spoken, late, steady, side, solid }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
+const only = process.env.ONLY, all = { unstuck, taps, drags, fingers, keys, spoken, late, steady, side, solid }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
 await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const k = queue.shift(), t = Date.now(); await all[k](); if (process.env.SHOW) step(`(${k}: ${Math.round((Date.now() - t) / 1000)} s)`); } }));
 await finish();

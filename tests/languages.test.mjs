@@ -22,11 +22,11 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
     for (const n of WITH_CODE) {
       await pg.selectOption('#ls', String(n - 1));
       const r = await pg.evaluate(() => {
-        const $ = q => document.querySelector(q), lines = () => [...document.querySelectorAll('.code .cl')].map(e => e.textContent), o = { seen: [], says: [], dark: [] };
+        const $ = q => document.querySelector(q), lines = () => [...document.querySelectorAll('.code .cl')].map(e => e.textContent), o = { seen: [], says: [], dark: [], vals: [] };
         $('[data-p="code"]').click(); o.code = lines();
         for (let i = 1; ; i++) {
           const on = [...document.querySelectorAll('.cl.on')].map(e => +e.dataset.ln); o.seen.push(...on); if (!on.length) o.dark.push(i);
-          o.says.push($('.say').innerText);
+          o.says.push($('.say').innerText); const v = $('.say code[class=""],.say > code')?.textContent; if (v) o.vals.push(v);
           if (!$('[data-nv="1"]').innerText.includes('Next step')) break;
           $('[data-nv="1"]').click();
         }
@@ -37,6 +37,8 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
       });
       const tag = `${LANGS[id]} lesson ${n}`, text = [r.code, r.flipped || [], r.says, r.recap].flat().join('\n');
       codes[id + n] = r.code.join('\n'); if (r.flipped) codes[id + n + '*'] = r.flipped.join('\n');
+      // A value beside a step, such as “user_id = 7”, has the name it has in this language's code.
+      for (const v of r.vals) { const name = /^([$a-z][\w$.]*(?:->\w+|\(\))?) = /.exec(v); if (name && !codes[id + n].includes(name[1])) errors.push(`[${tag}] “${v}”: there is no ${name[1]} in the code`); }
       if (/¤|undefined|NaN/.test(text)) errors.push(`[${tag}] stray text`);
       if (!r.marks && n !== 5) errors.push(`[${tag}] "Change it" marks no line`);
       if (r.flipped && (!r.marks2 || codes[id + n] === codes[id + n + '*'])) errors.push(`[${tag}] the switch does not change the code`);

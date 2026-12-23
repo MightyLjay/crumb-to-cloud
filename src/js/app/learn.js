@@ -15,7 +15,8 @@ function listing(le){
 }
 // What a step says: the language's own words where they differ.
 const sayOf=(i,j)=>LANGS[lang].say[`${i+1}.${j+1}`]||LESSONS[i].steps[j].t;
-const valOf=v=>v.replace(/\bnull\b/,LANGS[lang].nil).replace(/^hash(?=\()/,(LANGS[lang].w||{}).hash||'hash');
+// The value beside a step, written as this language writes it.
+const valOf=st=>{const L=LANGS[lang],own=(L.val||{})[`${ls.i+1}.${ls.step+1}`];return own||st.v.replace(/\bnull\b/,L.nil).replace(/^hash(?=\()/,(L.w||{}).hash||'hash').replace(/^[a-z]\w*(?= = )/,L.sigil||'$&')};
 const langList=()=>Object.keys(LANGS).map(id=>`<option value="${id}" ${id===lang?'selected':''}>${LANGS[id].name}</option>`).join('');
 let from=null; // set when a lesson or your own system sent you to one of the big systems: {to, i: that lesson} or {to, own: that system}
 let rest=null; // the lesson you left for Build or Explore: {ls, sim}
@@ -82,7 +83,7 @@ function setKnob(id,v){
 }
 // What a task button may do to the model.
 const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
- down:(id,v=true)=>{const n=cur.N[id];if(n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
+ down:(id,v=true)=>{const n=cur.N[id];if(!n||n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
 function lookUp(text){
  const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
  ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
@@ -101,7 +102,7 @@ for(const [g,o] of [[IM.geometry,20],[flapGeo,21]]){const m=new THREE.Mesh(g,new
 TL.scale.setScalar(2.3);TL.visible=false;scene.add(TL);
 const restOf=id=>{const n=cur.N[id],az=port?HP-.2:-.4,r=n.v.rad+.7;return new THREE.Vector3(n.d.x+Math.sin(az)*r,.75,n.d.z+Math.cos(az)*r)};
 function playStep(){
- const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([sayOf(ls.i,ls.step),st.v?valOf(st.v):''].join(' '));
+ const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([sayOf(ls.i,ls.step),st.v?valOf(st):''].join(' '));
  fly=st.say?{p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
 }
 function stepTrace(dt){
@@ -129,7 +130,7 @@ const knobBox=kb=>{
 const taskBox=list=>list.map((t,i)=>{
  const ok=ls.done.has(i);if(i>ls.done.size)return '';const bt=(k,x,c='')=>`<button class="btn ${c}" data-f="t-${k}${i}" data-do="${k}" data-i="${i}">${x}</button>`;
  const tick='<svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg>',key=`${ls.i}${ls.kind}${i}`;
- const undo=ok&&t.fix&&!ls.undone.has(i)&&(!t.fix[2]||t.fix[2](cur))?bt('fix',t.fix[0]):'';
+ const undo=ok&&t.fix&&!ls.undone.has(i)&&(!t.fix[2]||t.fix[2](cur,ls.k))?bt('fix',t.fix[0]):'';
  if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>${undo?`<div class="acts late">${undo}</div>`:''}`;
  return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${undo}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
 function renderLesson(){
@@ -150,7 +151,7 @@ function renderLesson(){
  return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2 class="lt">${le.t}</h2>
  <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
  ${body}
- <div class="lnav">${st?`<div class="say"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st.v))}</code>`:''}</div>`:''}
+ <div class="lnav">${st?`<div class="say"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st))}</code>`:''}</div>`:''}
  <div class="nv">${ls.i||ls.st||ls.step?'<button class="btn" data-nv="-1" data-f="prev">Back</button>':'<span></span>'}<span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
 }
 function turn(d){

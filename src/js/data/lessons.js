@@ -36,6 +36,7 @@ const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
 const ROWS=n=>n>=1e6?`${Math.round(n/1e6)} million`:n>=1e4?Math.round(n/1e3)+',000':Math.round(n).toLocaleString('en-US');
 const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
 const GROUPS=[[0,'Grow a shop'],[9,'Go further']]; // the headings in the lesson picker, and the lesson each one starts at
+const isDown=id=>s=>!!s.N[id]&&s.N[id].down;
 const calm=s=>s.err<.005&&s.nodes.every(n=>n.q||n.util<=1);
 
 const LESSONS=[
@@ -72,7 +73,7 @@ const LESSONS=[
  try:[{t:'Try the obvious fix: buy a bigger server.',b:'Make it 2× bigger',run:a=>{a.s.N.app.capMul=2},ok:s=>s.N.app.capMul>1&&s.N.app.util<1,
    then:'That’s **vertical scaling**: the same server with more power. It works until there’s no bigger machine to buy.'},
   {t:'Now break that one server.',b:'Break the server',run:a=>a.down('app'),ok:s=>s.N.app.down&&s.err>.9,
-   then:'No server, no shop. One part that takes everything down is a **single point of failure**.||Several servers would solve both problems. But then who decides which server gets each request? That’s the code in the next part.',fix:['Repair it',a=>a.down('app',false)]}],
+   then:'No server, no shop. One part that takes everything down is a **single point of failure**.||Several servers would solve both problems. But then who decides which server gets each request? That’s the code in the next part.',fix:['Repair it',a=>a.down('app',false),isDown('app')]}],
  steps:[
   {at:'lb',t:'Meet the **load balancer**. It shares the requests out between your servers, so first it needs a list of them.'},
   {at:'lb',t:'`turn` counts requests, so it knows whose turn it is.',v:'turn = 0'},
@@ -121,7 +122,7 @@ const LESSONS=[
   {t:'Set it to 60, then change the price of the mug from 9 to 12. Watch the cache.',b:'Change the price',run:a=>{if(a.k.ttl<60)a.set('ttl',60);a.s.f.old=a.k.ttl},ok:s=>s.f.old>0,
    then:'The database says 12, but the cache still says 9 until the copy runs out. Less work, older data: that’s a **trade-off**.||A trade-off means you gain one thing and pay with another. A longer TTL saves more work, but visitors see the old price for longer.'},
   {t:'Break the cache. What happens to the database?',b:'Break the cache',run:a=>a.down('cache'),ok:s=>s.N.cache.down&&s.N.db.util>1,
-   then:'All the traffic lands on the database at once. The cache made you fast, and now you depend on it.',fix:['Bring it back',a=>a.down('cache',false)]}],
+   then:'All the traffic lands on the database at once. The cache made you fast, and now you depend on it.',fix:['Bring it back',a=>a.down('cache',false),isDown('cache')]}],
  recap:{key:'Don’t work out the same answer twice. Keep a copy.',cost:'Copies go out of date. A product description can be a minute old; a bank balance can’t.',
   words:[['Cache','a small, fast store for recent answers'],['Cache hit','the answer was there'],['Cache miss','it wasn’t, so you ask the database'],['TTL (time to live)','how long to keep a copy'],['Trade-off','you gain one thing and pay with another']],
   real:'Redis is the usual choice. This pattern is called cache-aside, and you’ll meet it in a lot of backends.'}},
@@ -179,7 +180,7 @@ const LESSONS=[
    then:'You read from a replica that didn’t have the copy yet.||A common fix: for a few seconds after someone buys, read *their* orders from the primary.'}],
  recap:{key:'Many can read at once. Only one place writes.',cost:'Replicas are a moment behind, and they don’t help with writes.||So someone may not see their own change yet.',
   words:[['Primary','the one database that accepts changes'],['Replica','a copy that answers reads'],['Replication lag','how far the copies are behind'],['SQL','the language most databases understand']],
-  real:'PostgreSQL and MySQL have this built in. Most cloud databases let you add a replica in a few clicks.'}},
+  real:'PostgreSQL and MySQL have the copying built in. Most cloud databases let you add a replica in a few clicks.'}},
 
 {t:'Do it later',stat:'lat',star:['q','wk'],full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
@@ -187,7 +188,7 @@ const LESSONS=[
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
  intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
  try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
-  then:'Nobody can buy a mug, because an *email* can’t be sent. The order is urgent. The email isn’t.',fix:['Repair it',a=>a.down('mail',false)]}],
+  then:'Nobody can buy a mug, because an *email* can’t be sent. The order is urgent. The email isn’t.',fix:['Repair it',a=>a.down('mail',false),isDown('mail')]}],
  steps:[
   {go:'u>app',say:'POST /orders: 1 mug',t:'Someone buys a mug. POST means “here is something new”, and the order travels inside the request.'},
   {go:'app>db>app',say:'save: 1 mug',t:'Save the order. This has to happen now, so the code waits until it’s done.',v:'order = { id: 981, item: "Mug" }'},
@@ -200,7 +201,7 @@ const LESSONS=[
  tasks:[{t:'Turn the switch off and watch Avg latency.',b:'Do it for me',run:a=>a.set('later',false),ok:(s,k)=>!k.later&&s.avg>700,
    then:'Every customer waits for the email again. One line decides who waits: the customer or a worker.'},
   {t:'Turn it back on, then stop all the workers. Watch the belt.',b:'Stop the workers',run:a=>{a.set('later',true);a.down('wk')},ok:(s,k)=>k.later&&s.N.wk.down&&s.N.q.bl>400&&s.err<.01,
-   then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>a.down('wk',false)]}],
+   then:'Parcels pile up, but customers still get their answer. Nothing is lost: the jobs wait.||Start the workers again, and add a few more to clear the pile faster.',fix:['Start them again',a=>a.down('wk',false),isDown('wk')]}],
  recap:{key:'Answer first. Do the slow work later.',cost:'“Later” can be minutes if the pile gets long.||And a job that’s tried again may run twice, so make sure that does no harm.',
   words:[['Queue','a waiting line for jobs'],['Worker','a separate program that does the jobs'],['Asynchronous','carrying on without waiting for the result'],['Retry','trying a failed job again']]}},
 
@@ -251,7 +252,7 @@ const LESSONS=[
  tasks:[{t:'Find the shard for your name. Then change the number of shards and look again.',b:'Do it for me',run:a=>{a.look('ana');a.set('n',a.k.n===4?3:4);a.look('ana')},ok:(s,k,l)=>l.asked.size>1,
    then:'With another number of shards, the same name often lands somewhere else. So adding a shard means moving data.||**Consistent hashing** is a cleverer rule that moves only a little of it.'},
   {t:'A superstar opens a fan shop, and all its orders count as one customer.',b:'Let the fans in',run:a=>{a.s.f.hot=1},ok:s=>s.f.hot&&s.N.a.util>1,
-   then:'Shard A is red while the others are bored. One very busy customer is called a **hot key**.||More shards don’t help: all those orders still land on A. It needs its own solution.',fix:['Send the fans home',a=>{a.s.f.hot=0}]}],
+   then:'Shard A is red while the others are bored. One very busy customer is called a **hot key**.||More shards don’t help: all those orders still land on A. It needs its own solution.',fix:['Send the fans home',a=>{a.s.f.hot=0},s=>!!s.f.hot]}],
  recap:{key:'When one database can’t take the writes, split the customers between several.',cost:'Anything that needs all customers, like “total sales today”, now has to ask every shard.||It’s the last step, not the first: a cache and replicas are much simpler.',
   words:[['Shard','a database that holds a part of the data'],['Hash','a rule that turns text into a number, always the same one'],['Hot key','one customer or item that gets most of the traffic'],['Consistent hashing','a rule that moves little data when you add a shard']],
   real:'MongoDB, Cassandra and Vitess (for MySQL) shard for you. Our `hash` is about the simplest one that works; real ones mix the letters better.'}},
@@ -316,9 +317,9 @@ const LESSONS=[
  tasks:[{t:'Turn the switch off, so every server keeps its own list again.',b:'Do it for me',run:a=>{if(a.k.n<2)a.set('n',3);a.set('shared',false)},hold:1.5,ok:(s,k)=>!k.shared&&k.n>1&&s.err>.3,
    then:'A click that lands on another server ends at the login page. The code still works on your laptop, because there you have only one server.'},
   {t:'Turn it on again and break server A. Guess first: who gets logged out?',b:'Do it for me',run:a=>{if(a.k.n<2)a.set('n',3);a.set('shared',true);a.tr(350);a.down('a')},hold:2,ok:(s,k)=>k.shared&&s.N.a.down&&s.err<.01,
-   then:'Nobody: the list isn’t in server A, so another server carries on. Servers like these are **stateless**, and you can add, restart or lose one at any time.',fix:['Repair it',a=>a.down('a',false),s=>!!s.N.a&&s.N.a.down]},
+   then:'Nobody: the list isn’t in server A, so another server carries on. Servers like these are **stateless**, and you can add, restart or lose one at any time.',fix:['Repair it',a=>a.down('a',false),isDown('a')]},
   {t:'Now break the session store.',b:'Break it',run:a=>{if(!a.k.shared)a.set('shared',true);a.down('a',false);a.down('store')},hold:1,ok:s=>!!s.N.store&&s.N.store.down&&s.err>.9,
-   then:'Everyone is logged out at once. You moved the list to one place, so that place needs a spare copy in real life.',fix:['Repair it',a=>a.down('store',false)]}],
+   then:'Everyone is logged out at once. You moved the list to one place, so that place needs a spare copy in real life.',fix:['Repair it',a=>a.down('store',false),isDown('store')]}],
  recap:{key:'Let the servers forget. Keep what they must remember in one place they all share.',cost:'Every request now asks the session store first, and nobody can use their account when it’s down.||Another way is a signed token (often a **JWT**): the browser carries who you are, and the server only checks the signature. That needs no store, but logging someone out early gets harder.',
   words:[['Session','one visitor’s time on your site, from logging in to logging out'],['Session id','the long random number that stands for it'],['Cookie','a small note the browser keeps and sends with every request'],['Stateless','keeps nothing between two requests'],['401','the answer for “I don’t know who you are”']],
   real:'Redis is a common session store. In the cookie, `httpOnly` hides the number from scripts on the page, and `secure` sends it only over an encrypted connection. For the passwords, use a hash made for that, such as Argon2id.'}},
@@ -354,7 +355,7 @@ const LESSONS=[
   {t:'Leave it off, and go back to 1,000 orders.',b:'Do it for me',run:a=>{a.set('ix',false);a.set('rows',1e3);a.tr(400)},hold:1,ok:(s,k)=>!k.ix&&k.rows===1e3&&s.err<.01,
    then:'Without an index, and nobody notices. That’s the trap: it’s fine on the first day, and gets slow just when the shop is a success.'},
   {t:'Index on, 10 million orders, and 8 other indexes “just in case”. Then start the sale: 2,400 new orders a second.',b:'Do it for me',run:a=>{a.set('ix',true);a.set('rows',1e7);a.set('more',8);a.s.f.sale=1;a.tr(3000)},hold:1.5,ok:(s,k)=>k.ix&&k.rows===1e7&&k.more===8&&s.f.sale&&s.N.tbl.util>1,also:['Only start the sale',a=>{a.s.f.sale=1;a.tr(3000)}],
-   then:'Every new order goes into the table and into all 9 indexes, so now saving is the slow part. Make an index for a question you really ask, not for every column.',fix:['Drop the 8 others',a=>a.set('more',0)]}],
+   then:'Every new order goes into the table and into all 9 indexes, so now saving is the slow part. Make an index for a question you really ask, not for every column.',fix:['Drop the 8 others',a=>a.set('more',0),(s,k)=>k.more>0]}],
  recap:{key:'Don’t read everything to find one thing. Keep a sorted list of where things are.',cost:'An index takes space, and every new row has to be added to it. So you make a few, for the questions you ask most.',
   words:[['Row','one entry in a table, such as one order'],['Index','a sorted list that says where each row is'],['Full scan','reading the whole table to find a few rows'],['SQL','the language you ask most databases questions in']],
   real:'Put `EXPLAIN` in front of a question and the database tells you how it will search. In PostgreSQL, “Seq Scan” on a big table means it reads everything.'}},
@@ -394,8 +395,8 @@ const LESSONS=[
   {t:'Now be very strict: 10 a minute.',b:'Do it for me',run:a=>{a.s.f.many=0;a.set('max',10)},hold:1.5,ok:(s,k)=>k.max===10&&!s.f.many&&s.err>.2,
    then:'The script is stopped, but so are your best customers. Opening a few pages quickly takes more than 10 requests.||People who share one connection, such as a school or an office, often share one IP address too. So leave plenty of room.'},
   {t:'Set it to 100. Then let 5,000 computers attack at the same time.',b:'Do it for me',run:a=>{a.set('max',100);a.s.f.many=1},also:['Only start the attack',a=>{a.s.f.many=1}],hold:1.5,ok:(s,k)=>k.max===100&&s.f.many&&s.err>.5,
-   then:'Each of them stays under the limit, so nobody is stopped. That’s a **DDoS attack**, and it takes a CDN or cloud provider, big enough to absorb it, to stop one.',fix:['End the attack',a=>{a.s.f.many=0}]}],
+   then:'Each of them stays under the limit, so nobody is stopped. That’s a **DDoS attack**, and it takes a CDN or cloud provider, big enough to absorb it, to stop one.',fix:['End the attack',a=>{a.s.f.many=0},s=>!!s.f.many]}],
  recap:{key:'Decide how much one visitor may ask for, and say no early.',cost:'A limit that’s too low annoys real people, and one that’s too high stops nobody. Start generous, and look at who gets refused.',
   words:[['Rate limiting','only so many requests per visitor per minute'],['Middleware','code that every request passes through first'],['IP address','the number of an internet connection'],['429','the answer for “too many requests”'],['DDoS','an attack from thousands of computers at once']],
-  real:'If the program stops right between the two calls to the cache, that counter never disappears. So real limiters count and set the time in one step. And behind a load balancer, everyone seems to have the load balancer’s address: you have to tell your server to use the one it passes along.'}}
+  real:'Counting and starting the clock should be one step. Otherwise, a program that stops right in between leaves a counter that never disappears. And behind a load balancer, everyone seems to have the load balancer’s address: you have to tell your server to use the one it passes along.'}}
 ];

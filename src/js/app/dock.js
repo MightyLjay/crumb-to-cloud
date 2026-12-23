@@ -10,15 +10,17 @@ function setPlay(v){G.play=v;$('play').innerHTML=v?pauseI:playI;$('play').setAtt
 setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. Press play to run the simulation.');
 $('play').onclick=()=>setPlay(!G.play);
 const setSpeed=v=>{G.speed=v;$('spd').textContent=`Speed ${v}×`},setDaily=v=>{G.daily=v;$('daily').setAttribute('aria-pressed',v)};
-const quiet=()=>{setDaily(false);setAuto(false);setSpeed(1)}; // every button under Controls back to how it was
+const quiet=()=>{setDaily(false);G.hand=false;setAuto(false);setSpeed(1)}; // every button under Controls back to how it was
 $('spd').onclick=()=>setSpeed(G.speed===1?2:G.speed===2?4:1);
 $('spike').onclick=()=>spike(cur);
 $('daily').onclick=()=>{setDaily(!G.daily);log(G.daily?'Daily cycle on: one simulated day every 2 minutes at 1×':'Daily cycle off')};
 setAuto=v=>{G.auto=v;$('auto').setAttribute('aria-pressed',v)};
-$('auto').onclick=()=>{setAuto(!G.auto);log(G.auto?'Autoscaling on: scales out above 75% busy, new instances need about 8 s to boot':'Autoscaling off')};
+$('auto').onclick=()=>{G.hand=!G.auto;setAuto(G.hand);log(G.auto?'Autoscaling on: scales out above 75% busy, new instances need about 8 s to boot':'Autoscaling off')};
 $('reset').onclick=()=>{quiet();resetScene();log('Reset')};
 $('ctl').onclick=()=>{const on=document.body.classList.toggle('ctrls');$('ctl').setAttribute('aria-expanded',on)};
 $('guide').onclick=()=>{if($('panel').classList.contains('open')){closeSheet();return}sheet(true);if(byKey)giveBack({f:''})};
+// The second click of a double click doesn't count for the button that has just come up in the same place.
+$('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&slipped(e,b,b.id||b.dataset.tg||b.dataset.ev)){e.preventDefault();e.stopPropagation()}},true);
 renderChips=()=>{const d=cur.def;$('evs').innerHTML=(d.toggles||[]).map(t=>`<button class="chip" data-tg="${t.id}" aria-pressed="${!!cur.tog[t.id]}">${t.label}</button>`).join('')+(d.events||[]).map((e,i)=>`<button class="chip ev" data-ev="${i}">${e.label}${e.secs?` · ${e.secs} s`:''}</button>`).join('')};
 fireEvent=i=>{const e=cur.def.events[i];if(e.secs){if(cur.timers.some(x=>x.ev===e))return;e.on(cur);cur.timers.push({ev:e,end:cur.t+e.secs,off:e.off});log(`${e.label} for ${e.secs} s`)}else e.run(cur)};
 $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;

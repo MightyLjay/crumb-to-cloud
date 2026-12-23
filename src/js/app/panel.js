@@ -22,7 +22,7 @@ function settle(){
 }
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
- const h=heldIn();drawPanel();giveBack(h);keepPlace();
+ const h=heldIn();drawPanel();renderGuide();giveBack(h);keepPlace();
  const bar=$('pbody').querySelector('.lnav');$('panel').style.scrollPaddingBottom=bar?bar.offsetHeight+10+'px':''; // what gets the focus must not end up behind the bar
 }
 // Keeps the marked line of code in view.
@@ -42,18 +42,18 @@ function drawPanel(){
  if(!n){
   const [lead,rest]=(d.sum.includes('||')?d.sum:d.sum.replace('. ','.||')).split('||');
   b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>${d.waits?waitChart()+waitList()+waitMore():''}
-  ${d.exps?`<h3>${d.tryit||'Break something'}</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}" data-f="ex${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${md(x.d)}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
+  ${d.exps?`<h3>${d.tryit||'Break something'}</h3>${d.exps.map((x,i)=>`<button class="exi" data-ex="${i}" data-f="ex${i}">${x.t}<span>${cur.exp===i?'Run again':'Run'}</span></button>${cur.exp===i?`<p class="exd">${md(aboutExp(x))}</p>`:''}`).join('')}`:''}${d.hint?`<p class="note">${d.hint}</p>`:''}
   ${fold('how','How it works',`${rest?`<p>${rest}</p>`:''}<ol class="flow">${d.flow.map(x=>`<li>${x}</li>`).join('')}</ol>`)}
-  ${wordFold(d.sum,d.flow,(d.exps||[]).map(x=>[x.t,x.d]).flat(),d.hint)}
+  ${wordFold(d.sum,d.flow,(d.exps||[]).map(x=>[x.t,x.d,x.alt?x.alt.d:'']).flat(),d.hint)}
   ${(d.folds||[]).map(f=>fold(...f)).join('')}
   ${fold('key','What the letters mean',`<p>${d.key||'The letters are requests: more traffic, more letters. Green ones are background jobs, pink ones are copies going to a replica, and red ones failed.'}</p>`)}
-  <p class="note">${stack.length?'Tap a part to learn about it.':'Tap a part to learn about it. '+(scId==='server'?'':'Double-tap to look inside.')} Drag to turn the view.</p>`;
+  <p class="note">${stack.length?'Tap a part to learn about it.':scId==='server'?'Tap a part to learn about it.':mobile()?'Tap a part to learn about it, or to look inside.':'Tap a part to learn about it. Double-click it to look inside.'} Drag to turn the view.</p>`;
   updWaits();return;
  }
  const multi=!ls&&many(n),x=!ls&&cur.exp!=null&&d.exps[cur.exp];
  const sec=(h,k)=>{const t=getI(n,k);return t?`<h3>${h}</h3><p>${t}</p>`:''};
  b.innerHTML=`<button class="btn back" data-act="ov" data-f="a-ov">${ls?'← Back to the lesson':'← Back'}</button>
- <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${x.d}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
+ <h2>${n.name}</h2>${x?`<p class="exd"><b>${x.t}.</b> ${aboutExp(x)}</p>`:''}${n.like?`<p class="like"><b>Works like ${n.like[0]}.</b> ${n.like[1]}</p>`:''}
  ${tracing()?sec('What it does','what'):`<div class="ubar"><i id="st-bar"></i></div><p class="note" id="st-note"></p>
  <div class="acts">
   ${multi?`<div class="stepper" role="group" aria-label="Instances"><button data-act="minus" data-f="a-minus" aria-label="Remove an instance">−</button><output id="st-n">${n.n}</output><button data-act="plus" data-f="a-plus" aria-label="Add an instance">+</button></div>`:''}
@@ -98,11 +98,17 @@ function act(a){
  if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one left: use Break it instead')}
  if(a==='fail'){n.down=true;log(`${n.name} failed`)}
  if(a==='revive'){n.down=false;if(n.hit0!=null){n.warm=0;log(`${n.name} is back, but empty: hit rate is warming up`)}else log(`${n.name} is back`)}
- if(a==='inside'){if(mobile())sheet(false);zoomIn(n);return}
+ if(a==='inside'){if(mobile()){sheet(false);if(byKey)n.v.el.focus({preventScroll:true})}zoomIn(n);return} // the closed sheet can't keep the focus
  renderPanel();
 }
-$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){closeSheet();return}if(!bd&&slipped(e,b,b.dataset.f+b.textContent))return;
  if(b.dataset.ex!=null&&!ls&&!bd){runExp(+b.dataset.ex);return}if(b.dataset.act&&!bd)act(b.dataset.act)});
-// An experiment starts from the usual traffic, because its text describes what happens then.
-function runExp(i){const x=cur.def.exps[i];resetScene();cur.exp=i;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d)d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
+// alt: {id: a switch that the text asks you to flip, off: if it's about turning it off, d: what to say when you run it like that}.
+const aboutExp=x=>cur.flipped?x.alt.d:x.d;
+// An experiment starts from the usual traffic, because its text describes what happens then. A switch it told you to flip stays that way, and so does autoscaling if you turned it on yourself.
+function runExp(i){
+ const x=cur.def.exps[i],a=x.alt,on=a&&(a.id==='auto'?!!G.hand:!!cur.tog[a.id]);resetScene();setAuto(!!G.hand);if(a&&a.id!=='auto'){cur.tog[a.id]=on;renderChips()}
+ cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d)d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
+// While an experiment runs, the button that opens the guide says what's behind it: the explanation.
+function renderGuide(){const b=$('guide'),on=cur.exp!=null,t=on?'What’s happening?':'Guide';if(b.textContent!==t){b.textContent=t;b.classList.toggle('tell',on)}}
 function resetScene(){const def=cur.def,par=cur.parent;setDaily(false);cur=buildSim(def,cur.base);cur.parent=par;sel=null;buildScene(cur);afterSwap()}

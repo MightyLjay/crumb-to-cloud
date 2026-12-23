@@ -1,4 +1,4 @@
-LANGS.rb={name:'Ruby',c:'#',kw:'class def end do return if rescue true nil',nil:'nil',
+LANGS.rb={name:'Ruby',c:'#',kw:'class def end do return if rescue true nil',val:{'10.5':'session id = "9f3c7ab2…"','10.10':'user_id = 7'},nil:'nil',
  w:{turn:'$turn',fetch:'Faraday.get',hash:'hash_of','max-age':'expires_in'},
  code:[
 k=>`# config/routes.rb

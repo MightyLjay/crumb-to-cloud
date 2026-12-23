@@ -97,7 +97,7 @@ app:{title:'Inside one app server',
  hook:s=>{s.N.dbx.latMul=s.tog.sq?4:1},
  exps:[
   {t:'Slow queries',d:'Each query holds a connection 4× longer, so the pool runs dry: requests queue for a connection and time out, while the CPU looks idle.',run:s=>{s.tog.sq=true;renderChips();select('pool')}},
-  {t:'Cache unreachable',d:'Every read becomes a database query and the connection pool overloads.',run:s=>{s.N.ca.down=true;select('pool')}}]},
+  {t:'Cache unreachable',d:'Every read becomes a database query, so the connection pool is more than twice as busy. It just copes. Push the traffic up a little and requests start to fail.',run:s=>{s.N.ca.down=true;select('pool')}}]},
 cdn:{title:'Inside the CDN',
  sum:'Tiered caching: an edge server near the viewer, then a regional shield, then your origin. Each layer catches most of what the one before missed.',
  flow:['The viewer reaches the nearest point of presence through anycast or DNS.','The edge cache serves a hit or asks the regional shield.','The shield collapses many edges’ misses into one request to origin.'],

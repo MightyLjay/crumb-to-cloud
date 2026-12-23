@@ -70,6 +70,33 @@ await Promise.all([
     }
     step(`${n} situations: Answered agrees with single requests`);
   })(),
+  (async () => { // what the texts of the experiments claim, and the switches they ask you to flip
+    const { pg } = await open(DESK, '#web', 'claims', null, url), at = async h => { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(700); };
+    // Runs an experiment and gives the numbers at these seconds: {ok, and for every part how busy it is, what it gets and what it refuses}.
+    const run = (i, ...secs) => pg.evaluate(([i, secs]) => { const L = window.lab; L.run(i); L.G.play = false; const out = []; for (let k = 1; k <= Math.max(...secs) * 10; k++) { L.tick(L.cur, .1); if (secs.includes(k / 10)) out.push({ ok: 1 - L.cur.err, ...Object.fromEntries(L.cur.nodes.map(n => [n.id, { util: n.util, in: n.in, drop: n.drop / Math.max(1, n.in), down: n.down }])) }); } return out; }, [i, secs]);
+    const told = () => pg.evaluate(() => { window.lab.pick(null); return document.querySelector('.exd').textContent; }), flip = id => pg.evaluate(id => document.getElementById(id) ? document.getElementById(id).click() : document.querySelector(`[data-tg="${id}"]`).click(), id);
+    const claim = (what, ok, ...seen) => { if (!ok) no('claims', `${what}: ${seen.map(x => typeof x === 'number' ? x.toFixed(2) : x).join(', ')}`); };
+    // The web app
+    let [a, b] = await run(1, 6, 13); claim('without autoscaling the whole spike hurts', a.ok < .8 && a.app.util > 2, a.ok); await flip('auto'); [a, b] = await run(1, 6, 13); claim('with autoscaling, the second half of the spike is fine', a.ok < .8 && b.ok > .95, a.ok, b.ok); claim('the text knows autoscaling is on', /need about 8 s/.test(await told()), await told());
+    await run(3, 1); [a] = await run(0, 2); claim('autoscaling you turned on stays on', await pg.getAttribute('#auto', 'aria-pressed') === 'true'); await flip('auto'); await run(3, 1); await run(0, 2); claim('autoscaling of an experiment ends with it', await pg.getAttribute('#auto', 'aria-pressed') === 'false');
+    [a, b] = await run(2, 5, 14); claim('6 in 100 are writes', Math.abs(a.ok - .94) < .005 && b.ok > .999, a.ok, b.ok); await flip('fo'); [a, b] = await run(2, 5, 40); claim('without failover the outage stays', a.db.down && b.db.down && Math.abs(b.ok - .94) < .005, b.ok); claim('the text knows failover is off', /nobody takes over/.test(await told()), await told());
+    await flip('reset'); claim('Reset turns failover on again', await pg.getAttribute('[data-tg="fo"]', 'aria-pressed') === 'true');
+    // Shards
+    await at('#scale'); [a, b] = await run(3, 6, 12.5); claim('first the servers, then the shards are the limit', a.app.util > 1 && a.sa.util < 1 && b.app.util < 1 && b.sa.util > 1, a.app.util, a.sa.util, b.app.util, b.sa.util);
+    // Streaming
+    await at('#streaming'); [a] = await run(0, 8); claim('a premiere hammers the origin', a.org.util > 1, a.org.util); await flip('pp'); [b] = await run(0, 8); claim('with content in place the origin stays calm, and the services are busy', b.org.util < .75 && b.play.util > 1 && b.recs.util > 1 && b.ok > a.ok, b.org.util, b.ok); claim('the text knows content is in place', /already copied/.test(await told()), await told());
+    await run(1, 2); claim('the next experiment starts without that switch', await pg.getAttribute('[data-tg="pp"]', 'aria-pressed') === 'false');
+    // Rides
+    await at('#rides'); [a] = await run(1, 8); claim('the location service loses more than half', a.loc.drop > .5 && a.loc.drop < .65 && a.geo.util < 1 && a.bus.util > 1, a.loc.drop, a.geo.util, a.bus.util);
+    // Kubernetes: retries
+    await at('#k8s'); [a] = await run(0, 12); [b] = await run(2, 12); claim('retries triple the calls, and help nobody', b.ord.in / a.ord.in > 2.5 && b.ord.in / a.ord.in < 3 && Math.abs(a.ok - b.ok) < .015 && b.ok > .8, b.ord.in / a.ord.in, a.ok, b.ok);
+    // Inside a server
+    await at('#web/app'); const calm = await pg.evaluate(() => { const L = window.lab; L.G.play = false; for (let i = 0; i < 60; i++) L.tick(L.cur, .1); return L.cur.N.pool.util; }); [a] = await run(1, 8); claim('without the cache the pool is over twice as busy, and copes', a.pool.util / calm > 2 && a.pool.util < 1, calm, a.pool.util);
+    await pg.evaluate(() => { const L = window.lab; L.cur.traffic *= 1.3; for (let i = 0; i < 60; i++) L.tick(L.cur, .1); }); claim('a bit more traffic is too much', await pg.evaluate(() => window.lab.cur.err > .02));
+    // Go
+    await at('#server'); await pg.selectOption('#lg', 'go'); await pg.waitForTimeout(500); await pg.evaluate(() => { const L = window.lab; L.run(L.cur.def.exps.findIndex(x => x.t === 'Let everybody in')); L.G.play = false; for (let i = 0; i < 300; i++) L.tick(L.cur, .1); }); const pile = await pg.evaluate(() => window.lab.cur.nodes.map(n => n.note || '').join(' ')); claim('6,000 goroutines, and they stay', /6,?0\d\d|6k|5,?9\d\d/.test(pile), pile);
+    step('the experiments do what their texts say');
+  })(),
   (async () => { // designs with something missing
     for (const [i, name, want, d] of [
       [1, 'Server', 'no database', { parts: [U, p('p1', 'app', 1, 0)], links: [['u', 'p1']] }],

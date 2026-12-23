@@ -104,6 +104,11 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | The tiny database in lesson 11 knows more ways to write an index, and says so when it doesn’t know something | It refused valid SQL, or gave a wrong reason |
 | Final | The second click of a double click does nothing in Learn either, if another button has come up under it | It skipped the first step of the code |
 | Final | An undo button stays until it’s used or nothing is broken any more, also after the next task | In lesson 9 a broken server stayed broken for good |
+| Final | A retry is only made when a part turns a call away, and it asks for the same thing again | With a retry at every step, nearly every failed checkout came back as a working page of the catalog |
+| Final | Autoscaling looks again every 2 seconds, also while new servers are starting | It decided once, in the first moment of a spike, and stayed far too small. The texts promised otherwise |
+| Final | “Run again” keeps the switch the text told you to flip, and tells what happens then. Everything else starts fresh | “Run it again with Auto-failover off” turned it on again |
+| Final | On a phone, “Guide” becomes “What’s happening?” while an experiment runs | The explanation was behind it, and nothing said so |
+| Final | A finger that starts on a name also turns or zooms the view | Names cover much of a small screen |
 | Final | A short phone gives half the screen to the model, and Write leaves out the percentiles there | The objects were 30% smaller |
 
 ## Known issues
@@ -115,7 +120,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Tested in Chromium only. Firefox and Safari word their error messages differently, and trying them needs a download.
 - The listings in Java, Kotlin, C#, Go, PHP, Ruby and Rust are checked for syntax, not compiled.
 - The tiny database in lesson 11 understands `CREATE INDEX` and the one question of the lesson, nothing else.
-- In the builder on a phone, the objects are small (about 30 px), because the whole floor has to fit in half a screen. Pinching zooms in.
+- In the builder on a phone, the objects are small (about 30 px), because the whole floor has to fit in half a screen. Pinching zooms in, also with a finger on a part or a name.
 
 ## Evidence
 
@@ -135,4 +140,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - New tests for it: `places` (coming back, Back and Forward, Reset, 14 kinds of damaged storage) and `truth` (99 states of the lessons and 38 of the systems: every part’s line matches its numbers; “Answered” agrees with single requests within 3 points in 81 situations). On the page from before these fixes they find the tester’s cases again. `fit` got a fifth screen and checks that every name sits by its own object.
 - While testing the tests: `fit` passed on a page where the app didn’t start. Opening a page now fails if the app isn’t running.
 - Final pass, round 3: another fresh tester, mostly in TypeScript, Kotlin, C# and Rust, in dark theme, on a phone, with the keyboard only, and with about 330 lines typed into Write. No crash and no wrong code step. 12 findings, 2 of them significant: lesson 4 accepted a note that browsers ignore, and lesson 6 gave an untrue reason for `order.id`. All 12 are fixed. The answers list has 33 new lines, and 29 of them fail on the version before these fixes.
+- Final pass, round 4: another fresh tester, on what was still unchecked: every lesson on a phone, five more languages, the big systems’ texts against the model, 114 odd answers in Write, and Build with fingers. 15 findings, 6 of them significant, all fixed: an undo button crashed when a switch had taken its part away; “Run again” undid the switch it told you to flip; retries made “Answered” drop to 46% while 80% was answered; the dashed line in Build never left; pinching moved parts; and two texts promised what autoscaling didn’t do.
+- New tests for it: `fingers` in `reach` (9 of its checks fail on the version before), what the texts of the experiments claim in `truth`, the undo buttons after a switch, double clicks in Explore, and whether every value beside a code step has the name it has in that language. All 15 test files pass.
+- Found by the tests in the same round: on a phone, the keyboard focus was nowhere for half a second while the camera flew into a part. Fixed.
 - The “page crashed” that showed up in a few test runs is explained: it’s what the test browser reports when a time limit stops it. Stopping two tests on purpose gives the same message.

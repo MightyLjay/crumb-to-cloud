@@ -3,7 +3,7 @@
 #stage{position:relative;overflow:hidden;background:var(--bg)}
 #gl,#gl canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.nl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:6px;align-items:baseline;white-space:nowrap;padding:4px 10px;border:0;border-radius:999px;background:var(--panel);box-shadow:0 1px 4px #1d262218;transition:background-color .2s,color .2s,opacity .2s;color:var(--ink);font-size:13px;line-height:1.25;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.nl{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;display:flex;gap:6px;align-items:baseline;white-space:nowrap;padding:4px 10px;border:0;border-radius:999px;background:var(--panel);box-shadow:0 1px 4px #1d262218;transition:background-color .2s,color .2s,opacity .2s;color:var(--ink);font-size:13px;line-height:1.25;font-weight:700;font-family:inherit;cursor:pointer;}
 .nl b{font-weight:600;color:var(--mute)}.nl b:empty,.nl i:empty{display:none}
 .nl i{font-style:normal;font-weight:600;color:var(--mute)}
 .nl.far{background:transparent;text-shadow:0 0 3px var(--bg),0 0 6px var(--bg),0 0 9px var(--bg);box-shadow:none;color:var(--mute);font-weight:600}

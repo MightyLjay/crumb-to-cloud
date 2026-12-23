@@ -35,7 +35,7 @@ An empty floor and a box of parts. Place them, connect them, send traffic, break
 Bigger systems: a web app, a sharded backend, Netflix-style streaming, WhatsApp-style chat, Uber-style ride hailing, and microservices on Kubernetes.
 
 - Tap a component to see what it works like and what it does. The rest of the model fades back while you read.
-- Double-tap a component to look inside it.
+- Look inside a component: tap it and press “Look inside”, or double-click it.
 - Run an experiment that breaks something, and watch latency, errors and queues react over time.
 - Look up the hard words: every screen lists the ones it uses, each in one plain sentence.
 - Open Controls to spike the traffic, run a daily cycle or turn on autoscaling.

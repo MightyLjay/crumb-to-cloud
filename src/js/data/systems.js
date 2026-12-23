@@ -2,7 +2,7 @@
 const SC={
 web:{title:'Web app fundamentals',traffic:8000,
  sum:'The shop from the lessons, with the parts a bigger one adds.||Requests cross the edge (DNS, CDN, load balancer), run on stateless app servers, and read mostly from a cache in front of a replicated database.',
- flow:['DNS points the browser at a nearby CDN edge.','The CDN answers about 60% of requests from its cache.','The rest pass the load balancer and API gateway to an app server.','App servers read from Redis first; misses go to the read replicas.','Writes (15%) go to the primary, which streams them to the replicas.'],
+ flow:['DNS points the browser at a nearby CDN edge.','The CDN answers about 60% of requests from its cache.','The rest pass the load balancer and API gateway to an app server.','App servers read from Redis first; misses go to the read replicas.','Of what reaches the app servers, 15% are writes. Those go to the primary, which streams them to the replicas.'],
  zones:[['Edge',-19,-8,-3.6,8.5],['Stateless app tier',-3.6,-8,5.8,8.5],['Data tier',5.8,-8,17,8.5]],
  nodes:[
   {id:'u',t:'users',x:-16,z:0,o:[['dns',.05],['cdn',1]]},
@@ -20,8 +20,8 @@ web:{title:'Web app fundamentals',traffic:8000,
  hook:(s,dt)=>{const p=s.N.db;if(p.down&&s.tog.fo){p.fo=(p.fo||0)+dt;if(p.fo>10){p.down=false;p.fo=0;const r=s.N.rep;if(r.n>1){r.n--;r.n0=Math.min(r.n0,r.n)}log('Failover: a read replica was promoted to primary')}}else p.fo=0},
  exps:[
   {t:'Kill the cache',d:'Every read now lands on the read replicas. Watch them turn red, then repair the cache: it comes back empty, so it needs a while to help again.',run:s=>{s.N.cache.down=true;select('cache')}},
-  {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',run:s=>spike(s)},
-  {t:'Primary database dies',d:'Writes (15% of requests) fail until a replica is promoted after about 10 s. Turn off Auto-failover (under Controls) to see an outage that waits for a human.',run:s=>{s.N.db.down=true;select('db')}},
+  {t:'5× traffic spike',d:'The app tier saturates first. Then turn on Autoscaling (under Controls) and spike again: new servers take about 8 s to boot, so the first seconds still hurt.',alt:{id:'auto',d:'The new servers need about 8 s to boot, so the first half of the spike still hurts. Then nearly everyone gets an answer, and the primary database is the next to fill up.'},run:s=>spike(s)},
+  {t:'Primary database dies',d:'Writes fail until a replica is promoted after about 10 s. Only 6 in 100 requests are writes, but those are the orders. Turn off Auto-failover (under Controls) and run it again to see an outage that waits for a human.',alt:{id:'fo',off:1,d:'With Auto-failover off, nobody takes over. The writes keep failing until you repair the primary yourself.'},run:s=>{s.N.db.down=true;select('db')}},
   {t:'Find the write ceiling',d:'Traffic jumps to 36,000 requests a second with autoscaling on. App servers scale out, but the single primary can’t. That limit is why sharding exists (next system).',run:()=>{setTraffic(36000);setAuto(true)}}]},
 
 tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
@@ -64,7 +64,7 @@ scale:{title:'Shards, queues and hot keys',traffic:5000,
   {t:'Celebrity hot key',d:'One celebrity’s posts all hash to Shard A. A turns red while B and C idle. Real fixes: cache that key hard, or split it into key#1…key#N across shards.',run:s=>{s.tog.hot=true;renderChips();select('sa')}},
   {t:'Bulk import job',d:'2,500 extra jobs per second for 15 s. The backlog grows but user latency stays flat: the queue protects the request path. Add workers to drain it faster.',run:()=>{fireEvent(0);select('q')}},
   {t:'Lose Shard B',d:'A third of the data is unreachable, but two thirds of users notice nothing. That small blast radius is a big reason to shard; replicas per shard would cover it.',run:s=>{s.N.sb.down=true;select('sb')}},
-  {t:'Spike with autoscaling',d:'App servers and workers scale out. The shards don’t, so they become the limit.',run:s=>{setAuto(true);spike(s)}}]},
+  {t:'Spike with autoscaling',d:'New app servers and workers are ready after about 10 s. The shards don’t scale out, so from then on they are the limit.',run:s=>{setAuto(true);spike(s)}}]},
 
 streaming:{title:'Video streaming, Netflix-style',traffic:50000,
  sum:'Videos come from computers close to the viewer. Your own servers only decide what to play.||Video bytes never touch the core services: almost all segments come from CDN boxes placed inside internet providers. A small control plane handles login, recommendations and playback decisions; a separate pipeline transcodes new titles.',
@@ -102,7 +102,7 @@ streaming:{title:'Video streaming, Netflix-style',traffic:50000,
  events:[{id:'prem',label:'Premiere night',secs:25,on:s=>{s.mul.u=4;s.prem=1},off:s=>{s.mul.u=1;s.prem=0}}],
  hook:s=>{s.N.cdn.hit=s.tog.pp?.98:(s.prem?.8:.95)},
  exps:[
-  {t:'Premiere night',d:'Viewers ×4 and the new episode isn’t cached yet, so CDN misses hammer origin storage. Run it again with Pre-position content on (under Controls).',run:()=>{fireEvent(0);select('org')}},
+  {t:'Premiere night',d:'Viewers ×4 and the new episode isn’t cached yet, so CDN misses hammer origin storage. Turn on Pre-position content (under Controls) and run it again.',alt:{id:'pp',d:'The episode was already copied to the CDN, so origin storage stays calm. Viewers ×4 are still a lot for the playback and recommendation services: those need more servers.'},run:()=>{fireEvent(0);select('org')}},
   {t:'Lose the CDN',d:'Every segment falls back to origin storage, which melts. This is why big streamers spread traffic over several CDNs.',run:s=>{s.N.cdn.down=true;select('cdn')}},
   {t:'Recommendation cache fails',d:'Every home-screen lookup goes to Cassandra, which can’t take it. Netflix designs for this with fallbacks such as a generic popular-titles row.',run:s=>{s.N.evc.down=true;select('cas')}},
   {t:'Upload flood',d:'Twenty extra uploads a second for 20 s. The encoding backlog grows, but viewers notice nothing: the pipeline is fully decoupled.',run:s=>{s.N.tq.extraIn=20;s.timers.push({end:s.t+20,off:x=>{x.N.tq.extraIn=0}});select('tq')}}]},
@@ -182,7 +182,7 @@ rides:{title:'Ride hailing, Uber-style',traffic:120000,
  hook:s=>{s.mul.drv=s.tog.p1?4:1},
  exps:[
   {t:'Rainstorm',d:'Ride requests ×4. Matching saturates; with Autoscaling on it recovers after the boot delay. Surge pricing exists partly to shape this demand.',run:()=>{fireEvent(0);select('match')}},
-  {t:'Drivers ping every second',d:'Four times the location writes. The location service and geo index overload and Kafka builds a backlog for pricing. Real apps ping less often when a driver is idle.',run:s=>{s.tog.p1=true;renderChips();select('loc')}},
+  {t:'Drivers ping every second',d:'Four times the location writes. The location service can’t keep up and loses more than half of them, and in Kafka a backlog builds up for pricing. Real apps ping less often when a driver is idle.',run:s=>{s.tog.p1=true;renderChips();select('loc')}},
   {t:'Lose a geo index node',d:'Half the index capacity is gone and every ping and every match depends on it. The survivor runs at about 80%.',run:s=>{s.N.geo.n=1;s.N.geo.n0=1;select('geo')}}]},
 
 k8s:{title:'Microservices on Kubernetes',traffic:5000,selfHeal:1,
@@ -218,6 +218,6 @@ k8s:{title:'Microservices on Kubernetes',traffic:5000,selfHeal:1,
  exps:[
   {t:'Slow payment provider',d:'The provider takes 3 s instead of 250 ms. Payments’ threads all wait, Payments stops answering, and Orders fails too: a cascading failure. Catalog keeps working because it doesn’t depend on Payments.',run:()=>{fireEvent(0);select('ord')}},
   {t:'Same, with a circuit breaker',d:'Once calls get slow the breaker opens: Payments answers instantly with “payment pending” and settles later. Orders stays up; those requests count as degraded, not failed.',run:s=>{s.tog.cb=true;renderChips();fireEvent(0);select('pay')}},
-  {t:'Retry storm',d:'Every failed call is tried up to 3 times, so the struggling Payments service gets up to 3× the load and can’t recover. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('pay')}},
+  {t:'Retry storm',d:'Orders is stuck waiting for Payments. Now every call it refuses is tried up to 3 times, so it gets almost 3× the calls, and just as many checkouts fail. Real retries need exponential backoff, jitter and a retry budget.',run:s=>{s.tog.rt=true;renderChips();fireEvent(0);select('ord')}},
   {t:'Crash a pod',d:'One Orders pod dies. Kubernetes notices and starts a replacement in about 6 s; the other pods carry the load meanwhile.',run:s=>{const o=s.N.ord;o.n--;o.respawn.push(s.t+6);select('ord')}}]}
 };

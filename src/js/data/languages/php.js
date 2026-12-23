@@ -1,4 +1,4 @@
-LANGS.php={name:'PHP',c:'//',kw:'function return if foreach as try catch class implements use public new true array string int',nil:'null',
+LANGS.php={name:'PHP',c:'//',kw:'function return if foreach as try catch class implements use public new true array string int',sigil:'$$$&',val:{'7.8':'[] (no reviews)','10.4':'$ok = true','10.5':'session id = "9f3c7ab2…"','10.10':'$user->id = 7'},nil:'null',
  w:{':id':'{id}',turn:'$turn',ready:'$ready',product:'$product',fetch:'get',hash:'hashOf'},
  code:[
 k=>`// routes/web.php ¤1

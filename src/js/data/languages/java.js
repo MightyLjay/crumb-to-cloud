@@ -1,4 +1,4 @@
-LANGS.java={name:'Java',c:'//',kw:'class private final public return if for try catch new void int char var null true this',nil:'null',
+LANGS.java={name:'Java',c:'//',kw:'class private final public return if for try catch new void int char var null true this',val:{'10.4':'user.id() = 7','10.5':'session id = "9f3c7ab2…"'},nil:'null',
  w:{':id':'{id}',fetch:'http.send'},
  code:[
 k=>`@RestController ¤1

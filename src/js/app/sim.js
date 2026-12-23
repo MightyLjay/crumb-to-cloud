@@ -12,7 +12,7 @@ function buildSim(def,base){
   const L=LIB[d.t]||LIB.int,g=k=>d[k]!==undefined?d[k]:L[k];
   const n={d,L,id:d.id,name:d.label||L.name,k:g('k'),sh:g('sh'),obj:g('obj'),like:d.obj&&!d.like?null:g('like'),n:d.n||1,n0:d.n||1,
    cap:d.cr!=null?d.cr*base:g('cap'),lat:g('lat'),hit0:g('hit'),bypass:!!g('bypass'),q:!!g('q'),pool:!!g('pool'),scal:!!g('scal'),slack:d.slack||1.6,inside:g('inside')||null,
-   warm:1,down:false,fail:0,pending:[],respawn:[],capMul:1,latMul:1,extraIn:0,split:null,
+   warm:1,down:false,fail:0,pending:[],respawn:[],look:0,capMul:1,latMul:1,extraIn:0,split:null,
    in:0,inS:0,served:0,drop:0,util:0,dem:0,E:0,DE:0,pDE:0,bDE:0,pF:0,low:0,bl:0,sr:0,capT:0,outs:[],ins:[]};
   n.hit=n.hit0;s.nodes.push(n);s.N[d.id]=n;
  }
@@ -33,7 +33,7 @@ function planOf(n){
  const kinds=new Map();let open=0;
  for(const e of n.outs){
   if(e.kind==='a'||e.kind==='r')continue;if(e.open){open+=2;continue}
-  const f=e.flow/n.served/(e.thru||1),t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
+  const f=e.flow/n.served/(e.thru||1)/(e.tries||1),t=e.b.d.t;if(f>0){if(!kinds.has(t))kinds.set(t,[]);kinds.get(t).push([f,e])}
  }
  return {open,kinds:[...kinds.values()].map(l=>({l,turns:l.reduce((a,x)=>a+x[0],0)<=1.001}))};
 }
@@ -41,19 +41,26 @@ function planOf(n){
 function walk(s){
  let all=0,at=null;for(const [id,sh,abs] of s.def.entry)if(!abs)all+=sh*(s.mul[id]??1);
  let r=rnd(s)*all;for(const [id,sh,abs] of s.def.entry)if(!abs){at=s.N[id];if((r-=sh*(s.mul[id]??1))<=0)break}
- return at&&at.in>0?visit(s,at):null;
+ return at&&at.in>0?call(s,{b:at}):null;
 }
+const refused=n=>{const come=n.in-n.cut;return come>0?n.drop/come:0}; // the share a part turns away because it's full or down
 // The share of requests that come out of a part with an answer, counting everything it still has to ask. The same way as visit below, but exact.
 function chance(n){
  const come=n.in-n.cut;let p=come>0?1-n.drop/come:1;if(!n.plan)return p;
  for(const {l,turns} of n.plan.kinds){
-  const one=e=>(1-(e.no||0))*e.b.okP;
+  const one=e=>{const q=refused(e.b),ok=(1-(e.no||0))*e.b.okP;return e.tries&&q<1?ok/(1-q)*(1-q**3):ok};
   if(turns)p*=1-l.reduce((a,[f,e])=>a+f*(1-one(e)),0);else for(const [f,e] of l)p*=one(e)**Math.floor(f)*(1-f%1*(1-one(e)));
  }
  return p;
 }
+// One call to another part. With retries on, a part that turns it away is asked up to three times.
+function call(s,e){
+ if(e.no&&rnd(s)<e.no)return null;
+ const q=refused(e.b);for(let left=e.tries?3:1;left--;)if(!(q>0&&rnd(s)<q))return visit(s,e.b);
+ return null;
+}
+// What happens to a request once a part has let it in.
 function visit(s,n){
- const come=n.in-n.cut;if(come>0&&rnd(s)<n.drop/come)return null;
  let ms=0;
  if(!n.down){
   // The work itself varies a bit. Then there's the wait in line: nobody waits at an empty part, and at a busy one the wait gets long, and very different from one visitor to the next (as in an M/M/1 queue).
@@ -65,7 +72,7 @@ function visit(s,n){
   let r=turns?rnd(s):0;
   for(const [f,e] of l){
    if(turns&&r>=f){r-=f;continue}
-   for(let times=turns?1:Math.floor(f)+(rnd(s)<f%1?1:0);times>0;times--){if(e.no&&rnd(s)<e.no)return null;const x=visit(s,e.b);if(x==null)return null;ms+=x}
+   for(let times=turns?1:Math.floor(f)+(rnd(s)<f%1?1:0);times>0;times--){const x=call(s,e);if(x==null)return null;ms+=x}
    if(turns)break;
   }
  }
@@ -128,7 +135,7 @@ function tick(s,dt){
    if(n.d.bal)f=e.b.down?0:e.frac/alive;
    let flow=served*f;const sync=e.kind!=='a'&&e.kind!=='r';
    if(e.kind==='cb'){if(s.tog.cb){if(e.b.E>900)e.open=true;else if(e.b.E<400)e.open=false}else e.open=false;if(e.open){deg+=flow*sr;flow=0}}
-   if(sync&&s.tog.rt&&e.b.pF>0)flow*=1+2*e.b.pF;
+   if(sync&&s.tog.rt){const q=e.b.pF;e.tries=1+q+q*q;flow*=e.tries}else e.tries=0; // how often a call is made on average, if it's turned away with chance q
    if(n.d.serial){flow*=e.thru=thru;if(sync)thru*=e.b.okP??1}
    e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;
   }
@@ -146,7 +153,7 @@ function tick(s,dt){
  let mf=1;for(const e of s.edges)if(e.flow>mf)mf=e.flow;s.maxF=mf;
  if(G.auto)for(const n of s.nodes){
   if(!n.scal||n.down)continue;const u=n.util;
-  if(u>.75&&!n.pending.length&&n.n<16){const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`Autoscaling ${n.name}: booting ${add} more, ready in about 8 s`)}}
+  if(u>.75&&s.t>=n.look){n.look=s.t+2;const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n-n.pending.length;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`${n.name}: ${add} more in about 8 s`)}}
   if(u<.3&&n.n>n.n0){n.low+=dt;if(n.low>15){n.n--;n.low=0;log(`${n.name} scaled in to ${n.n}`)}}else n.low=0;
  }
  sample(s,Math.round(PER_TICK*Math.min(1,dt*10)));

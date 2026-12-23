@@ -14,6 +14,7 @@ body.ctrls:not(.learn,.build) .r2{display:flex}
 #evs{display:contents}
 .chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);font-weight:600;white-space:nowrap}
 .chip[aria-pressed=true],.chip[aria-expanded=true]{background:var(--em);color:var(--dk)}
+.chip.tell{background:var(--em);color:var(--dk)}
 .chip.on{background:var(--pink);color:var(--dk)}
 #guide,body:is(.learn,.build) #ctl,body.recap #dock{display:none}
 @media(max-width:600px){body:not(.learn,.build) .r1{flex-wrap:wrap}#guide,#ctl{flex:1 1 40%}}

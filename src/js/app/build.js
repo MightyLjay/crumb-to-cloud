@@ -194,9 +194,12 @@ function edgeAt(e){
  return best;
 }
 stage.addEventListener('pointerdown',e=>{
- if(!bd||grab||pull||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
+ if(!bd||grab||pull||two||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
  aimAt(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
 },true);
+// A second finger means pinching: the part goes back to where it was. Gives the finger that held it.
+function dropPart(){const g=grab;if(!g)return null;grab=null;noTap=performance.now();if(g.on)rebuild();return g.pid}
+function holding(){return !!(grab||pull)}
 hd.addEventListener('pointerdown',e=>{if(!bd||!sel||e.button)return;e.preventDefault();ctl.enabled=false;pull={id:sel,pid:e.pointerId,sx:e.clientX,sy:e.clientY,on:false}});
 addEventListener('pointermove',e=>{
  const g=grab||pull;if(!g||e.pointerId!==g.pid)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<8)return;g.on=true;if(testing())stopTest('The test stopped, because you changed something.')}

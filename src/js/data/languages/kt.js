@@ -1,4 +1,4 @@
-LANGS.kt={name:'Kotlin',c:'//',kw:'fun suspend val var return if for in to try catch null true',nil:'null',
+LANGS.kt={name:'Kotlin',c:'//',kw:'fun suspend val var return if for in to try catch null true',val:{'10.5':'session id = "9f3c7ab2…"','10.10':'me.userId = 7'},nil:'null',
  w:{':id':'{id}',fetch:'client.get'},
  code:[
 k=>`fun main() { ¤1

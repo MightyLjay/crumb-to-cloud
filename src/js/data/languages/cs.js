@@ -1,4 +1,4 @@
-LANGS.cs={name:'C#',c:'//',kw:'var async await return if foreach in try catch new using string int char null true',nil:'null',
+LANGS.cs={name:'C#',c:'//',kw:'var async await return if foreach in try catch new using string int char null true',val:{'10.4':'user.Id = 7','10.5':'session id = "9f3c7ab2…"'},nil:'null',
  w:{':id':'{id}',fetch:'GetFromJsonAsync',hash:'Hash'},
  code:[
 k=>`var app = WebApplication.Create(args); ¤1
