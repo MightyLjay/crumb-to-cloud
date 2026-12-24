@@ -15,18 +15,21 @@ function keepBuild(edit){
 }
 addEventListener('storage',e=>{
  if(e.key!=='sal-build'||!e.newValue)return;Object.assign(mine,readMine());if(!bd)return;listBuilds();const d=mine.d[bd.i];
- if(d&&!alike(d,readDesign(bd.d))&&!(grab||pull)){bd.past.push(bd.d);bd.next=[];bd.d=d;bd.res=null;bd.link=null;rebuild();log('This build was changed in another tab. Undo brings back what you had here.')}else renderPanel();
+ if(d&&!alike(d,readDesign(bd.d))&&!(grab||pull)){bd.past.push(bd.d);bd.next=[];floors.set(d,floorOf(bd.d));bd.d=d;bd.res=null;bd.link=null;rebuild();log('This build was changed in another tab. Undo brings back what you had here.')}else renderPanel();
 });
 const chal=()=>CHALLENGES[bd.i-1]||FREE,part=id=>bd.d.parts.find(p=>p.id===id),fixed=p=>!chal().kit.includes(p.t),testing=()=>!!(bd&&cur.test&&!cur.test.over);
 const buildOf=h=>{const m=/^build(?:-(\d))?$/.exec(h||'');return m&&(!m[1]||CHALLENGES[m[1]-1])?+(m[1]||0):-1};
 function listBuilds(){$('bs').innerHTML=`<option value="0">Free build</option><optgroup label="Challenges">${CHALLENGES.map((c,i)=>`<option value="${i+1}">${mine.ok.has(i+1)?'✓ ':''}${i+1}. ${c.t}</option>`).join('')}</optgroup>`;if(bd)$('bs').value=bd.i}
 let aside=null; // the build you left for a lesson or an example, still running: {i, d, sim, res}
 const leaveBuild=()=>{if(bd)aside={i:bd.i,d:bd.d,sim:cur,res:bd.res}};
+// Which system a design belongs to. Opening a saved one or starting over puts another system on the floor: it starts whole, also where its parts have the same numbers.
+const floors=new WeakMap(),floorOf=d=>floors.get(d)||0;let floorNo=0;
 const trail=[]; // undo and redo of the other builds, while the page is open
 function goBuild(i,tr){
  if(ls)rest={ls,sim:cur};if(runner)runner.stop();ls=null;fly=null;stack=[];sel=null;const c=CHALLENGES[i-1]||FREE;
  keepBuild(m=>{m.at=i});
  const d=mine.d[i]||copyOf(c.start),h=trail[i]&&alike(readDesign(trail[i].d),readDesign(d))?trail[i]:{past:mine.w[i]?[mine.w[i]]:[],next:[]};
+ floors.set(d,trail[i]&&h===trail[i]?floorOf(h.d):0);if(cur)hush();
  bd={i,d,past:h.past,next:h.next,link:null,edge:null,res:null,sure:null,over:null};
  quiet();setMode();listBuilds();
  if(aside&&aside.i===i&&alike(aside.d,d)&&tr==null){cur=aside.sim;bd.res=aside.res;buildScene(cur);syncSlider();fresh=true;renderPanel()}else{cur=null;rebuild(tr)}
@@ -41,23 +44,24 @@ function setAside(){
  let k=1;while(mine.saved.some(x=>x.n===`Unsaved ${k}`))k++;keepBuild(m=>m.saved.unshift({n:`Unsaved ${k}`,d:copyOf(d)}));
 }
 // Lesson 9 ends here: the shop you made there, ready to build on.
-function takeShop(k){const d=fromLesson(k);setAside();aside=null;goBuild(0);if(!alike(bd.d,d)){moved=false;change(d,'Here’s your shop from lesson 9.')}}
+function takeShop(k){const d=fromLesson(k);aside=null;goBuild(0);setAside();if(!alike(bd.d,d)){moved=false;change(d,'Here’s your shop from lesson 9.',true)}}
 // Makes the model again from the design. What was going on carries over, except for what a test broke.
 function rebuild(tr){
- const old=cur,c=chal(),s=buildSim({...sceneOf(bd.d),kit:c.kit},c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
+ const old=cur,same=old&&old.floor===floorOf(bd.d),c=chal(),s=buildSim({...sceneOf(bd.d),kit:c.kit},c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
  if(old){
-  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off},got:copyOf(old.f.got||{})}});keepWaits(s,old);
-  for(const n of s.nodes){const o=old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
+  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t});keepWaits(s,old);if(same)s.f={off:{...old.f.off},got:copyOf(old.f.got||{})};
+  for(const n of s.nodes){const o=same&&old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
  }else if(tr)s.traffic=tr;
- cur=s;if(sel&&!s.N[sel])sel=null;bd.link=null;if(bd.edge&&!linked(bd.d,...bd.edge))bd.edge=null;
+ s.floor=floorOf(bd.d);cur=s;if(sel&&!s.N[sel])sel=null;bd.link=null;if(bd.edge&&!linked(bd.d,...bd.edge))bd.edge=null;
  buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;tick(s,.001);
- for(const n of s.nodes)if(n.dry&&!(old&&old.N[n.id]&&old.N[n.id].in>0))n.warm=0; // a new cache that nobody can fill is empty
+ for(const n of s.nodes)if(n.dry&&!(same&&old.N[n.id]&&old.N[n.id].in>0))n.warm=0; // a new cache that nobody can fill is empty
 syncSlider();fresh=true;renderPanel();
  if(old&&Object.keys(s.def.yard).some(k=>s.def.yard[k]!==old.def.yard[k])&&!moved)fit(450);
  if(held)s.N[sel||'u'].v.el.focus({preventScroll:true});
 }
 // Every change goes through here, so it can be undone and is saved.
-function change(d,say){
+function change(d,say,anew){
+ floors.set(d,anew?++floorNo:floorOf(bd.d));
  if(testing())log('The test stopped, because you changed something.');
  bd.past.push(bd.d);if(bd.past.length>200)bd.past.shift();bd.next=[];put(d);if(say)log(say);
 }
@@ -68,7 +72,7 @@ function addPart(t){
  const d=copyOf(bd.d),K=KIT[t];if(d.parts.length>=BOARD.max){log(`The floor is full: ${BOARD.max} parts is the most.`);return}
  const at=spotFor(d,K.x,K.z||0,null,5)||spotFor(d,K.x,K.z||0); // some room around it, if there is any
  if(!at){log('There’s no room left. Move or delete a part first.');return}
- const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;delete (cur.f.got||{})[p.id]; // a number may come back, but a new replica starts empty
+ const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;const got=cur.f.got||{};delete got[p.id];for(const k in got)delete got[k][p.id]; // a number may come back, but a new replica starts empty, and nobody has copies of a new database
  bd.edge=null;change(d);$('panel').scrollTop=0;
 }
 function removePart(id){
@@ -100,11 +104,18 @@ function runTest(){
 function stopTest(why){bd.res=null;rebuild();log(why)}
 let shown='';
 const sayResult=T=>{const i=T.res.length-1,x=T.res[i];if(x)announce(`${T.list[i].t}: ${x.say}${T.over?T.ok?' Solved.':' Not solved yet.':''}`)};
+const markOf=T=>`${T.at} ${T.res.length} ${T.over}`;
+// The result counts in the same moment the test ends, so a tap can’t come in between.
+function endTest(){
+ const T=cur.test;if(!T||!T.over||!bd.res||bd.res.end||bd.res.old)return;
+ bd.res.end=true;bd.res.ok=T.ok;shown=markOf(T);sayResult(T);if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}
+ if(!waits)renderPanel();const q=x=>$('pbody').querySelector(x),e=q('.task.ok')||q('.goals .no')||q('.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
+}
 // A few times a second: how the test is going, and what is going wrong right now.
 function watchBuild(){
  const T=cur.test;if(T&&bd.res){
   if(Math.abs($('tv').dataset.v-cur.traffic)>1)syncSlider();
-  const k=`${T.at} ${T.res.length} ${T.over}`;if(k!==shown){shown=k;sayResult(T);if(T.over&&!bd.res.old&&!bd.res.end){bd.res.end=true;bd.res.ok=T.ok;if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}if(!waits)renderPanel();const q=x=>$('pbody').querySelector(x),e=q('.task.ok')||q('.goals .no')||q('.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else if(!sel&&!bd.edge&&!waits){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
+  const k=markOf(T);if(k!==shown){shown=k;sayResult(T);if(!sel&&!bd.edge&&!waits){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
  }
  const w=$('b-why');if(w){const h=whyNow();if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}}
  const f=$('b-flow');if(f&&bd.edge){const e=cur.edges.find(e=>e.a.id===bd.edge[0]&&e.b.id===bd.edge[1]);if(e){const lost=e.flow*(e.b.pF||0);f.textContent=`${fmt(e.flow)} ${e.kind==='r'?'copies':e.kind==='a'||e.a.q?'jobs':'requests'} a second go along here${lost>.5?`, and ${fmt(lost)} of them fail`:''}.`}}
@@ -140,7 +151,7 @@ function renderBuild(){
  b.innerHTML=bd.link?linkPanel():pt?partPanel(pt):bd.edge?edgePanel():homePanel(c);
  p.scrollTop=y;
  const name=typed&&b.querySelector('#bsave input');if(name){name.value=typed[0];if(typed[1]){name.focus({preventScroll:true});name.setSelectionRange(typed[2],typed[3])}}
- shown=cur.test?`${cur.test.at} ${cur.test.res.length} ${cur.test.over}`:'';
+ if(!testing())shown=cur.test?markOf(cur.test):'';
  $('h-coin').textContent=costNow().b?`${costNow().v}/${costNow().b}`:costNow().v;$('h-coin').classList.toggle('bad',costNow().over);updPanel();watchBuild();
 }
 const bar=(main='')=>`<div class="lnav"><div class="nv bt"><button class="btn" data-b="undo" data-f="undo" ${bd.past.length?'':'aria-disabled="true"'}>Undo</button><button class="btn" data-b="redo" data-f="redo" ${bd.next.length?'':'aria-disabled="true"'}>Redo</button><button class="btn" data-b="reset" data-f="reset">Start over</button><span></span>${main}</div></div>`;
@@ -181,12 +192,12 @@ $('pbody').addEventListener('click',e=>{
  if(d.add){addPart(d.add);return}
  if(d.join){join(bd.link||sel,d.join);return}
  if(d.cut){const r=pair(bd.d,sel,d.cut);cut(...r);return}
- if(d.open){const x=mine.saved[+d.open];if(bd.i)goBuild(0);setAside();sel=null;change(copyOf(x.d),`Opened “${x.n}”. Undo brings back what you had.`);$('panel').scrollTop=0;return}
+ if(d.open){const x=mine.saved[+d.open];if(bd.i)goBuild(0);setAside();sel=null;change(copyOf(x.d),`Opened “${x.n}”. Undo brings back what you had.`,true);$('panel').scrollTop=0;return}
  if(d.drop){const n=mine.saved[+d.drop].n;if(!sure('drop '+n)){renderPanel();return}keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
  if(!a)return;
  if(b.getAttribute('aria-disabled')==='true'){log(a==='undo'?'Nothing to undo.':'Nothing to redo.');return}
  ({undo,redo,test:runTest,home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
-  reset:()=>{if(alike(readDesign(bd.d),readDesign(chal().start))){log('This is the start already.');return}if(!bd.i)setAside();sel=null;change(copyOf(chal().start),'Back to the start. Undo brings back what you had.')},next:()=>goBuild(CHALLENGES[bd.i]?bd.i+1:0)})[a]();
+  reset:()=>{if(alike(readDesign(bd.d),readDesign(chal().start))){const broken=cur.nodes.some(n=>n.down||n.hurt);if(broken||bd.res){floors.set(bd.d,++floorNo);bd.res=null;sel=null;rebuild()}log(broken?'Everything works again.':'This is the start already.');return}if(!bd.i)setAside();sel=null;change(copyOf(chal().start),'Back to the start. Undo brings back what you had.',true)},next:()=>goBuild(CHALLENGES[bd.i]?bd.i+1:0)})[a]();
 });
 $('pbody').addEventListener('submit',e=>{
  if(e.target.id!=='bsave')return;const n=e.target.n.value.trim().slice(0,30);if(!/[^\p{C}\p{Z}\u115f\u1160\u2800\u3164\uffa0]/u.test(n)){log('Give it a name first.');e.target.n.focus();return}

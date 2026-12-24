@@ -65,9 +65,15 @@ await Promise.all([
     await upset(); await pg.selectOption('#sc', 'chat'); await pg.waitForTimeout(500); if (!/ false false Speed 1×$/.test(await look())) no('reset', `the next system starts with ${await look()}`);
     step('Reset');
   })(),
+  (async () => { // Two tabs add to each other's work
+    const { ctx, pg: a } = await open(DESK, '#lesson-3-write', 'tab A', null, url), { pg: b } = await open(DESK, '#lesson-8-write', 'tab B', ctx, url), kept = () => a.evaluate(() => [localStorage.getItem('sal-write'), localStorage.getItem('sal-done')].join(' '));
+    await a.fill('#wl', 'await cache.set(id, product, { ttl: 60 });'); await a.click('[data-p="recap"]'); await a.waitForTimeout(300); if (!/✓ 3\./.test(await b.textContent('#ls'))) no('tabs', 'the other tab doesn’t show a finished lesson');
+    await b.fill('#wl', 'r'); await b.click('[data-p="recap"]'); await b.waitForTimeout(300); const s = await kept(); if (!/"2":"await/.test(s) || !/"7":"r"/.test(s) || !/ 2,7$/.test(s)) no('tabs', `one tab erases the work of the other: ${s}`);
+    if (!/✓ 3\..*✓ 8\./.test(await a.textContent('#ls'))) no('tabs', 'the first tab doesn’t show the lesson of the second'); await ctx.close(); step('two tabs in Learn');
+  })(),
   (async () => { // damaged storage
     const { ctx, pg } = await open(DESK, '#web', 'rubbish', null, url), P = x => ({ 'sal-part': JSON.stringify(x) }), errs = errors.length;
-    for (const junk of [{ 'sal-ls': 'abc' }, { 'sal-ls': '2.5' }, { 'sal-ls': '-1' }, { 'sal-part': '{' }, P(null), P([]), P({}), P({ i: 2, st: 99 }), P({ i: 'constructor', st: 0 }), P({ i: 8, st: 0, k: { srv: 'x', lb: 0, cache: 1e9, rep: -3 }, done: 999, tr: -5, goals: { done: 'a' } }), P({ i: 8, st: 2, k: 7, done: {}, goals: 3 }), P({ i: 1, st: 2, k: { n: 1e6, health: 'yes' }, done: 1.5, tr: '1e99' }), P({ i: 4, st: 1, step: 77 }), P({ i: 0, st: 3, step: -4, k: { all: 'x' } })]) {
+    for (const junk of [{ 'sal-ls': 'abc' }, { 'sal-lang': 'constructor' }, { 'sal-done': '3,x,99,constructor', 'sal-write': '[1]' }, { 'sal-ls': '2.5' }, { 'sal-ls': '-1' }, { 'sal-part': '{' }, P(null), P([]), P({}), P({ i: 2, st: 99 }), P({ i: 'constructor', st: 0 }), P({ i: 8, st: 0, k: { srv: 'x', lb: 0, cache: 1e9, rep: -3 }, done: 999, tr: -5, goals: { done: 'a' } }), P({ i: 8, st: 2, k: 7, done: {}, goals: 3 }), P({ i: 1, st: 2, k: { n: 1e6, health: 'yes' }, done: 1.5, tr: '1e99' }), P({ i: 4, st: 1, step: 77 }), P({ i: 0, st: 3, step: -4, k: { all: 'x' } })]) {
       await pg.evaluate(j => { localStorage.clear(); for (const k in j) localStorage.setItem(k, j[k]); location.hash = '#web'; }, junk); await pg.evaluate(() => { window.addEventListener('pagehide', e => e.stopImmediatePropagation(), true); }); await pg.reload(); await pg.waitForTimeout(400); await mode(pg, 'learn');
       const r = await pg.evaluate(() => ({ learn: document.body.classList.contains('learn'), n: window.lab.cur.nodes.length, text: document.getElementById('pbody').textContent, hud: document.getElementById('hud').textContent }));
       if (!r.learn || r.n < 2 || r.n > 20 || /undefined|NaN/.test(r.text + r.hud) || errors.length > errs) { no('rubbish', `${JSON.stringify(junk)} breaks Learn: ${JSON.stringify(r).slice(0, 160)}`); break; }

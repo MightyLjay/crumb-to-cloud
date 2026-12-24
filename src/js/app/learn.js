@@ -45,11 +45,12 @@ addEventListener('pagehide',keepPlace);document.addEventListener('visibilitychan
 function setLang(id){
  if(!LANGS[id]||id===lang)return;lang=id;store('sal-lang',id);$('lg').innerHTML=langList();
  if(ls){renderPanel();return}
- if(scId==='server'){const x=cur.exp;$('log').textContent='';loadScenario('server');if(x<3)runExp(x)}
+ if(scId==='server'){const x=cur.exp;loadScenario('server');if(x<3)runExp(x)}
 }
 document.addEventListener('change',e=>{if(e.target.matches('select[data-lang]'))setLang(e.target.value)});
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-const doneLessons=new Set((store('sal-done')||'').split(',').filter(Boolean).map(Number));
+const doneLessons=new Set(),readDone=()=>{for(const x of (store('sal-done')||'').split(','))if(x&&LESSONS[+x])doneLessons.add(+x)};readDone();
+addEventListener('storage',e=>{if(e.key==='sal-done'){readDone();listLessons()}}); // a lesson finished in another tab
 const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&({try:LESSONS[ls.i].try,change:LESSONS[ls.i].tasks})[ls.kind];
 function listLessons(){$('ls').innerHTML=GROUPS.map(([a,name],g)=>`<optgroup label="${name}">${LESSONS.slice(a,(GROUPS[g+1]||[])[0]).map((l,j)=>`<option value="${a+j}">${doneLessons.has(a+j)?'✓ ':''}${a+j+1}. ${l.t}</option>`).join('')}</optgroup>`).join('');if(ls)$('ls').value=ls.i}
 function setMode(){
@@ -63,8 +64,8 @@ function goLesson(i,st=0,step=0,was=null){
  const k=was?was.k:same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
  const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
- if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
+ if(cur&&!ls)hush();leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ if(kind==='recap'){readDone();doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){quiet();buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr)setTraffic(tr);renderChips()}
  sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);

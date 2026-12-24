@@ -1,5 +1,5 @@
 // The builder in the browser: adding, dragging, connecting, undoing, saving and testing, with a mouse, with the keyboard and on a phone.
-import { open, errors, step, finish, still, labelsOk, hudOk, out } from './helpers.mjs';
+import { open, errors, step, finish, still, labelsOk, hudOk, out, inside } from './helpers.mjs';
 import { join } from 'node:path';
 
 const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
@@ -210,10 +210,35 @@ async function away() {
   await ctx.close(); step('a replica that came too late; to the example and back');
 }
 
+// The moment a test ends, and another system on the floor.
+async function ends() {
+  // A tap in the very moment the test ends: the result counts.
+  const url = inside('build-ends'), { ctx, pg } = await open(DESK, '#build-1', 'ends', null, url), tap = () => pg.evaluate(() => new Promise(done => { const on = () => { const T = window.lab.cur.test; if (!T || T.over) { window.lab.pick('p1'); done(); } else requestAnimationFrame(on); }; requestAnimationFrame(on); }));
+  await pg.waitForTimeout(800); await pg.click('[data-add="app"]'); await pg.waitForTimeout(400); await pg.click('[data-join="u"]'); await pg.waitForTimeout(400); await pg.keyboard.press('Escape'); await pg.click('[data-add="db"]'); await pg.waitForTimeout(400); await pg.click('[data-join="p1"]'); await pg.waitForTimeout(400); await pg.keyboard.press('Escape');
+  await pg.evaluate(() => { for (let i = 0; i < 40; i++) window.lab.tick(window.lab.cur, .1); }); await pg.click('[data-b="test"]'); await tap(); await pg.waitForTimeout(400); let s = await saved(pg); need(s.ok.includes(1), `[ends] solved, but it doesn’t count: ${JSON.stringify(s.ok)}, ${await pg.evaluate(() => JSON.stringify([window.lab.cur.test && window.lab.cur.test.res, window.lab.cur.nodes.map(n => n.id)]))}`);
+  await pg.evaluate(() => window.lab.pick(null)); await pg.waitForTimeout(300); need(await pg.locator('[data-b="next"]').count() === 1, '[ends] no way to the next challenge');
+  await pg.selectOption('#bs', '2'); await pg.waitForTimeout(500); await pg.click('[data-b="test"]'); await tap(); await pg.evaluate(() => window.lab.pick(null)); await pg.waitForTimeout(300); const g = await pg.innerText('.goals'); need(await pg.locator('.goals .no').count() === 1 && !/Trying it/.test(g), `[ends] a failed test never ends: “${g}”`);
+  await ctx.close();
+  // Starting over, and opening a saved system: everything works, whatever was broken before. Undo brings back what you had.
+  const { ctx: c2, pg: q } = await start(DESK, '#build', 'ends 2'), state = () => q.evaluate(() => [...document.querySelectorAll('.nl.down')].map(e => e.textContent).join()), smash = async () => { await q.locator('.nl', { hasText: 'Database' }).click(); await q.waitForTimeout(400); await q.click('[data-b="break"]'); await q.waitForTimeout(400); await q.click('[data-b="home"]'); await q.waitForTimeout(400); need(/Database/.test(await state()), '[ends] the database isn’t broken'); };
+  await q.click('details[data-m="mine"] summary'); await q.fill('#bsave input', 'Good shop'); await q.click('#bsave button'); await q.waitForTimeout(400);
+  await smash(); await q.click('[data-b="reset"]'); await q.waitForTimeout(400); need(await state() === '' && /works again/.test(await logs(q)), `[ends] Start over with the start design: “${await state()}”, “${await logs(q)}”`);
+  await q.click('[data-add="cache"]'); await q.waitForTimeout(400); await q.click('[data-join="p1"]'); await q.waitForTimeout(400); await smash(); await q.click('[data-b="reset"]'); await q.waitForTimeout(400); need(await state() === '', `[ends] Start over: still broken: ${await state()}`);
+  await q.click('[data-b="undo"]'); await q.waitForTimeout(400); need(await state() === '' && await q.locator('.nl').count() === 4, '[ends] undo doesn’t bring the system back'); await smash(); if (!await q.locator('[data-open="0"]').isVisible()) await q.click('details[data-m="mine"] summary'); await q.locator('[data-open]').last().click(); await q.waitForTimeout(500); need(await state() === '', `[ends] opened a saved system: still broken: ${await state()}`);
+  // Messages of the screen you leave stay there.
+  await q.click('[data-m="explore"]'); await q.waitForTimeout(500); await q.selectOption('#sc', 'web'); await q.locator('[data-ex]').first().click(); await q.waitForTimeout(300); need(/Experiment/.test(await logs(q)), '[ends] no message about the experiment'); await q.selectOption('#sc', 'rides'); await q.waitForTimeout(300); need(!/Experiment/.test(await logs(q)), `[ends] an old message: “${await logs(q)}”`);
+  await c2.close();
+  // A replica that lost its connection has an old copy. A new database with an old number has no copies anywhere.
+  const url3 = inside('build-copies'), { ctx: c3, pg: r } = await open(DESK, '#build', 'ends 3', null, url3), go = s => r.evaluate(s => { for (let i = 0; i < s * 10; i++) window.lab.tick(window.lab.cur, .1); return Math.round(100 - window.lab.cur.err * 100); }, s), at = id => r.evaluate(id => { window.lab.pick(null); window.lab.pick(id); }, id), hit = async x => { await r.waitForTimeout(400); await r.click(x); await r.waitForTimeout(100); }, note = () => r.innerText('#st-note');
+  await r.waitForTimeout(800); await hit('[data-add="replica"]'); await hit('[data-join="p1"]'); await hit('[data-join="p2"]'); await go(3); await at('p3'); await hit('[data-cut="p2"]'); await at('p2'); await hit('[data-b="break"]'); let v = await go(15); await at('p3'); need(v === 50 && /old copy/.test(await note()), `[ends] a replica without its connection: ${v}%, “${await note()}”`);
+  await at(null); await r.waitForTimeout(300); need(/still has a copy/.test(await r.textContent('#b-why')), `[ends] the advice: “${await r.textContent('#b-why')}”`);
+  await c3.close(); step('a test that ends while you tap; starting over; opening a saved system; old copies');
+}
+
 const want = (process.env.ONLY || '').split(',').filter(Boolean), go = (name, f) => !want.length || want.includes(name) ? f().catch(e => errors.push(`[${name}] ${e.message.split('\n').slice(0, 3).join(' ')}`)) : null;
 await Promise.all([go('mouse', mouse), go('solve', solve), go('keyboard', keyboard)]);
 await Promise.all([go('store', store), go('modes', modes)]);
-await Promise.all([go('keeps', keeps), go('moments', moments), go('away', away)]); await go('hurry', hurry);
+await Promise.all([go('keeps', keeps), go('moments', moments), go('away', away)]); await go('ends', ends); await go('hurry', hurry);
 const keep = { at: 5, d: { 5: BIG }, ok: [], saved: [] };
 if (!want.length || want.includes('small')) {
   await Promise.all([small('phone', PHONE, '#build-5', keep), small('phone-dark', { ...PHONE, colorScheme: 'dark' }, '#build-4'), small('360', { ...PHONE, viewport: { width: 360, height: 640 } }, '#build-3')].map(x => x.catch(e => errors.push(e.message.slice(0, 200)))));

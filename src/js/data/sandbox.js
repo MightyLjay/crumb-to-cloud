@@ -17,11 +17,11 @@ function world(){
  // Moves the clock on until the work is done, or until the limit. Gives {v: the result, err, ms: how long it took, late}.
  // Anything can be thrown, even nothing at all. It always comes out as an error with a message.
  const error=e=>e instanceof Error||e instanceof DOMException?e:new Error(String(e));
- const run=async(start,limit=3e4)=>{
+ const run=async(start,limit=3e4,own=false)=>{
   const from=now,out={ms:0};let over=false;
   try{Promise.resolve(start()).then(v=>{out.v=v;over=true},e=>{out.err=error(e);over=true})}catch(e){out.err=error(e);return out}
   for(let k=0;k<2e4;k++){await settle();if(over)break;const [id,t]=next();if(!t||t.at>from+limit)break;fire(id,t)}
-  if(!over)out.late=true;out.ms=now-from;return out;
+  if(!over){out.late=true;if(!own)double.stuck=true}out.ms=now-from;return out;
  };
  // Moves the clock to a moment, and does whatever was planned before it.
  const goTo=async at=>{for(let k=0;k<2e4;k++){await settle();const [id,t]=next();if(!t||t.at>at)break;fire(id,t)}now=Math.max(now,at)};
@@ -46,12 +46,13 @@ function world(){
    const status=c=>{if(!(Number.isInteger(c)&&c>=100&&c<=999))throw new TypeError(`Invalid status code: ${plain(c)}. Status code must be ${typeof c==='string'?'a number, not text':'a whole number from 100 to 999'}`);out.status=c;return res};
    const body=x=>{early();return end({body:plain(x),promise:thenable(x)})};
    const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status,json:body,send:body,end:x=>x==null||typeof x==='function'?out.sent?res:end({}):end({body:plain(x)}), // a second end() without anything in it does no harm
-    sendStatus:c=>{status(c);early();return end({})},redirect:(a,b)=>{const c=typeof a==='number';status(c?a:302);set('Location',c?b:a);return end({})},location:u=>set('Location',u),vary:v=>set('Vary',v),clearCookie:k=>cookie(k,''),jsonp:x=>res.json(x),writeHead:(c,...h)=>{early();out.status=Number(c);const o=h[h.length-1];if(o&&typeof o==='object')set(o);out.begun=true;return res},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!(out.sent||out.begun)},sendFile:(f,o)=>{early();if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
+    sendStatus:c=>{status(c);early();return end({})},redirect:(a,b)=>{const c=typeof a==='number';status(c?a:302);set('Location',c?b:a);return end({})},location:u=>set('Location',u),vary:v=>set('Vary',v),clearCookie:k=>cookie(k,''),jsonp:x=>res.json(x),writeHead:(c,...h)=>{early();out.status=Number(c);const o=h[h.length-1];if(o&&typeof o==='object')set(o);out.begun=true;return res},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!(out.sent||out.begun)},sendFile:(f,o)=>{early();if(typeof f!=='string')throw new TypeError('path must be a string to res.sendFile');if(!(o&&o.root)&&!/^([/\\]|[a-z]:)/i.test(f))throw new TypeError('path must be absolute or specify root to res.sendFile');if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
+   const said=e=>e&&[e.status,e.statusCode].find(c=>c>=400&&c<600); // an error that knows which status it wants, as in Express 5
    // Middleware first, then the route: each one goes on only if the one before called next().
-   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else{if(on)double.twice='next';on=true}});if(!on)break}await ended}; // an answer may still come after the function has returned
+   const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;try{await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(said(e)||500);else{if(on)double.twice='next';on=true}})}catch(e){if(out.sent||!said(e))throw e;res.sendStatus(said(e))}if(!on)break}out.through=true;await ended}; // an answer may still come after the function has returned
    const start=()=>{const work=all();work.catch(e=>{if(out.sent&&!double.after)double.after=say(e)});return Promise.race([ended,work])}; // the visitor has the answer, and then the program stops with an error
-   return run(start,1e4).then(r=>({...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}));
+   return run(start,1e4,true).then(r=>{if(r.late&&!out.sent&&!out.through)double.stuck=true;return {...out,err:r.err,ms:out.ms!=null?out.ms:r.ms,none:!out.sent}});
   };
   return {app,express:Object.assign(()=>app,{json:()=>()=>{}}),call};
  };
@@ -64,7 +65,7 @@ function world(){
 }
 const HIDDEN='setTimeout setInterval clearTimeout clearInterval Date performance AbortSignal self globalThis postMessage fetch close console';
 // Puts the line into the program and runs the exercise's test on it. The answer is one of
-// {r, twice, after}: what the test measured, whether a request was answered or passed on two times, and an error that came after the answer, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
+// {r, twice, after, stuck}: what the test measured, whether a request was answered or passed on two times, an error that came after the answer, and whether something waited for ever, {err}: it crashed, {syntax}: it isn't JavaScript, {endless}: it never finished,
 // {blocked}: this browser gave us no worker, {stopped}: a newer run took over.
 let runner=null;
 function runLine(ex,line){

@@ -1,6 +1,6 @@
 /* ---------- Scenes, zoom ---------- */
 function loadScenario(id,tr){
- if(ls)rest={ls,sim:cur};leaveBuild();if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=bd=null;fly=null;quiet();setMode();
+ if(cur)hush();if(ls)rest={ls,sim:cur};leaveBuild();if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=bd=null;fly=null;quiet();setMode();
  cur=buildSim(SC[id],SC[id].traffic);if(tr)cur.traffic=tr;
  buildScene(cur);resize();fit(0);afterSwap();
  store('sal-sc',id);store('sal-at',id);

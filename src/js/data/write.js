@@ -12,6 +12,8 @@ const share=(a,b)=>b?a/b:0;
 const span=s=>{for(const [n,w] of [[31536e3,'a year'],[86400,'a day'],[3600,'an hour'],[60,'a minute']])if(s>=n&&s%n===0)return s===n?w:`${(s/n).toLocaleString('en-US')} ${w.split(' ')[1]}s`;return `${s.toLocaleString('en-US')} second${s===1?'':'s'}`};
 // The learner's own text inside an explanation: short, and without the signs that would turn into markup.
 const quoted=t=>{t=String(t).replace(/`/g,'’').replace(/\*/g,'∗');return t.length>90?t.slice(0,90)+'…':t};
+// The right answer, but with a number in front that says it went wrong.
+const wrongStatus=c=>`The answer goes out with status ${c}, and that means “${c<400?'look somewhere else':c<500?'you asked for something wrong':'something broke here'}”. Leave the status alone: without it, it’s 200, “everything’s fine”.`;
 const WRITE=[
 {at:'app',uses:'express db',out:'app',makes:'product',
  say:'The line that asks the database is gone, so every visitor gets an error. Write it: find the product with this `id` and call it `product`.',
@@ -29,20 +31,21 @@ app.listen(3000);`,
  win:'Every visitor gets the right product again.||The browser ran your line four times, for products 42, 7, 318 and 42 again.',
  test:async(w,make)=>{
   const item=n=>({id:String(n),name:['Mug','Lamp','Plate','Chair'][n%4],price:5+n%40}),s=w.server(),r={right:0,n:4,rows:0};
-  const db={find:async id=>{r.rows++;if(id===undefined)r.blank=true;else if(id&&typeof id==='object')r.box=true;else if(typeof id==='string'&&/\D/.test(id))r.text=id;await w.wait(10);return id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
+  const db={find:async id=>{r.rows++;if(id===undefined)r.blank=true;else if(id&&typeof id==='object')r.box=true;else if(typeof id==='string'&&/\D/.test(id))r.text=id;await w.wait(10);return typeof id!=='object'&&id>=1&&id<=1000?item(+id):null},findAll:async()=>{r.rows+=1000;await w.wait(200);return Array.from({length:1000},(x,i)=>item(i+1))}};
   make({express:s.express,db});
   for(const id of ['42','7','318','42']){
-   const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;if(a.none)r.silent=true;
+   const a=await s.call('get /products/:id',{params:{id}});if(a.err)throw a.err;if(a.promise)r.promise=true;if(a.none)r.silent=true;if(a.status>=300)r.status=a.status;
    let got=null;try{got=JSON.parse(a.body)}catch(e){/* nothing came back */}
-   if(got&&got.id===id&&got.price===item(+id).price)r.right++;else if(!r.asked){r.asked=id;r.list=Array.isArray(got);r.got=got&&got.id||null}
+   if(got&&got.id===id&&got.price===item(+id).price)r.right++;else if(!r.asked){r.asked=id;r.list=Array.isArray(got)?got.length:0;r.got=got&&got.id||null;if(got!==null&&typeof got!=='object')r.bit=String(got)}
   }
   r.rows/=r.n;return r},
  judge:r=>r.promise?'The answer left before the database had replied, so visitors got an empty `{}`. Put `await` in front of `db`.'
   :r.silent?'The visitor waits and never gets an answer. Don’t `return` on this line: the next one still has to run.'
+  :r.list===1?'The product came back inside a list, and the page expects the product itself. Leave out the square brackets.'
   :r.list?`Someone asked for product ${r.asked} and got a whole list of products. \`db.find\` gives you just one.`
-  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:`Someone asked for product ${r.asked} and got nothing. ${r.blank?'`db.find` has to know which one: put `id` between its brackets.':r.box?'This `db.find` wants only the `id` itself, without anything around it.':r.text?`You gave \`db.find\` the text “${quoted(r.text)}”. Without quotes, \`id\` is what the visitor asked for.`:'Is it the product with this `id` that you send back?'}`)
-  :r.rows>2?'The answers are right, but the database reads all 1,000 products for every visitor, and it’s swamped. Ask for just one.':'',
- show:(s,r)=>{const {app,db}=s.N,all=r.rows>2;app.fail=1-share(r.right,r.n);app.note=app.fail?'wrong answers':'';db.capMul=all?.05:1;db.latMul=all?12:1}},
+  :r.right<r.n?(r.got===r.asked?`Someone asked for product ${r.asked}, and the name or price that came back was wrong. The real product is in the database.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}. Search with \`id\`, so that everyone gets what they asked for.`:r.bit?`Someone asked for product ${r.asked} and got only “${quoted(r.bit)}”. Send back the whole product, as \`db.find\` gives it to you.`:`Someone asked for product ${r.asked} and got nothing. ${r.blank?'`db.find` has to know which one: put `id` between its brackets.':r.box?'This `db.find` wants only the `id` itself, without anything around it.':r.text?`You gave \`db.find\` the text “${quoted(r.text)}”. Without quotes, \`id\` is what the visitor asked for.`:'Is it the product with this `id` that you send back?'}`)
+  :r.rows>2?'The answers are right, but the database reads all 1,000 products for every visitor, and it’s swamped. Ask for just one.':r.status?wrongStatus(r.status):'',
+ show:(s,r)=>{const {app,db}=s.N,all=r.rows>2;app.fail=r.status?1:1-share(r.right,r.n);app.note=r.status?`says ${r.status}`:app.fail?'wrong answers':'';db.capMul=all?.05:1;db.latMul=all?12:1}},
 
 {at:'lb',uses:'isHealthy',out:'pickServer',makes:'server',
  say:'The load balancer knows which servers are `ready` and counts every `turn`, but it never picks one. Write the line that takes the next `server`.',
@@ -94,11 +97,12 @@ function pickServer() {
   const get=make({cache,db});
   for(let i=0;i<r.n;i++){
    await w.goTo(i*1000);if(i===300)price=12;const id=ids[Math.floor(w.random()*5)],x=await w.run(()=>get(id));if(x.err)throw x.err;
-   if(!x.v||x.v.id!==id){if(!r.wrong++){r.asked=id;r.nothing=x.v==null;r.got=x.v&&x.v.id||null}}else if(i>=300&&id==='42'&&x.v.price===9)r.old=i-300;
+   const v=x.v,real=v&&v.id===id&&v.name==='Product '+id&&(id==='42'?v.price===9||i>=300&&v.price===12:v.price===20);
+   if(!real){if(!r.wrong++){r.asked=id;r.nothing=v==null;r.got=v&&v.id||null}}else if(i>=300&&id==='42'&&x.v.price===9)r.old=i-300;
   }
   r.hit=1-r.reads/r.n;return r},
  judge:r=>r.promise?'You stored the question, not the answer: the database hadn’t replied yet, so the copy is empty. The answer is there already, one line up: it’s called `product`.'
-  :r.wrong?(r.nothing?'The visitor got nothing. Don’t `return` on this line: the next one still has to hand over the product.':r.got?`Someone asked for product ${r.asked} and got product ${r.got}, because the copy was stored under the wrong name. The first thing you give \`cache.set\` is that name: \`id\`.`:`Someone asked for product ${r.asked} and got something else. Store the \`product\` itself.`)
+  :r.wrong?(r.nothing?'The visitor got nothing. Don’t `return` on this line: the next one still has to hand over the product.':r.got===r.asked?`Someone asked for product ${r.asked}, and its name or price was wrong or missing. Store the \`product\` just as it is.`:r.got?`Someone asked for product ${r.asked} and got product ${r.got}, because the copy was stored under the wrong name. The first thing you give \`cache.set\` is that name: \`id\`.`:`Someone asked for product ${r.asked} and got something else. Store the \`product\` itself.`)
   :!r.sets?'The cache stays empty, so every visitor still goes to the database.'
   :r.empty?'You stored an empty copy. After the `id`, give `cache.set` the thing to store: the `product`.'
   :r.odd?'`ttl` has to be a plain number of seconds, such as 60, so the cache kept nothing.'
@@ -120,18 +124,18 @@ function pickServer() {
    await w.goTo(i*25e3);if(w.now()<until)continue;r.trips++;
    const a=await s.call('get /photos/:name',{params:{name:'mug.jpg'}});if(a.err)throw a.err;
    const note=a.headers['cache-control'],rules=(note||'').split(','),says=k=>rules.map(x=>new RegExp(`^\\s*${k}=(\\d+)\\s*$`,'i').exec(x)).find(Boolean),age=says('s-maxage')||says('max-age'),no=/no-store|no-cache|private/i.test(note||'');
-   if(i===0)Object.assign(r,{file:a.file||null,note:note==null?null:note,other:Object.keys(a.headers).filter(k=>k!=='cache-control')[0]||null,age:age?+age[1]:null,no});
+   if(i===0)Object.assign(r,{status:a.status>=300?a.status:0,file:a.file||null,note:note==null?null:note,other:Object.keys(a.headers).filter(k=>k!=='cache-control')[0]||null,age:age?+age[1]:null,no});
    until=age&&!no?w.now()+age[1]*1000:-1;
   }
   r.hit=1-r.trips/r.n;return r},
- judge:r=>!r.file?'The photo itself never arrived.'
+ judge:r=>!r.file?'The photo itself never arrived.':r.status?wrongStatus(r.status)
   :r.note==null?(r.other?`There’s a note called “${quoted(r.other)}”, but the CDN only reads the one called \`Cache-Control\`.`:'The photo still goes out without a note for the CDN.')
   :r.no?`“${quoted(r.note)}” tells the CDN *not* to keep a copy.`
   :r.age==null?`The note says “${quoted(r.note)}”, and the CDN can’t read that. ${/max-age/i.test(r.note)?/^[^,]*(;|[a-z]\s+)\s*(s-)?max-age=\d+\s*$/i.test(r.note)?'Put a comma between two rules.':'After `max-age=` comes only the number of seconds: no spaces, letters or quotes.':'Write `max-age=` and then the seconds.'}`
   :r.hit<.6?`The CDN throws its copy away after ${r.age} second${r.age===1?'':'s'}, so most visitors still wait for the long trip.`
   :r.age<3600?`The CDN keeps a copy now, but only for ${span(r.age)}, and then somebody has to wait again. An hour has 3,600 seconds.`
   :r.age>3600?`The CDN keeps a copy now, but for ${span(r.age)}. If the photo changes, visitors see the old one until then. An hour has 3,600 seconds.`:'',
- show:(s,r)=>{const {app,cdn}=s.N;cdn.hit=r.hit;cdn.life=r.age||0;cdn.flag=r.age!=null&&!r.no&&r.age!==3600;cdn.note=cdn.flag?r.age>3600?'kept too long':'gone too soon':'';app.fail=r.file?0:1;app.note=r.file?'':'no photo'}},
+ show:(s,r)=>{const {app,cdn}=s.N;cdn.hit=r.hit;cdn.life=r.age||0;cdn.flag=r.age!=null&&!r.no&&r.age!==3600;cdn.note=cdn.flag?r.age>3600?'kept too long':'gone too soon':'';app.fail=r.file&&!r.status?0:1;app.note=!r.file?'no photo':r.status?`says ${r.status}`:''}},
 
 {at:'app',uses:'replicas primary pickOne',out:'chooseDb',
  say:'Every question goes to the primary, and it can’t keep up. Write the line that sends reads to `pickOne(replicas)` instead.',
@@ -146,7 +150,7 @@ function pickServer() {
   const reads=['SELECT * FROM orders WHERE customer = 7','SELECT name, price FROM products','SELECT COUNT(*) FROM orders'],writes=["INSERT INTO orders VALUES (981, 'Mug')",'UPDATE products SET price = 12 WHERE id = 42','DELETE FROM carts WHERE id = 3','INSERT INTO archive SELECT * FROM orders'];
   const kinds=[],r={reads:0,writes:0,late:0,one:0,two:0,lost:0,tricky:0,none:0,kinds};
   for(let i=0;i<2000;i++){
-   const write=i%10===9,sql=write?writes[(i-9)/10%4]:reads[i%3],to=choose(sql);r[write?'writes':'reads']++;
+   const ten=Math.floor(i/10),write=i%10===9-ten%2,sql=write?writes[ten%4]:reads[i%3],to=choose(sql);r[write?'writes':'reads']++;
    if(to!=='primary'&&!two.includes(to)){r.none++;continue}
    if(write){if(to!=='primary'){r.lost++;if(sql.includes('SELECT'))r.tricky++;const k=sql.split(' ')[0];if(!kinds.includes(k))kinds.push(k)}}else if(to==='primary')r.late++;else r[to==='replica 1'?'one':'two']++;
   }
@@ -179,11 +183,12 @@ new Worker('email', async (job) => {
   make({app:s.app,sendEmail,db:{save:async b=>{r.saves++;await w.wait(20);return {id:++id,...b}}},emailQueue:{add:async(name,data)=>{await w.wait(1);r.adds++;if(typeof name==='string')r.name=name;else if(typeof data==='string')r.swap++;else if(data!==undefined)r.named++;jobs.push({name,data})}},Worker:function(q,f){work=f}});
   // The other program: takes a job, and puts it back for later when it fails.
   const loop=async()=>{for(;;){const j=jobs.shift();if(!j){await w.wait(200);continue}try{inside=true;const p=work({name:j.name,data:j.data});inside=false;await p}catch(e){jobs.push(j);await w.wait(5000)}}};loop();
-  for(let i=0;i<r.n;i++){await w.goTo(i*4000);down=i>3&&i<7;const a=await s.call('post /orders',{body:{item:'Mug'}});if(a.err&&!/email service/.test(a.err.message))throw a.err;if(a.sent)r.answered++;else if(!a.err)r.silent++;r.wait+=(a.sent?a.ms:0)/r.n}
+  for(let i=0;i<r.n;i++){await w.goTo(i*4000);down=i>3&&i<7;const a=await s.call('post /orders',{body:{item:'Mug'}});if(a.err&&!/email service/.test(a.err.message))throw a.err;if(a.sent)r.answered++;else if(!a.err)r.silent++;if(a.status>=300)r.status=a.status;r.wait+=(a.sent?a.ms:0)/r.n}
   down=false;await w.goTo(w.now()+6e4);r.sent=sent.size;r.twice=[...sent.values()].filter(n=>n>1).length;return r},
  judge:r=>r.silent?'The order is saved, but the customer never gets an answer. Don’t `return` on this line: the next one still has to run.'
   :r.wait>400?'Emails go out, but every customer waits almost a second for theirs. Put a job on the queue instead: `emailQueue.add(…)`.'
   :r.answered<r.n?'When the email service had a problem, customers couldn’t buy anything.'
+  :r.status?wrongStatus(r.status)
   :r.swap?'The two are the wrong way round. First comes the job’s name, then the `order`.'
   :r.named?'A job’s name is a word in quotes, such as `\'thanks\'`.'
   :r.only?'The job has only the order’s number, but the worker hands the job’s data straight to `sendEmail`, and that needs the order itself. Give the queue the `order`.'
@@ -194,7 +199,7 @@ new Worker('email', async (job) => {
   :!r.sent?'Orders come in, but still nobody gets an email.'
   :r.sent<r.n?`Fast, but the email service was down for a moment, and ${r.n-r.sent} emails are gone for good. A queue keeps the job and tries again.`
   :r.name!=='thanks'?`It works, but this job is called “${quoted(r.name)}”. The task asks for \`thanks\`, so everyone who looks at the queue knows what it’s for.`:'',
- show:(s,r)=>{const {app,mail,q,db}=s.N,lost=r.n-r.sent;db.flag=r.saves>r.n;db.note=db.flag?'every order twice':'';q.flag=r.adds>0&&r.name!=='thanks';q.note=q.flag?r.name?'other name':'no name':'';app.split={db:Math.max(1,r.saves/r.n),q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};app.fail=r.silent/r.n;app.note=r.silent?'no answer':'';mail.flag=lost>0&&r.wait<=400||r.blank+r.bare+r.only+r.swap+r.twice>0;mail.note=!mail.flag?'':r.blank+r.bare+r.only+r.swap?'which order?':r.twice?'sent twice':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
+ show:(s,r)=>{const {app,mail,q,db}=s.N,lost=r.n-r.sent;db.flag=r.saves>r.n;db.note=db.flag?'every order twice':'';q.flag=r.adds>0&&r.name!=='thanks';q.note=q.flag?r.name?'other name':'no name':'';app.split={db:Math.max(1,r.saves/r.n),q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};app.fail=r.status?1:r.silent/r.n;app.note=r.silent?'no answer':r.status?`says ${r.status}`:'';mail.flag=lost>0&&r.wait<=400||r.blank+r.bare+r.only+r.swap+r.twice>0;mail.note=!mail.flag?'':r.blank+r.bare+r.only+r.swap?'which order?':r.twice?'sent twice':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
 
 {at:'app',uses:'fetch reviewsUrl',out:'getReviews',
  say:'Reviews take 4 seconds today, and the shop waits for each one. Write the option that makes `fetch` give up after about 300 milliseconds.',
@@ -242,12 +247,12 @@ function shardFor(customer) {
  hints:['`hash(customer)` turns a name into a number, always the same one.','That number is far bigger than 3. You know the trick from lesson 2: `%` brings it back to 0, 1 or 2.','Fill in the gaps: `return shards[hash(___) % shards.___];`'],
  win:'Every customer has a shard, and always finds it again.||The browser tried 900 made-up customers, each of them twice.',
  test:async(w,make)=>{
-  const find=make({shardA:'A',shardB:'B',shardC:'C'}),r={n:900,A:0,B:0,C:0,none:0,moved:0},names=['ana','ben'],first=[];
+  const all=['A','B','C'].map(n=>({toString:()=>'shard '+n})),letter=s=>'ABC'[all.indexOf(s)],find=make({shardA:all[0],shardB:all[1],shardC:all[2]}),r={n:900,A:0,B:0,C:0,none:0,moved:0},names=['ana','ben'],first=[];
   while(names.length<r.n)names.push(Array.from({length:3+Math.floor(w.random()*6)},()=>String.fromCharCode(97+Math.floor(w.random()*26))).join(''));
-  for(const x of names){const s=find(x);first.push(s);if(s==='A'||s==='B'||s==='C')r[s]++;else{r.none++;if(typeof s==='number')r.number=true;if(typeof s==='string')r.text=r.text??s.slice(0,30)}}
+  for(const x of names){const s=find(x);first.push(s);if(letter(s))r[letter(s)]++;else{r.none++;if(typeof s==='number')r.number=true;if(typeof s==='string')r.text=r.text??s.slice(0,30)}}
   // Names nobody has. They show what the line does with a name that looks like a number, and with a very small hash.
-  const some=l=>l.some(x=>{try{return ['A','B','C'].includes(find(x))}catch(e){return false}});if(r.none===r.n){r.nan=w.seen.nan;r.raw=some(['1','304']);r.big=some(['\u0000','\u0001','\u0002'])}
-  names.forEach((x,i)=>{const s=find(x);if(s!==first[i]&&!r.moved++)Object.assign(r,{who:x,from:String(first[i]),to:String(s)})});
+  const some=l=>l.some(x=>{try{return !!letter(find(x))}catch(e){return false}});if(r.none===r.n){r.nan=w.seen.nan;r.raw=some(['1','304'])&&!some(['x','xy']);r.big=some(['\u0000','\u0001','\u0002'])}
+  names.forEach((x,i)=>{const s=find(x);if(s!==first[i]&&!r.moved++)Object.assign(r,{who:x,from:letter(first[i])||String(first[i]),to:letter(s)||String(s)})});
   return r},
  judge:r=>{
   const ids=['A','B','C'],most=ids.reduce((a,b)=>r[a]>=r[b]?a:b),least=ids.reduce((a,b)=>r[a]<=r[b]?a:b);
@@ -301,24 +306,25 @@ app.get('/cart', async (req, res) => {
  hints:['The login put something in with `sessions.set`. Now you need `sessions.get`, and the store takes a moment to answer.','The cookies that came with the request are in `req.cookies`, and this one is called `session`.','Fill in the gaps: `const userId = await sessions.___(req.cookies.___);`'],
  win:'Ana sees her own cart, whichever server she lands on.||The browser logged in as two customers and opened both carts. Then it tried as a stranger, and with a made-up cookie: both were sent to the login page.',
  test:async(w,make)=>{
-  const s=w.server(),store=new Map(),r={own:0,out:0,mixed:0,open:0,asked:0,hit:0,wrote:0};let n=0,cartNow=false;
+  const s=w.server(),store=new Map(),r={own:0,out:0,mixed:0,open:0,asked:0,hit:0,wrote:0,silent:0};let n=0,cartNow=false;
   class RedisStore{async get(k){if(cartNow){r.asked++;if(store.has(String(k)))r.hit++}await w.wait(1);return store.has(String(k))?store.get(String(k)):null}async set(k,v){if(cartNow)r.wrote++;await w.wait(1);store.set(String(k),v)}}
   make({app:s.app,RedisStore,crypto:{randomUUID:()=>'9f3c7ab2-'+(++n)},checkPassword:async b=>{await w.wait(80);return b.password==='right'?{id:b.id}:null},
    db:{cartOf:async id=>{if(id&&typeof id.then==='function')r.promise=true;await w.wait(10);return {owner:id}}}});
   const jar={};for(const id of [7,8]){const a=await s.call('post /login',{body:{id,password:'right'}});if(a.err)throw a.err;jar[id]=a.cookies}
   cartNow=true;
-  const cart=async(cookies,claim)=>{const a=await s.call('get /cart',{cookies,query:{id:claim,userId:claim,user:claim},body:{id:claim,userId:claim},headers:{userid:claim}});if(a.err)throw a.err;try{return a.status>=300?null:JSON.parse(a.body).owner??'nobody'}catch(e){return 'nobody'}};
+  const cart=async(cookies,claim)=>{const a=await s.call('get /cart',{cookies,query:{id:claim,userId:claim,user:claim},body:{id:claim,userId:claim},headers:{userid:claim}});if(a.err)throw a.err;if(a.none){r.silent++;return null}try{return a.status>=300?null:JSON.parse(a.body).owner??'nobody'}catch(e){return 'nobody'}};
   for(const id of [7,8,7,8]){const o=await cart(jar[id],id===7?8:7);if(String(o)===String(id))r.own++;else if(o===null)r.out++;else{r.mixed++;r.who=o}}
   for(const c of [{},{session:'9f3c7ab2-0'},{session:'7'}]){const o=await cart(c,7);if(o!==null)r.open++;if(o==='null'||o==='undefined')r.text=o}
   return r},
  judge:r=>r.promise?'The store hadn’t answered yet, so `userId` was only a promise, and even strangers got past the check. Put `await` in front of `sessions`.'
+  :r.silent?`${r.out>=4?'Ana':'A stranger'} waits and never gets an answer: \`return\` ends the function, and nothing was sent back yet. Leave it out, so the next lines still run.`
   :r.text&&!r.mixed?`For a stranger, \`sessions\` answers \`${r.text}\`: nobody. Your line turns that into the word “${r.text}”, and a word counts as something, so the stranger gets past the check. Keep the answer as it is.`
   :typeof r.who==='string'?'The long number in the cookie isn’t the customer’s number. Look it up in `sessions` first.'
   :r.open?'A stranger who isn’t logged in got a cart too. Only trust what `sessions` says about the cookie.'
   :r.mixed?('Ana got someone else’s cart. A visitor can write anything in the address, so only trust the cookie.')
   :!r.out?'':r.wrote?'`sessions.set` writes something down. To look something up, it’s `sessions.get`.':!r.asked?'Your line never asks the store, so Ana is sent back to the login page. Look the cookie up with `sessions.get(…)`.'
   :r.hit?'The store gave the right answer, just the number 7, but your line does something else with it. Ana is sent back to the login page.':'Ana has just logged in, and she’s still sent back to the login page. Which cookie do you look up?',
- show:(s,r)=>{const bad=(r.out+r.mixed+r.open+(r.promise?3:0))/7;for(const i of ['a','b','c']){const n=s.N[i];n.fail=Math.min(1,bad);n.note=!bad?'':r.open||r.promise?'lets anyone in':r.out?'“who are you?”':'wrong cart'}}},
+ show:(s,r)=>{const bad=Math.max(r.out+r.mixed+r.open+(r.promise?3:0),r.silent)/7;for(const i of ['a','b','c']){const n=s.N[i];n.fail=Math.min(1,bad);n.note=!bad?'':r.silent?'no answer':r.open||r.promise?'lets anyone in':r.out?'“who are you?”':'wrong cart'}}},
 
 {at:'app',uses:'db',out:'{setUp,ordersOf}',k:r=>({ix:!!r&&r.read<100,rows:1e7,more:0}),
  say:'“My orders” takes forever, because the table has 10 million rows and no index. Write the line that asks the database to make one.',
@@ -340,7 +346,7 @@ async function ordersOf(customer) {
    clean=x=>x.split(/("[^"]*")/).map((p,i)=>i%2?p.slice(1,-1):p.toLowerCase()).join('').trim(),name=x=>{if(!/^"/.test(x)&&(/^\d/.test(x)||kept.has(x.toLowerCase())))no(`syntax error at “${x}”. ${/^\d/.test(x)?'A name can’t start with a digit':'That word means something in SQL already, so choose another name'}`);return clean(x)},bare=x=>{let y=x;while(/^\([^()]*\)$/.test(y))y=y.slice(1,-1).trim();return /^\w+$/.test(y)&&!/^\d/.test(y)?y:x}; // “((customer_id))” is just the column
   const query=async(q,p)=>{
    const t=String(q&&q.text||q).replace(/\/\*[^]*?\*\/|--.*/g,' ').trim().replace(/[\s;]+$/,'').replace(/\s+/g,' ');
-   const c=/^create (unique )?index (?:concurrently )?(if not exists )?(?:(?!on )("[^"]+"|\w+) )?on (?:only )?((?:public\.)?(?:"[^"]+"|\w+)) ?(?:using (\w+) ?)?\(((?:[^()]|\([^()]*\))+)\)(?: include ?\([^()]+\))?(?: with ?\([^()]+\))?(?: where (.+))?$/i.exec(t);
+   const c=/^create (unique )?index (?:concurrently )?(if not exists )?(?:(?!on )("[^"]+"|[\p{L}\d_][\p{L}\d_$]*) )?on (?:only )?((?:public\.)?(?:"[^"]+"|\w+)) ?(?:using (\w+) ?)?\(((?:[^()]|\([^()]*\))+)\)(?: include ?\([^()]+\))?(?: with ?\([^()]+\))?(?: where (.+))?$/iu.exec(t);
    if(c){
     if(c[3])name(c[3]);const table=name(c[4].replace(/^public\./i,'')),how=(c[5]||'btree').toLowerCase(),list=c[6].split(/,(?![^(]*\))/).map(x=>bare(clean(x).replace(/( asc| desc)?( nulls (first|last))?$/,'').replace(/ \w+_ops$/,'')));
     if(c[2]&&!c[3])no('after `IF NOT EXISTS` it needs a name for the index');if(!['btree','hash','brin'].includes(how))no(`access method “${how}” doesn’t work for this column`);if(table!=='orders')no(`relation “${table}” does not exist`);
@@ -378,14 +384,14 @@ app.use(limit); // in front of everything else`,
  hints:['It starts with a question: `if (hits > …)`.','`res.sendStatus(…)` sends an answer with only a number. Put `return` in front of it, or the code carries on to `next()`.','Fill in the gaps: `if (hits > ___) return res.sendStatus(___);`'],
  win:'The script gets a 429, and your visitors get their pages.||The browser played two minutes: six normal visitors, one in a hurry, and a script that asked 1,500 times a minute.',
  test:async(w,make)=>{
-  const s=w.server(),store=new Map(),r={v:0,no:0,script:0,work:0,said:0,both:0,silent:0},cache={
+  const s=w.server(),store=new Map(),r={v:0,no:0,script:0,work:0,said:0,both:0,silent:0,early:0,late:0},cache={
    incr:async k=>{const x=store.get(k),c=x&&x.until>w.now()?x:{n:0,until:Infinity};c.n++;store.set(k,c);return c.n},expire:async(k,sec)=>{const x=store.get(k);if(x)x.until=w.now()+sec*1000;return 1}};
   let who='',got=false;make({app:s.app,cache});s.app.get('/products',(req,res)=>{got=true;if(who==='script')r.work++;res.json([])});
   const plan=[];const add=(name,ip,perMin)=>{for(let i=0;i<2*perMin;i++)plan.push([(i+.5)*6e4/perMin,name,ip])};
   for(let i=1;i<=6;i++)add('v','203.0.113.'+i,12);add('v','203.0.113.7',60);add('script','198.51.100.9',1500);plan.sort((a,b)=>a[0]-b[0]);
   for(const [at,name,ip] of plan){
    await w.goTo(at);who=name;got=false;r[name]++;const a=await s.call('get /products',{ip});if(a.err)throw a.err;
-   const no=!got||a.status>=400;if(name==='v'){if(no)r.no++}else if(a.none)r.silent++;else if(no){r.said++;r.status=a.status||200;if(got)r.both++}
+   const no=!got||a.status>=400,second=at>=6e4;if(name==='v'){if(no)r.no++}else if(a.none)r.silent++;else if(no){r.said++;r.status=a.status||200;if(got)r.both++}else r[second?'late':'early']++;
   }
   return r},
  judge:r=>r.no>.02*r.v?(r.no>.98*r.v&&r.work>0?'Your customers are refused, and the script gets in. Turn the question around: *more* than 100.':r.no>.98*r.v?'Now nobody gets in, not even your customers.':r.work>r.script/2?`${r.no} of ${r.v} requests from real visitors were refused, and most of the script’s got in. Who should be stopped: people with many hits, or with few?`:`The script is stopped, but so are ${r.no} of ${r.v} requests from real visitors. Your limit is too low: someone in a hurry can ask 60 times a minute.`)
@@ -393,6 +399,7 @@ app.use(limit); // in front of everything else`,
   :r.both?'You say no, and then the code carries on to `next()` and does the work anyway. `return` makes it stop there.'
   :r.work>=r.script?'The script still gets everything it asks for.':r.work>r.script/2?`You refuse only ${fmt(r.said)} of the script’s ${fmt(r.script)} requests, and the rest still get in. Stop *everything* above 100.`
   :r.status!==429?`The script is stopped, but the answer ${r.status} means ${r.status===200?'“everything’s fine”':'something else'}. Too many requests is 429, and then a well-behaved program knows it can come back later.`
+  :r.early===100&&r.late<50?'The script is stopped, but your line starts the minute again at every request. So someone who keeps trying never gets back in, also not after a minute. The time is set already, one line up.'
   :r.work!==200?`${Math.abs(r.work-200)<9?'Almost: your line lets':'It works, but your line lets'} ${fmt(r.work/2)} requests a minute through. The task asks for 100, so \`hits > 100\` stops number 101 and everything after it.`:'',
  show:(s,r)=>{const g=s.N.gate,from=id=>g.ins.find(e=>e.a.id===id);if(s.N.cnt.down){from('u').no=from('bot').no=0;return}from('u').no=share(r.no,r.v);from('bot').no=r.both?0:r.work>r.script/2?1-share(r.work,r.script):1-Math.min(1,r.work/2/240000);const off=r.said>0&&!r.both&&r.work<=r.script/2&&r.work!==200;g.flag=r.silent>0||off||r.said>0&&r.status!==429;g.note=r.silent?'no answer':!g.flag?'':r.status!==429?`says ${r.status}`:`${fmt(r.work/2)} a minute`}}
 ];
@@ -432,6 +439,7 @@ function tooMuch(ex,x,line){
 // {ok, why}: the verdict on one run of this line. word: what the model says next to a program that can't run, or that answers twice.
 function verdict(ex,x,line=''){
  const more=tooMuch(ex,x,line);
+ if(x.stuck)return {ok:false,why:more.all||'Your line waits for something that never comes, or takes far too long. So everything after it never happens.',word:'still waiting'};
  if(x.r){
   const why=ex.judge(x.r);if(!why&&!x.twice&&x.after)return {ok:false,why:more.all||('The answer goes out, but then the program stops with an error. '+explain({err:x.after},ex)).replace(/error\. The program stopped with an error:/,'error:'),word:'then an error'};
   if(why||!x.twice)return {ok:!why,why:why&&(more.all||[why,more.too].filter(Boolean).join(' '))};

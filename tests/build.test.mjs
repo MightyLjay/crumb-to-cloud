@@ -33,6 +33,10 @@ await Promise.all([
   told('a cache without a source', ['users>app app>db app>cache', ['-db -cache', 5, 'cache'], ['+cache', 30, 'cache'], ['+db', 30, 'cache']], (a, b, c) => b.warm === 0 && near(b.ok, .5) && c.warm > .99 && c.ok > .99),
   told('copies run out', ['users>app app>db app>cache', ['', 5, 'cache'], ['-db', 30, 'cache'], ['', 40, 'cache']], (a, b, c) => near(b.warm, .5, .03) && near(b.ok, .68, .03) && c.warm === 0 && near(c.ok, .5)),
   told('a CDN without servers', ['users>cdn cdn>app app>db', ['-app -cdn', 5, 'cdn'], ['+cdn', 30, 'cdn'], ['+app', 30, 'cdn']], (a, b, c) => b.warm === 0 && b.ok < .01 && c.ok > .99),
+  // Two databases each keep half of the customers. A replica only knows those of the databases it copies.
+  told('a replica of one of two databases', ['users>app app>db app>db2 app>replica db>replica', ['-db2', 15, 'replica'], ['+db2 -db', 15, 'replica']], (a, b) => near(a.ok, .75) && !a.say && near(b.ok, 1) && /took over/.test(b.say)),
+  told('a replica of both databases', ['users>app app>db app>db2 app>replica db>replica db2>replica', ['-db2', 15, 'replica'], ['-db', 15, 'replica']], (a, b) => a.ok > .99 && b.ok > .99 && /took over/.test(b.say)),
+  told('a replica that missed one database', ['users>app app>db app>db2 app>replica db>replica db2>replica', ['-db2', 1, 'replica'], ['new', 15, 'replica']], (a, b) => near(b.ok, .75) && /nothing from database 2/.test(b.say) && /Repair it first/.test(b.why.fix)),
   told('all servers behind a balancer', ['users>cdn cdn>lb lb>app lb>app2 app>db app2>db', ['-app -app2', 5]], a => a.ok > .4 && !/nobody gets an answer/.test(a.why.t) && /Repair one of them/.test(a.why.fix)),
   told('all servers, no CDN', ['users>lb lb>app app>db', ['-app', 5]], a => a.ok < .01 && /nobody gets an answer/.test(a.why.t) && /more than one spot/.test(a.why.fix)),
 ]);

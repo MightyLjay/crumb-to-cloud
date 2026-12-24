@@ -186,7 +186,7 @@ const LESSONS=[
 
 {t:'Do it later',stat:'lat',star:['q','wk'],full:['scale','Shards, queues and hot keys'],k:{later:true,w:2},
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
-  return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;noQueue(s);if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'w']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2}),nd('db','db',4,-5.5),
+  return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;noQueue(s);if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'w']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2,serial:1}),nd('db','db',4,-5.5),
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
  intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
  try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
@@ -262,7 +262,7 @@ const LESSONS=[
 {t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
  scene:(k,st)=>{if(st==='write')return {traffic:2900,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['lb',1]]),nd('lb','lb',-3,0,[['app',1]]),nd('app','app',3,0,[['db',1]],{label:'Servers'}),nd('db','db',9,0,[],{cap:5000})]};
   const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
-  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;noQueue(s);const p=s.N.rep;s.f.got=!!p&&(s.f.got||!s.N.db.down);const full=!!p&&!p.down&&s.f.got;if(c){c.life=60;c.src=[full?'rep':'db']}a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(p){p.n=k.rep;p.flag=!p.down&&!full;p.note=p.flag?'no data':'';p.say=p.down?'Broken, so its reads go to the database again.':p.flag?'It’s empty: the database broke before it could copy anything.':''}a.split=full?{db:w,rep:r}:{db:w+r,rep:0}},
+  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;noQueue(s);const p=s.N.rep;s.f.got=!!p&&(s.f.got||!s.N.db.down);const full=!!p&&!p.down&&s.f.got;if(c){c.life=60;c.src=[full?'rep':'db']}a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(p){p.n=k.rep;p.flag=!p.down&&!full;p.note=p.flag?'no data':'';p.say=p.down?'Broken, so its reads go to the database again.':p.flag?'It’s empty: the database broke before it could copy anything.':''}a.split=full?{db:w,rep:r}:{db:w+r,rep:0};const db=s.N.db;a.split[k.q?'q':'mail']=w*(db.down?0:1-(db.pF||0))},
    nodes:[nd('u','users',k.cdn?-14:k.lb?-8.5:-3.5,0,[[first,1]]),...(k.cdn?[nd('cdn','cdn',-8.5,0,[[next,0,'m']],{hit:.5})]:[]),...(k.lb?[nd('lb','lb',-3,0,[['app',1]])]:[]),
     nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'w']:['mail',w]],{label:k.lb?'Servers':'Server'}),
     ...(k.cache?[nd('cache','cache',8.2,-5.8)]:[]),nd('db','db',9.5,.2,k.rep?[['rep',1,'r']]:[]),...(k.rep?[nd('rep','replica',15.3,-3.4,[],{cap:1500})]:[]),
@@ -293,7 +293,7 @@ const LESSONS=[
     const f=s.f,up=ids.filter(i=>!s.N[i].down).length;f.gone=Math.max(0,(f.gone||0)-dt);
     for(const i of ids){const n=s.N[i];n.fail=Math.max(own&&up?1-1/up:0,Math.min(1,f.gone/10));n.note=n.fail>.01?'“who are you?”':''}},
    nodes:[nd('u','users',-11.5,0,[['lb',1]]),nd('lb','lb',-5.5,0,ids.map(i=>[i,1/ids.length]),{bal:true}),
-    ...ids.map((i,j)=>nd(i,'app',1,(j-(ids.length-1)/2)*gap,[...(own?[]:[['store',1]]),['db',1]],{label:'Server '+i.toUpperCase()})),
+    ...ids.map((i,j)=>nd(i,'app',1,(j-(ids.length-1)/2)*gap,[...(own?[]:[['store',1]]),['db',1]],{label:'Server '+i.toUpperCase(),serial:1})),
     ...(own?[]:[nd('store','cache',8.5,-4.6,[],{label:'Session store',obj:'keys',like:['the key board behind a hotel desk','You show the number on your key card, and the desk knows who you are.'],hit:null,bypass:false,cap:5000,
       what:'A small, fast database that remembers who is logged in. All servers share it.'})]),nd('db','db',8.5,own?0:3.4,[],{cap:5000})]}},
  intro:'Customers can log in now. But a server treats every request as if it came from a stranger, so something has to remember Ana between two clicks.||Browsers and servers talk in **HTTP**, and HTTP is stateless: a request says nothing about the one before it.',
@@ -371,7 +371,7 @@ const LESSONS=[
     if(gate){gate.say=cnt.down?'It can’t count without its counters, so every request ends in an error.':'';gate.ins.find(e=>e.a===u).no=cnt.down?0:Math.exp(-k.max/12);gate.ins.find(e=>e.a===bot).no=cnt.down?0:1-Math.min(1,k.max/each)}},
    nodes:[nd('u','users',tr?-8:-10.5,tr?3.4:3.6,[[tr?'app':'gate',1]]),
     nd('bot','users',tr?-8:-10.5,tr?-4:-4.2,[[tr?'app':'gate',1]],{label:'A script',obj:'robot',like:['a wind-up robot','It never gets tired, and it never reads the page.'],k:'ext',what:'A program that asks for pages by itself. Some are useful, some are broken, and some want to do harm.'}),
-    ...(tr?[]:[nd('gate','int',-3.5,-.3,[['app',1],['cnt',1]],{label:'Rate limiter',obj:'gate',like:['a gate with a guard','Everyone may come in, but not a hundred times a minute.'],k:'edge',cap:1e5,lat:1,first:'cnt',what:'Counts how often each visitor comes, and turns away anyone who comes too often.'}),
+    ...(tr?[]:[nd('gate','int',-3.5,-.3,[['cnt',1],['app',1]],{label:'Rate limiter',serial:1,obj:'gate',like:['a gate with a guard','Everyone may come in, but not a hundred times a minute.'],k:'edge',cap:1e5,lat:1,first:'cnt',what:'Counts how often each visitor comes, and turns away anyone who comes too often.'}),
      nd('cnt','cache',1.5,5.6,[],{label:'Counters',obj:'clip',like:['a guard’s tally sheet','One line per visitor, wiped clean every minute.'],hit:null,bypass:false,cap:1e5,what:'A cache with one counter per visitor. All servers share it, so they count together.'})]),
     nd('app','app',tr?0:3.5,tr?0:-.3,[['db',1]],{label:'Servers',n:2}),nd('db','db',tr?7.5:10,tr?0:-.3,[],{cap:5000})]}},
  intro:'It’s a quiet day: 300 requests a second. Someone has written a script that checks your prices, and there’s a mistake in it.',

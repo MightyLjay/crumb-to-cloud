@@ -12,7 +12,7 @@ function placeLabels(){
   v3.set(n.d.x,n.v.top+.3,n.d.z).project(cam);const v=n.v;if(v3.z>1||v3.z<-1){v.el.style.visibility='hidden';continue}
   const l={v,x:(v3.x+1)/2*W,y:(1-v3.y)/2*H,w:v.w||100,h:v.h||25};v.el.style.visibility='';L.push(l);
   l.first=(tight||near)&&(sel===n.id||trouble(n)||document.activeElement===v.el);
-  v3.set(n.d.x,0,n.d.z);const u=H/(2*cam.position.distanceTo(v3)*Math.tan(cam.fov*Math.PI/360));v3.project(cam);l.r=n.v.rad*u*.72;l.b=(1-v3.y)/2*H+l.r*.5;
+  v3.set(n.d.x,0,n.d.z);const u=H/(2*cam.position.distanceTo(v3)*Math.tan(cam.fov*Math.PI/360));v3.project(cam);l.r=n.v.rad*u*.72;l.b=(1-v3.y)/2*H+l.r*.5;v.rect=[l.x-l.r,l.y+6,l.r*2,l.b-l.y-6];
   const see=over(l.x-l.r,l.y+6,l.r*2,l.b-l.y-6,0,0,W,H)-over(l.x-l.r,l.y+6,l.r*2,l.b-l.y-6,0,0,hr,hb);
   l.out=l.x+l.r<0||l.x-l.r>W||l.b<4||l.y>H-4;l.gone=near&&!l.out&&sel!==n.id&&document.activeElement!==v.el&&see<l.r*2*(l.b-l.y-6)*(v.gone?.45:.3);v.gone=l.gone;
  }
@@ -66,5 +66,23 @@ function placeLabels(){
   v.box=[l.x+v.ox-l.w/2,l.y+v.oy-l.h,l.w,l.h];
   v.el.style.transform=`translate(${(l.x+v.ox).toFixed(1)}px,${(l.y+v.oy).toFixed(1)}px) translate(-50%,-100%)`;
   v.el.style.setProperty('--s',(side===2&&v.oy<-4?-v.oy:0).toFixed(1)+'px');v.el.style.setProperty('--dx',(-v.ox).toFixed(1)+'px');
+ }
+}
+// The names on the floor. One that a part’s name covers goes to another spot on its own piece of floor: along the front first, then further back. Without a free spot it stays away.
+function placeZones(){
+ if(!cur.zl||!cur.zl.length)return;
+ const now=performance.now(),still=now-movedAt>250,hud=$('hud'),names=[[0,0,hud.offsetLeft+hud.offsetWidth,hud.offsetTop+hud.offsetHeight]],bodies=[];
+ for(const {v} of cur.nodes)if(v.el.style.visibility!=='hidden'){if(v.box&&!v.hid)names.push(v.box);if(v.rect)bodies.push(v.rect)}
+ const hit=(b,list)=>list.some(o=>b[0]<o[0]+o[2]+4&&o[0]<b[0]+b[2]+4&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]);
+ for(const z of cur.zl){
+  z.w=z.w||z.el.offsetWidth;z.h=z.h||z.el.offsetHeight;
+  // f: how far along the front, g: how far back, from 0 to 1.
+  const on=(f,g)=>{if(port)v3.set(z.x1-.5-g*(z.x1-z.x0-1),0,z.z1-.6-f*(z.z1-z.z0-1.2));else v3.set(z.x0+.7+f*(z.x1-z.x0-1.4),0,z.z1-.5-g*(z.z1-z.z0-1));v3.project(cam);return [(v3.x+1)/2*W,(1-v3.y)/2*H,v3.z]};
+  const at=k=>{const f=(k&3)/4,g=(k>>2)/3,p=on(f,g);if(p[2]>1)return null;if(!k)return [clamp(p[0],10,W-z.w-8),clamp(p[1],30,H-8)-z.h,z.w,z.h];
+   return p[0]<8||p[0]+z.w>Math.min(W-8,on(1,g)[0]+6)||p[1]-z.h<4||p[1]>H-8?null:[p[0],p[1]-z.h,z.w,z.h]};
+  let b=z.k>=0?at(z.k):null,ok=!!b&&!hit(b,names);
+  if(ok)z.bad=0;else if(z.k==null||still&&now-(z.bad=z.bad||now)>300){z.bad=0;z.k=-1;for(let k=0;k<16;k++){b=at(k);if(b&&!hit(b,names)&&!(k&&hit(b,bodies))){z.k=k;ok=true;break}}}
+  const show=H>=330&&!!b&&z.k>=0&&(ok||!still);if(show)names.push(b);
+  z.el.style.visibility=show?'':'hidden';if(show)z.el.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`;
  }
 }

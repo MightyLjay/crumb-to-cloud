@@ -1,9 +1,10 @@
 /* ---------- Write a line ---------- */
 // ls.w: line (what's typed), hints (how many are open), busy, quiet (the learner didn't ask for this run), ran (the line that ran last),
 // x (what that gave back), v (the verdict on it), blank (nothing was typed), shown (the verdict is on screen).
-const drafts=(()=>{try{const d=JSON.parse(store('sal-write'));return d&&typeof d==='object'&&!Array.isArray(d)?d:{}}catch(e){return {}}})();
+// Another tab may have saved lines too, so every change starts from what is in storage now.
+let drafts={};const readDrafts=()=>{const t=store('sal-write');if(t)try{const d=JSON.parse(t);drafts=d&&typeof d==='object'&&!Array.isArray(d)?d:{}}catch(e){drafts={}}};readDrafts();
 const draftOf=i=>typeof drafts[i]==='string'?drafts[i].slice(0,400):'';
-const keep=(i,t)=>{if(t.trim())drafts[i]=t;else delete drafts[i];store('sal-write',JSON.stringify(drafts))};
+const keep=(i,t)=>{readDrafts();if(t.trim())drafts[i]=t;else delete drafts[i];store('sal-write',JSON.stringify(drafts))};
 // Phones like to turn quotes into curly ones, and JavaScript can't read those.
 const straight=t=>t.replace(/[\u2018\u2019\u201a]/g,"'").replace(/[\u201c\u201d\u201e]/g,'"').replace(/\u00a0/g,' ');
 // The scene keeps its own rules, and on top of them come the results of the learner's code.
