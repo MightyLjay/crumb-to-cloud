@@ -77,8 +77,15 @@ function route(s,dt){
   Object.assign(n,{split:{},fail:0,note:'',say:'',flag:false,miss:null,capMul:1,direct:0,spare:null});off[n.id]=n.down?(off[n.id]||0)+dt:0;for(const e of n.outs)n.split[e.b.id]=0;
   if(n.hurt){n.flag=true;n.note=`${n.hurt} broken`;n.say=`${n.hurt} of ${n.n+n.hurt} is broken.`}
  }
+ // A replica only has what it copied while the database worked. got: {replica: {database: 1}}. What is on the floor at the start has been copying all along.
+ const all=!s.f.got,got=s.f.got=s.f.got||{},has=(r,db)=>!!(got[r.id]&&got[r.id][db.id]);
+ for(const db of s.nodes)if(is(db,'db')&&(all||!db.down))for(const e of db.outs)if(all||!e.b.down)(got[e.b.id]=got[e.b.id]||{})[db.id]=1;
+ const filled=r=>r.ins.some(e=>is(e.a,'db')&&has(r,e.a));
  // The replica that takes over from a broken database: the one that most servers can reach.
- const reach=r=>r.ins.filter(e=>is(e.a,'app')).length,lead=db=>off[db.id]>TAKEOVER?db.outs.map(e=>e.b).filter(r=>!r.down).sort((a,b)=>reach(b)-reach(a))[0]||null:null;
+ const reach=r=>r.ins.filter(e=>is(e.a,'app')).length,lead=db=>off[db.id]>TAKEOVER?db.outs.map(e=>e.b).filter(r=>!r.down&&has(r,db)).sort((a,b)=>reach(b)-reach(a))[0]||null:null;
+ // The copies in a cache last a minute, as in lesson 3, and new ones only come while its servers can ask a database.
+ for(const n of s.nodes)if(is(n,'cache')){n.life=60;n.src=n.ins.length?[...new Set(n.ins.flatMap(e=>e.a.down?[]:e.a.outs.map(x=>x.b)).filter(b=>is(b,'db')||is(b,'replica')&&filled(b)).map(b=>b.id))]:null;if(all&&n.src&&!n.src.length)n.warm=0}else if(is(n,'cdn'))n.src=n.outs.map(e=>e.b.id);
+
  for(const n of s.topo){
   const t=T.get(n),tot=t.photo+t.read+t.order+t.copy+t.mail,kept=n.down?n.bypass?1:0:n.capT>0&&n.in>0?Math.min(1,n.capT/n.in):1;
   const outs=k=>n.outs.filter(e=>is(e.b,k)),works=list=>{const up=list.filter(e=>!e.b.down);return up.length?up:list},sent=[];
@@ -94,7 +101,7 @@ function route(s,dt){
   else if(is(n,'app')){
    // What comes in through a load balancer is shared out. What comes in directly lands on one server.
    if(n.n>1&&n.direct>0){n.capMul=tot/(n.n*n.direct+tot-n.direct);n.flag=true;const all=n.direct>tot*.999;n.note=all?`only 1 of ${n.n} works`:'uneven';n.say=all?`Only 1 of ${n.n} works, because visitors know one address.`:'Some visitors come in past the load balancer, and they all land on the same server.'}
-   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down&&e.b.ins.some(x=>is(x.a,'db')));let reads=t.read,safe=0;
+   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down&&filled(e.b));let reads=t.read,safe=0;
    if(caches.length){spread(caches,'read',t.read);reads=caches.reduce((a,e)=>a+t.read*e.b.n/caches.length*(e.b.down?1:1-e.b.hit*e.b.warm),0)}
    if(reps.length)spread(reps,'read',reads);else if(dbs.length)spread(dbs,'read',reads);else{lost+=reads;n.miss='nodata'}
    for(const e of dbs){const to=e.b.down&&lead(e.b),alt=to&&n.outs.find(x=>x.b===to)||e;send(alt,'order',t.order/dbs.length);if(!alt.b.down)safe+=(1-(alt.b.pF||0))/dbs.length}
@@ -102,7 +109,7 @@ function route(s,dt){
    const q=outs('queue'),m=outs('notify'),mail=t.order*safe;if(q.length)spread(works(q),'mail',mail);else if(m.length)spread(works(m),'mail',mail); // no email for an order that wasn’t saved
   }
   else if(is(n,'db')){for(const e of n.outs)send(e,'copy',t.order)}
-  else if(is(n,'replica')){if(!n.ins.some(e=>is(e.a,'db'))){n.fail=1;n.note='no data';n.say='It’s empty, because no database copies its data to it.'}else if(reach(n)&&n.ins.some(e=>is(e.a,'db')&&e.a.down&&lead(e.a)===n)){n.note='took over';n.say='It took over from the broken database.'}}
+  else if(is(n,'replica')){if(!n.ins.some(e=>is(e.a,'db'))){n.fail=1;n.note='no data';n.say='It’s empty, because no database copies its data to it.'}else if(!filled(n)){n.fail=1;n.note='no data';n.say='It’s empty: the database broke before it could copy anything.'}else if(reach(n)&&n.ins.some(e=>is(e.a,'db')&&e.a.down&&lead(e.a)===n)){n.note='took over';n.say='It took over from the broken database.'}}
   else if(is(n,'queue')){const w=works(n.outs),all=w.reduce((a,e)=>a+e.b.n,0);for(const e of n.outs)e.frac=w.includes(e)?e.b.n/all:0;for(const e of w)send(e,'mail',t.mail*e.b.n/all);if(!n.outs.length){n.flag=true;n.note='nobody takes jobs out';n.say='Nobody takes the jobs out.';n.miss='noworker'}}
   else if(is(n,'worker')){if(!n.outs.length){n.fail=1;n.note='can’t send emails';n.say='It has no way to send an email.';n.miss='nomail'}else spread(works(n.outs),'mail',t.mail)}
   if(tot)n.spare=null;if(n.spare&&!n.down&&!n.hurt){n.note='spare';const the=x=>(/\d$/.test(x.name)?'':'the ')+low(x.name);n.say=`A spare: it takes over when ${[...new Set(n.spare.map(g=>g.length>1?g.map(the).join(' and ')+' are broken':the(g[0])+' breaks'))].join(', or when ')}.`+(is(n,'app')?' With a load balancer in front, both work.':'')}
@@ -111,7 +118,7 @@ function route(s,dt){
    for(const [e,kind,amount] of sent){n.split[e.b.id]+=n.fail<1?amount/all/(1-n.fail):0;T.get(e.b)[kind]+=amount*kept}
   }
  }
- s.f.mix=T;s.f.lead=lead;
+ s.f.mix=T;s.f.lead=lead;s.f.has=has;
 }
 // What is going wrong, worst first: {id: the part, t: what happens, fix: what could help}. Read from the simulation, never from the design alone.
 const NAMED={cdn:/CDN/,lb:/load balancer/,cache:/cache/,replica:/replica/i,queue:/queue/};
@@ -129,10 +136,10 @@ function troubles(s){
  const front=n=>{ // a load balancer for a part that visitors, or the CDN, reach directly
   const lb=s.nodes.find(x=>is(x,'lb')&&!x.down),f=senders(n).find(a=>is(a,'users')||is(a,'cdn'));if(!lb||!f)return '';
   return [joined(f,lb)?'':`Connect ${the(f)} to ${the(lb)}.`,joined(lb,n)?'':`Connect ${the(lb)} to ${the(n)}.`].filter(Boolean).join(' ')};
- const rescue=n=>{ // how a replica can take over from this database
-  const up=s.nodes.filter(x=>is(x,'replica')&&!x.down),fed=up.find(r=>joined(n,r)),r=fed||up[0];if(!r)return 'A replica can take over, if your servers are connected to it too.';
+ const rescue=n=>{ // how a replica can take over from this database. After a test, the next change repairs what broke, so then a new replica still gets its copy
+  const up=s.nodes.filter(x=>is(x,'replica')&&!x.down),fed=up.find(r=>joined(n,r)&&(s.test||s.f.has(r,n))),r=fed||up.find(r=>joined(n,r))||up[0],first=s.test||fed?'':`Repair it first: a replica can’t copy from a broken database. `;if(!r)return first?`${first}With a replica that’s connected to it and to your servers, the shop survives the next time.`:'A replica can take over, if your servers are connected to it too.';
   const far=n.ins.map(e=>e.a).filter(a=>is(a,'app')&&!joined(a,r));
-  return [fed?'':`Connect ${the(n)} to ${the(r)}, so it gets a copy of the data.`,far.length?`Connect ${list(far)} to ${the(r)}, so it can take over.`:''].filter(Boolean).join(' ')||'A replica takes over in a few seconds.'};
+  return first+[joined(n,r)?'':`Connect ${the(n)} to ${the(r)}, so it gets a copy of the data.`,far.length?`Connect ${list(far)} to ${the(r)}, so it can take over.`:''].filter(Boolean).join(' ')||(first?'':'A replica takes over in a few seconds.')};
  const help=n=>{
   if(is(n,'app')){
    const lb=front(n);if(n.direct&&s.nodes.some(x=>x!==n&&is(x,'app')&&x.spare))return `Visitors know one address, and it leads here. ${lb||'Put a load balancer in front of all your servers.'}`;
@@ -148,7 +155,7 @@ function troubles(s){
   const lost=n.drop*(n.sr||0),on=n.in>0;
   if(n.miss==='alone')add(n,1e9,'Visitors have nowhere to go yet.',entry('cdn','lb','app')?`Connect the visitors to ${the(entry('cdn','lb','app'))}.`:'Add a server, and connect the visitors to it.');
   else if(n.miss==='noservers'&&on)add(n,n.in,`${n.name} has no servers to send anyone to.`,entry('app')?`Connect it to ${the(entry('app'))}.`:'Add a server, and connect it to that.');
-  else if(n.miss==='alldown'&&on&&!n.down)add(n,n.in,n.outs.length>1?`Every server behind ${the(n)} is broken, so nobody gets an answer.`:`${n.outs[0].b.name} is broken, so nobody gets an answer.`,twin(n.outs[0].b,[n])||'Have servers in more than one spot, so one can break.');
+  else if(n.miss==='alldown'&&on&&!n.down)add(n,n.in,(n.outs.length>1?`Every server behind ${the(n)} is broken, so `:`${n.outs[0].b.name} is broken, so `)+(s.err>.995?'nobody gets an answer.':`everyone who comes to ${the(n)} gets an error.`),twin(n.outs[0].b,[n])||(n.outs.length>1?'Repair one of them, and it takes the visitors again.':'Have servers in more than one spot, so one can break.'));
   else if(n.miss==='nowhere'&&on)add(n,lost,`${n.name} only has the photos. Everything else gets lost there.`,entry('lb','app')?`Connect it to ${the(entry('lb','app'))}.`:'Add a server, and connect it to that.');
   else if(n.miss==='nodata'&&on)add(n,lost,`${n.name} has no database, so pages and orders fail.`,some('db')?'Connect it to your database.':'Add a database, and connect them.');
   else if(n.miss==='readonly'&&on)add(n,lost,`Orders fail at ${the(n)}, because replicas only answer reads.`,`Connect ${the(n)} to the database itself too.`);

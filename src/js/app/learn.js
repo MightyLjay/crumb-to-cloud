@@ -63,7 +63,7 @@ function goLesson(i,st=0,step=0,was=null){
  const k=was?was.k:same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
  const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){quiet();buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr)setTraffic(tr);renderChips()}
@@ -74,9 +74,10 @@ function goLesson(i,st=0,step=0,was=null){
 // keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
 function buildLesson(keep){
  const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
- cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
+ cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;const fresh=keep==='live'?cur.nodes.filter(n=>!old.N[n.id]&&!(old.f.away||{})[n.id]):[];
  if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);carry(old)}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
+ if(fresh.length){tick(cur,.001);for(const n of fresh)if(n.dry)n.warm=0} // a new cache that nobody can fill is empty
 }
 // What was going on in each part carries over. A switch can take parts away: what was broken or waiting there is kept in f.away, for when they come back.
 function carry(old){
@@ -92,7 +93,7 @@ function setKnob(id,v){
 const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
  down:(id,v=true)=>{const n=cur.N[id];if(!n||n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
 // Nothing broken, and the usual visitors. A task's text describes what happens from there, whatever you tried before. Your own shop in lesson 9 keeps its visitors.
-function lineUp(own){if(!own)setTraffic(cur.def.traffic);cur.f.away={};for(const n of cur.nodes)if(n.down){n.down=false;n.warm=1}}
+function lineUp(own){if(!own)setTraffic(cur.def.traffic);cur.f.away={};for(const n of cur.nodes){n.down=false;n.warm=1}}
 function lookUp(text){
  const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
  ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;

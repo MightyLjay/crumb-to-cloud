@@ -71,6 +71,7 @@ const plainly=n=>'the '+n.name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
 const down=l=>`${l.map(plainly).join(' and ')} ${l.length>1||/[^s]s$/.test(l[0].name)?'are':'is'} down`;
 function updPanel(){
  const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
+ const act=$('pbody').querySelector('[data-f="a-break"]');if(act&&(act.dataset.act==='revive')!==n.down){renderPanel();return} // it broke, or came back, by itself
  $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
  $('st-c').textContent=n.q?'buffer':n.down?'0':(n.capT>1e8||!isFinite(n.capT))?'huge':fmt(n.capT)+'/s';
  $('st-t').textContent=n.down?'–':fms(n.E);
@@ -80,12 +81,12 @@ function updPanel(){
  const t=[];
  // A part loses requests because it's full, or because something is missing or broken. Say which.
  const full=n.down||!(n.util>1)?0:Math.max(0,n.in-n.cut-n.capT),bad=n.down?0:n.drop-full,why=bd&&!n.down&&troubles(cur).find(x=>x.id===n.id);
- if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':behind(n)?'Down: the work waits in the queue until it’s back.':skips(n)?`Down: ${plainly(n.ins[0].a)} skips it, so nobody is sent here.`:n.ins.some(e=>e.open)?'Down: the circuit breaker has stopped sending requests here.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
+ if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':behind(n)?'Down: the work waits in the queue until it’s back.':skips(n)?`Down: ${plainly(n.ins[0].a)} skips it, so nobody is sent here.`:n.ins.some(e=>e.open)?'Down: the circuit breaker has stopped sending requests here.':!(n.in>0)?'Down: no requests come here right now.':!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
  else{if(n.say&&(!why||n.hurt))t.push(n.say);if(why)t.push(why.t)}
  if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
  if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
- if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
+ if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.dry&&(n.life||n.warm<1)?n.hit*n.warm<.005?'. It’s empty, and no new copies come in':n.life?'. Its copies run out one by one, and no new ones come in':', and no new copies come in':n.warm<1?' (warming up)':''}.`);
  if(n.q&&n.bl>1){
   const idle=n.outs.filter(e=>e.bl>1&&capOf(e.b)<=0).map(e=>e.b),on=idle.map(stuckOn).find(Boolean);
   t.push(`${fmt(n.bl)} messages waiting${on?`, because ${down(on)}`:!idle.length?'':idle.length===n.outs.length?', and nobody is picking them up':`, and ${plainly(idle[0])} can’t pick them up`}.`);
@@ -96,7 +97,7 @@ function updPanel(){
  if(n.pending.length)t.push(`Booting ${n.pending.length} instance${n.pending.length>1?'s':''}…`);
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
- for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
+ for(const e of n.outs)if(e.open&&!n.down)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
  if(!t.length)t.push(asks(n)&&n.in>0?`${n.k==='client'?'They send':'It sends'} ${fmt(n.in)} requests a second.`:asks(n)?n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:'No requests right now.':n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':n.util>1?'Full.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&!asks(n))t.unshift(pct(n).replace(/^o/,'O')+' busy.');
  $('st-note').textContent=t.join(' ');
 }
@@ -105,6 +106,7 @@ function act(a){
  if(a==='ov'){select(null);return}
  if(!n)return;
  if(a!=='inside')wake();
+ if(a==='minus'&&n.n<2)log('One is the least. Use “Break it” to see what happens without it.');if(a==='plus'&&n.n>15)log('16 is the most you can have here.');
  if(a==='minus'&&n.n>1){n.n--;n.n0=n.n;log(`${n.name}: ${n.n} instance${n.n>1?'s':''}`)}
  if(a==='plus'&&n.n<16){n.n++;n.n0=n.n;log(`${n.name}: ${n.n} instances`)}
  if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one left: use Break it instead')}

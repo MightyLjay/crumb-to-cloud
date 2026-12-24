@@ -41,7 +41,7 @@ await Promise.all([
       await pg.selectOption('#ls', String(i)); const b = pg.locator(`[data-p="${part}"]`); if (!await b.count()) continue; await b.click(); await pg.waitForTimeout(150);
       for (let t = 0; t < 6; t++) {
         (await lies(pg, 5)).forEach(x => no(`lesson ${i + 1}, ${part}, task ${t}`, x)); n++;
-        const more = pg.locator('[data-do="run"],[data-do="do"]').last(); if (!await more.count()) break; await more.click(); await pg.waitForTimeout(900);
+        const more = pg.locator('[data-do="run"],[data-do="do"]').last(); if (!await more.count()) break; try { await more.click({ timeout: 8000 }); } catch (e) { if (await more.count()) throw e; } await pg.waitForTimeout(900); // the task may be done by itself just before the click
       }
     }
     step(`${n} states of the lessons: every part tells the truth`);
@@ -228,8 +228,30 @@ await Promise.all([
       const missing = await pg.evaluate(ids => ids.split(' ').filter(x => !window.lab.cur.N[x.replace('+', '')]), ids); if (missing.length) { no('broken', `${at} has no ${missing}`); continue; }
       const [ok, s] = await after(ids); if (ok < least || ok > most || !s.includes(says)) no('broken', `${at}, ${ids}: ${ok}% answered, and it says “${s}”`);
     }
+    // Copies run out when nobody can make new ones, as fast as the lesson says.
+    const drain = (at, src, keep, look) => pg.evaluate(async ([at, src, keep, look]) => { location.hash = at; await new Promise(r => setTimeout(r, 500)); const L = window.lab, out = [], run = s => { for (let i = 0; i < s * 10; i++) L.tick(L.cur, .1); }; L.G.play = false; L.tasks.set(...keep); run(5); L.cur.N[src].down = true; for (const s of [.5, 29.5, 35]) { run(s); L.pick(look); out.push([Math.round(100 - L.cur.err * 100), document.getElementById('st-note').textContent]); } L.cur.N[src].down = false; run(40); out.push([Math.round(100 - L.cur.err * 100), '']); L.G.play = true; return out; }, [at, src, keep, look]);
+    for (const [at, src, keep, look] of [['#lesson-3-change', 'db', ['ttl', 60], 'cache'], ['#lesson-4-change', 'app', ['age', 60], 'cdn'], ['#lesson-9-change', 'db', ['cache', 1], 'cache']]) {
+      const [a, b, c, d] = await drain(at, src, keep, look); if (!(a[0] > 60 && b[0] > a[0] * .35 && b[0] < a[0] * .65 && c[0] === 0 && d[0] === 100) || !/run out one by one/.test(b[1]) || !/It’s empty/.test(c[1])) no('broken', `${at} without ${src}: ${JSON.stringify([a, b, c, d])}`);
+    }
+    // Lesson 9: a replica and a cache that come after the database broke have nothing to give. Once it works again, they fill up.
+    await go('#lesson-9-change'); const late = await pg.evaluate(() => { const L = window.lab, out = [], run = s => { for (let i = 0; i < s * 10; i++) L.tick(L.cur, .1); }, now = (...ids) => out.push([Math.round(100 - L.cur.err * 100), ...ids.map(id => { L.pick(id); return document.getElementById('st-note').textContent; })]); L.tasks.go(0, 'recap'); L.tasks.go(8, 'change'); L.G.play = false; run(5); L.cur.N.db.down = true; L.tasks.set('rep', 1); L.tasks.set('cache', 1); run(10); now('rep', 'cache'); L.cur.N.db.down = false; run(40); now('rep'); L.cur.N.db.down = true; run(10); now('rep'); L.cur.N.db.down = false; L.tasks.set('rep', 0); L.tasks.set('cache', 0); run(5); L.pick(null); L.G.play = true; return out; });
+    if (late[0][0] !== 0 || !/before it could copy/.test(late[0][1]) || !/It’s empty/.test(late[0][2]) || late[1][0] !== 100 || /copy/.test(late[1][1]) || Math.abs(late[2][0] - 85) > 4) no('broken', `lesson 9, parts that came too late: ${JSON.stringify(late)}`);
+    // The limiter counts everyone, also those it refuses. Without its counters it can’t do anything.
+    await go('#lesson-12-change'); const gate = await pg.evaluate(() => { const L = window.lab, run = () => { for (let i = 0; i < 20; i++) L.tick(L.cur, .1); }, { cnt, gate: g } = L.cur.N; L.G.play = false; run(); const all = [cnt.in, g.in]; cnt.down = true; run(); L.pick('gate'); const s = document.getElementById('st-note').textContent; cnt.down = false; L.G.play = true; return [...all, s]; });
+    if (Math.abs(gate[0] - gate[1]) > 1 || !(gate[0] > 4000) || !/can’t count/.test(gate[2]) || /Turning away/.test(gate[2])) no('broken', `the limiter: ${gate}`);
+    // A part that breaks by itself while you read about it gets the right button.
+    await go('#lesson-2-write'); await pg.evaluate(() => window.lab.pick('b')); const button = () => pg.innerText('[data-f="a-break"]'), first = await button(); await pg.evaluate(() => { window.lab.cur.N.b.down = true; }); await pg.waitForTimeout(500); if (first !== 'Break it' || await button() !== 'Repair it') no('broken', `the button of a part that broke by itself: ${first}, ${await button()}`);
     await go('#lesson-12-change'); if (!/^It sends .* requests a second/.test(await line(pg, 'A script')) || await pg.locator('[data-act="fail"]').count()) no('broken', 'a script isn’t a part of the shop, so nobody can break it');
     step('what breaks in a lesson does what its code says');
+    // The same in the big systems: an empty cache stays empty while nobody can fill it. In a step, '-' breaks a part, '+' repairs it, '0' empties it.
+    const story = (steps, look) => pg.evaluate(([steps, look]) => { const L = window.lab, out = []; L.G.play = false; for (const [what, secs] of steps) { for (const w of what.split(' ')) { const n = L.cur.N[w.slice(1)]; n.down = w[0] === '-'; if (!n.down && n.hit0 != null) n.warm = 0; } for (let i = 0; i < secs * 10; i++) L.tick(L.cur, .1); L.pick(look); out.push([Math.round(100 - L.cur.err * 100), document.getElementById('st-note').textContent]); } L.pick(null); L.G.play = true; return out; }, [steps, look]);
+    for (const [at, steps, look] of [['#web', [['-rep -cache', 5], ['+cache', 30], ['+rep', 30]], 'cache'], ['#web/cdn', [['-org', 5], ['0ec 0sh', 30], ['+org', 40]], 'ec']]) {
+      await go(at); const [a, b, c] = await story(steps, look); if (b[0] > a[0] + 1 || !/no new copies come in/.test(b[1]) || c[0] !== 100 || /no new copies/.test(c[1])) no('empty cache', `${at}: ${JSON.stringify([a, b, c])}`);
+    }
+    const says = (run, id) => pg.evaluate(([run, id]) => { const L = window.lab; if (run) { L.run(L.cur.def.exps.findIndex(e => new RegExp(run).test(e.t))); for (let k = 0; k < 60; k++) L.tick(L.cur, .1); } else { L.cur.N[id].down = true; for (let k = 0; k < 30; k++) L.tick(L.cur, .1); } L.pick(id); return document.getElementById('st-note').textContent + '|' + document.getElementById('pbody').textContent; }, [run, id]);
+    await go('#k8s'); await says('circuit breaker', 'pay'); let t = await says('', 'pay'); if (!/^Down/.test(t) || /answering with a fallback/.test(t)) no('texts', `a broken part answers: ${t.slice(0, 200)}`);
+    await go('#tail'); t = await says('Show 20', 'big'); if (/reads all 5,000 rows/.test(t)) no('texts', 'the long lists are still read whole'); await pg.evaluate(() => window.lab.pick(null)); t = await says('Add four', 'big'); if (!/reads all 5,000 rows/.test(t)) no('texts', 'the text of another experiment stays');
+    step('caches without a source, and texts about broken parts');
   })(),
 ]);
 

@@ -522,7 +522,7 @@ tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
  entry:[['u',1]],toggles:[],events:[],
  exps:[
   {t:'Add four servers',d:'The average hardly changes, and p99 stays as bad as it was. The servers weren’t the slow part.',run:s=>{const n=s.N.app;n.n=n.n0=6}},
-  {t:'Show 20 orders at a time',d:'Now p99 is good too. The database reads 20 orders for everyone, and a “Next” button gets more: that’s called **pagination**.',run:s=>{s.N.big.latMul=.01}},
+  {t:'Show 20 orders at a time',d:'Now p99 is good too. The database reads 20 orders for everyone, and a “Next” button gets more: that’s called **pagination**.',run:s=>{const n=s.N.big;n.latMul=.01;n.d={...n.d,what:'The orders of customers who buy a lot. Now the database reads only the 20 that fit on the screen.'}}},
   {t:'Get more big customers',d:'Now 10 in 100 have a long list, and p95 shows it too. The average is more than three times as high, but it still doesn’t look alarming.',run:s=>{s.N.app.split={few:.9,big:.1}}}]},
 
 scale:{title:'Shards, queues and hot keys',traffic:5000,
@@ -761,7 +761,7 @@ db:{title:'Inside the primary database',
   {t:'Data outgrows RAM',d:'The buffer pool hit rate falls from 97% to 75%, so disk reads jump and latency climbs. Fixes: more RAM, better indexes, or archiving cold rows.',run:s=>{s.tog.big=true;renderChips()}},
   {t:'Disk slows down',d:'Every cache miss now waits on slow storage, so tail latency balloons even though most reads are still in RAM.',run:s=>{s.N.dk.latMul=8;s.N.dk.capMul=.5}}]},
 queue:{title:'Inside the queue (Kafka)',
- sum:'A topic is split into partitions, each an append-only log. Each partition is read by exactly one consumer in a group, so partitions set the ceiling on parallelism.',
+ sum:'A topic is split into partitions, each an append-only log. Each partition is read by exactly one consumer in a group, so partitions set the ceiling on parallelism. This one has three; a busy topic often has dozens.',
  flow:['Producers hash each message key to a partition, so one key keeps its order.','Partitions append messages to disk and replicate them to other brokers.','Each consumer in the group owns some partitions and commits its offset after processing.'],
  nodes:[
   {id:'p',t:'int',obj:'warehouse',like:['suppliers loading parcels','The label on the parcel decides which belt it goes on.'],sh:'blade',k:'compute',label:'Producers',x:-9,z:0,o:[['p0',1/3],['p1',1/3],['p2',1/3]],what:'Services that publish messages. They choose a key; hash(key) picks the partition.',trade:'acks=all waits for replicas (safe, slower); acks=1 is faster but can lose data.'},
@@ -859,7 +859,7 @@ const shop=(a,parts,tr)=>{a.set('lb',1);for(const id in parts)a.set(id,parts[id]
 const MUG='{ name: "Mug", price: 9 }';
 const HIT={1:.3,10:.75,60:.92,600:.98},AGE={0:0,60:.7,3600:.93,86400:.98};
 // The code waits until the job is on the queue, so without a queue it can’t go on.
-const noQueue=s=>{const q=s.N.q;if(q)q.say=q.down?'Down: the server can’t hand over the job, so the customer gets an error, although the order is saved.':''};
+const noQueue=s=>{const q=s.N.q;if(q)q.say=q.down?`Down: the server can’t hand over the job, so the customer gets an error${s.N.db.down?'':', although the order is saved'}.`:''};
 const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
 const ROWS=n=>n>=1e6?`${Math.round(n/1e6)} million`:n>=1e4?Math.round(n/1e3)+',000':Math.round(n).toLocaleString('en-US');
 const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
@@ -926,7 +926,7 @@ const LESSONS=[
 
 {t:'Stop asking twice',star:['cache'],full:['web','Web app fundamentals'],k:{ttl:60},
  scene:(k,st)=>st==='try'?{traffic:1100,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:8}),nd('db','db',7.5,0)]}
-  :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note='';c.say=c.down?'Down, so every request goes to the database again. For that, real code catches the error, which this short example leaves out.':''},
+  :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];c.life=k.ttl;c.src=['db'];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note='';c.say=c.down?'Down, so every request goes to the database again. For that, real code catches the error, which this short example leaves out.':''},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['cache',1],['db',.08]],{label:'Servers',n:8}),nd('cache','cache',6,-4.6),nd('db','db',6,4.2)]},
  intro:'You have enough servers now. But every page asks the database, and most visitors look at the same few products.',
  try:[{t:'Push Traffic up until something turns red. Guess first: what will it be?',b:'Do it for me',run:a=>a.tr(2300),ok:s=>s.N.db.util>1.02,
@@ -959,7 +959,7 @@ const LESSONS=[
  scene:(k,st)=>{const tr=st==='try',road=nd('road','int',tr?-1.5:0,tr?-1:-2,[['app',1]],{label:'The long way',obj:'truck',like:['a truck on a long road','You can buy a faster truck, but the road stays just as long.'],k:'ext',cap:1e6,lat:160,what:'The internet between your visitor and your server. If they’re on different sides of the world, a trip there and back often takes 150 ms or more.'}),
    app=x=>nd('app','app',x,3,[['ph',1]],{label:'Servers',n:3}),ph=(x,z)=>nd('ph','objstore',x,z);
   return tr?{traffic:400,entry:[['u',1]],nodes:[nd('u','users',-8,0,[['road',1]]),road,app(4.5),ph(10.5,1.5)]}
-   :{traffic:400,entry:[['u',1]],hook:s=>{s.N.cdn.hit=AGE[k.age]},nodes:[nd('u','users',-11.5,1,[['cdn',1]]),nd('cdn','cdn',-6,1,[['road',0,'m']],{hit:.93}),road,app(5.5),ph(11.5,1.5)]}},
+   :{traffic:400,entry:[['u',1]],hook:s=>{s.N.cdn.hit=AGE[k.age];s.N.cdn.life=k.age},nodes:[nd('u','users',-11.5,1,[['cdn',1]]),nd('cdn','cdn',-6,1,[['road',0,'m']],{hit:.93}),road,app(5.5),ph(11.5,1.5)]}},
  intro:'A visitor on the other side of the world opens your shop, and every photo has to cross an ocean. Look at **Avg latency** at the top: that’s how long they wait.',
  fold:['What are p50, p95 and p99?','They show how long the slowest visitors wait: 99 of 100 wait less than **p99**. Tap those numbers to see a picture.'],
  try:[{t:'Try to fix it by making your servers twice as fast.',b:'Make them 2× faster',run:a=>{const n=a.s.N.app;n.capMul=2;n.latMul=.5},ok:s=>s.N.app.latMul<1,
@@ -1080,7 +1080,7 @@ const LESSONS=[
  tasks:[{t:'Find the shard for your name. Then change the number of shards and look again.',b:'Do it for me',run:a=>{a.look('ana');a.set('n',a.k.n===4?3:4);a.look('ana')},ok:(s,k,l)=>l.asked.size>1,
    then:'With another number of shards, the same name often lands somewhere else. So adding a shard means moving data.||**Consistent hashing** is a cleverer rule that moves only a little of it.'},
   {t:'A superstar opens a fan shop, and all its orders count as one customer.',b:'Let the fans in',run:a=>{a.s.f.hot=1},ok:s=>s.f.hot&&s.N.a.util>1,
-   then:'Shard A is red while the others are bored. One very busy customer is called a **hot key**.||More shards don’t help: all those orders still land on A. It needs its own solution.',fix:['Send the fans home',a=>{a.s.f.hot=0},s=>!!s.f.hot]}],
+   then:'Shard A is red while the others are bored. One very busy customer is called a **hot key**.||More shards don’t help: all those orders still land on a single one. It needs its own solution.',fix:['Send the fans home',a=>{a.s.f.hot=0},s=>!!s.f.hot]}],
  recap:{key:'When one database can’t take the writes, split the customers between several.',cost:'Anything that needs all customers, like “total sales today”, now has to ask every shard.||It’s the last step, not the first: a cache and replicas are much simpler.',
   words:[['Shard','a database that holds a part of the data'],['Hash','a rule that turns text into a number, always the same one'],['Hot key','one customer or item that gets most of the traffic'],['Consistent hashing','a rule that moves little data when you add a shard']],
   real:'MongoDB, Cassandra and Vitess (for MySQL) shard for you. Our `hash` is about the simplest one that works; real ones mix the letters better.'}},
@@ -1088,7 +1088,7 @@ const LESSONS=[
 {t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
  scene:(k,st)=>{if(st==='write')return {traffic:2900,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['lb',1]]),nd('lb','lb',-3,0,[['app',1]]),nd('app','app',3,0,[['db',1]],{label:'Servers'}),nd('db','db',9,0,[],{cap:5000})]};
   const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
-  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;noQueue(s);a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(s.N.rep){s.N.rep.n=k.rep;s.N.rep.say=s.N.rep.down?'Broken, so its reads go to the database again.':''}a.split=k.rep&&!s.N.rep.down?{db:w,rep:r}:{db:w+r,rep:0}},
+  return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;noQueue(s);const p=s.N.rep;s.f.got=!!p&&(s.f.got||!s.N.db.down);const full=!!p&&!p.down&&s.f.got;if(c){c.life=60;c.src=[full?'rep':'db']}a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(p){p.n=k.rep;p.flag=!p.down&&!full;p.note=p.flag?'no data':'';p.say=p.down?'Broken, so its reads go to the database again.':p.flag?'It’s empty: the database broke before it could copy anything.':''}a.split=full?{db:w,rep:r}:{db:w+r,rep:0}},
    nodes:[nd('u','users',k.cdn?-14:k.lb?-8.5:-3.5,0,[[first,1]]),...(k.cdn?[nd('cdn','cdn',-8.5,0,[[next,0,'m']],{hit:.5})]:[]),...(k.lb?[nd('lb','lb',-3,0,[['app',1]])]:[]),
     nd('app','app',2.5,0,[...(k.cache?[['cache',1-w]]:[]),['db',1],...(k.rep?[['rep',0]]:[]),k.q?['q',w,'w']:['mail',w]],{label:k.lb?'Servers':'Server'}),
     ...(k.cache?[nd('cache','cache',8.2,-5.8)]:[]),nd('db','db',9.5,.2,k.rep?[['rep',1,'r']]:[]),...(k.rep?[nd('rep','replica',15.3,-3.4,[],{cap:1500})]:[]),
@@ -1191,13 +1191,13 @@ const LESSONS=[
 {t:'Too many requests',star:['gate','cnt'],full:['rides','Ride hailing, Uber-style'],k:{max:100},
  scene:(k,st)=>{const tr=st==='try';
   return {traffic:300,entry:[['u',1],['bot',0,4000]],hook:s=>{
-    const f=s.f,{u,bot,gate}=s.N,on=!tr||f.bot,many=f.many?5000:1,each=4000*60/many; // requests a minute from one address
+    const f=s.f,{u,bot,gate,cnt}=s.N,on=!tr||f.bot,many=f.many?5000:1,each=4000*60/many; // requests a minute from one address
     s.mul.bot=on?1:0;bot.note=!on?'asleep':many>1?'5,000 computers':'';
     // Visitors ask for 12 things a minute on average; a few ask for a lot more. L: the share of their requests above the limit.
-    if(gate){gate.ins.find(e=>e.a===u).no=Math.exp(-k.max/12);gate.ins.find(e=>e.a===bot).no=1-Math.min(1,k.max/each)}},
+    if(gate){gate.say=cnt.down?'It can’t count without its counters, so every request ends in an error.':'';gate.ins.find(e=>e.a===u).no=cnt.down?0:Math.exp(-k.max/12);gate.ins.find(e=>e.a===bot).no=cnt.down?0:1-Math.min(1,k.max/each)}},
    nodes:[nd('u','users',tr?-8:-10.5,tr?3.4:3.6,[[tr?'app':'gate',1]]),
     nd('bot','users',tr?-8:-10.5,tr?-4:-4.2,[[tr?'app':'gate',1]],{label:'A script',obj:'robot',like:['a wind-up robot','It never gets tired, and it never reads the page.'],k:'ext',what:'A program that asks for pages by itself. Some are useful, some are broken, and some want to do harm.'}),
-    ...(tr?[]:[nd('gate','int',-3.5,-.3,[['app',1],['cnt',1]],{label:'Rate limiter',obj:'gate',like:['a gate with a guard','Everyone may come in, but not a hundred times a minute.'],k:'edge',cap:1e5,lat:1,what:'Counts how often each visitor comes, and turns away anyone who comes too often.'}),
+    ...(tr?[]:[nd('gate','int',-3.5,-.3,[['app',1],['cnt',1]],{label:'Rate limiter',obj:'gate',like:['a gate with a guard','Everyone may come in, but not a hundred times a minute.'],k:'edge',cap:1e5,lat:1,first:'cnt',what:'Counts how often each visitor comes, and turns away anyone who comes too often.'}),
      nd('cnt','cache',1.5,5.6,[],{label:'Counters',obj:'clip',like:['a guard’s tally sheet','One line per visitor, wiped clean every minute.'],hit:null,bypass:false,cap:1e5,what:'A cache with one counter per visitor. All servers share it, so they count together.'})]),
     nd('app','app',tr?0:3.5,tr?0:-.3,[['db',1]],{label:'Servers',n:2}),nd('db','db',tr?7.5:10,tr?0:-.3,[],{cap:5000})]}},
  intro:'It’s a quiet day: 300 requests a second. Someone has written a script that checks your prices, and there’s a mistake in it.',
@@ -1257,7 +1257,7 @@ function world(){
  const goTo=async at=>{for(let k=0;k<2e4;k++){await settle();const [id,t]=next();if(!t||t.at>at)break;fire(id,t)}now=Math.max(now,at)};
  const BASE=Date.UTC(2026,0,5,9),Clock=class extends Date{constructor(...a){if(a.length)super(...a);else super(BASE+now)}static now(){return BASE+now}};
  const signal={
-  timeout:ms=>{if(!(ms>=0))throw new TypeError('AbortSignal.timeout needs a number of milliseconds');const c=new AbortController();later(()=>c.abort(new DOMException('The operation timed out.','TimeoutError')),ms);return c.signal},
+  timeout:ms=>{if(!(Number.isInteger(ms)&&ms>=0&&ms<2**32))throw new TypeError('AbortSignal.timeout needs a whole number of milliseconds');const c=new AbortController();later(()=>c.abort(new DOMException('The operation timed out.','TimeoutError')),ms);return c.signal},
   abort:r=>AbortSignal.abort(r),any:list=>AbortSignal.any(list)};
  const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  const plain=x=>{try{return JSON.stringify(x)}catch(e){return undefined}},thenable=x=>!!x&&typeof x.then==='function';
@@ -1270,11 +1270,13 @@ function world(){
   const call=(route,req)=>{
    const out={headers:{}},t0=now;let done;const ended=new Promise(r=>{done=r});
    const end=more=>{if(out.sent){double.twice='answer';return res}Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
-   const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
-   const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
-   const status=c=>{if(!(Number(c)>=100&&Number(c)<=999))throw new TypeError(`Invalid status code: ${c}`);out.status=Number(c);return res};
-   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status,json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
-    sendStatus:c=>{status(c);return end({})},redirect:(a,b)=>{const c=typeof a==='number';status(c?a:302);set('Location',c?b:a);return end({})},location:u=>set('Location',u),vary:v=>set('Vary',v),clearCookie:k=>cookie(k,''),jsonp:x=>res.json(x),writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
+   const early=()=>{if(out.begun)throw new Error('Cannot set headers after they are sent to the client')}; // writeHead sends the headers at once
+   const set=(k,v)=>{early();if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
+   const cookie=(k,v,o)=>{early();(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
+   const status=c=>{if(!(Number.isInteger(c)&&c>=100&&c<=999))throw new TypeError(`Invalid status code: ${plain(c)}. Status code must be ${typeof c==='string'?'a number, not text':'a whole number from 100 to 999'}`);out.status=c;return res};
+   const body=x=>{early();return end({body:plain(x),promise:thenable(x)})};
+   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status,json:body,send:body,end:x=>x==null||typeof x==='function'?out.sent?res:end({}):end({body:plain(x)}), // a second end() without anything in it does no harm
+    sendStatus:c=>{status(c);early();return end({})},redirect:(a,b)=>{const c=typeof a==='number';status(c?a:302);set('Location',c?b:a);return end({})},location:u=>set('Location',u),vary:v=>set('Vary',v),clearCookie:k=>cookie(k,''),jsonp:x=>res.json(x),writeHead:(c,...h)=>{early();out.status=Number(c);const o=h[h.length-1];if(o&&typeof o==='object')set(o);out.begun=true;return res},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!(out.sent||out.begun)},sendFile:(f,o)=>{early();if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
    // Middleware first, then the route: each one goes on only if the one before called next().
    const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else{if(on)double.twice='next';on=true}});if(!on)break}await ended}; // an answer may still come after the function has returned
@@ -1425,7 +1427,7 @@ function pickServer() {
   :r.odd?'`ttl` has to be a plain number of seconds, such as 60, so the cache kept nothing.'
   :r.hit<.5?(r.ttl<60?`Copies live for only ${r.ttl} second${r.ttl===1?'':'s'}, so most visitors come too late. Keep them longer.`:'Copies go into the cache, but nobody finds them again. Store them under `id`.')
   :r.old>900?(r.ttl?`These copies live for ${r.ttl.toLocaleString('en-US')} seconds. The price changed, and visitors kept seeing the old one. Try a minute.`:'Copies never run out. The price changed, and visitors kept seeing the old one. Add a time to live: `{ ttl: 60 }`.'):'',
- show:(s,r)=>{const {app,cache}=s.N,old=r.old>900;cache.hit=r.hit;cache.warm=1;app.split={db:1-r.hit};app.fail=share(r.wrong,r.n);app.note=app.fail?'wrong answers':'';cache.flag=old||r.hit<.5&&r.sets>0;cache.note=old?'old prices':cache.flag?r.hit<.01?'never found':'gone too soon':''}},
+ show:(s,r)=>{const {app,cache}=s.N,old=r.old>900;cache.hit=r.hit;cache.life=r.ttl>0?r.ttl:0;app.split={db:cache.down?1:1-r.hit*cache.warm};app.fail=share(r.wrong,r.n);app.note=app.fail?'wrong answers':'';cache.flag=old||r.hit<.5&&r.sets>0;cache.note=old?'old prices':cache.flag?r.hit<.01?'never found':'gone too soon':''}},
 
 {at:'app',uses:'app',out:'app',
  say:'The photo goes out without a note, so the CDN keeps no copy and every visitor waits for the long trip. Write the note: keep this for an hour.',
@@ -1452,7 +1454,7 @@ function pickServer() {
   :r.hit<.6?`The CDN throws its copy away after ${r.age} second${r.age===1?'':'s'}, so most visitors still wait for the long trip.`
   :r.age<3600?`The CDN keeps a copy now, but only for ${span(r.age)}, and then somebody has to wait again. An hour has 3,600 seconds.`
   :r.age>3600?`The CDN keeps a copy now, but for ${span(r.age)}. If the photo changes, visitors see the old one until then. An hour has 3,600 seconds.`:'',
- show:(s,r)=>{const {app,cdn}=s.N;cdn.hit=r.hit;cdn.flag=r.age!=null&&!r.no&&r.age!==3600;cdn.note=cdn.flag?r.age>3600?'kept too long':'gone too soon':'';app.fail=r.file?0:1;app.note=r.file?'':'no photo'}},
+ show:(s,r)=>{const {app,cdn}=s.N;cdn.hit=r.hit;cdn.life=r.age||0;cdn.flag=r.age!=null&&!r.no&&r.age!==3600;cdn.note=cdn.flag?r.age>3600?'kept too long':'gone too soon':'';app.fail=r.file?0:1;app.note=r.file?'':'no photo'}},
 
 {at:'app',uses:'replicas primary pickOne',out:'chooseDb',
  say:'Every question goes to the primary, and it can’t keep up. Write the line that sends reads to `pickOne(replicas)` instead.',
@@ -1495,9 +1497,9 @@ new Worker('email', async (job) => {
  hints:['The queue is called `emailQueue`, and you `add` jobs to it.','A job needs a name in quotes and the data the worker will use.','Fill in the gaps: `await emailQueue.add(\'thanks\', ___);`'],
  win:'Customers get their answer at once, and the workers send the emails.||The browser placed ten orders and broke the email service for three of them. The queue kept those jobs, and they went out later.',
  test:async(w,make)=>{
-  const s=w.server(),r={n:10,answered:0,silent:0,wait:0,adds:0,direct:0,blank:0,bare:0,only:0,swap:0,named:0,twice:0},sent=new Map(),jobs=[];let down=false,id=980,work=null,inside=false;
+  const s=w.server(),r={n:10,saves:0,answered:0,silent:0,wait:0,adds:0,direct:0,blank:0,bare:0,only:0,swap:0,named:0,twice:0},sent=new Map(),jobs=[];let down=false,id=980,work=null,inside=false;
   const sendEmail=async o=>{if(!inside)r.direct++;await w.wait(900);if(down)throw new Error('The email service is down');if(o&&o.id>980)sent.set(o.id,(sent.get(o.id)||0)+1);else if(o===undefined)r.bare++;else if(o>980)r.only++;else r.blank++};
-  make({app:s.app,sendEmail,db:{save:async b=>{await w.wait(20);return {id:++id,...b}}},emailQueue:{add:async(name,data)=>{await w.wait(1);r.adds++;if(typeof name==='string')r.name=name;else if(typeof data==='string')r.swap++;else if(data!==undefined)r.named++;jobs.push({name,data})}},Worker:function(q,f){work=f}});
+  make({app:s.app,sendEmail,db:{save:async b=>{r.saves++;await w.wait(20);return {id:++id,...b}}},emailQueue:{add:async(name,data)=>{await w.wait(1);r.adds++;if(typeof name==='string')r.name=name;else if(typeof data==='string')r.swap++;else if(data!==undefined)r.named++;jobs.push({name,data})}},Worker:function(q,f){work=f}});
   // The other program: takes a job, and puts it back for later when it fails.
   const loop=async()=>{for(;;){const j=jobs.shift();if(!j){await w.wait(200);continue}try{inside=true;const p=work({name:j.name,data:j.data});inside=false;await p}catch(e){jobs.push(j);await w.wait(5000)}}};loop();
   for(let i=0;i<r.n;i++){await w.goTo(i*4000);down=i>3&&i<7;const a=await s.call('post /orders',{body:{item:'Mug'}});if(a.err&&!/email service/.test(a.err.message))throw a.err;if(a.sent)r.answered++;else if(!a.err)r.silent++;r.wait+=(a.sent?a.ms:0)/r.n}
@@ -1510,11 +1512,12 @@ new Worker('email', async (job) => {
   :r.only?'The job has only the order’s number, but the worker hands the job’s data straight to `sendEmail`, and that needs the order itself. Give the queue the `order`.'
   :r.bare?'The worker got a job without data. A job needs two things: its name, and then the `order`.'
   :r.blank?'The worker hands the job’s data straight to `sendEmail`, and what it gets isn’t an order. Give the queue the `order` itself, without anything around it.'
+  :r.saves>r.n?'Every order is saved twice, so the shop packs two mugs for one customer. The line above has saved it already, and calls the result `order`. Use that.'
   :r.twice?'Customers get more than one “thank you” for the same order. One job is enough.'
   :!r.sent?'Orders come in, but still nobody gets an email.'
   :r.sent<r.n?`Fast, but the email service was down for a moment, and ${r.n-r.sent} emails are gone for good. A queue keeps the job and tries again.`
   :r.name!=='thanks'?`It works, but this job is called “${quoted(r.name)}”. The task asks for \`thanks\`, so everyone who looks at the queue knows what it’s for.`:'',
- show:(s,r)=>{const {app,mail,q}=s.N,lost=r.n-r.sent;q.flag=r.adds>0&&r.name!=='thanks';q.note=q.flag?r.name?'other name':'no name':'';app.split={db:1,q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};app.fail=r.silent/r.n;app.note=r.silent?'no answer':'';mail.flag=lost>0&&r.wait<=400||r.blank+r.bare+r.only+r.swap+r.twice>0;mail.note=!mail.flag?'':r.blank+r.bare+r.only+r.swap?'which order?':r.twice?'sent twice':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
+ show:(s,r)=>{const {app,mail,q,db}=s.N,lost=r.n-r.sent;db.flag=r.saves>r.n;db.note=db.flag?'every order twice':'';q.flag=r.adds>0&&r.name!=='thanks';q.note=q.flag?r.name?'other name':'no name':'';app.split={db:Math.max(1,r.saves/r.n),q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};app.fail=r.silent/r.n;app.note=r.silent?'no answer':'';mail.flag=lost>0&&r.wait<=400||r.blank+r.bare+r.only+r.swap+r.twice>0;mail.note=!mail.flag?'':r.blank+r.bare+r.only+r.swap?'which order?':r.twice?'sent twice':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
 
 {at:'app',uses:'fetch reviewsUrl',out:'getReviews',
  say:'Reviews take 4 seconds today, and the shop waits for each one. Write the option that makes `fetch` give up after about 300 milliseconds.',
@@ -1534,11 +1537,11 @@ new Worker('email', async (job) => {
   const r={n:5,good:0,wait:0,calls:0};let takes=80;
   const fetch=(url,o)=>new Promise((ok,no)=>{r.calls++;const g=o&&o.signal;if(g!=null&&!(g instanceof AbortSignal)){r.odd=true;no(new TypeError('signal is not an AbortSignal'));return}if(g&&g.aborted){no(g.reason);return}
    w.later(()=>ok({ok:true,status:200,json:async()=>[{stars:4}]}),takes);if(g)g.addEventListener('abort',()=>no(g.reason))});
-  const get=make({fetch,reviewsUrl:'https://reviews.example/',AbortSignal:{...w.signal,timeout:ms=>{r.ms=ms===undefined?'nothing':ms>=0?'':String(ms);return w.signal.timeout(ms)}}});
+  const get=make({fetch,reviewsUrl:'https://reviews.example/',AbortSignal:{...w.signal,timeout:ms=>{r.ms=ms===undefined?'nothing':typeof ms==='string'&&+ms>=0?'text':Number.isInteger(ms)&&ms>=0&&ms<2**32?'':String(ms);return w.signal.timeout(ms)}}});
   for(takes of [60,80,120,90,70]){const x=await w.run(()=>get('42'));if(x.err)throw x.err;if(Array.isArray(x.v)&&x.v.length)r.good++}
   for(takes of [4000,4000,4000,4000,4000]){const x=await w.run(()=>get('42'));if(x.err)throw x.err;r.wait+=x.ms/r.n}
   return r},
- judge:r=>!r.calls&&r.ms?`\`AbortSignal.timeout(…)\` needs a number of milliseconds, and it got ${r.ms==='nothing'?'nothing':`“${quoted(r.ms)}”`}. That’s an error, and \`catch\` hid it, so \`fetch\` never even started.`
+ judge:r=>!r.calls&&r.ms?`\`AbortSignal.timeout(…)\` needs a ${r.ms==='text'?'number, and with quotes around it, yours is text':`whole number of milliseconds, and it got ${r.ms==='nothing'?'nothing':`“${quoted(r.ms)}”`}`}. That’s an error, and \`catch\` hid it, so \`fetch\` never even started.`
   :!r.calls?'Your line itself caused an error, and `catch` hid it, so `fetch` never even started. Check the spelling.'
   :r.odd?'`signal` needs the thing that `AbortSignal.timeout(…)` gives you.'
   :r.good<r.n?'Too strict: on a normal day the reviews take up to 120 ms, and your line gives up before that.'
@@ -1628,10 +1631,11 @@ app.get('/cart', async (req, res) => {
   const jar={};for(const id of [7,8]){const a=await s.call('post /login',{body:{id,password:'right'}});if(a.err)throw a.err;jar[id]=a.cookies}
   cartNow=true;
   const cart=async(cookies,claim)=>{const a=await s.call('get /cart',{cookies,query:{id:claim,userId:claim,user:claim},body:{id:claim,userId:claim},headers:{userid:claim}});if(a.err)throw a.err;try{return a.status>=300?null:JSON.parse(a.body).owner??'nobody'}catch(e){return 'nobody'}};
-  for(const id of [7,8,7,8]){const o=await cart(jar[id],id===7?8:7);if(o===id)r.own++;else if(o===null)r.out++;else{r.mixed++;r.who=o}}
-  for(const c of [{},{session:'9f3c7ab2-0'},{session:'7'}])if(await cart(c,7)!==null)r.open++;
+  for(const id of [7,8,7,8]){const o=await cart(jar[id],id===7?8:7);if(String(o)===String(id))r.own++;else if(o===null)r.out++;else{r.mixed++;r.who=o}}
+  for(const c of [{},{session:'9f3c7ab2-0'},{session:'7'}]){const o=await cart(c,7);if(o!==null)r.open++;if(o==='null'||o==='undefined')r.text=o}
   return r},
  judge:r=>r.promise?'The store hadn’t answered yet, so `userId` was only a promise, and even strangers got past the check. Put `await` in front of `sessions`.'
+  :r.text&&!r.mixed?`For a stranger, \`sessions\` answers \`${r.text}\`: nobody. Your line turns that into the word “${r.text}”, and a word counts as something, so the stranger gets past the check. Keep the answer as it is.`
   :typeof r.who==='string'?'The long number in the cookie isn’t the customer’s number. Look it up in `sessions` first.'
   :r.open?'A stranger who isn’t logged in got a cart too. Only trust what `sessions` says about the cookie.'
   :r.mixed?('Ana got someone else’s cart. A visitor can write anything in the address, so only trust the cookie.')
@@ -1654,14 +1658,16 @@ async function ordersOf(customer) {
  win:'Three rows read instead of ten million.||The browser has a tiny stand-in for the database, which reads your SQL and counts the rows it would have to read.',
  test:async(w,make)=>{
   const cols=['id','customer_id','item','price','created_at'],idx=[],r={read:0,made:0};
-  const no=m=>{throw Object.assign(new Error(m),{sql:true})},clean=x=>x.replace(/"/g,'').trim().toLowerCase(),bare=x=>{let y=x;while(/^\([^()]*\)$/.test(y))y=y.slice(1,-1).trim();return /^\w+$/.test(y)&&!/^\d/.test(y)?y:x}; // “((customer_id))” is just the column
+  const no=m=>{throw Object.assign(new Error(m),{sql:true})},kept=new Set('all analyse analyze and any array as asc asymmetric authorization binary both case cast check collate collation column concurrently constraint create cross current_date current_role current_time current_timestamp current_user default deferrable desc distinct do else end except false fetch for foreign freeze from full grant group having ilike in initially inner intersect into is isnull join lateral leading left like limit localtime localtimestamp natural not notnull null offset on only or order outer overlaps placing primary references returning right select session_user similar some symmetric table tablesample then to trailing true union unique user using variadic verbose when where window with'.split(' ')),
+   // A name in double quotes counts letter by letter. Without them capitals don’t matter, but some words are taken, and a name can’t start with a digit.
+   clean=x=>x.split(/("[^"]*")/).map((p,i)=>i%2?p.slice(1,-1):p.toLowerCase()).join('').trim(),name=x=>{if(!/^"/.test(x)&&(/^\d/.test(x)||kept.has(x.toLowerCase())))no(`syntax error at “${x}”. ${/^\d/.test(x)?'A name can’t start with a digit':'That word means something in SQL already, so choose another name'}`);return clean(x)},bare=x=>{let y=x;while(/^\([^()]*\)$/.test(y))y=y.slice(1,-1).trim();return /^\w+$/.test(y)&&!/^\d/.test(y)?y:x}; // “((customer_id))” is just the column
   const query=async(q,p)=>{
    const t=String(q&&q.text||q).replace(/\/\*[^]*?\*\/|--.*/g,' ').trim().replace(/[\s;]+$/,'').replace(/\s+/g,' ');
-   const c=/^create (unique )?index (?:concurrently )?(if not exists )?(?:(?!on )("?\w+"?) )?on (?:only )?((?:public\.)?"?\w+"?) ?(?:using (\w+) ?)?\(((?:[^()]|\([^()]*\))+)\)(?: include ?\([^()]+\))?(?: with ?\([^()]+\))?(?: where (.+))?$/i.exec(t);
+   const c=/^create (unique )?index (?:concurrently )?(if not exists )?(?:(?!on )("[^"]+"|\w+) )?on (?:only )?((?:public\.)?(?:"[^"]+"|\w+)) ?(?:using (\w+) ?)?\(((?:[^()]|\([^()]*\))+)\)(?: include ?\([^()]+\))?(?: with ?\([^()]+\))?(?: where (.+))?$/i.exec(t);
    if(c){
-    const table=clean(c[4]).replace('public.',''),how=(c[5]||'btree').toLowerCase(),list=c[6].split(/,(?![^(]*\))/).map(x=>bare(clean(x).replace(/( asc| desc)?( nulls (first|last))?$/,'').replace(/ \w+_ops$/,'')));
+    if(c[3])name(c[3]);const table=name(c[4].replace(/^public\./i,'')),how=(c[5]||'btree').toLowerCase(),list=c[6].split(/,(?![^(]*\))/).map(x=>bare(clean(x).replace(/( asc| desc)?( nulls (first|last))?$/,'').replace(/ \w+_ops$/,'')));
     if(c[2]&&!c[3])no('after `IF NOT EXISTS` it needs a name for the index');if(!['btree','hash','brin'].includes(how))no(`access method “${how}” doesn’t work for this column`);if(table!=='orders')no(`relation “${table}” does not exist`);
-    for(const x of list){if(/^'/.test(x))no(`${x} in single quotes is text, not a column. Leave those quotes out`);if(!/^([a-z_]\w*|\w+ ?\(.*\)|\(.*\))$/.test(x))no(`syntax error at “${x||')'}”`);if(/^\w+$/.test(x)&&!cols.includes(x))no(`column “${x}” does not exist`)}
+    for(const x of list){if(/^'/.test(x))no(`${x} in single quotes is text, not a column. Leave those quotes out`);if(!/^([a-z_]\w*|\w+ ?\(.*\)|\(.*\))$/i.test(x))no(`syntax error at “${x||')'}”`);if(/^\w+$/.test(x)&&!cols.includes(x))no(`column “${x}” does not exist`)}
     if(how==='hash'&&list.length>1)no('access method “hash” takes only one column');
     if(c[1]&&!list.includes('id'))no('could not create unique index: some customers have more than one order');
     const some=c[7]&&!/^\(?"?customer_id"? is not null\)?$/i.test(c[7]);if(how!=='brin'&&!some)idx.push(list);r.made++;r.on=list.join(', ');r.why=list[0]!=='customer_id'?list.includes('customer_id')?'order':'':how==='brin'?'brin':some?'some':'';return {rows:[]};
@@ -1711,13 +1717,23 @@ app.use(limit); // in front of everything else`,
   :r.work>=r.script?'The script still gets everything it asks for.':r.work>r.script/2?`You refuse only ${fmt(r.said)} of the script’s ${fmt(r.script)} requests, and the rest still get in. Stop *everything* above 100.`
   :r.status!==429?`The script is stopped, but the answer ${r.status} means ${r.status===200?'“everything’s fine”':'something else'}. Too many requests is 429, and then a well-behaved program knows it can come back later.`
   :r.work!==200?`${Math.abs(r.work-200)<9?'Almost: your line lets':'It works, but your line lets'} ${fmt(r.work/2)} requests a minute through. The task asks for 100, so \`hits > 100\` stops number 101 and everything after it.`:'',
- show:(s,r)=>{const g=s.N.gate,from=id=>g.ins.find(e=>e.a.id===id);from('u').no=share(r.no,r.v);from('bot').no=r.both?0:r.work>r.script/2?1-share(r.work,r.script):1-Math.min(1,r.work/2/240000);const off=r.said>0&&!r.both&&r.work<=r.script/2&&r.work!==200;g.flag=r.silent>0||off||r.said>0&&r.status!==429;g.note=r.silent?'no answer':!g.flag?'':r.status!==429?`says ${r.status}`:`${fmt(r.work/2)} a minute`}}
+ show:(s,r)=>{const g=s.N.gate,from=id=>g.ins.find(e=>e.a.id===id);if(s.N.cnt.down){from('u').no=from('bot').no=0;return}from('u').no=share(r.no,r.v);from('bot').no=r.both?0:r.work>r.script/2?1-share(r.work,r.script):1-Math.min(1,r.work/2/240000);const off=r.said>0&&!r.both&&r.work<=r.script/2&&r.work!==200;g.flag=r.silent>0||off||r.said>0&&r.status!==429;g.note=r.silent?'no answer':!g.flag?'':r.status!==429?`says ${r.status}`:`${fmt(r.work/2)} a minute`}}
 ];
+// Where to look when JavaScript can't read the line.
+function unread(line,ex){
+ const bare=line.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g,'0').replace(/\/\/.*$/,''),open=[],pair={')':'(',']':'[','}':'{'};let off=/['"`]/.test(bare);
+ for(const c of bare)if('([{'.includes(c))open.push(c);else if(pair[c]&&open.pop()!==pair[c])off=true;
+ if(off||open.length)return 'Does every bracket and quote have a partner?';
+ if(/\{\n *¤\n *\}\)/.test(ex.code)&&(/;\s*$/.test(bare)||!/^\s*\w+\s*:/.test(bare)))return /^\s*\w+\s*:/.test(bare)?'An option ends with a comma, not with a semicolon.':'This gap is in a list of options, and each option looks like `name: value`.';
+ if(/^\s*(?:if|while)\s+[^(\s]/.test(bare))return 'The question after `if` goes between round brackets: `if (…)`.';
+ if(/^\s*(?:const|let|var)\s+[\w$]+\s*(?:[^=\s\w$;,:]|\s[^=\s;,:])/.test(bare)||/^\s*const\s+[\w$]+\s*;?\s*$/.test(bare))return 'After the new name comes an equals sign: `const name = …`.';
+ return 'Something is missing, or in the wrong place. Compare it with the lines around the gap.';
+}
 // What went wrong before the test could measure anything, for a beginner.
-function explain(x,ex){
+function explain(x,ex,line=''){
  if(x.blocked)return 'This browser doesn’t let the page run your line, so it can’t be checked here. Try another browser.';
  if(x.endless)return 'Your line never finishes, so the server hangs and nobody gets an answer. Is something repeating forever?';
- if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${quoted(x.syntax)}. Choose the one the next line needs.`:`JavaScript can’t read this line. Does every bracket and quote have a partner? The browser says: “${quoted(x.syntax)}”.`;
+ if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${quoted(x.syntax)}. Choose the one the next line needs.`:`JavaScript can’t read this line. ${unread(line,ex)} The browser says: “${quoted(x.syntax)}”.`;
  if(/call stack|recursion/.test(x.err.message))return 'Your line calls the function it’s in, so that starts again, and again, without end.';
  const m=x.err.message,a=/(\S+) is not defined|find variable: (\S+)/.exec(m),b=/([\w$.]+) is not a function/.exec(m),c=/reading '(.+?)'|evaluating '.*?\.?(\w+)'/.exec(m);
  if(a){const n=a[1]||a[2];return n===ex.makes?`The next lines need something called \`${n}\`, and your line doesn’t make it. Start with \`const ${n} = …\`.`:`There’s nothing called \`${n}\` here. Check the spelling: capital letters count too.`}
@@ -1745,7 +1761,7 @@ function verdict(ex,x,line=''){
   return x.twice==='next'?{ok:false,why:'Your line calls `next()`, and so does the line below it. So every visitor’s request is passed on twice. Leave it out of your line.',word:'goes on twice'}
    :{ok:false,why:'Every request gets two answers: one from your line, and one from the line below it. A server can only answer once, so the second one is an error.',word:'answers twice'};
  }
- return {ok:false,why:more.all||explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
+ return {ok:false,why:more.all||explain(x,ex,line),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
 }
 /* ---------- Build your own system: parts, rules and challenges ---------- */
 // A design is {parts:[{id,t,x,z,n}], links:[[from,to]]}. Everything it does comes out of tick(): this file only says where each kind of request goes.
@@ -1826,8 +1842,15 @@ function route(s,dt){
   Object.assign(n,{split:{},fail:0,note:'',say:'',flag:false,miss:null,capMul:1,direct:0,spare:null});off[n.id]=n.down?(off[n.id]||0)+dt:0;for(const e of n.outs)n.split[e.b.id]=0;
   if(n.hurt){n.flag=true;n.note=`${n.hurt} broken`;n.say=`${n.hurt} of ${n.n+n.hurt} is broken.`}
  }
+ // A replica only has what it copied while the database worked. got: {replica: {database: 1}}. What is on the floor at the start has been copying all along.
+ const all=!s.f.got,got=s.f.got=s.f.got||{},has=(r,db)=>!!(got[r.id]&&got[r.id][db.id]);
+ for(const db of s.nodes)if(is(db,'db')&&(all||!db.down))for(const e of db.outs)if(all||!e.b.down)(got[e.b.id]=got[e.b.id]||{})[db.id]=1;
+ const filled=r=>r.ins.some(e=>is(e.a,'db')&&has(r,e.a));
  // The replica that takes over from a broken database: the one that most servers can reach.
- const reach=r=>r.ins.filter(e=>is(e.a,'app')).length,lead=db=>off[db.id]>TAKEOVER?db.outs.map(e=>e.b).filter(r=>!r.down).sort((a,b)=>reach(b)-reach(a))[0]||null:null;
+ const reach=r=>r.ins.filter(e=>is(e.a,'app')).length,lead=db=>off[db.id]>TAKEOVER?db.outs.map(e=>e.b).filter(r=>!r.down&&has(r,db)).sort((a,b)=>reach(b)-reach(a))[0]||null:null;
+ // The copies in a cache last a minute, as in lesson 3, and new ones only come while its servers can ask a database.
+ for(const n of s.nodes)if(is(n,'cache')){n.life=60;n.src=n.ins.length?[...new Set(n.ins.flatMap(e=>e.a.down?[]:e.a.outs.map(x=>x.b)).filter(b=>is(b,'db')||is(b,'replica')&&filled(b)).map(b=>b.id))]:null;if(all&&n.src&&!n.src.length)n.warm=0}else if(is(n,'cdn'))n.src=n.outs.map(e=>e.b.id);
+
  for(const n of s.topo){
   const t=T.get(n),tot=t.photo+t.read+t.order+t.copy+t.mail,kept=n.down?n.bypass?1:0:n.capT>0&&n.in>0?Math.min(1,n.capT/n.in):1;
   const outs=k=>n.outs.filter(e=>is(e.b,k)),works=list=>{const up=list.filter(e=>!e.b.down);return up.length?up:list},sent=[];
@@ -1843,7 +1866,7 @@ function route(s,dt){
   else if(is(n,'app')){
    // What comes in through a load balancer is shared out. What comes in directly lands on one server.
    if(n.n>1&&n.direct>0){n.capMul=tot/(n.n*n.direct+tot-n.direct);n.flag=true;const all=n.direct>tot*.999;n.note=all?`only 1 of ${n.n} works`:'uneven';n.say=all?`Only 1 of ${n.n} works, because visitors know one address.`:'Some visitors come in past the load balancer, and they all land on the same server.'}
-   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down&&e.b.ins.some(x=>is(x.a,'db')));let reads=t.read,safe=0;
+   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down&&filled(e.b));let reads=t.read,safe=0;
    if(caches.length){spread(caches,'read',t.read);reads=caches.reduce((a,e)=>a+t.read*e.b.n/caches.length*(e.b.down?1:1-e.b.hit*e.b.warm),0)}
    if(reps.length)spread(reps,'read',reads);else if(dbs.length)spread(dbs,'read',reads);else{lost+=reads;n.miss='nodata'}
    for(const e of dbs){const to=e.b.down&&lead(e.b),alt=to&&n.outs.find(x=>x.b===to)||e;send(alt,'order',t.order/dbs.length);if(!alt.b.down)safe+=(1-(alt.b.pF||0))/dbs.length}
@@ -1851,7 +1874,7 @@ function route(s,dt){
    const q=outs('queue'),m=outs('notify'),mail=t.order*safe;if(q.length)spread(works(q),'mail',mail);else if(m.length)spread(works(m),'mail',mail); // no email for an order that wasn’t saved
   }
   else if(is(n,'db')){for(const e of n.outs)send(e,'copy',t.order)}
-  else if(is(n,'replica')){if(!n.ins.some(e=>is(e.a,'db'))){n.fail=1;n.note='no data';n.say='It’s empty, because no database copies its data to it.'}else if(reach(n)&&n.ins.some(e=>is(e.a,'db')&&e.a.down&&lead(e.a)===n)){n.note='took over';n.say='It took over from the broken database.'}}
+  else if(is(n,'replica')){if(!n.ins.some(e=>is(e.a,'db'))){n.fail=1;n.note='no data';n.say='It’s empty, because no database copies its data to it.'}else if(!filled(n)){n.fail=1;n.note='no data';n.say='It’s empty: the database broke before it could copy anything.'}else if(reach(n)&&n.ins.some(e=>is(e.a,'db')&&e.a.down&&lead(e.a)===n)){n.note='took over';n.say='It took over from the broken database.'}}
   else if(is(n,'queue')){const w=works(n.outs),all=w.reduce((a,e)=>a+e.b.n,0);for(const e of n.outs)e.frac=w.includes(e)?e.b.n/all:0;for(const e of w)send(e,'mail',t.mail*e.b.n/all);if(!n.outs.length){n.flag=true;n.note='nobody takes jobs out';n.say='Nobody takes the jobs out.';n.miss='noworker'}}
   else if(is(n,'worker')){if(!n.outs.length){n.fail=1;n.note='can’t send emails';n.say='It has no way to send an email.';n.miss='nomail'}else spread(works(n.outs),'mail',t.mail)}
   if(tot)n.spare=null;if(n.spare&&!n.down&&!n.hurt){n.note='spare';const the=x=>(/\d$/.test(x.name)?'':'the ')+low(x.name);n.say=`A spare: it takes over when ${[...new Set(n.spare.map(g=>g.length>1?g.map(the).join(' and ')+' are broken':the(g[0])+' breaks'))].join(', or when ')}.`+(is(n,'app')?' With a load balancer in front, both work.':'')}
@@ -1860,7 +1883,7 @@ function route(s,dt){
    for(const [e,kind,amount] of sent){n.split[e.b.id]+=n.fail<1?amount/all/(1-n.fail):0;T.get(e.b)[kind]+=amount*kept}
   }
  }
- s.f.mix=T;s.f.lead=lead;
+ s.f.mix=T;s.f.lead=lead;s.f.has=has;
 }
 // What is going wrong, worst first: {id: the part, t: what happens, fix: what could help}. Read from the simulation, never from the design alone.
 const NAMED={cdn:/CDN/,lb:/load balancer/,cache:/cache/,replica:/replica/i,queue:/queue/};
@@ -1878,10 +1901,10 @@ function troubles(s){
  const front=n=>{ // a load balancer for a part that visitors, or the CDN, reach directly
   const lb=s.nodes.find(x=>is(x,'lb')&&!x.down),f=senders(n).find(a=>is(a,'users')||is(a,'cdn'));if(!lb||!f)return '';
   return [joined(f,lb)?'':`Connect ${the(f)} to ${the(lb)}.`,joined(lb,n)?'':`Connect ${the(lb)} to ${the(n)}.`].filter(Boolean).join(' ')};
- const rescue=n=>{ // how a replica can take over from this database
-  const up=s.nodes.filter(x=>is(x,'replica')&&!x.down),fed=up.find(r=>joined(n,r)),r=fed||up[0];if(!r)return 'A replica can take over, if your servers are connected to it too.';
+ const rescue=n=>{ // how a replica can take over from this database. After a test, the next change repairs what broke, so then a new replica still gets its copy
+  const up=s.nodes.filter(x=>is(x,'replica')&&!x.down),fed=up.find(r=>joined(n,r)&&(s.test||s.f.has(r,n))),r=fed||up.find(r=>joined(n,r))||up[0],first=s.test||fed?'':`Repair it first: a replica can’t copy from a broken database. `;if(!r)return first?`${first}With a replica that’s connected to it and to your servers, the shop survives the next time.`:'A replica can take over, if your servers are connected to it too.';
   const far=n.ins.map(e=>e.a).filter(a=>is(a,'app')&&!joined(a,r));
-  return [fed?'':`Connect ${the(n)} to ${the(r)}, so it gets a copy of the data.`,far.length?`Connect ${list(far)} to ${the(r)}, so it can take over.`:''].filter(Boolean).join(' ')||'A replica takes over in a few seconds.'};
+  return first+[joined(n,r)?'':`Connect ${the(n)} to ${the(r)}, so it gets a copy of the data.`,far.length?`Connect ${list(far)} to ${the(r)}, so it can take over.`:''].filter(Boolean).join(' ')||(first?'':'A replica takes over in a few seconds.')};
  const help=n=>{
   if(is(n,'app')){
    const lb=front(n);if(n.direct&&s.nodes.some(x=>x!==n&&is(x,'app')&&x.spare))return `Visitors know one address, and it leads here. ${lb||'Put a load balancer in front of all your servers.'}`;
@@ -1897,7 +1920,7 @@ function troubles(s){
   const lost=n.drop*(n.sr||0),on=n.in>0;
   if(n.miss==='alone')add(n,1e9,'Visitors have nowhere to go yet.',entry('cdn','lb','app')?`Connect the visitors to ${the(entry('cdn','lb','app'))}.`:'Add a server, and connect the visitors to it.');
   else if(n.miss==='noservers'&&on)add(n,n.in,`${n.name} has no servers to send anyone to.`,entry('app')?`Connect it to ${the(entry('app'))}.`:'Add a server, and connect it to that.');
-  else if(n.miss==='alldown'&&on&&!n.down)add(n,n.in,n.outs.length>1?`Every server behind ${the(n)} is broken, so nobody gets an answer.`:`${n.outs[0].b.name} is broken, so nobody gets an answer.`,twin(n.outs[0].b,[n])||'Have servers in more than one spot, so one can break.');
+  else if(n.miss==='alldown'&&on&&!n.down)add(n,n.in,(n.outs.length>1?`Every server behind ${the(n)} is broken, so `:`${n.outs[0].b.name} is broken, so `)+(s.err>.995?'nobody gets an answer.':`everyone who comes to ${the(n)} gets an error.`),twin(n.outs[0].b,[n])||(n.outs.length>1?'Repair one of them, and it takes the visitors again.':'Have servers in more than one spot, so one can break.'));
   else if(n.miss==='nowhere'&&on)add(n,lost,`${n.name} only has the photos. Everything else gets lost there.`,entry('lb','app')?`Connect it to ${the(entry('lb','app'))}.`:'Add a server, and connect it to that.');
   else if(n.miss==='nodata'&&on)add(n,lost,`${n.name} has no database, so pages and orders fail.`,some('db')?'Connect it to your database.':'Add a database, and connect them.');
   else if(n.miss==='readonly'&&on)add(n,lost,`Orders fail at ${the(n)}, because replicas only answer reads.`,`Connect ${the(n)} to the database itself too.`);
@@ -3513,6 +3536,7 @@ const WORDS=[
 ['Inverted index','a list of words that says which texts contain each one'],
 ['Jitter','a little random waiting, so not everybody tries again at the same moment'],
 ['JWT','a signed note that says who you are, so the server doesn’t have to look you up'],
+['Kubernetes','a program that keeps services running on many machines, and restarts what crashes'],
 ['L4 and L7','how much a balancer looks at: only the connection, or the whole request',/\bL4\b/],
 ['Least connections','the next request goes to the server that has the fewest at the moment'],
 ['LFU','throw out what is used least'],
@@ -3530,7 +3554,7 @@ const WORDS=[
 ['p99','only 1 in 100 requests takes longer than this'],
 ['Page','a block of rows that a database reads and writes in one go',/KB pages|pages (cached|as|from|on)|handful of pages|changed pages/i],
 ['Partition','one part of a table or a stream that is kept separately',/partition/i],
-['Pod','one running copy of a service in Kubernetes'],
+['Pod','one running copy of a service, started and watched by Kubernetes'],
 ['Point of presence','a place with servers near the visitors, also called a PoP',/points? of presence|\bPoPs?\b/],
 ['Polling','asking again and again whether there is something new'],
 ['Primary','the copy that accepts changes',/\bprimar(y|ies)\b/i],
@@ -3587,7 +3611,7 @@ const wordsIn=(...texts)=>{const t=texts.flat().filter(Boolean).join(' \n ');ret
 let setTraffic=()=>{},setAuto=()=>{},select=()=>{},renderChips=()=>{},fireEvent=()=>{};
 const msgEl=$('msg');
 
-function log(t){const L=$('log');const d=document.createElement('div');d.textContent=t;L.appendChild(d);while(L.children.length>3)L.firstChild.remove();setTimeout(()=>d.remove(),7000)}
+function log(t){const L=$('log');if(L.lastChild&&L.lastChild.textContent===t)return;const d=document.createElement('div');d.textContent=t;L.appendChild(d);while(L.children.length>3)L.firstChild.remove();setTimeout(()=>d.remove(),7000)}
 function spike(s){s.spikeEnd=s.t+15;log('Traffic spike: 5× for 15 s')}
 function main(){
 /* ---------- Simulation ---------- */
@@ -3691,6 +3715,8 @@ function waitsOf(s){
  return {n,avg:s.avg,p50:p(50),p95:p(95),p99:p(99),row:Array.from({length:100},(_,i)=>p(i<99?i+1:99.5))}; // the last one stands for the slowest 1 in 100
 }
 
+// Where a cache gets its copies from (null: nothing here says). New ones only come while one of these answers. Copies live for n.life seconds; without it, longer than anyone watches.
+const sourceOf=(s,n)=>{if(n.src)return n.src.map(id=>s.N[id]);const l=n.outs.filter(e=>e.kind==='m').map(e=>e.b);return l.length?l:null};
 function tick(s,dt){
  s.t+=dt;
  s.timers=s.timers.filter(x=>{if(s.t>=x.end){x.off(s);return false}return true});
@@ -3698,7 +3724,7 @@ function tick(s,dt){
  for(const n of s.nodes){
   if(n.pending.length){const r=n.pending.filter(t=>t<=s.t).length;if(r){n.pending=n.pending.filter(t=>t>s.t);n.n=Math.min(16,n.n+r);log(`${n.name}: ${r} new instance${r>1?'s':''} ready, ${n.n} in total`)}}
   if(n.respawn.length){const r=n.respawn.filter(t=>t<=s.t).length;if(r){n.respawn=n.respawn.filter(t=>t>s.t);n.n+=r;log(`Kubernetes replaced the crashed pod in ${n.name}`)}}
-  if(n.hit0!=null&&n.warm<1&&!n.down)n.warm=Math.min(1,n.warm+dt/25);
+  if(n.hit0!=null&&!n.down){const from=sourceOf(s,n);n.dry=!!from&&from.every(b=>b.down||b.okP===0);n.warm=!n.dry?Math.min(1,n.warm+dt/25):n.life?Math.max(0,n.warm-dt/n.life):n.warm}
  }
  let m=1;
  if(G.daily)m=.3+.7*(.5-.5*Math.cos(2*Math.PI*(clockH(s.t)-4)/24));
@@ -3737,7 +3763,8 @@ function tick(s,dt){
    }
    if(sync&&s.tog.rt){const q=e.b.pF;e.tries=1+q+q*q;flow*=e.tries}else e.tries=0; // how often a call is made on average, if it's turned away with chance q
    if(n.d.serial){flow*=e.thru=thru;if(sync)thru*=e.b.okP??1}
-   e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;
+   const more=e.more=n.d.first===e.b.id?cut:0; // first: asked about every request, also the ones that are refused after that
+   e.flow=flow;e.b.in+=flow+more;if(sync)e.b.inS+=flow*sr+(more&&cutS);
   }
  }
  for(const n of s.rtopo){
@@ -3750,7 +3777,7 @@ function tick(s,dt){
  s.Rs=Rs;s.deg=Rs>0?clamp(deg/Rs,0,1):0;
  let lw=0,ls=0,ok=0;for(const [id,sh,abs] of s.def.entry)if(!abs){const w=sh*(s.mul[id]??1);lw+=w;ls+=w*s.N[id].E;ok+=w*s.N[id].okP}
  s.lat=lw?ls/lw:0;s.err=Rs>0?clamp(1-ok/lw,0,1):0;
- let mf=1;for(const e of s.edges)if(e.flow>mf)mf=e.flow;s.maxF=mf;
+ let mf=1;for(const e of s.edges)mf=Math.max(mf,e.flow+(e.more||0));s.maxF=mf;
  if(G.auto)for(const n of s.nodes){
   if(!n.scal||n.down)continue;const u=n.util;
   if(u>.75&&s.t>=n.look){n.look=s.t+2;const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n-n.pending.length;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`${n.name}: ${add} more in about 8 s`)}}
@@ -4009,7 +4036,7 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||(w==
 const ro=new ResizeObserver(resize);ro.observe(stage);
 /* ---------- Scenes, zoom ---------- */
 function loadScenario(id,tr){
- if(ls)rest={ls,sim:cur};if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=bd=null;fly=null;quiet();setMode();
+ if(ls)rest={ls,sim:cur};leaveBuild();if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=bd=null;fly=null;quiet();setMode();
  cur=buildSim(SC[id],SC[id].traffic);if(tr)cur.traffic=tr;
  buildScene(cur);resize();fit(0);afterSwap();
  store('sal-sc',id);store('sal-at',id);
@@ -4172,6 +4199,7 @@ const plainly=n=>'the '+n.name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
 const down=l=>`${l.map(plainly).join(' and ')} ${l.length>1||/[^s]s$/.test(l[0].name)?'are':'is'} down`;
 function updPanel(){
  const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
+ const act=$('pbody').querySelector('[data-f="a-break"]');if(act&&(act.dataset.act==='revive')!==n.down){renderPanel();return} // it broke, or came back, by itself
  $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
  $('st-c').textContent=n.q?'buffer':n.down?'0':(n.capT>1e8||!isFinite(n.capT))?'huge':fmt(n.capT)+'/s';
  $('st-t').textContent=n.down?'–':fms(n.E);
@@ -4181,12 +4209,12 @@ function updPanel(){
  const t=[];
  // A part loses requests because it's full, or because something is missing or broken. Say which.
  const full=n.down||!(n.util>1)?0:Math.max(0,n.in-n.cut-n.capT),bad=n.down?0:n.drop-full,why=bd&&!n.down&&troubles(cur).find(x=>x.id===n.id);
- if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':behind(n)?'Down: the work waits in the queue until it’s back.':skips(n)?`Down: ${plainly(n.ins[0].a)} skips it, so nobody is sent here.`:n.ins.some(e=>e.open)?'Down: the circuit breaker has stopped sending requests here.':n.in>0&&!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
+ if(n.down)t.push(n.say||(n.bypass?'Down: traffic bypasses it and every request misses.':behind(n)?'Down: the work waits in the queue until it’s back.':skips(n)?`Down: ${plainly(n.ins[0].a)} skips it, so nobody is sent here.`:n.ins.some(e=>e.open)?'Down: the circuit breaker has stopped sending requests here.':!(n.in>0)?'Down: no requests come here right now.':!(n.inS>0)?'Down: what’s sent to it fails, but no visitor is waiting for it.':'Down: requests sent to it fail.'));
  else{if(n.say&&(!why||n.hurt))t.push(n.say);if(why)t.push(why.t)}
  if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
  if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
- if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.warm<1?' (warming up)':''}.`);
+ if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.dry&&(n.life||n.warm<1)?n.hit*n.warm<.005?'. It’s empty, and no new copies come in':n.life?'. Its copies run out one by one, and no new ones come in':', and no new copies come in':n.warm<1?' (warming up)':''}.`);
  if(n.q&&n.bl>1){
   const idle=n.outs.filter(e=>e.bl>1&&capOf(e.b)<=0).map(e=>e.b),on=idle.map(stuckOn).find(Boolean);
   t.push(`${fmt(n.bl)} messages waiting${on?`, because ${down(on)}`:!idle.length?'':idle.length===n.outs.length?', and nobody is picking them up':`, and ${plainly(idle[0])} can’t pick them up`}.`);
@@ -4197,7 +4225,7 @@ function updPanel(){
  if(n.pending.length)t.push(`Booting ${n.pending.length} instance${n.pending.length>1?'s':''}…`);
  if(n.respawn.length)t.push('Kubernetes is starting a replacement pod…');
  if(n.pool&&!n.down){const p=pfOf(n);if(p<.9)t.push(`Threads stuck waiting on slow calls: ${Math.round(p*100)}% of normal capacity.`)}
- for(const e of n.outs)if(e.open)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
+ for(const e of n.outs)if(e.open&&!n.down)t.push(`Circuit breaker open to ${e.b.name}: answering with a fallback.`);
  if(!t.length)t.push(asks(n)&&n.in>0?`${n.k==='client'?'They send':'It sends'} ${fmt(n.in)} requests a second.`:asks(n)?n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:'No requests right now.':n.flag&&n.note?`${n.note.replace(/^./,c=>c.toUpperCase())}.`:n.util>.75?n.q?'Nothing has to wait yet, but the parts it feeds are almost at their limit.':n.util>1?'Full.':'Almost full.':'Healthy.');if(!n.down&&!n.q&&!n.d.whole&&!asks(n))t.unshift(pct(n).replace(/^o/,'O')+' busy.');
  $('st-note').textContent=t.join(' ');
 }
@@ -4206,6 +4234,7 @@ function act(a){
  if(a==='ov'){select(null);return}
  if(!n)return;
  if(a!=='inside')wake();
+ if(a==='minus'&&n.n<2)log('One is the least. Use “Break it” to see what happens without it.');if(a==='plus'&&n.n>15)log('16 is the most you can have here.');
  if(a==='minus'&&n.n>1){n.n--;n.n0=n.n;log(`${n.name}: ${n.n} instance${n.n>1?'s':''}`)}
  if(a==='plus'&&n.n<16){n.n++;n.n0=n.n;log(`${n.name}: ${n.n} instances`)}
  if(a==='crash'){if(n.n>1){n.n--;if(cur.def.selfHeal)n.respawn.push(cur.t+6);log(`One ${n.name} instance crashed`)}else log('Only one left: use Break it instead')}
@@ -4386,7 +4415,7 @@ function goLesson(i,st=0,step=0,was=null){
  const k=was?was.k:same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
  const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){quiet();buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr)setTraffic(tr);renderChips()}
@@ -4397,9 +4426,10 @@ function goLesson(i,st=0,step=0,was=null){
 // keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
 function buildLesson(keep){
  const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
- cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;
+ cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;const fresh=keep==='live'?cur.nodes.filter(n=>!old.N[n.id]&&!(old.f.away||{})[n.id]):[];
  if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);carry(old)}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
+ if(fresh.length){tick(cur,.001);for(const n of fresh)if(n.dry)n.warm=0} // a new cache that nobody can fill is empty
 }
 // What was going on in each part carries over. A switch can take parts away: what was broken or waiting there is kept in f.away, for when they come back.
 function carry(old){
@@ -4415,7 +4445,7 @@ function setKnob(id,v){
 const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
  down:(id,v=true)=>{const n=cur.N[id];if(!n||n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
 // Nothing broken, and the usual visitors. A task's text describes what happens from there, whatever you tried before. Your own shop in lesson 9 keeps its visitors.
-function lineUp(own){if(!own)setTraffic(cur.def.traffic);cur.f.away={};for(const n of cur.nodes)if(n.down){n.down=false;n.warm=1}}
+function lineUp(own){if(!own)setTraffic(cur.def.traffic);cur.f.away={};for(const n of cur.nodes){n.down=false;n.warm=1}}
 function lookUp(text){
  const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
  ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
@@ -4596,6 +4626,8 @@ addEventListener('storage',e=>{
 const chal=()=>CHALLENGES[bd.i-1]||FREE,part=id=>bd.d.parts.find(p=>p.id===id),fixed=p=>!chal().kit.includes(p.t),testing=()=>!!(bd&&cur.test&&!cur.test.over);
 const buildOf=h=>{const m=/^build(?:-(\d))?$/.exec(h||'');return m&&(!m[1]||CHALLENGES[m[1]-1])?+(m[1]||0):-1};
 function listBuilds(){$('bs').innerHTML=`<option value="0">Free build</option><optgroup label="Challenges">${CHALLENGES.map((c,i)=>`<option value="${i+1}">${mine.ok.has(i+1)?'✓ ':''}${i+1}. ${c.t}</option>`).join('')}</optgroup>`;if(bd)$('bs').value=bd.i}
+let aside=null; // the build you left for a lesson or an example, still running: {i, d, sim, res}
+const leaveBuild=()=>{if(bd)aside={i:bd.i,d:bd.d,sim:cur,res:bd.res}};
 const trail=[]; // undo and redo of the other builds, while the page is open
 function goBuild(i,tr){
  if(ls)rest={ls,sim:cur};if(runner)runner.stop();ls=null;fly=null;stack=[];sel=null;const c=CHALLENGES[i-1]||FREE;
@@ -4603,7 +4635,8 @@ function goBuild(i,tr){
  const d=mine.d[i]||copyOf(c.start),h=trail[i]&&alike(readDesign(trail[i].d),readDesign(d))?trail[i]:{past:mine.w[i]?[mine.w[i]]:[],next:[]};
  bd={i,d,past:h.past,next:h.next,link:null,edge:null,res:null,sure:null,over:null};
  quiet();setMode();listBuilds();
- cur=null;rebuild(tr);resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
+ if(aside&&aside.i===i&&alike(aside.d,d)&&tr==null){cur=aside.sim;bd.res=aside.res;buildScene(cur);syncSlider();fresh=true;renderPanel()}else{cur=null;rebuild(tr)}
+ aside=null;resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
  const id='build'+(i?'-'+i:'');store('sal-at',id);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
 const copyOf=d=>JSON.parse(JSON.stringify(d)),alike=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -4614,16 +4647,18 @@ function setAside(){
  let k=1;while(mine.saved.some(x=>x.n===`Unsaved ${k}`))k++;keepBuild(m=>m.saved.unshift({n:`Unsaved ${k}`,d:copyOf(d)}));
 }
 // Lesson 9 ends here: the shop you made there, ready to build on.
-function takeShop(k){const d=fromLesson(k);setAside();goBuild(0);if(!alike(bd.d,d)){moved=false;change(d,'Here’s your shop from lesson 9.')}}
+function takeShop(k){const d=fromLesson(k);setAside();aside=null;goBuild(0);if(!alike(bd.d,d)){moved=false;change(d,'Here’s your shop from lesson 9.')}}
 // Makes the model again from the design. What was going on carries over, except for what a test broke.
 function rebuild(tr){
  const old=cur,c=chal(),s=buildSim({...sceneOf(bd.d),kit:c.kit},c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
  if(old){
-  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off}}});keepWaits(s,old);
+  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off},got:copyOf(old.f.got||{})}});keepWaits(s,old);
   for(const n of s.nodes){const o=old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
  }else if(tr)s.traffic=tr;
  cur=s;if(sel&&!s.N[sel])sel=null;bd.link=null;if(bd.edge&&!linked(bd.d,...bd.edge))bd.edge=null;
- buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;tick(s,.001);syncSlider();fresh=true;renderPanel();
+ buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;tick(s,.001);
+ for(const n of s.nodes)if(n.dry&&!(old&&old.N[n.id]&&old.N[n.id].in>0))n.warm=0; // a new cache that nobody can fill is empty
+syncSlider();fresh=true;renderPanel();
  if(old&&Object.keys(s.def.yard).some(k=>s.def.yard[k]!==old.def.yard[k])&&!moved)fit(450);
  if(held)s.N[sel||'u'].v.el.focus({preventScroll:true});
 }
@@ -4639,7 +4674,8 @@ function addPart(t){
  const d=copyOf(bd.d),K=KIT[t];if(d.parts.length>=BOARD.max){log(`The floor is full: ${BOARD.max} parts is the most.`);return}
  const at=spotFor(d,K.x,K.z||0,null,5)||spotFor(d,K.x,K.z||0); // some room around it, if there is any
  if(!at){log('There’s no room left. Move or delete a part first.');return}
- const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;bd.edge=null;change(d);$('panel').scrollTop=0;
+ const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;delete (cur.f.got||{})[p.id]; // a number may come back, but a new replica starts empty
+ bd.edge=null;change(d);$('panel').scrollTop=0;
 }
 function removePart(id){
  const p=part(id);if(!p)return;if(fixed(p)){log(p.t==='users'?'Visitors stay. Without them there’s nothing to build for.':'This part belongs to the challenge, so it stays.');return}
@@ -4877,7 +4913,7 @@ function spawn(e){
 // More traffic gives more letters, though not in step: one letter stands for many requests.
 function stepPackets(dt){
  const vs=G.play?Math.sqrt(pace()):0,dv=dt*vs,many=clamp((cur.rate/cur.base)**.4,.3,2.5);
- if(vs)for(const e of cur.edges){if(e.flow<=0||e.off)continue;e.acc+=dv*many*(.35+1.5*Math.sqrt(e.flow/cur.maxF));let k=0;while(e.acc>=1&&k<4){e.acc-=1;k++;spawn(e)}if(e.acc>3)e.acc=0}
+ if(vs)for(const e of cur.edges){const flow=e.flow+(e.more||0);if(flow<=0||e.off)continue;e.acc+=dv*many*(.35+1.5*Math.sqrt(flow/cur.maxF));let k=0;while(e.acc>=1&&k<4){e.acc-=1;k++;spawn(e)}if(e.acc>3)e.acc=0}
  dum.quaternion.copy(cam.quaternion);
  for(let i=0;i<MAXP;i++){const p=P[i];if(!p.on)continue;
   if(p.burst>=0){p.burst+=dv;const k=p.burst/.35;if(k>=1){p.on=false;free.push(i);IM.setMatrixAt(i,Z);continue}dum.position.copy(p.e.curve.v2);dum.scale.setScalar(1+k*1.4)}
@@ -4976,7 +5012,8 @@ function frame(now){
  R.render(scene,cam);
  uiT+=dt;if(uiT>.25||fresh){fresh=false;updHud();if(ls)checkTasks(uiT);if(bd)watchBuild();uiT=0}
  placeLabels();placeHandle();
- for(const z of cur.zl||[]){v3.set(port?z.x1-.5:z.x0+.7,0,port?z.z1-.6:z.z1-.5).project(cam);z.el.style.visibility=v3.z>1||H<330?'hidden':'';z.w=z.w||z.el.offsetWidth;z.el.style.transform=`translate(${clamp((v3.x+1)/2*W,10,W-z.w-8).toFixed(1)}px,${clamp((1-v3.y)/2*H,30,H-8).toFixed(1)}px) translateY(-100%)`}
+ const set=[];for(const z of cur.zl||[]){v3.set(port?z.x1-.5:z.x0+.7,0,port?z.z1-.6:z.z1-.5).project(cam);z.w=z.w||z.el.offsetWidth;const x=clamp((v3.x+1)/2*W,10,W-z.w-8),y=clamp((1-v3.y)/2*H,30,H-8),on=v3.z<=1&&H>=330&&!set.some(b=>Math.abs(b[1]-y)<20&&x<b[0]+b[2]+8&&b[0]<x+z.w+8);if(on)set.push([x,y,z.w]);
+  z.el.style.visibility=on?'':'hidden';z.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translateY(-100%)`}
 }
 /* ---------- Boot ---------- */
 function boot(d){

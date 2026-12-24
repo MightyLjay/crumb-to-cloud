@@ -132,6 +132,11 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | A line in Write is wrong if the program stops with an error after the answer went out. The cache keeps a copy, as a real one does | `res.json(await db.find(id));` passed, and then the next line crashed for every visitor |
 | Final | While the picture moves, every name keeps its spot beside its object; they are arranged again when it stops, or about once a second. The name of an object you can’t see stays away | Names blinked, some for 16 ms, and stood beside the wrong object after a tap |
 | Final | No lookbehind in regular expressions, and the lint refuses it | Safari before 16.4 can’t read it, and then runs nothing of the page at all |
+| Final | A copy can only be made while the original is there. A replica only has what it copied while the database worked, and an empty cache stays empty until something can fill it. The same in lesson 9 | A replica that was added after the database had died took over with all the data |
+| Final | In lessons 3, 4 and 9 and in Build, copies run out as fast as the lesson says while nobody can make new ones. Under Explore they stay, because nothing there says how long they live | With the database broken, a cache with 60-second copies still answered 92% after three minutes |
+| Final | After a failed test, the advice doesn’t say “Repair it first”: the next change repairs what the test broke | Then a new replica does get its copy |
+| Final | Leaving Build and coming back keeps the running system: traffic, broken parts, and a test’s result. As in a lesson | “See an example” repaired everything and lost the result |
+| Final | Write follows Express 5: a status is a number, not text, and `writeHead` sends the headers at once | Checked in the source of Express 5.3.0; the list of right answers had this wrong |
 
 ## Known issues
 
@@ -183,3 +188,6 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - After that, every part of every lesson was broken in every step and compared with the code on the screen (`truth` now does this for the parts where the code decides), and about 100 odd lines were run to read what Write says. That gave three more fixes: lesson 6’s queue, the reason for an empty `db.find()`, and `reviews = []`, a name that isn’t in the code.
 - Names, measured: after a tap on a phone, a name stood by the wrong object 28 times in 82 taps before, and once now. While turning the view, names came and went within 17 ms before, and after 0.9 s at the least now. At rest nothing changed (47 screens, 8 sizes).
 - Full suite after round 10: all 17 test files passed.
+- Final pass, round 11: two fresh testers, one for Learn (every part of every lesson broken in every setting, about 550 new lines in Write, the course by tapping on two phones) and one for Build and Explore (all five challenges on five screens, 22 odd designs, 6,000 random designs in the model, every experiment followed for 30 to 60 s, about 1,960 random states). 5 significant findings: Write accepted an order that is saved twice, and a timeout given as text; copies that never ran out; a replica with data from a dead database; an empty cache that filled itself. About 19 smaller ones. All fixed, with checks in `write`, `truth`, `build`, `build-screen` and `reach`.
+- The whole course with only the keyboard: every task and every part of all twelve lessons can be reached and finished, and the focus is never lost.
+- Full suite after round 11: 16 of 17 files passed at once; `write-screen` failed because new entries in `answers.mjs` had moved the one it types. Put back in order, it passes. After the fix in lesson 9, `lessons`, `truth` and `write-screen` ran again and pass.

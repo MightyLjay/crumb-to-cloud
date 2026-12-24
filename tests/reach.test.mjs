@@ -264,6 +264,8 @@ async function names() {
         if (l.length) bad.push(`${at} ${id}: ${l}`);
       }
     }
+    // The names on the floor don't cover each other, also when you come closer.
+    await pg.evaluate(() => { location.hash = '#k8s'; }); await pg.waitForTimeout(700); const floor = await pg.evaluate(async () => { const out = []; for (let k = 0; k < 4; k++) { if (k) { window.lab.cam.position.multiplyScalar(.72); window.lab.ctl.update(); } await new Promise(r => setTimeout(r, 250)); const l = window.lab.cur.zl.map(z => z.el).filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => [e.textContent, e.getBoundingClientRect()]); if (!k && l.length < 2) out.push('only ' + l.length + ' names'); l.forEach(([n, a], i) => l.slice(0, i).forEach(([m, b]) => { if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`${n} covers ${m}`); })); } return out; }); if (floor.length) no(`names ${w}`, `on the floor: ${floor}`);
     if (bad.length > taps * .1) no(`names ${w}`, `after ${bad.length} of ${taps} taps: ${bad.slice(0, 4).join(' | ')}`); await ctx.close();
   }
   for (const [w, h, at] of [[844, 390, '#streaming'], [740, 360, '#k8s'], [390, 844, '#chat']]) {

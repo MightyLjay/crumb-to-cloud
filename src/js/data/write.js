@@ -104,7 +104,7 @@ function pickServer() {
   :r.odd?'`ttl` has to be a plain number of seconds, such as 60, so the cache kept nothing.'
   :r.hit<.5?(r.ttl<60?`Copies live for only ${r.ttl} second${r.ttl===1?'':'s'}, so most visitors come too late. Keep them longer.`:'Copies go into the cache, but nobody finds them again. Store them under `id`.')
   :r.old>900?(r.ttl?`These copies live for ${r.ttl.toLocaleString('en-US')} seconds. The price changed, and visitors kept seeing the old one. Try a minute.`:'Copies never run out. The price changed, and visitors kept seeing the old one. Add a time to live: `{ ttl: 60 }`.'):'',
- show:(s,r)=>{const {app,cache}=s.N,old=r.old>900;cache.hit=r.hit;cache.warm=1;app.split={db:1-r.hit};app.fail=share(r.wrong,r.n);app.note=app.fail?'wrong answers':'';cache.flag=old||r.hit<.5&&r.sets>0;cache.note=old?'old prices':cache.flag?r.hit<.01?'never found':'gone too soon':''}},
+ show:(s,r)=>{const {app,cache}=s.N,old=r.old>900;cache.hit=r.hit;cache.life=r.ttl>0?r.ttl:0;app.split={db:cache.down?1:1-r.hit*cache.warm};app.fail=share(r.wrong,r.n);app.note=app.fail?'wrong answers':'';cache.flag=old||r.hit<.5&&r.sets>0;cache.note=old?'old prices':cache.flag?r.hit<.01?'never found':'gone too soon':''}},
 
 {at:'app',uses:'app',out:'app',
  say:'The photo goes out without a note, so the CDN keeps no copy and every visitor waits for the long trip. Write the note: keep this for an hour.',
@@ -131,7 +131,7 @@ function pickServer() {
   :r.hit<.6?`The CDN throws its copy away after ${r.age} second${r.age===1?'':'s'}, so most visitors still wait for the long trip.`
   :r.age<3600?`The CDN keeps a copy now, but only for ${span(r.age)}, and then somebody has to wait again. An hour has 3,600 seconds.`
   :r.age>3600?`The CDN keeps a copy now, but for ${span(r.age)}. If the photo changes, visitors see the old one until then. An hour has 3,600 seconds.`:'',
- show:(s,r)=>{const {app,cdn}=s.N;cdn.hit=r.hit;cdn.flag=r.age!=null&&!r.no&&r.age!==3600;cdn.note=cdn.flag?r.age>3600?'kept too long':'gone too soon':'';app.fail=r.file?0:1;app.note=r.file?'':'no photo'}},
+ show:(s,r)=>{const {app,cdn}=s.N;cdn.hit=r.hit;cdn.life=r.age||0;cdn.flag=r.age!=null&&!r.no&&r.age!==3600;cdn.note=cdn.flag?r.age>3600?'kept too long':'gone too soon':'';app.fail=r.file?0:1;app.note=r.file?'':'no photo'}},
 
 {at:'app',uses:'replicas primary pickOne',out:'chooseDb',
  say:'Every question goes to the primary, and it can’t keep up. Write the line that sends reads to `pickOne(replicas)` instead.',
@@ -174,9 +174,9 @@ new Worker('email', async (job) => {
  hints:['The queue is called `emailQueue`, and you `add` jobs to it.','A job needs a name in quotes and the data the worker will use.','Fill in the gaps: `await emailQueue.add(\'thanks\', ___);`'],
  win:'Customers get their answer at once, and the workers send the emails.||The browser placed ten orders and broke the email service for three of them. The queue kept those jobs, and they went out later.',
  test:async(w,make)=>{
-  const s=w.server(),r={n:10,answered:0,silent:0,wait:0,adds:0,direct:0,blank:0,bare:0,only:0,swap:0,named:0,twice:0},sent=new Map(),jobs=[];let down=false,id=980,work=null,inside=false;
+  const s=w.server(),r={n:10,saves:0,answered:0,silent:0,wait:0,adds:0,direct:0,blank:0,bare:0,only:0,swap:0,named:0,twice:0},sent=new Map(),jobs=[];let down=false,id=980,work=null,inside=false;
   const sendEmail=async o=>{if(!inside)r.direct++;await w.wait(900);if(down)throw new Error('The email service is down');if(o&&o.id>980)sent.set(o.id,(sent.get(o.id)||0)+1);else if(o===undefined)r.bare++;else if(o>980)r.only++;else r.blank++};
-  make({app:s.app,sendEmail,db:{save:async b=>{await w.wait(20);return {id:++id,...b}}},emailQueue:{add:async(name,data)=>{await w.wait(1);r.adds++;if(typeof name==='string')r.name=name;else if(typeof data==='string')r.swap++;else if(data!==undefined)r.named++;jobs.push({name,data})}},Worker:function(q,f){work=f}});
+  make({app:s.app,sendEmail,db:{save:async b=>{r.saves++;await w.wait(20);return {id:++id,...b}}},emailQueue:{add:async(name,data)=>{await w.wait(1);r.adds++;if(typeof name==='string')r.name=name;else if(typeof data==='string')r.swap++;else if(data!==undefined)r.named++;jobs.push({name,data})}},Worker:function(q,f){work=f}});
   // The other program: takes a job, and puts it back for later when it fails.
   const loop=async()=>{for(;;){const j=jobs.shift();if(!j){await w.wait(200);continue}try{inside=true;const p=work({name:j.name,data:j.data});inside=false;await p}catch(e){jobs.push(j);await w.wait(5000)}}};loop();
   for(let i=0;i<r.n;i++){await w.goTo(i*4000);down=i>3&&i<7;const a=await s.call('post /orders',{body:{item:'Mug'}});if(a.err&&!/email service/.test(a.err.message))throw a.err;if(a.sent)r.answered++;else if(!a.err)r.silent++;r.wait+=(a.sent?a.ms:0)/r.n}
@@ -189,11 +189,12 @@ new Worker('email', async (job) => {
   :r.only?'The job has only the order’s number, but the worker hands the job’s data straight to `sendEmail`, and that needs the order itself. Give the queue the `order`.'
   :r.bare?'The worker got a job without data. A job needs two things: its name, and then the `order`.'
   :r.blank?'The worker hands the job’s data straight to `sendEmail`, and what it gets isn’t an order. Give the queue the `order` itself, without anything around it.'
+  :r.saves>r.n?'Every order is saved twice, so the shop packs two mugs for one customer. The line above has saved it already, and calls the result `order`. Use that.'
   :r.twice?'Customers get more than one “thank you” for the same order. One job is enough.'
   :!r.sent?'Orders come in, but still nobody gets an email.'
   :r.sent<r.n?`Fast, but the email service was down for a moment, and ${r.n-r.sent} emails are gone for good. A queue keeps the job and tries again.`
   :r.name!=='thanks'?`It works, but this job is called “${quoted(r.name)}”. The task asks for \`thanks\`, so everyone who looks at the queue knows what it’s for.`:'',
- show:(s,r)=>{const {app,mail,q}=s.N,lost=r.n-r.sent;q.flag=r.adds>0&&r.name!=='thanks';q.note=q.flag?r.name?'other name':'no name':'';app.split={db:1,q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};app.fail=r.silent/r.n;app.note=r.silent?'no answer':'';mail.flag=lost>0&&r.wait<=400||r.blank+r.bare+r.only+r.swap+r.twice>0;mail.note=!mail.flag?'':r.blank+r.bare+r.only+r.swap?'which order?':r.twice?'sent twice':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
+ show:(s,r)=>{const {app,mail,q,db}=s.N,lost=r.n-r.sent;db.flag=r.saves>r.n;db.note=db.flag?'every order twice':'';q.flag=r.adds>0&&r.name!=='thanks';q.note=q.flag?r.name?'other name':'no name':'';app.split={db:Math.max(1,r.saves/r.n),q:Math.min(1,r.adds/r.n),mail:Math.min(1,r.direct/r.n)};app.fail=r.silent/r.n;app.note=r.silent?'no answer':'';mail.flag=lost>0&&r.wait<=400||r.blank+r.bare+r.only+r.swap+r.twice>0;mail.note=!mail.flag?'':r.blank+r.bare+r.only+r.swap?'which order?':r.twice?'sent twice':r.sent?`${lost} of ${r.n} lost`:'no emails'}},
 
 {at:'app',uses:'fetch reviewsUrl',out:'getReviews',
  say:'Reviews take 4 seconds today, and the shop waits for each one. Write the option that makes `fetch` give up after about 300 milliseconds.',
@@ -213,11 +214,11 @@ new Worker('email', async (job) => {
   const r={n:5,good:0,wait:0,calls:0};let takes=80;
   const fetch=(url,o)=>new Promise((ok,no)=>{r.calls++;const g=o&&o.signal;if(g!=null&&!(g instanceof AbortSignal)){r.odd=true;no(new TypeError('signal is not an AbortSignal'));return}if(g&&g.aborted){no(g.reason);return}
    w.later(()=>ok({ok:true,status:200,json:async()=>[{stars:4}]}),takes);if(g)g.addEventListener('abort',()=>no(g.reason))});
-  const get=make({fetch,reviewsUrl:'https://reviews.example/',AbortSignal:{...w.signal,timeout:ms=>{r.ms=ms===undefined?'nothing':ms>=0?'':String(ms);return w.signal.timeout(ms)}}});
+  const get=make({fetch,reviewsUrl:'https://reviews.example/',AbortSignal:{...w.signal,timeout:ms=>{r.ms=ms===undefined?'nothing':typeof ms==='string'&&+ms>=0?'text':Number.isInteger(ms)&&ms>=0&&ms<2**32?'':String(ms);return w.signal.timeout(ms)}}});
   for(takes of [60,80,120,90,70]){const x=await w.run(()=>get('42'));if(x.err)throw x.err;if(Array.isArray(x.v)&&x.v.length)r.good++}
   for(takes of [4000,4000,4000,4000,4000]){const x=await w.run(()=>get('42'));if(x.err)throw x.err;r.wait+=x.ms/r.n}
   return r},
- judge:r=>!r.calls&&r.ms?`\`AbortSignal.timeout(…)\` needs a number of milliseconds, and it got ${r.ms==='nothing'?'nothing':`“${quoted(r.ms)}”`}. That’s an error, and \`catch\` hid it, so \`fetch\` never even started.`
+ judge:r=>!r.calls&&r.ms?`\`AbortSignal.timeout(…)\` needs a ${r.ms==='text'?'number, and with quotes around it, yours is text':`whole number of milliseconds, and it got ${r.ms==='nothing'?'nothing':`“${quoted(r.ms)}”`}`}. That’s an error, and \`catch\` hid it, so \`fetch\` never even started.`
   :!r.calls?'Your line itself caused an error, and `catch` hid it, so `fetch` never even started. Check the spelling.'
   :r.odd?'`signal` needs the thing that `AbortSignal.timeout(…)` gives you.'
   :r.good<r.n?'Too strict: on a normal day the reviews take up to 120 ms, and your line gives up before that.'
@@ -307,10 +308,11 @@ app.get('/cart', async (req, res) => {
   const jar={};for(const id of [7,8]){const a=await s.call('post /login',{body:{id,password:'right'}});if(a.err)throw a.err;jar[id]=a.cookies}
   cartNow=true;
   const cart=async(cookies,claim)=>{const a=await s.call('get /cart',{cookies,query:{id:claim,userId:claim,user:claim},body:{id:claim,userId:claim},headers:{userid:claim}});if(a.err)throw a.err;try{return a.status>=300?null:JSON.parse(a.body).owner??'nobody'}catch(e){return 'nobody'}};
-  for(const id of [7,8,7,8]){const o=await cart(jar[id],id===7?8:7);if(o===id)r.own++;else if(o===null)r.out++;else{r.mixed++;r.who=o}}
-  for(const c of [{},{session:'9f3c7ab2-0'},{session:'7'}])if(await cart(c,7)!==null)r.open++;
+  for(const id of [7,8,7,8]){const o=await cart(jar[id],id===7?8:7);if(String(o)===String(id))r.own++;else if(o===null)r.out++;else{r.mixed++;r.who=o}}
+  for(const c of [{},{session:'9f3c7ab2-0'},{session:'7'}]){const o=await cart(c,7);if(o!==null)r.open++;if(o==='null'||o==='undefined')r.text=o}
   return r},
  judge:r=>r.promise?'The store hadn’t answered yet, so `userId` was only a promise, and even strangers got past the check. Put `await` in front of `sessions`.'
+  :r.text&&!r.mixed?`For a stranger, \`sessions\` answers \`${r.text}\`: nobody. Your line turns that into the word “${r.text}”, and a word counts as something, so the stranger gets past the check. Keep the answer as it is.`
   :typeof r.who==='string'?'The long number in the cookie isn’t the customer’s number. Look it up in `sessions` first.'
   :r.open?'A stranger who isn’t logged in got a cart too. Only trust what `sessions` says about the cookie.'
   :r.mixed?('Ana got someone else’s cart. A visitor can write anything in the address, so only trust the cookie.')
@@ -333,14 +335,16 @@ async function ordersOf(customer) {
  win:'Three rows read instead of ten million.||The browser has a tiny stand-in for the database, which reads your SQL and counts the rows it would have to read.',
  test:async(w,make)=>{
   const cols=['id','customer_id','item','price','created_at'],idx=[],r={read:0,made:0};
-  const no=m=>{throw Object.assign(new Error(m),{sql:true})},clean=x=>x.replace(/"/g,'').trim().toLowerCase(),bare=x=>{let y=x;while(/^\([^()]*\)$/.test(y))y=y.slice(1,-1).trim();return /^\w+$/.test(y)&&!/^\d/.test(y)?y:x}; // “((customer_id))” is just the column
+  const no=m=>{throw Object.assign(new Error(m),{sql:true})},kept=new Set('all analyse analyze and any array as asc asymmetric authorization binary both case cast check collate collation column concurrently constraint create cross current_date current_role current_time current_timestamp current_user default deferrable desc distinct do else end except false fetch for foreign freeze from full grant group having ilike in initially inner intersect into is isnull join lateral leading left like limit localtime localtimestamp natural not notnull null offset on only or order outer overlaps placing primary references returning right select session_user similar some symmetric table tablesample then to trailing true union unique user using variadic verbose when where window with'.split(' ')),
+   // A name in double quotes counts letter by letter. Without them capitals don’t matter, but some words are taken, and a name can’t start with a digit.
+   clean=x=>x.split(/("[^"]*")/).map((p,i)=>i%2?p.slice(1,-1):p.toLowerCase()).join('').trim(),name=x=>{if(!/^"/.test(x)&&(/^\d/.test(x)||kept.has(x.toLowerCase())))no(`syntax error at “${x}”. ${/^\d/.test(x)?'A name can’t start with a digit':'That word means something in SQL already, so choose another name'}`);return clean(x)},bare=x=>{let y=x;while(/^\([^()]*\)$/.test(y))y=y.slice(1,-1).trim();return /^\w+$/.test(y)&&!/^\d/.test(y)?y:x}; // “((customer_id))” is just the column
   const query=async(q,p)=>{
    const t=String(q&&q.text||q).replace(/\/\*[^]*?\*\/|--.*/g,' ').trim().replace(/[\s;]+$/,'').replace(/\s+/g,' ');
-   const c=/^create (unique )?index (?:concurrently )?(if not exists )?(?:(?!on )("?\w+"?) )?on (?:only )?((?:public\.)?"?\w+"?) ?(?:using (\w+) ?)?\(((?:[^()]|\([^()]*\))+)\)(?: include ?\([^()]+\))?(?: with ?\([^()]+\))?(?: where (.+))?$/i.exec(t);
+   const c=/^create (unique )?index (?:concurrently )?(if not exists )?(?:(?!on )("[^"]+"|\w+) )?on (?:only )?((?:public\.)?(?:"[^"]+"|\w+)) ?(?:using (\w+) ?)?\(((?:[^()]|\([^()]*\))+)\)(?: include ?\([^()]+\))?(?: with ?\([^()]+\))?(?: where (.+))?$/i.exec(t);
    if(c){
-    const table=clean(c[4]).replace('public.',''),how=(c[5]||'btree').toLowerCase(),list=c[6].split(/,(?![^(]*\))/).map(x=>bare(clean(x).replace(/( asc| desc)?( nulls (first|last))?$/,'').replace(/ \w+_ops$/,'')));
+    if(c[3])name(c[3]);const table=name(c[4].replace(/^public\./i,'')),how=(c[5]||'btree').toLowerCase(),list=c[6].split(/,(?![^(]*\))/).map(x=>bare(clean(x).replace(/( asc| desc)?( nulls (first|last))?$/,'').replace(/ \w+_ops$/,'')));
     if(c[2]&&!c[3])no('after `IF NOT EXISTS` it needs a name for the index');if(!['btree','hash','brin'].includes(how))no(`access method “${how}” doesn’t work for this column`);if(table!=='orders')no(`relation “${table}” does not exist`);
-    for(const x of list){if(/^'/.test(x))no(`${x} in single quotes is text, not a column. Leave those quotes out`);if(!/^([a-z_]\w*|\w+ ?\(.*\)|\(.*\))$/.test(x))no(`syntax error at “${x||')'}”`);if(/^\w+$/.test(x)&&!cols.includes(x))no(`column “${x}” does not exist`)}
+    for(const x of list){if(/^'/.test(x))no(`${x} in single quotes is text, not a column. Leave those quotes out`);if(!/^([a-z_]\w*|\w+ ?\(.*\)|\(.*\))$/i.test(x))no(`syntax error at “${x||')'}”`);if(/^\w+$/.test(x)&&!cols.includes(x))no(`column “${x}” does not exist`)}
     if(how==='hash'&&list.length>1)no('access method “hash” takes only one column');
     if(c[1]&&!list.includes('id'))no('could not create unique index: some customers have more than one order');
     const some=c[7]&&!/^\(?"?customer_id"? is not null\)?$/i.test(c[7]);if(how!=='brin'&&!some)idx.push(list);r.made++;r.on=list.join(', ');r.why=list[0]!=='customer_id'?list.includes('customer_id')?'order':'':how==='brin'?'brin':some?'some':'';return {rows:[]};
@@ -390,13 +394,23 @@ app.use(limit); // in front of everything else`,
   :r.work>=r.script?'The script still gets everything it asks for.':r.work>r.script/2?`You refuse only ${fmt(r.said)} of the script’s ${fmt(r.script)} requests, and the rest still get in. Stop *everything* above 100.`
   :r.status!==429?`The script is stopped, but the answer ${r.status} means ${r.status===200?'“everything’s fine”':'something else'}. Too many requests is 429, and then a well-behaved program knows it can come back later.`
   :r.work!==200?`${Math.abs(r.work-200)<9?'Almost: your line lets':'It works, but your line lets'} ${fmt(r.work/2)} requests a minute through. The task asks for 100, so \`hits > 100\` stops number 101 and everything after it.`:'',
- show:(s,r)=>{const g=s.N.gate,from=id=>g.ins.find(e=>e.a.id===id);from('u').no=share(r.no,r.v);from('bot').no=r.both?0:r.work>r.script/2?1-share(r.work,r.script):1-Math.min(1,r.work/2/240000);const off=r.said>0&&!r.both&&r.work<=r.script/2&&r.work!==200;g.flag=r.silent>0||off||r.said>0&&r.status!==429;g.note=r.silent?'no answer':!g.flag?'':r.status!==429?`says ${r.status}`:`${fmt(r.work/2)} a minute`}}
+ show:(s,r)=>{const g=s.N.gate,from=id=>g.ins.find(e=>e.a.id===id);if(s.N.cnt.down){from('u').no=from('bot').no=0;return}from('u').no=share(r.no,r.v);from('bot').no=r.both?0:r.work>r.script/2?1-share(r.work,r.script):1-Math.min(1,r.work/2/240000);const off=r.said>0&&!r.both&&r.work<=r.script/2&&r.work!==200;g.flag=r.silent>0||off||r.said>0&&r.status!==429;g.note=r.silent?'no answer':!g.flag?'':r.status!==429?`says ${r.status}`:`${fmt(r.work/2)} a minute`}}
 ];
+// Where to look when JavaScript can't read the line.
+function unread(line,ex){
+ const bare=line.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g,'0').replace(/\/\/.*$/,''),open=[],pair={')':'(',']':'[','}':'{'};let off=/['"`]/.test(bare);
+ for(const c of bare)if('([{'.includes(c))open.push(c);else if(pair[c]&&open.pop()!==pair[c])off=true;
+ if(off||open.length)return 'Does every bracket and quote have a partner?';
+ if(/\{\n *¤\n *\}\)/.test(ex.code)&&(/;\s*$/.test(bare)||!/^\s*\w+\s*:/.test(bare)))return /^\s*\w+\s*:/.test(bare)?'An option ends with a comma, not with a semicolon.':'This gap is in a list of options, and each option looks like `name: value`.';
+ if(/^\s*(?:if|while)\s+[^(\s]/.test(bare))return 'The question after `if` goes between round brackets: `if (…)`.';
+ if(/^\s*(?:const|let|var)\s+[\w$]+\s*(?:[^=\s\w$;,:]|\s[^=\s;,:])/.test(bare)||/^\s*const\s+[\w$]+\s*;?\s*$/.test(bare))return 'After the new name comes an equals sign: `const name = …`.';
+ return 'Something is missing, or in the wrong place. Compare it with the lines around the gap.';
+}
 // What went wrong before the test could measure anything, for a beginner.
-function explain(x,ex){
+function explain(x,ex,line=''){
  if(x.blocked)return 'This browser doesn’t let the page run your line, so it can’t be checked here. Try another browser.';
  if(x.endless)return 'Your line never finishes, so the server hangs and nobody gets an answer. Is something repeating forever?';
- if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${quoted(x.syntax)}. Choose the one the next line needs.`:`JavaScript can’t read this line. Does every bracket and quote have a partner? The browser says: “${quoted(x.syntax)}”.`;
+ if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${quoted(x.syntax)}. Choose the one the next line needs.`:`JavaScript can’t read this line. ${unread(line,ex)} The browser says: “${quoted(x.syntax)}”.`;
  if(/call stack|recursion/.test(x.err.message))return 'Your line calls the function it’s in, so that starts again, and again, without end.';
  const m=x.err.message,a=/(\S+) is not defined|find variable: (\S+)/.exec(m),b=/([\w$.]+) is not a function/.exec(m),c=/reading '(.+?)'|evaluating '.*?\.?(\w+)'/.exec(m);
  if(a){const n=a[1]||a[2];return n===ex.makes?`The next lines need something called \`${n}\`, and your line doesn’t make it. Start with \`const ${n} = …\`.`:`There’s nothing called \`${n}\` here. Check the spelling: capital letters count too.`}
@@ -424,5 +438,5 @@ function verdict(ex,x,line=''){
   return x.twice==='next'?{ok:false,why:'Your line calls `next()`, and so does the line below it. So every visitor’s request is passed on twice. Leave it out of your line.',word:'goes on twice'}
    :{ok:false,why:'Every request gets two answers: one from your line, and one from the line below it. A server can only answer once, so the second one is an error.',word:'answers twice'};
  }
- return {ok:false,why:more.all||explain(x,ex),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
+ return {ok:false,why:more.all||explain(x,ex,line),word:x.endless?'stuck':x.syntax?'won’t start':x.blocked?'':'error'};
 }

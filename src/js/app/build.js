@@ -20,6 +20,8 @@ addEventListener('storage',e=>{
 const chal=()=>CHALLENGES[bd.i-1]||FREE,part=id=>bd.d.parts.find(p=>p.id===id),fixed=p=>!chal().kit.includes(p.t),testing=()=>!!(bd&&cur.test&&!cur.test.over);
 const buildOf=h=>{const m=/^build(?:-(\d))?$/.exec(h||'');return m&&(!m[1]||CHALLENGES[m[1]-1])?+(m[1]||0):-1};
 function listBuilds(){$('bs').innerHTML=`<option value="0">Free build</option><optgroup label="Challenges">${CHALLENGES.map((c,i)=>`<option value="${i+1}">${mine.ok.has(i+1)?'✓ ':''}${i+1}. ${c.t}</option>`).join('')}</optgroup>`;if(bd)$('bs').value=bd.i}
+let aside=null; // the build you left for a lesson or an example, still running: {i, d, sim, res}
+const leaveBuild=()=>{if(bd)aside={i:bd.i,d:bd.d,sim:cur,res:bd.res}};
 const trail=[]; // undo and redo of the other builds, while the page is open
 function goBuild(i,tr){
  if(ls)rest={ls,sim:cur};if(runner)runner.stop();ls=null;fly=null;stack=[];sel=null;const c=CHALLENGES[i-1]||FREE;
@@ -27,7 +29,8 @@ function goBuild(i,tr){
  const d=mine.d[i]||copyOf(c.start),h=trail[i]&&alike(readDesign(trail[i].d),readDesign(d))?trail[i]:{past:mine.w[i]?[mine.w[i]]:[],next:[]};
  bd={i,d,past:h.past,next:h.next,link:null,edge:null,res:null,sure:null,over:null};
  quiet();setMode();listBuilds();
- cur=null;rebuild(tr);resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
+ if(aside&&aside.i===i&&alike(aside.d,d)&&tr==null){cur=aside.sim;bd.res=aside.res;buildScene(cur);syncSlider();fresh=true;renderPanel()}else{cur=null;rebuild(tr)}
+ aside=null;resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
  const id='build'+(i?'-'+i:'');store('sal-at',id);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
 const copyOf=d=>JSON.parse(JSON.stringify(d)),alike=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -38,16 +41,18 @@ function setAside(){
  let k=1;while(mine.saved.some(x=>x.n===`Unsaved ${k}`))k++;keepBuild(m=>m.saved.unshift({n:`Unsaved ${k}`,d:copyOf(d)}));
 }
 // Lesson 9 ends here: the shop you made there, ready to build on.
-function takeShop(k){const d=fromLesson(k);setAside();goBuild(0);if(!alike(bd.d,d)){moved=false;change(d,'Here’s your shop from lesson 9.')}}
+function takeShop(k){const d=fromLesson(k);setAside();aside=null;goBuild(0);if(!alike(bd.d,d)){moved=false;change(d,'Here’s your shop from lesson 9.')}}
 // Makes the model again from the design. What was going on carries over, except for what a test broke.
 function rebuild(tr){
  const old=cur,c=chal(),s=buildSim({...sceneOf(bd.d),kit:c.kit},c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
  if(old){
-  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off}}});keepWaits(s,old);
+  Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t,f:{off:{...old.f.off},got:copyOf(old.f.got||{})}});keepWaits(s,old);
   for(const n of s.nodes){const o=old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
  }else if(tr)s.traffic=tr;
  cur=s;if(sel&&!s.N[sel])sel=null;bd.link=null;if(bd.edge&&!linked(bd.d,...bd.edge))bd.edge=null;
- buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;tick(s,.001);syncSlider();fresh=true;renderPanel();
+ buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;tick(s,.001);
+ for(const n of s.nodes)if(n.dry&&!(old&&old.N[n.id]&&old.N[n.id].in>0))n.warm=0; // a new cache that nobody can fill is empty
+syncSlider();fresh=true;renderPanel();
  if(old&&Object.keys(s.def.yard).some(k=>s.def.yard[k]!==old.def.yard[k])&&!moved)fit(450);
  if(held)s.N[sel||'u'].v.el.focus({preventScroll:true});
 }
@@ -63,7 +68,8 @@ function addPart(t){
  const d=copyOf(bd.d),K=KIT[t];if(d.parts.length>=BOARD.max){log(`The floor is full: ${BOARD.max} parts is the most.`);return}
  const at=spotFor(d,K.x,K.z||0,null,5)||spotFor(d,K.x,K.z||0); // some room around it, if there is any
  if(!at){log('There’s no room left. Move or delete a part first.');return}
- const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;bd.edge=null;change(d);$('panel').scrollTop=0;
+ const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;delete (cur.f.got||{})[p.id]; // a number may come back, but a new replica starts empty
+ bd.edge=null;change(d);$('panel').scrollTop=0;
 }
 function removePart(id){
  const p=part(id);if(!p)return;if(fixed(p)){log(p.t==='users'?'Visitors stay. Without them there’s nothing to build for.':'This part belongs to the challenge, so it stays.');return}

@@ -27,7 +27,7 @@ function world(){
  const goTo=async at=>{for(let k=0;k<2e4;k++){await settle();const [id,t]=next();if(!t||t.at>at)break;fire(id,t)}now=Math.max(now,at)};
  const BASE=Date.UTC(2026,0,5,9),Clock=class extends Date{constructor(...a){if(a.length)super(...a);else super(BASE+now)}static now(){return BASE+now}};
  const signal={
-  timeout:ms=>{if(!(ms>=0))throw new TypeError('AbortSignal.timeout needs a number of milliseconds');const c=new AbortController();later(()=>c.abort(new DOMException('The operation timed out.','TimeoutError')),ms);return c.signal},
+  timeout:ms=>{if(!(Number.isInteger(ms)&&ms>=0&&ms<2**32))throw new TypeError('AbortSignal.timeout needs a whole number of milliseconds');const c=new AbortController();later(()=>c.abort(new DOMException('The operation timed out.','TimeoutError')),ms);return c.signal},
   abort:r=>AbortSignal.abort(r),any:list=>AbortSignal.any(list)};
  const say=e=>{const x=error(e);return {name:String(x.name).slice(0,60),message:String(x.message).slice(0,200)}};
  const plain=x=>{try{return JSON.stringify(x)}catch(e){return undefined}},thenable=x=>!!x&&typeof x.then==='function';
@@ -40,11 +40,13 @@ function world(){
   const call=(route,req)=>{
    const out={headers:{}},t0=now;let done;const ended=new Promise(r=>{done=r});
    const end=more=>{if(out.sent){double.twice='answer';return res}Object.assign(out,more,{sent:true,ms:now-t0});done();return res};
-   const set=(k,v)=>{if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
-   const cookie=(k,v,o)=>{(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
-   const status=c=>{if(!(Number(c)>=100&&Number(c)<=999))throw new TypeError(`Invalid status code: ${c}`);out.status=Number(c);return res};
-   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status,json:x=>end({body:plain(x),promise:thenable(x)}),send:x=>end({body:plain(x),promise:thenable(x)}),end:x=>end({body:plain(x)}),
-    sendStatus:c=>{status(c);return end({})},redirect:(a,b)=>{const c=typeof a==='number';status(c?a:302);set('Location',c?b:a);return end({})},location:u=>set('Location',u),vary:v=>set('Vary',v),clearCookie:k=>cookie(k,''),jsonp:x=>res.json(x),writeHead:(c,...h)=>{out.status=Number(c);return set(h[h.length-1]||{})},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!out.sent},sendFile:(f,o)=>{if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
+   const early=()=>{if(out.begun)throw new Error('Cannot set headers after they are sent to the client')}; // writeHead sends the headers at once
+   const set=(k,v)=>{early();if(k&&typeof k==='object')for(const x in k)set(x,k[x]);else out.headers[String(k).toLowerCase()]=String(v);return res};
+   const cookie=(k,v,o)=>{early();(out.cookies=out.cookies||{})[k]=String(v);out.cookie=o||{};return res};
+   const status=c=>{if(!(Number.isInteger(c)&&c>=100&&c<=999))throw new TypeError(`Invalid status code: ${plain(c)}. Status code must be ${typeof c==='string'?'a number, not text':'a whole number from 100 to 999'}`);out.status=c;return res};
+   const body=x=>{early();return end({body:plain(x),promise:thenable(x)})};
+   const res={set,header:set,setHeader:set,append:set,cookie,type:()=>res,status,json:body,send:body,end:x=>x==null||typeof x==='function'?out.sent?res:end({}):end({body:plain(x)}), // a second end() without anything in it does no harm
+    sendStatus:c=>{status(c);early();return end({})},redirect:(a,b)=>{const c=typeof a==='number';status(c?a:302);set('Location',c?b:a);return end({})},location:u=>set('Location',u),vary:v=>set('Vary',v),clearCookie:k=>cookie(k,''),jsonp:x=>res.json(x),writeHead:(c,...h)=>{early();out.status=Number(c);const o=h[h.length-1];if(o&&typeof o==='object')set(o);out.begun=true;return res},get statusCode(){return out.status||200},set statusCode(c){out.status=Number(c)},get headersSent(){return !!(out.sent||out.begun)},sendFile:(f,o)=>{early();if(o&&o.headers)set(o.headers);const age=ms(o&&o.maxAge);if(age!=null&&!('cache-control' in out.headers))set('Cache-Control','public, max-age='+Math.floor(age/1000));return end({file:(o&&o.root?o.root+'/':'')+f})}};
    const rq={params:{},query:{},headers:{},cookies:{},body:{},ip:'203.0.113.7',get:()=>undefined,...req};
    // Middleware first, then the route: each one goes on only if the one before called next().
    const all=async()=>{for(const h of [...before,...(routes[route]||[])]){let on=false;await h(rq,res,e=>{if(e&&e!=='route')res.sendStatus(e.status||500);else{if(on)double.twice='next';on=true}});if(!on)break}await ended}; // an answer may still come after the function has returned

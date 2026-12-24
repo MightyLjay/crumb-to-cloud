@@ -99,6 +99,8 @@ function waitsOf(s){
  return {n,avg:s.avg,p50:p(50),p95:p(95),p99:p(99),row:Array.from({length:100},(_,i)=>p(i<99?i+1:99.5))}; // the last one stands for the slowest 1 in 100
 }
 
+// Where a cache gets its copies from (null: nothing here says). New ones only come while one of these answers. Copies live for n.life seconds; without it, longer than anyone watches.
+const sourceOf=(s,n)=>{if(n.src)return n.src.map(id=>s.N[id]);const l=n.outs.filter(e=>e.kind==='m').map(e=>e.b);return l.length?l:null};
 function tick(s,dt){
  s.t+=dt;
  s.timers=s.timers.filter(x=>{if(s.t>=x.end){x.off(s);return false}return true});
@@ -106,7 +108,7 @@ function tick(s,dt){
  for(const n of s.nodes){
   if(n.pending.length){const r=n.pending.filter(t=>t<=s.t).length;if(r){n.pending=n.pending.filter(t=>t>s.t);n.n=Math.min(16,n.n+r);log(`${n.name}: ${r} new instance${r>1?'s':''} ready, ${n.n} in total`)}}
   if(n.respawn.length){const r=n.respawn.filter(t=>t<=s.t).length;if(r){n.respawn=n.respawn.filter(t=>t>s.t);n.n+=r;log(`Kubernetes replaced the crashed pod in ${n.name}`)}}
-  if(n.hit0!=null&&n.warm<1&&!n.down)n.warm=Math.min(1,n.warm+dt/25);
+  if(n.hit0!=null&&!n.down){const from=sourceOf(s,n);n.dry=!!from&&from.every(b=>b.down||b.okP===0);n.warm=!n.dry?Math.min(1,n.warm+dt/25):n.life?Math.max(0,n.warm-dt/n.life):n.warm}
  }
  let m=1;
  if(G.daily)m=.3+.7*(.5-.5*Math.cos(2*Math.PI*(clockH(s.t)-4)/24));
@@ -145,7 +147,8 @@ function tick(s,dt){
    }
    if(sync&&s.tog.rt){const q=e.b.pF;e.tries=1+q+q*q;flow*=e.tries}else e.tries=0; // how often a call is made on average, if it's turned away with chance q
    if(n.d.serial){flow*=e.thru=thru;if(sync)thru*=e.b.okP??1}
-   e.flow=flow;e.b.in+=flow;if(sync)e.b.inS+=flow*sr;
+   const more=e.more=n.d.first===e.b.id?cut:0; // first: asked about every request, also the ones that are refused after that
+   e.flow=flow;e.b.in+=flow+more;if(sync)e.b.inS+=flow*sr+(more&&cutS);
   }
  }
  for(const n of s.rtopo){
@@ -158,7 +161,7 @@ function tick(s,dt){
  s.Rs=Rs;s.deg=Rs>0?clamp(deg/Rs,0,1):0;
  let lw=0,ls=0,ok=0;for(const [id,sh,abs] of s.def.entry)if(!abs){const w=sh*(s.mul[id]??1);lw+=w;ls+=w*s.N[id].E;ok+=w*s.N[id].okP}
  s.lat=lw?ls/lw:0;s.err=Rs>0?clamp(1-ok/lw,0,1):0;
- let mf=1;for(const e of s.edges)if(e.flow>mf)mf=e.flow;s.maxF=mf;
+ let mf=1;for(const e of s.edges)mf=Math.max(mf,e.flow+(e.more||0));s.maxF=mf;
  if(G.auto)for(const n of s.nodes){
   if(!n.scal||n.down)continue;const u=n.util;
   if(u>.75&&s.t>=n.look){n.look=s.t+2;const add=Math.min(16,Math.ceil(n.n*u/.6))-n.n-n.pending.length;if(add>0){for(let i=0;i<add;i++)n.pending.push(s.t+8);log(`${n.name}: ${add} more in about 8 s`)}}

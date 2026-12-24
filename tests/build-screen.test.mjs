@@ -194,10 +194,26 @@ async function moments() {
   await c2.close(); step('double clicks, Enter twice, undo while dragging, a theme change, breaking parts during and after a test');
 }
 
+// A replica that comes too late, and leaving for the example and coming back: your system runs on as you left it.
+async function away() {
+  const { ctx, pg } = await start(DESK, '#build', 'away'), answered = () => pg.innerText('#h-ok').then(parseFloat), back = async () => { await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(500); await pg.click('#crumbs button'); await pg.waitForTimeout(500); };
+  await pg.locator('.nl', { hasText: 'Database' }).click(); await pg.click('[data-b="break"]'); await pg.waitForTimeout(4500); await pg.click('[data-b="home"]'); await pg.click('details[data-m^="fix"] summary').catch(() => {}); need(/Repair it first/.test(await pg.textContent('#b-why')), '[away] the advice doesn’t say to repair the database first');
+  await pg.click('[data-add="replica"]'); await pg.waitForTimeout(400); await pg.click('[data-join="p1"]'); await pg.waitForTimeout(450); await pg.click('[data-join="p2"]'); await pg.waitForTimeout(5500);
+  need(await answered() < 60, `[away] a new replica has data from a broken database: ${await answered()}%`); await pg.locator('.nl', { hasText: 'Replica' }).click(); await pg.waitForTimeout(400); need(/before it could copy/.test(await text(pg)), '[away] the replica doesn’t say why it’s empty');
+  await pg.evaluate(() => { const t = document.getElementById('traffic'); t.value = +t.value + 40; t.dispatchEvent(new Event('input')); }); await pg.waitForTimeout(300); const state = () => pg.evaluate(() => [document.getElementById('tv').textContent, [...document.querySelectorAll('.nl.down')].map(e => e.textContent).join()].join(' ')), was = await state();
+  await back(); need(await state() === was && /Database/.test(was), `[away] it was “${was}”, and now “${await state()}”`);
+  await pg.click('[data-m="learn"]'); await pg.waitForTimeout(500); await pg.click('[data-m="build"]'); await pg.waitForTimeout(500); need(await state() === was, `[away] after Learn: “${was}”, and now “${await state()}”`);
+  await pg.locator('.nl', { hasText: 'Database' }).click(); await pg.waitForTimeout(400); await pg.click('[data-b="break"]'); await pg.waitForTimeout(1500); await pg.click('[data-b="break"]'); await pg.waitForTimeout(6500); need(await answered() > 99, `[away] after a repair, the replica doesn’t take over: ${await answered()}%`);
+  // A failed test keeps its result, and what broke stays broken. A test that is still going goes on.
+  await pg.selectOption('#bs', '5'); await pg.waitForTimeout(400); await pg.click('[data-b="test"]'); await pg.waitForFunction(() => document.querySelector('.goals .no'), null, { timeout: 40000 }); await pg.waitForTimeout(500); const goals = () => pg.innerText('.goals'), said = await goals(), stood = await state(); await back(); need(await goals() === said && await state() === stood, `[away] the result was “${said}”, and now “${await goals()}”; “${stood}”, “${await state()}”`);
+  await pg.click('[data-b="test"]'); await pg.waitForTimeout(1500); await back(); need(await pg.innerText('[data-b="test"]') === 'Stop the test', '[away] the test stopped by itself'); await pg.waitForFunction(() => document.querySelector('.goals .no'), null, { timeout: 40000 });
+  await ctx.close(); step('a replica that came too late; to the example and back');
+}
+
 const want = (process.env.ONLY || '').split(',').filter(Boolean), go = (name, f) => !want.length || want.includes(name) ? f().catch(e => errors.push(`[${name}] ${e.message.split('\n').slice(0, 3).join(' ')}`)) : null;
 await Promise.all([go('mouse', mouse), go('solve', solve), go('keyboard', keyboard)]);
 await Promise.all([go('store', store), go('modes', modes)]);
-await Promise.all([go('keeps', keeps), go('moments', moments)]); await go('hurry', hurry);
+await Promise.all([go('keeps', keeps), go('moments', moments), go('away', away)]); await go('hurry', hurry);
 const keep = { at: 5, d: { 5: BIG }, ok: [], saved: [] };
 if (!want.length || want.includes('small')) {
   await Promise.all([small('phone', PHONE, '#build-5', keep), small('phone-dark', { ...PHONE, colorScheme: 'dark' }, '#build-4'), small('360', { ...PHONE, viewport: { width: 360, height: 640 } }, '#build-3')].map(x => x.catch(e => errors.push(e.message.slice(0, 200)))));

@@ -7,7 +7,7 @@ function spawn(e){
 // More traffic gives more letters, though not in step: one letter stands for many requests.
 function stepPackets(dt){
  const vs=G.play?Math.sqrt(pace()):0,dv=dt*vs,many=clamp((cur.rate/cur.base)**.4,.3,2.5);
- if(vs)for(const e of cur.edges){if(e.flow<=0||e.off)continue;e.acc+=dv*many*(.35+1.5*Math.sqrt(e.flow/cur.maxF));let k=0;while(e.acc>=1&&k<4){e.acc-=1;k++;spawn(e)}if(e.acc>3)e.acc=0}
+ if(vs)for(const e of cur.edges){const flow=e.flow+(e.more||0);if(flow<=0||e.off)continue;e.acc+=dv*many*(.35+1.5*Math.sqrt(flow/cur.maxF));let k=0;while(e.acc>=1&&k<4){e.acc-=1;k++;spawn(e)}if(e.acc>3)e.acc=0}
  dum.quaternion.copy(cam.quaternion);
  for(let i=0;i<MAXP;i++){const p=P[i];if(!p.on)continue;
   if(p.burst>=0){p.burst+=dv;const k=p.burst/.35;if(k>=1){p.on=false;free.push(i);IM.setMatrixAt(i,Z);continue}dum.position.copy(p.e.curve.v2);dum.scale.setScalar(1+k*1.4)}

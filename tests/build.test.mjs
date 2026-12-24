@@ -10,6 +10,8 @@ const read=text=>{const parts=[],links=[];const id=w=>{const [name,n]=w.split('*
 window.play=(text,{traffic=300,secs=20,down=[],from=5,up=0}={})=>{const s=buildSim(sceneOf(read(text),traffic),traffic);let err=0,lat=0,k=0;
  for(let i=0;i<secs*10;i++){if(i===from*10)for(const id of down)s.N[id].down=true;if(up&&i===up*10)for(const id of down)s.N[id].down=false;tick(s,.1);if(i>=(secs-3)*10){err+=s.err;lat+=s.lat;k++}}
  return {ok:1-err/k,lat:lat/k,why:troubles(s),served:Object.fromEntries(s.nodes.map(n=>[n.id,Math.round(n.served)])),back:Object.fromEntries(s.nodes.filter(n=>n.q).map(n=>[n.id,Math.round(n.bl)]))}};
+// Runs a design in steps: each one breaks (-id), repairs (+id) or changes something, and waits. Gives {ok, why, say, warm} after each step.
+window.story=(text,...steps)=>{const s=buildSim(sceneOf(read(text),300),300),out=[];for(const [what,secs,id] of steps){for(const w of what.split(' ').filter(Boolean)){if(w==='new'){s.f.got={};continue}const n=s.N[w.slice(1)];n.down=w[0]==='-';if(!n.down&&n.hit0!=null)n.warm=0}for(let i=0;i<secs*10;i++)tick(s,.1);out.push({ok:1-s.err,why:troubles(s)[0]||null,say:id?s.N[id].say:'',warm:id?s.N[id].warm:0})}return out};
 window.nine=(k,traffic)=>{const s=buildSim(sceneOf(fromLesson(k)),traffic);for(let i=0;i<200;i++)tick(s,.1);return {ok:1-s.err,lat:s.lat,why:troubles(s)}};
 window.shuffled=(i,text,times)=>{const c=CHALLENGES[i],out=[];for(let k=0;k<times;k++){const d=read(text);for(let a=d.parts.length-1;a>0;a--){const b=(k*7+a*3)%(a+1);[d.parts[a],d.parts[b]]=[d.parts[b],d.parts[a]]}const s=buildSim(sceneOf(d,c.traffic),c.traffic),T=s.test=newTest(c,d);for(let j=0;!T.over&&j<9000;j++)tick(s,.1);out.push(T.ok)}return out};
 window.spare=(text,id,broken)=>{const s=buildSim(sceneOf(read(text),300),300),says=()=>{for(let i=0;i<40;i++)tick(s,.1);return s.N[id].say||''},before=says();s.N[broken].down=true;return [before,says()]};
@@ -21,6 +23,19 @@ window.advice=(i,text)=>{const c=CHALLENGES[i],out=[];for(const traffic of [c.tr
 const near = (a, b, tol = .02) => Math.abs(a - b) <= tol;
 const say = (name, r) => process.env.SHOW && step(`${name}: ${JSON.stringify(r).slice(0, 900)}`);
 const kit = await pg.evaluate(() => window.kit());
+
+// A copy can only be made while the original is there.
+const story = (...a) => pg.evaluate(a => window.story(...a), a), told = async (name, a, check) => { const r = await story(...a); say(name, r); if (!check(...r)) errors.push(`[${name}] ${JSON.stringify(r).slice(0, 900)}`); };
+await Promise.all([
+  // “new”: as if the replica was put there just now, after the database broke.
+  told('a replica that came too late', ['users>app app>db app>replica db>replica', ['-db', 1, 'replica'], ['new', 15, 'replica'], ['+db', 3, 'replica'], ['-db', 8, 'replica']], (a, b, c, d) => near(b.ok, .5) && /before it could copy/.test(b.say) && /Repair it first/.test(b.why.fix) && !/takes over in a few/.test(b.why.fix) && c.ok > .99 && !c.say && d.ok > .99 && /took over/.test(d.say)),
+  told('no replica yet', ['users>app app>db', ['-db', 5]], a => /Repair it first: a replica can’t copy/.test(a.why.fix)),
+  told('a cache without a source', ['users>app app>db app>cache', ['-db -cache', 5, 'cache'], ['+cache', 30, 'cache'], ['+db', 30, 'cache']], (a, b, c) => b.warm === 0 && near(b.ok, .5) && c.warm > .99 && c.ok > .99),
+  told('copies run out', ['users>app app>db app>cache', ['', 5, 'cache'], ['-db', 30, 'cache'], ['', 40, 'cache']], (a, b, c) => near(b.warm, .5, .03) && near(b.ok, .68, .03) && c.warm === 0 && near(c.ok, .5)),
+  told('a CDN without servers', ['users>cdn cdn>app app>db', ['-app -cdn', 5, 'cdn'], ['+cdn', 30, 'cdn'], ['+app', 30, 'cdn']], (a, b, c) => b.warm === 0 && b.ok < .01 && c.ok > .99),
+  told('all servers behind a balancer', ['users>cdn cdn>lb lb>app lb>app2 app>db app2>db', ['-app -app2', 5]], a => a.ok > .4 && !/nobody gets an answer/.test(a.why.t) && /Repair one of them/.test(a.why.fix)),
+  told('all servers, no CDN', ['users>lb lb>app app>db', ['-app', 5]], a => a.ok < .01 && /nobody gets an answer/.test(a.why.t) && /more than one spot/.test(a.why.fix)),
+]);
 
 // Which parts can be joined, and a reason in words for every pair that can't.
 for (const [a, b, r] of kit.pairs) if (typeof r === 'string' ? r.length < 30 || /undefined/.test(r) : !Array.isArray(r)) errors.push(`${a} and ${b}: "${r}"`);
@@ -46,7 +61,7 @@ await Promise.all([
   play('database full', 'users>lb lb>app*8 app>db', { traffic: 3500 }, r => worst(r, 'Database is full') || !/cache/.test(r.why[0].fix) && 'no advice about a cache'),
   play('cache helps', 'users>lb lb>app*8 app>db app>cache', { traffic: 3500 }, r => r.ok < .99 && 'loses requests' || !near(r.served.db, 3500 * .14, 20) && 'wrong share'),
   play('cache breaks', 'users>lb lb>app*8 app>db app>cache', { traffic: 3500, down: ['cache'] }, r => worst(r, 'Database is full')),
-  play('cache without database', 'users>app app>cache', {}, r => !near(r.ok, .86) && 'copies can’t replace the database' || worst(r, 'no database')),
+  play('cache without database', 'users>app app>cache', {}, r => !near(r.ok, .5) && 'copies can’t replace the database' || worst(r, 'no database')),
   play('replicas', 'users>lb lb>app*8 app>db app>replica*2 db>replica', { traffic: 3500 }, r => r.ok < .99 && 'loses requests' || !near(r.served.db, 350, 5) && 'reads still go to the database'),
   play('replica without a source', 'users>app app>replica', {}, r => !near(r.ok, .5) && 'an empty replica answers'),
   play('only a replica is connected', 'users>app app>replica db>replica', {}, r => !near(r.ok, .9) && 'orders should fail' || worst(r, 'replicas only answer reads')),

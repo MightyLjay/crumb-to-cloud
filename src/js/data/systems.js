@@ -36,7 +36,7 @@ tail:{title:'When the average lies',traffic:500,waits:1,tryit:'Try to fix it',
  entry:[['u',1]],toggles:[],events:[],
  exps:[
   {t:'Add four servers',d:'The average hardly changes, and p99 stays as bad as it was. The servers weren’t the slow part.',run:s=>{const n=s.N.app;n.n=n.n0=6}},
-  {t:'Show 20 orders at a time',d:'Now p99 is good too. The database reads 20 orders for everyone, and a “Next” button gets more: that’s called **pagination**.',run:s=>{s.N.big.latMul=.01}},
+  {t:'Show 20 orders at a time',d:'Now p99 is good too. The database reads 20 orders for everyone, and a “Next” button gets more: that’s called **pagination**.',run:s=>{const n=s.N.big;n.latMul=.01;n.d={...n.d,what:'The orders of customers who buy a lot. Now the database reads only the 20 that fit on the screen.'}}},
   {t:'Get more big customers',d:'Now 10 in 100 have a long list, and p95 shows it too. The average is more than three times as high, but it still doesn’t look alarming.',run:s=>{s.N.app.split={few:.9,big:.1}}}]},
 
 scale:{title:'Shards, queues and hot keys',traffic:5000,

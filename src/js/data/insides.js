@@ -52,7 +52,7 @@ db:{title:'Inside the primary database',
   {t:'Data outgrows RAM',d:'The buffer pool hit rate falls from 97% to 75%, so disk reads jump and latency climbs. Fixes: more RAM, better indexes, or archiving cold rows.',run:s=>{s.tog.big=true;renderChips()}},
   {t:'Disk slows down',d:'Every cache miss now waits on slow storage, so tail latency balloons even though most reads are still in RAM.',run:s=>{s.N.dk.latMul=8;s.N.dk.capMul=.5}}]},
 queue:{title:'Inside the queue (Kafka)',
- sum:'A topic is split into partitions, each an append-only log. Each partition is read by exactly one consumer in a group, so partitions set the ceiling on parallelism.',
+ sum:'A topic is split into partitions, each an append-only log. Each partition is read by exactly one consumer in a group, so partitions set the ceiling on parallelism. This one has three; a busy topic often has dozens.',
  flow:['Producers hash each message key to a partition, so one key keeps its order.','Partitions append messages to disk and replicate them to other brokers.','Each consumer in the group owns some partitions and commits its offset after processing.'],
  nodes:[
   {id:'p',t:'int',obj:'warehouse',like:['suppliers loading parcels','The label on the parcel decides which belt it goes on.'],sh:'blade',k:'compute',label:'Producers',x:-9,z:0,o:[['p0',1/3],['p1',1/3],['p2',1/3]],what:'Services that publish messages. They choose a key; hash(key) picks the partition.',trade:'acks=all waits for replicas (safe, slower); acks=1 is faster but can lose data.'},
