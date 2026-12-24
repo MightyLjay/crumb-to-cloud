@@ -163,5 +163,5 @@ These are product choices, so the page only changes where an answer is noted.
 4. Should there be a way to download progress and load it again? It lives in one browser, so clearing browser data erases it.
 5. Should the page have a Content Security Policy (a list of what the page may load)? It adds a safety net, but would also stop `fetch()` in the learner's own code.
 6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10, and the Sign-in and SQL stops touch on it, but the Security stop does not name it.
-7. When should the shared copy of the page get these fixes? **Answered:** it got all of them on 2026-12-23. The Undo from question 3 followed on 2026-12-24. The pause button from question 1 is not in it yet.
+7. When should the shared copy of the page get these fixes? **Answered:** it got all of them on 2026-12-23. The Undo from question 3 followed on 2026-12-24. The pause button from question 1 is in it too.
 8. If this goes to GitHub, should it be private or public? The commits carry the author's email address.
