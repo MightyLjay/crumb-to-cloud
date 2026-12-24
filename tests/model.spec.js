@@ -45,6 +45,51 @@ test('the zoom buttons move the camera and Reset the view puts it back', async (
   expect(away(await spot(page, 'Deploy'), start)).toBeLessThan(3);
 });
 
+const turn = (page, way) => page.getByRole('button', { name: `Turn ${way}` });
+
+test('Turn left and Turn right turn the model, and Reset the view puts it back', async ({ page }) => {
+  await open(page, { model: true });
+  const start = await spot(page, 'Shell + Git'); // this part stands at the front
+  await turn(page, 'left').click();
+  expect((await spot(page, 'Shell + Git')).x).toBeLessThan(start.x - 20);
+  await turn(page, 'right').click();
+  expect(away(await spot(page, 'Shell + Git'), start)).toBeLessThan(3);
+  await turn(page, 'right').click();
+  expect((await spot(page, 'Shell + Git')).x).toBeGreaterThan(start.x + 20);
+  await expect(page.locator('#panel')).toContainText('Stop 1 of 15');
+  await page.locator('#reset').click();
+  const front = await spot(page, 'Shell + Git');
+  // Quick presses add up, even while the model is still turning.
+  for (const way of ['left', 'left', 'left', 'right', 'right', 'right']) await turn(page, way).click();
+  expect(away(await spot(page, 'Shell + Git'), front)).toBeLessThan(3);
+});
+
+test('with the keyboard, twelve turns show the paused model from every side', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // starts paused, and turns at once
+  await open(page, { model: true });
+  const start = await spot(page, 'Deploy');
+  await turn(page, 'right').focus();
+  const seen = [start];
+  for (let k = 0; k < 12; k++) {
+    await page.keyboard.press('Enter');
+    seen.push(await spot(page, 'Deploy'));
+    expect(away(seen[k + 1], seen[k]), `turn ${k + 1}`).toBeGreaterThan(5);
+  }
+  expect(away(seen[12], start)).toBeLessThan(3);
+  await expect(turn(page, 'right')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Play the model' })).toBeVisible();
+});
+
+test('taking hold of the model ends a turn', async ({ page }) => {
+  await open(page, { model: true });
+  const start = await spot(page, 'Shell + Git');
+  await page.evaluate(() => {
+    for (let k = 0; k < 6; k++) document.querySelector('#tL').click(); // half a round
+    document.querySelector('#gl').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, bubbles: true }));
+  });
+  expect(away(await spot(page, 'Shell + Git'), start)).toBeLessThan(20);
+});
+
 test('dragging turns the model without choosing a stop', async ({ page }) => {
   await open(page, { model: true });
   const start = await spot(page, 'Deploy');
@@ -182,6 +227,20 @@ test('the automatic accessibility check finds nothing with the model running', a
   await open(page, { model: true });
   await expect(page.locator('#labs .lab')).toHaveCount(15);
   expect(await axe(page)).toEqual([]);
+});
+
+test('the hint keeps clear of the buttons at every width that shows it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, { model: true });
+  for (const width of [610, 760, 890, 910, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const gap = await page.evaluate(() => {
+      const range = document.createRange(); // the words, not the box around them
+      range.selectNodeContents(document.querySelector('#hint'));
+      return range.getBoundingClientRect().left - document.querySelector('#mPause').getBoundingClientRect().right;
+    });
+    expect(gap, `${width} px wide`).toBeGreaterThanOrEqual(8);
+  }
 });
 
 test('on a phone, the buttons on the model never cover a label', async ({ page }) => {
