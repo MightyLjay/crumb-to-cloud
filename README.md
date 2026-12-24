@@ -2,7 +2,7 @@
 
 One interactive page that teaches the languages and tools behind a web app, from the first HTML tag to a live site.
 
-A 3D model shows the stack as layers. Pick a layer and the page explains it with an everyday scene (a restaurant kitchen, a hotel key card), step-by-step pictures, a code example you can read and a demo you can use.
+A 3D model shows the stack as layers. Pick a layer and the page explains it with an everyday scene (a restaurant kitchen, a hotel key card), step-by-step pictures, a code example you can read and a demo you can use. The model can be paused, and starts paused if your system asks for less motion.
 
 ## What is in it
 

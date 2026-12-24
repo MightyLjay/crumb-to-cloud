@@ -67,6 +67,7 @@ test('without WebGL the page says so and every lesson still works', async ({ pag
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await open(page, { model: true });
   await expect(page.locator('#nogl')).toContainText('WebGL');
+  await expect(page.locator('#mPause')).toBeHidden(); // there is nothing to pause
   await page.locator('#next').click();
   await expect(page.locator('#lTitle')).toHaveText('CSS, zero to hero');
   await page.locator('#rv').click();
@@ -102,11 +103,104 @@ test('with reduced motion the model only draws when something changes', async ({
   await expect.poll(draws).toBeGreaterThan(zoomed);
 });
 
+const pause = page => page.getByRole('button', { name: 'Pause the model' });
+const play = page => page.getByRole('button', { name: 'Play the model' });
+const draws = page => page.evaluate(() => window.draws);
+// The model has come to rest once nothing is drawn for half a second.
+const rests = page => expect(async () => {
+  const before = await draws(page);
+  await page.waitForTimeout(500);
+  expect(await draws(page)).toBe(before);
+}).toPass({ timeout: 15_000 });
+const moves = async page => {
+  const before = await draws(page);
+  await expect.poll(() => draws(page)).toBeGreaterThan(before + 200);
+};
+
+test('Pause stops everything the model does by itself, and Play starts it again', async ({ page }) => {
+  await countDraws(page);
+  const { errors } = await open(page, { model: true });
+  await moves(page);
+  await pause(page).click();
+  await expect(play(page)).toBeFocused(); // the same button, with its new name
+  await expect(page.locator('#say')).toHaveText('The model is paused.');
+  await rests(page);
+  await play(page).press('Enter');
+  await expect(pause(page)).toBeFocused();
+  await expect(page.locator('#say')).toHaveText('The model is moving.');
+  await moves(page);
+  expect(errors).toEqual([]);
+});
+
+test('a paused model still follows what you do', async ({ page }) => {
+  await countDraws(page);
+  await open(page, { model: true });
+  await pause(page).click();
+  await rests(page);
+  const start = await spot(page, 'Deploy');
+  await page.locator('#zIn').click();
+  expect(away(await spot(page, 'Deploy'), start)).toBeGreaterThan(5);
+  await page.locator('#next').click();
+  await expect(label(page, 'CSS')).toHaveClass(/\bon\b/);
+  await rests(page);
+  const before = await draws(page);
+  await page.locator('#play').click(); // a request travels because you asked for it
+  await expect.poll(() => draws(page)).toBeGreaterThan(before);
+  await page.locator('#play').click();
+  await expect(play(page)).toBeVisible();
+  await rests(page);
+});
+
+test('a paused model stays paused on the next visit, until you play it', async ({ page }) => {
+  await countDraws(page);
+  await open(page, { model: true });
+  await pause(page).click();
+  await page.reload({ waitUntil: 'commit' });
+  await expect(play(page)).toBeVisible();
+  await rests(page);
+  expect(await draws(page)).toBeGreaterThan(0); // still, not empty
+  await play(page).click();
+  await page.reload({ waitUntil: 'commit' });
+  await expect(pause(page)).toBeVisible();
+  await moves(page);
+});
+
+test('with reduced motion the model starts paused every time, and Play is there for who wants it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await countDraws(page);
+  await open(page, { model: true });
+  await rests(page);
+  await play(page).click();
+  await moves(page);
+  await page.reload({ waitUntil: 'commit' });
+  await expect(play(page)).toBeVisible();
+  await rests(page);
+});
+
 test('the automatic accessibility check finds nothing with the model running', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, { model: true });
   await expect(page.locator('#labs .lab')).toHaveCount(15);
   expect(await axe(page)).toEqual([]);
+});
+
+test('on a phone, the buttons on the model never cover a label', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the camera arrives at once
+  await open(page, { model: true });
+  const covered = () => page.evaluate(() => {
+    const box = e => e.getBoundingClientRect();
+    return [...document.querySelectorAll('#zoom button')].flatMap(b => [...document.querySelectorAll('#labs .lab')]
+      .filter(l => box(l).left < box(b).right && box(l).right > box(b).left && box(l).top < box(b).bottom && box(l).bottom > box(b).top)
+      .map(l => `${b.id} covers ${l.firstChild.data}`));
+  });
+  for (const [k, id] of ['html', 'css', 'js', 'git', 'http', 'ts', 'react', 'node', 'sql', 'deploy', 'auth', 'sec', 'test', 'perf', 'hero'].entries()) {
+    await page.evaluate(id => { location.hash = id; }, id);
+    await expect(page.locator('#panel')).toContainText(`Stop ${k + 1} of 15`);
+    await expect(page.locator('#labs .lab.on')).toBeVisible();
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await covered(), id).toEqual([]);
+  }
 });
 
 test('on a phone, the label of the chosen part is never cut off', async ({ page }) => {

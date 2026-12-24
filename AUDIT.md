@@ -21,7 +21,7 @@ The project is one file, `index.html`: a page that teaches the web stack through
 | Check | At the start | Now |
 | --- | --- | --- |
 | Lint (ESLint and html-validate) | 22 errors | 0 errors |
-| Tests | None | 177, all passing |
+| Tests | None | 182, all passing |
 | Findings fixed | | All 47 below, plus 13 from the second reading |
 
 No rule was switched off and no test was skipped to get there.
@@ -157,11 +157,11 @@ Line numbers point to `index.html` in commit `e6b020c`. The first six were side 
 
 These are product choices, so the page only changes where an answer is noted.
 
-1. Should the 3D model have a pause button? It moves all the time, and accessibility rules ask for a way to stop that. It already stays still for visitors who ask their system for less motion.
+1. Should the 3D model have a pause button? It moves all the time, and accessibility rules ask for a way to stop that. **Answered:** it has one now, and the page remembers the choice. Visitors who ask their system for less motion start with the model paused, and can press Play.
 2. Should there be Turn left and Turn right buttons? Turning the model needs a mouse or a finger today.
 3. Should "Reset code" and "Delete" ask first, or offer Undo? Both throw work away at once. **Answered:** both now offer Undo. A deleted question keeps its row until you move to another stop, and a reset can be undone until you type something new.
 4. Should there be a way to download progress and load it again? It lives in one browser, so clearing browser data erases it.
 5. Should the page have a Content Security Policy (a list of what the page may load)? It adds a safety net, but would also stop `fetch()` in the learner's own code.
 6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10, and the Sign-in and SQL stops touch on it, but the Security stop does not name it.
-7. When should the shared copy of the page get these fixes? **Answered:** it got all of them on 2026-12-23. The Undo from question 3 followed on 2026-12-24.
+7. When should the shared copy of the page get these fixes? **Answered:** it got all of them on 2026-12-23. The Undo from question 3 followed on 2026-12-24. The pause button from question 1 is not in it yet.
 8. If this goes to GitHub, should it be private or public? The commits carry the author's email address.

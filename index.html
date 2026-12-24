@@ -86,6 +86,8 @@ html{scroll-padding-top:16px}
 .hint{position:absolute;right:12px;bottom:10px;margin:0;font-size:13px;color:var(--mute);pointer-events:none;text-align:right}
 .zoom{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
 .zoom button{width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:4px;font-size:20px;line-height:1}
+.zoom #mPause{display:flex;align-items:center;justify-content:center;gap:7px;width:88px;font-size:14px;font-weight:500}
+#mPause svg{width:14px;height:14px;fill:currentColor}
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:clamp(18px,2.4vw,28px);display:flex;flex-direction:column}
 .kick{font-size:14px;color:var(--mute);margin:0 0 10px}
@@ -433,7 +435,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 @media(max-width:1000px){.checks{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.mgrid,.two{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(340px,58vh,560px)}}
 @media(max-width:760px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.hx{grid-template-columns:minmax(0,1fr)}.hx pre{min-height:0}}
-@media(max-width:600px){.bar.ax em:not(:last-child) span,.bar.ax em span span{display:none}.stage{height:clamp(320px,100vw,460px)}#ed{font-size:16px}.bar{grid-template-columns:76px minmax(0,1fr) 48px;gap:8px}.bar .bn{font-size:14px}.hint{display:none}.lab small,.zone{display:none}.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){.bar.ax em:not(:last-child) span,.bar.ax em span span{display:none}.stage{height:clamp(320px,100vw,460px)}#ed{font-size:16px}.bar{grid-template-columns:76px minmax(0,1fr) 48px;gap:8px}.bar .bn{font-size:14px}.hint{display:none}.zoom{inset:10px;align-items:flex-end;pointer-events:none}.zoom button{pointer-events:auto}.zoom #mPause{align-self:flex-start;margin-left:auto}.lab small,.zone{display:none}.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:440px){.ladder{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}:is(.viz,.life) svg .nw{animation:none}}
 </style>
@@ -465,7 +467,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
     <div class="stage" id="stage">
       <canvas id="gl" role="img" aria-label="3D model of the web stack. Use the labels or the scale below to choose a part."></canvas>
       <div class="labs" id="labs"></div>
-      <div class="zoom" id="zoom" hidden><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button></div>
+      <div class="zoom" id="zoom" hidden><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button><button type="button" id="mPause" aria-label="Pause the model"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/></svg><span>Pause</span></button></div>
       <p class="hint" id="hint" hidden>Drag to turn · Ctrl + scroll or pinch to zoom</p>
       <div class="nogl" id="nogl" role="status"><p>Loading the 3D model…</p></div>
     </div>
@@ -1796,21 +1798,23 @@ function initScene(){
  stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)e.stopPropagation()},{capture:true});
 
  // loop
- const clk=new THREE.Clock();let jon=false,jpk=null,jp=1,frames=0,last='';R.shadowMap.autoUpdate=false;
+ const clk=new THREE.Clock();let t=0,still=false,jon=false,jpk=null,jp=1,frames=0,last='';R.shadowMap.autoUpdate=false;
  const ease=p=>p<.5?2*p*p:1-((-2*p+2)**2)/2;
- function loop(){requestAnimationFrame(loop);if(!vis)return;const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
-  if(!RM){g1.rotation.y+=dt*.6;g2.rotation.y-=dt*.6*.8/.52;g3.rotation.y+=dt*.6*.8/.36;atom.rotation.z+=dt*.5;NDL.rotation.z=-.8+.25*Math.sin(t*1.3);LEDS.forEach((m,k)=>m.color.setHex(Math.sin(t*3+k*1.7)>.2?ACC:pal.dark))}
-  BEADS.forEach(b=>{const a=(b.o+(RM?0:t*.02))*Math.PI*2;b.m.position.set(11*Math.cos(a),3.4,6.6*Math.sin(a))});
-  PK.forEach(p=>{p.m.visible=!jon;if(!jon){let u=((RM?0:t*.11)+p.o)%1;if(p.dir<0)u=1-u;p.m.position.copy(A.getPoint(u))}});
-  PKB.visible=!jon;if(!jon)PKB.position.copy(B.getPoint(RM?.5:(t*.3)%1));
+ function loop(){requestAnimationFrame(loop);if(!vis)return;const dt=Math.min(clk.getDelta(),.05);
+  /* What the model does by itself runs on t, which stands still while it is paused. */
+  if(!still){t+=dt;g1.rotation.y+=dt*.6;g2.rotation.y-=dt*.6*.8/.52;g3.rotation.y+=dt*.6*.8/.36;atom.rotation.z+=dt*.5;NDL.rotation.z=-.8+.25*Math.sin(t*1.3)}
+  LEDS.forEach((m,k)=>m.color.setHex(Math.sin(t*3+k*1.7)>.2?ACC:pal.dark));
+  BEADS.forEach(b=>{const a=(b.o+t*.02)*Math.PI*2;b.m.position.set(11*Math.cos(a),3.4,6.6*Math.sin(a))});
+  PK.forEach(p=>{p.m.visible=!jon;if(!jon){let u=(t*.11+p.o)%1;if(p.dir<0)u=1-u;p.m.position.copy(A.getPoint(u))}});
+  PKB.visible=!jon;if(!jon)PKB.position.copy(B.getPoint((t*.3+.5)%1));
   JP.visible=jon&&!!jpk;if(JP.visible){jp=Math.min(1,jp+dt/1.5);const[seg,f,to]=jpk;const u=f+(to-f)*(RM?1:ease(jp));JP.position.copy((seg==='A'?A:B).getPoint(u))}
   for(const id in G){if(id==='deploy'||id==='hero')continue;const o=G[id],tg=HL.has(id)?.22:0;o.g.position.y+=(tg-o.g.position.y)*(RM?1:.12)}
   dv.subVectors(want,ctl.target).multiplyScalar(RM?1:.06);ctl.target.add(dv);cam.position.add(dv);
   ctl.update();
-  /* With reduced motion a still model is not drawn again. */
-  if(RM){const now=[cam.position,ctl.target,JP.position].map(p=>p.toArray().map(n=>n.toFixed(3))).join()+JP.visible+Object.values(G).map(o=>o.g.position.y.toFixed(3));if(now===last&&!dirty)return;last=now}
+  /* A paused model is only drawn again when something changes. */
+  if(still){const now=[cam.position,ctl.target,JP.position].map(p=>p.toArray().map(n=>n.toFixed(3))).join()+JP.visible+Object.values(G).map(o=>o.g.position.y.toFixed(3));if(now===last&&!dirty)return;last=now}
   /* Shadows cost the most and change little, so they follow at a third of the speed. */
-  if(dirty||RM||++frames%3===0)R.shadowMap.needsUpdate=true;
+  if(dirty||still||++frames%3===0)R.shadowMap.needsUpdate=true;
   dirty=false;R.render(S,cam);place()}
  theme();loop();
 
@@ -1821,7 +1825,8 @@ function initScene(){
   journey(on){jon=on;if(!on)jpk=null},
   packet(pk){jpk=pk;jp=pk&&pk[1]!==pk[2]?0:1},
   zoom(f){const off=cam.position.clone().sub(ctl.target).multiplyScalar(f);const d=off.length();if(d<ctl.minDistance||d>ctl.maxDistance)return;cam.position.copy(ctl.target).add(off);moved=true},
-  reset(){fit();resetView()}
+  reset(){fit();resetView()},
+  still(on){still=on;dirty=true}
  };
 }
 
@@ -3048,11 +3053,15 @@ const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.t
 function whenLibs(go){let done=false;const end=()=>{if(!done){done=true;go()}},check=()=>{if(window.THREE&&THREE.OrbitControls)end()};
  $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check();if(document.readyState==='complete')end()}
 const modelNote=t=>{const n=$('#nogl');n.hidden=!t;$('#zoom').hidden=$('#hint').hidden=!!t;if(t)n.firstElementChild.textContent=t+' Everything else works: use the scale below to move through the stops.'};
+/* Pausing stops what the model does by itself. It still follows the learner's own clicks and drags. */
+let paused=false;
+function setPaused(on){paused=on;if(sc)sc.still(on);const b=$('#mPause'),w=on?'Play':'Pause';
+ b.setAttribute('aria-label',w+' the model');$('#mPause span').textContent=w;$('#mPause path').setAttribute('d',on?'M3 1l10 6-10 6z':'M2 1h3.5v12H2zM8.5 1H12v12H8.5z')}
 function startModel(){
  if(!window.THREE||!THREE.OrbitControls){modelNote('The 3D model could not be downloaded. Check your connection, then reload the page.');return}
  try{sc=initScene()}catch(e){console.error(e);sc=null}
  if(!sc){modelNote('The 3D model needs WebGL, which is turned off in this browser.');return}
- modelNote('');sc.mastery(masteryMap());
+ modelNote('');sc.still(paused);sc.mastery(masteryMap());
  if(JR.on){const st=J[JR.k];sc.journey(true);sc.highlight(st.ids);sc.packet(st.pk)}
  else if(RV.on){const q=QBY(RV.q[RV.i]);if(q)sc.focus(q.s)}
  else sc.focus(STOPS[cur].id)}
@@ -3067,6 +3076,8 @@ function start(d){
  $('#play').addEventListener('click',()=>{if(JR.on)jExit();else{jGo(0,true);toModel()}});
  $('#reset').addEventListener('click',()=>sc&&sc.reset());
  $('#zIn').addEventListener('click',()=>sc&&sc.zoom(.85));$('#zOut').addEventListener('click',()=>sc&&sc.zoom(1.18));
+ setPaused(RM||P.still===true); /* a system that asks for less motion always starts paused */
+ $('#mPause').addEventListener('click',()=>{setPaused(!paused);if(paused)P.still=true;else delete P.still;save();announce(paused?'The model is paused.':'The model is moving.')});
  $('#ticks').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)select(+b.dataset.i)});
  $('#ticks').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();select(cur+(e.key==='ArrowRight'?1:-1));const b=$('#ticks .on');if(b){b.focus();b.scrollIntoView({block:'nearest',inline:'nearest'})}});
  $('#panel').addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){rvNav(r.dataset.r);return}const g=e.target.closest('[data-go]');if(g){goTo('#lessons','#lTitle');return}
