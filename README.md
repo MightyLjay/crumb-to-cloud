@@ -1,5 +1,7 @@
 # System architecture lab
 
+**[Try it in your browser](https://mightyljay.github.io/system-architecture-lab/)**, on a computer or a phone. No sign-in.
+
 ![Lesson 3: a letter waits at the cache, drawn as a fridge, while the matching line of Python is highlighted](docs/screenshots/lesson-code.png)
 
 Learn system architecture by playing with a 3D model instead of watching videos. Every component is drawn as an everyday object that works the same way: the load balancer is a toll plaza, the cache is a fridge, the queue is a conveyor belt that fills up with parcels.
@@ -50,7 +52,7 @@ Next to the average, you see how long the slowest visitors wait: p95 and p99, me
 
 ## Use it
 
-Open `index.html` in a browser. It needs internet access for Three.js and the font.
+Open the [live page](https://mightyljay.github.io/system-architecture-lab/), or download this folder and open `index.html` in a browser. It needs internet access for Three.js and the font.
 
 ## Develop
 
@@ -61,6 +63,6 @@ npm install
 npx playwright install chromium
 npm run build     # joins src/ into the single index.html
 npm run lint
-npm test          # checks everything in a headless browser, in about 7 minutes
+npm test          # checks everything in a headless browser, in about 9 minutes
 npm run serve     # http://localhost:5173
 ```
