@@ -52,17 +52,17 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .stg button[aria-current=step]{color:var(--ink);font-weight:700;border-color:var(--em)}
 #pbody code{font:600 .9em/1.4 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;background:var(--soft);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
 #pbody p+p{margin-top:10px}
-.code{margin:14px 0 0;padding:12px 0;border-radius:12px;background:#1c2824;color:#fff;font:13px/1.65 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+.code{margin:14px 0 0;padding:12px 0;border-radius:12px;background:var(--code);color:#fff;font:13px/1.65 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
 .cw{margin-top:14px;border-radius:12px;overflow:hidden}.cw .code{margin:0;border-radius:0}.lb+.code{padding-top:6px}
-.lb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px;background:#1c2824;border-bottom:1px solid #35453f}
-.lb select,.lb button{min-height:44px;border:0;border-radius:8px;background:#1c2824;color:#fff;font-weight:700;font-size:16px;padding:0 6px}
+.lb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px;background:var(--code);border-bottom:1px solid var(--edge)}
+.lb select,.lb button{min-height:44px;border:0;border-radius:8px;background:var(--code);color:#fff;font-weight:700;font-size:16px;padding:0 6px}
 .lb button{color:#8be8c1;font-size:14px}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px;font-weight:600}
 .pick p{flex:1 0 100%}
 .cl{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + var(--in));text-indent:calc(-1*var(--in))}
 .tr .cl{cursor:pointer}.tr .cl:not(.on){opacity:.73}
 .cl.on,.cl.mk{background:#146046}
-.cl .k{color:#ffb9c9}.cl .s{color:#8be8c1}.cl .n{color:#f6cf6b}.cl .c{color:#b3b3ab}.cl:is(.on,.mk) .c{color:#dfe5e0}
+.cl .k{color:#ffb9c9}.cl .s{color:#8be8c1}.cl .n{color:#f6cf6b}.cl .c{color:#c2ccd6}.cl:is(.on,.mk) .c{color:#dfe5e0}
 .cbox{margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .cbox .cw{margin:0;border-radius:0}
 .knob{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:5px 12px;font-weight:700;font-size:15px}
@@ -78,12 +78,12 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .parts .stepper{border-width:0}.parts .stepper output{min-width:24px;padding:0}
 @media(max-width:600px),(max-width:899px) and (orientation:landscape){.parts{grid-template-columns:1fr}} /* a name and two buttons don’t fit in half a phone */
 @media(max-width:389px){.stg{gap:4px}.stg button{font-size:14px}}
-.task{margin-top:16px;padding:14px 16px;background:var(--soft);border-radius:12px;scroll-margin:12px 0 8px}
+.task{margin-top:16px;padding:14px 16px;background:var(--todo);border-radius:12px;scroll-margin:12px 0 8px}
 .task>p:first-child{font-weight:600}
 .task .btn{background:var(--panel)}.task:not(.ok) .btn{background:var(--em);color:var(--dk)}.task:not(.ok) [data-do]:not([data-do=run]){background:var(--panel);color:var(--ink)}
 .was{margin-top:12px;font-size:15px}.was summary{display:flex;align-items:center;cursor:pointer;min-height:44px;color:var(--mute);font-weight:600;list-style:none}.was summary::-webkit-details-marker{display:none}.was p{margin:4px 0 0 27px}
 .task svg,.was svg{flex:none;width:20px;height:20px;margin:0 7px -4px 0;fill:none;stroke:var(--em);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.task.ok .btn{margin-top:10px}
+.task.ok{background:var(--done)}.task.ok .btn{margin-top:10px}
 .ask{display:flex;gap:8px;margin-top:14px}
 .ask input{flex:1;height:44px;padding:0 12px;border:1.5px solid var(--mute);border-radius:10px;background:var(--panel);font-size:16px}
 .found{margin-top:10px;font-size:15px!important;font-weight:700}
@@ -99,10 +99,10 @@ body.tracing #pbody{display:flex;flex-direction:column;min-height:100%}body.trac
 .nv{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .nv span{font-size:14px;color:var(--mute);font-weight:600}
 @media(max-width:899px){body.writing #dock{display:none}body.writing #wf{max-height:176px}.say{min-height:0}.lnav{margin-top:12px;padding-top:10px}}
-.wl{padding:4px 8px 4px calc(6px + var(--pad));background:#1c2824;font:13px/1.65 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
-.wl textarea{display:block;width:100%;min-height:44px;padding:9px 10px;border:2px solid #8be8c1;border-radius:8px;background:#0f1815;color:#fff;font:600 16px/1.4 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;resize:none;overflow:hidden;overflow-wrap:anywhere}
+.wl{padding:4px 8px 4px calc(6px + var(--pad));background:var(--code);font:13px/1.65 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+.wl textarea{display:block;width:100%;min-height:44px;padding:9px 10px;border:2px solid #8be8c1;border-radius:8px;background:var(--type);color:#fff;font:600 16px/1.4 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;resize:none;overflow:hidden;overflow-wrap:anywhere}
 .wl textarea::placeholder{color:#a9b8b2;font-weight:400;opacity:1}
-#wf{max-height:360px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#5d6f68 #1c2824}#wf .code:first-child{padding-bottom:4px}#wf .code:last-child{padding-top:4px}
+#wf{max-height:360px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#5f7c99 var(--code)}#wf .code:first-child{padding-bottom:4px}#wf .code:last-child{padding-top:4px}
 #wr[aria-disabled=true]{opacity:.6}
 .hints{margin:12px 0 0;padding-left:22px;display:grid;gap:8px}.hints:empty{display:none}.hints li::marker{font-weight:800;color:var(--go)}
 .wv.idle:empty{display:none}.wv.idle{background:none;padding:0}.wv.no>p:first-child>b{color:var(--bad)}

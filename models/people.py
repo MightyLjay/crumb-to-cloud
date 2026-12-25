@@ -28,13 +28,13 @@ def visitor(at, shirt, skin, hair, turn, size, style):
     lab.move(parts, (*at, 0), turn, size)
 
 
-visitor((0, 0), "ink", "skinA", "ink", 0, 1.02, "short")
+visitor((0, 0), "sun", "skinA", "dark", 0, 1.02, "short")
 visitor((.74, -.1), "pink2", "skinB", "hair", .25, 1.0, "long")
 visitor((-.74, -.16), "white", "skinC", "hair", -.3, .98, "short")
-visitor((.36, .66), "em", "skinB", "ink", .1, 1.04, "short")
-visitor((-.4, .6), "ink", "skinA", "ink", -.15, 1.0, "bun")
-visitor((.34, -.76), "white", "skinC", "wood", .2, .97, "bun")
-visitor((-.36, -.84), "em", "skinB", "hair", -.1, 1.0, "long")
+visitor((.36, .66), "em", "skinB", "dark", .1, 1.04, "short")
+visitor((-.4, .6), "violet", "skinA", "dark", -.15, 1.0, "bun")
+visitor((.34, -.76), "blue", "skinC", "wood", .2, .97, "bun")
+visitor((-.36, -.84), "em2", "skinB", "hair", -.1, 1.0, "long")
 
 lab.export("people", small=("Phone",))
 lab.save("people")

@@ -9,6 +9,7 @@ function frame(now){
  for(const n of cur.nodes){
   refreshNode(n);if(n.q)queueCubes(n);
   if(n.v.pop<1){n.v.pop=Math.min(1,n.v.pop+dt/.45);n.v.g.scale.setScalar(1-.8*(1-n.v.pop)**3);shadowDirty=true}
+  stepHop(n.v,dt);
   const r=n.v.ring.material,hot=!n.down&&(n.util>1||n.pF>.01);
   n.v.ring.visible=n.down||hot||n.util>.75;r.color.set(n.down||hot?'#e5484d':'#f5a524')
  }

@@ -28,9 +28,11 @@ export function inside(name) {
   return pathToFileURL(file).href;
 }
 
+// The app is bright whatever the computer is set to, so colorScheme: 'dark' here also presses its dark button.
 // same: open a second tab in that context instead of a fresh browser. url: another page than the normal one.
 export async function open(ctxOpts, hash, tag, same, url = page) {
   const ctx = same || await browser.newContext(ctxOpts);
+  if (!same && ctxOpts?.colorScheme === 'dark') await ctx.addInitScript(() => { try { localStorage.getItem('sal-theme') || localStorage.setItem('sal-theme', 'dark'); } catch { /* no storage */ } });
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errors.push(`[${tag}] ${e.message}${(/\.html:\d+/.exec(e.stack) || [''])[0].replace(/.*:/, ' at line ')}`));
   await pg.route('**/*', r => {
@@ -69,11 +71,12 @@ export async function still(pg, tag, limit = 12000) {
 export async function labelsOk(pg, tag) {
   await still(pg, tag);
   const bad = await pg.evaluate(() => {
-    const stage = document.getElementById('stage').getBoundingClientRect(), hud = document.getElementById('hud').getBoundingClientRect(), out = [];
+    const stage = document.getElementById('stage').getBoundingClientRect(), hud = document.getElementById('hud').getBoundingClientRect(), sky = document.getElementById('sky').getBoundingClientRect(), out = [];
     const L = [...document.querySelectorAll('.nl')].map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));
     L.forEach((a, i) => {
       if (a.r.left < stage.left - 1 || a.r.right > stage.right + 1) out.push(`"${a.t}" is cut off`);
       if (a.r.left < hud.right - 2 && a.r.right > hud.left && a.r.top < hud.bottom - 2 && a.r.bottom > hud.top) out.push(`"${a.t}" is under the stats box`);
+      if (a.r.left < sky.right - 2 && a.r.right > sky.left && a.r.top < sky.bottom - 2 && a.r.bottom > sky.top) out.push(`"${a.t}" is under the button for dark colours`);
       for (const b of L.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 2 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 2) out.push(`"${a.t}" overlaps "${b.t}"`);
     });
     return out;

@@ -7,13 +7,15 @@ const cam=new THREE.PerspectiveCamera(42,1,.1,600);
 const ctl=new THREE.OrbitControls(cam,R.domElement);
 Object.assign(ctl,{enableDamping:true,dampingFactor:.08,maxPolarAngle:1.38,minDistance:5,maxDistance:150,screenSpacePanning:false});
 const hemi=new THREE.HemisphereLight(0xffffff,0x9a9a90,.74);const sun=new THREE.DirectionalLight(0xfffaf2,.36);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.05;sun.shadow.bias=-.0004;scene.add(hemi,sun,sun.target);
+// The floor is a blue sky. Each kind of part has its own strong colour: pink at the edge, blue for what computes, green for data, violet for queues.
+// Amber and red stay free for parts in trouble.
 const PAL={
- light:{bg:'#f4f4f0',zones:'#eeeee9',edge:'#ffdbe4',compute:'#fdfdfb',data:'#56bd94',async:'#5b6b64',client:'#5b6b64',ext:'#e6e7e2',down:'#c3c4be',tube:'#4a5852',pk:['#ffffff','#7fd6b1','#ffb3c5','#ff5c61'],hemi:'#dcdcd3',shade:.13,flap:'#5b6b64',spot:'#cfeadd',
-  k2:{edge:'#f6bccb',compute:'#dfe1db',data:'#3aa079',async:'#7d8c85',client:'#7d8c85',ext:'#c9ccc6'},
-  acc:{ink:'#45514c',white:'#ffffff',line:'#b9bcb5',em:'#56bd94',em2:'#a5dfc8',mint:'#dcf3e9',pink:'#ffdbe4',pink2:'#f5a9bd',hair:'#6b5140',red:'#ee8287',kraft:'#dfbd92',wood:'#cda985',steel:'#cbcfca',glass:'#cfeae8',belt:'#68766f',gold:'#f3d07f',skinA:'#9a6b4d',skinB:'#d0a07a',skinC:'#f2d0b1'}},
- dark:{bg:'#071810',zones:'#0b2016',edge:'#f3c4d0',compute:'#dbe8e1',data:'#35b184',async:'#648474',client:'#b5c9bf',ext:'#8fa399',down:'#3d5148',tube:'#bcd3c8',pk:['#eafff4','#6fe0b4','#ffa9bf','#ff5a5f'],hemi:'#33473e',shade:.42,flap:'#1d3a2d',spot:'#12412e',
-  k2:{edge:'#d596a7',compute:'#b4c6bd',data:'#238a65',async:'#7a9a89',client:'#8ea99c',ext:'#73877d'},
-  acc:{ink:'#3a574a',white:'#e6f0ea',line:'#8ca096',em:'#35b184',em2:'#86d6b5',mint:'#c3e6d6',pink:'#f3c4d0',pink2:'#e695ab',hair:'#5d4534',red:'#e8777c',kraft:'#c8a071',wood:'#a5835d',steel:'#a3b2aa',glass:'#9dd0cc',belt:'#426052',gold:'#e6c06a',skinA:'#8d5f42',skinB:'#c2926c',skinC:'#e6c3a4'}}};
+ light:{bg:'#cdeafb',zones:'#e3f4fe',edge:'#ff9ecb',compute:'#5b9bff',data:'#2fc78d',async:'#9b87f5',client:'#5b9bff',ext:'#fff6e2',down:'#b9c6ce',tube:'#1f4d6b',pk:['#ffffff','#7be3b6','#ff9ecb','#ff4f56'],hemi:'#c6dcea',shade:.16,flap:'#2f5a78',spot:'#a5f0cf',
+  k2:{edge:'#ea62a4',compute:'#2f73e0',data:'#16a26d',async:'#7560d8',client:'#5f8fb0',ext:'#f3d9a4'},
+  acc:{ink:'#3b4f75',sun:'#ffd04a',blue:'#5b9bff',violet:'#a08bff',dark:'#35313d',white:'#ffffff',line:'#a9bccb',em:'#2fc78d',em2:'#8debc2',mint:'#d2f7e6',pink:'#ffc2dd',pink2:'#ff83b6',hair:'#6b4a35',red:'#ff5f66',kraft:'#f4bd7c',wood:'#dfa76c',steel:'#c9d8e2',glass:'#bdeff5',belt:'#4e6187',gold:'#ffd04a',skinA:'#9a6b4d',skinB:'#d9a57b',skinC:'#ffd8b5'}},
+ dark:{bg:'#1b3260',zones:'#24407a',edge:'#ff9ecb',compute:'#69a4ff',data:'#38d399',async:'#a797ff',client:'#69a4ff',ext:'#f6ead0',down:'#5f7399',tube:'#d6e6ff',pk:['#ffffff','#7be3b6','#ffa9d0','#ff5a60'],hemi:'#6f86b8',shade:.3,flap:'#24407a',spot:'#1f6a6c',
+  k2:{edge:'#ea62a4',compute:'#3f7fe6',data:'#1eab76',async:'#8270e6',client:'#8fb0e0',ext:'#e6cb95'},
+  acc:{ink:'#5169a0',sun:'#ffd04a',blue:'#5b9bff',violet:'#a08bff',dark:'#4a4556',white:'#ffffff',line:'#a4b7d0',em:'#38d399',em2:'#8debc2',mint:'#d2f7e6',pink:'#ffc2dd',pink2:'#ff8dbb',hair:'#6b4a35',red:'#ff686e',kraft:'#eeb676',wood:'#d39c64',steel:'#c0d0e0',glass:'#b0e8f0',belt:'#6a80b4',gold:'#ffd04a',skinA:'#9a6b4d',skinB:'#d09b72',skinC:'#fad0ac'}}};
 let PC=PAL.light,PKC=[];
 // Each part has its own material, so it can fade towards the floor while another part is in focus.
 const bgU={value:new THREE.Color()};

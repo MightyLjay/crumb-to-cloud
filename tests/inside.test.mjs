@@ -1,6 +1,6 @@
 // Explore, the rest: every inside view, the global controls, the phone layout and the dark theme.
 import { join } from 'node:path';
-import { open, hudOk, labelsOk, errors, step, finish, out } from './helpers.mjs';
+import { open, hudOk, labelsOk, errors, step, finish, out, browser, page, inside } from './helpers.mjs';
 
 const SYSTEMS = ['web', 'server', 'scale', 'streaming', 'chat', 'rides', 'k8s'];
 // [system, label text of a block with an inside view]
@@ -73,8 +73,26 @@ const INSIDE = [['web', 'Load balancer'], ['web', 'Cache (Redis)'], ['web', 'Pri
 {
   const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }, '#k8s', 'dark');
   await pg.screenshot({ path: join(out, 'dark-k8s.png') });
+  const look = () => pg.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor, document.getElementById('sky').getAttribute('aria-pressed'), document.querySelector('meta[name=theme-color]').content].join(' '));
+  const dark = await look(); await pg.click('#sky'); const bright = await look(); await pg.reload(); await pg.waitForSelector('.nl'); if (await look() !== bright || !/^light .* false #fff/.test(bright) || !/^dark .* true #/.test(dark)) errors.push(`[dark] the button doesn’t switch, or forgets it: ${dark} | ${bright} | ${await look()}`);
   await ctx.close();
-  step('dark theme: ok');
+  // A computer set to dark mode gets the bright version too, until somebody asks for dark. Nonsense in the storage changes nothing.
+  { const c = await browser.newContext({ colorScheme: 'dark' }), p = await c.newPage(); await p.route(/^https?:/, r => r.abort()); for (const kept of [null, 'purple', 'light', 'dark']) { await p.goto(page); await p.evaluate(k => k === null ? localStorage.clear() : localStorage.setItem('sal-theme', k), kept); await p.reload(); const got = await p.evaluate(() => document.documentElement.dataset.theme); if (got !== (kept === 'dark' ? 'dark' : 'light')) errors.push(`[dark] with “${kept}” stored the page is ${got}`); } await c.close(); }
+  step('bright for everyone, dark with the button: ok');
+}
+// 4. A part hops when a letter arrives, by a few percent, and stands still again afterwards. Nothing hops for people who asked for less motion.
+{
+  const url = inside('hop');
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const { ctx, pg } = await open({ viewport: { width: 1100, height: 760 }, reducedMotion }, '#lesson-1', 'hop', null, url);
+    const watch = () => pg.evaluate(() => new Promise(r => { const n = window.lab.cur.nodes, low = n.map(() => 1), high = n.map(() => 1), end = performance.now() + 3500; (function f() { n.forEach((x, i) => { const y = x.v.body.g.scale.y; low[i] = Math.min(low[i], y); high[i] = Math.max(high[i], y); }); if (performance.now() < end) requestAnimationFrame(f); else r({ low, high, now: n.map(x => x.v.body.g.scale.y) }); })(); }));
+    if (reducedMotion === 'reduce') await pg.click('#play'); // it starts paused there
+    const a = await watch(), calm = reducedMotion === 'reduce';
+    if (calm ? a.high.concat(a.low).some(y => y !== 1) : a.high.some(y => y < 1.02 || y > 1.12) || a.low.some(y => y < .88)) errors.push(`[hop, ${reducedMotion}] heights ${JSON.stringify(a)}`);
+    if (!calm) { await pg.click('#play'); await pg.waitForTimeout(700); const b = await watch(); if (b.now.some(y => y !== 1) || b.high.some(y => y !== 1)) errors.push(`[hop] still moving while paused: ${JSON.stringify(b)}`); }
+    await ctx.close();
+  }
+  step('parts hop when a letter arrives: ok');
 }
 
 await finish();

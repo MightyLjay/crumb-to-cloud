@@ -6,8 +6,10 @@
 // While the picture moves, every name keeps its spot beside its object (v.hold). They're arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
 let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],hud=$('hud'),hr=hud.offsetLeft+hud.offsetWidth+4,hb=hud.offsetTop+hud.offsetHeight+4;
+ const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],hud=$('hud'),sky=$('sky'),hr=hud.offsetLeft+hud.offsetWidth+4,hb=hud.offsetTop+hud.offsetHeight+4;
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
+ // Whether something lies under the stats box, or under the button in the other corner.
+ const corner=(x,y,w,h)=>over(x,y,w,h,0,0,hr,hb)+over(x,y,w,h,W-56,sky.offsetTop-8,56,60);
  for(const n of cur.nodes){
   v3.set(n.d.x,n.v.top+.3,n.d.z).project(cam);const v=n.v;if(v3.z>1||v3.z<-1){v.el.style.visibility='hidden';continue}
   const l={v,x:(v3.x+1)/2*W,y:(1-v3.y)/2*H,w:v.w||100,h:v.h||25};v.el.style.visibility='';L.push(l);
@@ -20,7 +22,7 @@ function placeLabels(){
  const held=(near||tight)&&moving&&laid.cur===cur&&laid.key===key&&now-laid.at<900&&!L.some(l=>l.first&&!l.gone&&l.v.hid);if(!held)laid={cur,key,at:now};
  L.sort((a,b)=>(b.first||0)-(a.first||0)||b.y-a.y);
  const hits=(x,y,l,o)=>over(x-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.cx-o.w/2,o.yy-o.h,o.w,o.h)>0;
- const clear=(l,x,y)=>x-l.w/2>=4&&x+l.w/2<=W-4&&y-l.h>=4&&y<=H-4&&!over(x-l.w/2,y-l.h,l.w,l.h,0,0,hr,hb)&&!done.some(o=>hits(x,y,l,o));
+ const clear=(l,x,y)=>x-l.w/2>=4&&x+l.w/2<=W-4&&y-l.h>=4&&y<=H-4&&!corner(x-l.w/2,y-l.h,l.w,l.h)&&!done.some(o=>hits(x,y,l,o));
  // The free place it had, as long as that's still free and near.
  const stay=(l,far)=>{const f=moving&&l.v.free;return f&&Math.hypot(...f)<far+30&&clear(l,l.x+f[0],l.y+f[1])?[l.x+f[0],l.y+f[1]]:null};
  // The closest free place around (x, y); of the places that are equally close, the one that covers the least.
@@ -29,7 +31,7 @@ function placeLabels(){
  if(near){
   const price=port?[0,1,20,60,40,41,40,41,50,51,90,91]:[40,40,0,80,60,60,60,60,40,40,110,110];
   // What it costs to put a label at its spot k: what it covers, and whether that is outside the picture.
-  const cost=(l,k)=>{const [x,y]=l.opt[k],cx=clamp(x,l.w/2+5,W-l.w/2-5),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===l.v.side?moving?-900:-60:0)+price[k]+9*l.w*(Math.max(0,4-y0)+Math.max(0,y-H+4))+9*over(x0,y0,l.w,l.h,0,0,hr,hb);
+  const cost=(l,k)=>{const [x,y]=l.opt[k],cx=clamp(x,l.w/2+5,W-l.w/2-5),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===l.v.side?moving?-900:-60:0)+price[k]+9*l.w*(Math.max(0,4-y0)+Math.max(0,y-H+4))+9*corner(x0,y0,l.w,l.h);
    for(const o of L){if(o!==l||k!==2&&k!==3)c+=(o===l?1:3)*over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(o!==l&&o.at)c+=6*clash(cx,y,l,o)}return c};
   const clash=(cx,y,l,o)=>over(cx-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.at[0]-o.w/2,o.at[1]-o.h,o.w,o.h),put=(l,k)=>{l.at=[clamp(l.opt[k][0],l.w/2+5,W-l.w/2-5),l.opt[k][1],k]};
   const best=l=>{l.c=1e12;let at=0;l.opt.forEach((_,k)=>{const c=cost(l,k);if(c<l.c){l.c=c;at=k}});put(l,at)};
@@ -46,11 +48,11 @@ function placeLabels(){
  }
  for(const l of L){
   const v=l.v,inX=near?!l.out:l.x>-20&&l.x<W+20,fit=x=>inX?clamp(x,l.w/2+5,W-l.w/2-5):x;l.cx=fit(l.x);l.yy=l.y;let side=2,hid=false;if(near)[l.cx,l.yy,side]=l.at;
-  if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||over(l.cx-l.w/2,l.yy-l.h,l.w,l.h,0,0,hr,hb)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}else if(!held)v.free=null;
+  if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}else if(!held)v.free=null;
   if(near&&!held)v.hold={k:v.free?-1:l.at[2],dx:l.cx-l.x,dy:l.yy-l.y,s:side,hid};
   if(tight){
    const mid=(l.y+l.b)/2+l.h/2,spots=[[l.x,l.y],[l.x+l.r+l.w/2+2,mid],[l.x-l.r-l.w/2-2,mid]],m=v.hid?6:0,cover=v.hid?.25:.35;
-   const free=held&&v.hold!=null?v.hold<0?null:spots[v.hold]:spots.find(([x,y])=>x-l.w/2>2&&x+l.w/2<W-2&&y-l.h>2&&y<H-2&&!over(x-l.w/2,y-l.h,l.w,l.h,0,0,hr,hb)
+   const free=held&&v.hold!=null?v.hold<0?null:spots[v.hold]:spots.find(([x,y])=>x-l.w/2>2&&x+l.w/2<W-2&&y-l.h>2&&y<H-2&&!corner(x-l.w/2,y-l.h,l.w,l.h)
     &&!done.some(o=>over(x-l.w/2-3-m,y-l.h-2-m,l.w+6+2*m,l.h+4+2*m,o.cx-o.w/2,o.yy-o.h,o.w,o.h))&&L.every(o=>o===l||over(x-l.w/2,y-l.h,l.w,l.h,o.x-o.r,o.y,o.r*2,o.b-o.y)<l.w*l.h*cover));v.hold=free?spots.indexOf(free):-1;hid=!free&&!l.first;
    if(free){l.cx=free[0];l.yy=free[1];if(free[1]!==l.y)side=0}
   }
@@ -59,7 +61,7 @@ function placeLabels(){
   if(!near){
    if(l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
    for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
-   if(l.yy>0&&l.yy-l.h<hb&&l.cx-l.w/2<hr){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}} // pushed up behind the stats box
+   if(l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}} // pushed up behind the stats box or the button
   }
   done.push(l);v.side=side;
   const tx=l.cx-l.x,ty=l.yy-l.y,ease=(a,t)=>a==null||Math.abs(t-a)<.6?t:a+(t-a)*.25;v.ox=ease(v.ox,tx);v.oy=ease(v.oy,ty);if(inX)v.ox=fit(l.x+v.ox)-l.x;
@@ -71,7 +73,7 @@ function placeLabels(){
 // The names on the floor. One that a part’s name covers goes to another spot on its own piece of floor: along the front first, then further back. Without a free spot it stays away.
 function placeZones(){
  if(!cur.zl||!cur.zl.length)return;
- const now=performance.now(),still=now-movedAt>250,hud=$('hud'),names=[[0,0,hud.offsetLeft+hud.offsetWidth,hud.offsetTop+hud.offsetHeight]],bodies=[];
+ const now=performance.now(),still=now-movedAt>250,hud=$('hud'),names=[[0,0,hud.offsetLeft+hud.offsetWidth,hud.offsetTop+hud.offsetHeight],[W-56,$('sky').offsetTop-8,56,60]],bodies=[];
  for(const {v} of cur.nodes)if(v.el.style.visibility!=='hidden'){if(v.box&&!v.hid)names.push(v.box);if(v.rect)bodies.push(v.rect)}
  const hit=(b,list)=>list.some(o=>b[0]<o[0]+o[2]+4&&o[0]<b[0]+b[2]+4&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]);
  for(const z of cur.zl){

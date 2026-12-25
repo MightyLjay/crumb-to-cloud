@@ -49,7 +49,7 @@ function makeBody(n){
 }
 
 let W=1,H=1,port=false;
-const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const isDark=()=>document.documentElement.dataset.theme==='dark';
 function applyTheme(){
  PC=isDark()?PAL.dark:PAL.light;
  scene.background.set(PC.bg);scene.fog.color.set(PC.bg);floor.material.color.set(PC.bg);bgU.value.set(PC.bg);hemi.groundColor.set(PC.hemi);
@@ -59,10 +59,12 @@ function applyTheme(){
  PKC=PC.pk.map(c=>new THREE.Color(c));
  if(cur)for(const n of cur.nodes)if(n.v)n.v.key='';
  if(bd)renderPanel(); // the pictures of the parts
+ document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--panel').trim(); // the bar of a phone’s browser
 }
 applyTheme();
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+$('sky').setAttribute('aria-pressed',isDark());
+$('sky').onclick=()=>{const d=!isDark();document.documentElement.dataset.theme=d?'dark':'light';$('sky').setAttribute('aria-pressed',d);store('sal-theme',d?'dark':'light')};
 
 function refreshNode(n){
  const v=n.v,key=`${n.down}|${port}`;

@@ -151,6 +151,10 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Online | The preview picture (`docs/preview.png`, 1200 x 630) is a real picture of the app with a server that is failing | It shows in one look what the app is about |
 | Online | `.nojekyll` is in the project | GitHub Pages then serves the files as they are |
 | Online | The hook that saved your place on the first host is gone | Your browser’s own storage does the same everywhere |
+| Livelier | Everyone starts in the bright version; a moon button gives the dark one and remembers it | The owner’s computer is in dark mode, so the lab opened almost black and looked gloomy |
+| Livelier | Sky-blue floor, a strong colour of its own for each kind of part, yellow tasks, mint when they’re done | More life without anything extra to read. Amber and red stay free for trouble |
+| Livelier | A part hops when a letter reaches it | Movement with a meaning: you see where the work arrives. Off with reduced motion |
+| Livelier | The dark version is night blue instead of near-black | It’s still there for people who like it, but the objects stand out better |
 
 ## Known issues
 

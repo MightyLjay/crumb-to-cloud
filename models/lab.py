@@ -19,7 +19,7 @@ from mathutils.bvhtree import BVHTree
 HERE = Path(__file__).parent
 PAGE = HERE.parent / "src" / "js" / "app" / "meshes.js"  # then "npm run build" puts it into index.html
 # The light theme, so the .blend file looks like the lab.
-COLOURS = {"ink": "#45514c", "white": "#ffffff", "line": "#b9bcb5", "steel": "#cbcfca", "em": "#56bd94",
+COLOURS = {"sun": "#ffd04a", "blue": "#5b9bff", "violet": "#a08bff", "dark": "#35313d", "ink": "#45514c", "white": "#ffffff", "line": "#b9bcb5", "steel": "#cbcfca", "em": "#56bd94",
            "pink": "#ffdbe4", "pink2": "#f5a9bd", "wood": "#cda985", "hair": "#6b5140",
            "red": "#ee8287", "em2": "#a5dfc8", "kraft": "#dfbd92", "glass": "#cfeae8", "belt": "#68766f",
            "skinA": "#9a6b4d", "skinB": "#d0a07a", "skinC": "#f2d0b1"}
@@ -321,5 +321,9 @@ def save(name):
         for area in screen.areas:
             if area.type == "VIEW_3D":
                 area.spaces.active.shading.type = "MATERIAL"
+            for space in area.spaces:  # leaves the folders of this computer out of the file
+                if space.type == "FILE_BROWSER" and space.params:
+                    space.params.directory = b"-" * 500  # first over the whole old path, because only its start is replaced
+                    space.params.directory = b"//"
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / f"{name}.blend"))

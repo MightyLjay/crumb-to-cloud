@@ -1,6 +1,6 @@
-:root{color-scheme:light;--bg:#f4f4f0;--ink:#1d2622;--mute:#5a635e;--line:#dfe1da;--panel:#fff;--soft:#f1f2ed;--em:#00a86b;--go:#00794d;--bad:#c9353b;--pink:#ffd6e0;--red:#e5484d;--amber:#f5a524;--dk:#04140d}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#071810;--ink:#e3f1ea;--mute:#9db5a9;--line:#1b3a2c;--panel:#0a1f15;--soft:#12301f;--go:#3ecf98;--bad:#ff7b80}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#071810;--ink:#e3f1ea;--mute:#9db5a9;--line:#1b3a2c;--panel:#0a1f15;--soft:#12301f;--go:#3ecf98;--bad:#ff7b80}
+:root{color-scheme:light;--bg:#cdeafb;--ink:#14303d;--mute:#475c68;--line:#cfe2ed;--panel:#fff;--soft:#e8f4fb;--todo:#fff0b5;--done:#d5f6e4;--em:#00b374;--go:#00764b;--bad:#c02c34;--pink:#ffc9e0;--red:#e5484d;--amber:#f5a524;--dk:#04140d;--code:#14293f;--type:#0c1b2b;--edge:#2f4a66;--lift:0 2px 8px #0b3a5826}
+/* Bright for everyone. The button on the model switches to dark, whatever the computer is set to. */
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b3260;--ink:#edf4ff;--mute:#b3c4e2;--line:#33508a;--panel:#142548;--soft:#22396b;--todo:#3a4a86;--done:#1c5554;--go:#63e6b5;--bad:#ff8f94;--code:#0d1a33;--type:#081226;--lift:0 2px 8px #0005}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}

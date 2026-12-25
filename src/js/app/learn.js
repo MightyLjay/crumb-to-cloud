@@ -98,7 +98,7 @@ function lineUp(own){hush();if(!own)setTraffic(cur.def.traffic);cur.f.away={};fo
 function lookUp(text){
  const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
  ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
- fly={p:['app',id].map(restOf),t:RM?1:0,dur:1,say:'order from '+t,left:3.5};
+ fly={to:id,p:['app',id].map(restOf),t:RM?1:0,dur:1,say:'order from '+t,left:3.5};
 }
 function checkTasks(dt){
  const list=tasksNow(),t=list&&list[ls.done.size];if(!t)return;
@@ -114,12 +114,12 @@ TL.scale.setScalar(2.3);TL.visible=false;scene.add(TL);
 const restOf=id=>{const n=cur.N[id],az=port?HP-.2:-.4,r=n.v.rad+.7;return new THREE.Vector3(n.d.x+Math.sin(az)*r,.75,n.d.z+Math.cos(az)*r)};
 function playStep(){
  const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([sayOf(ls.i,ls.step),st.v?valOf(st):''].join(' '));
- fly=st.say?{p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
+ fly=st.say?{to:ls.at,p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
 }
 function stepTrace(dt){
  const tag=$('tag');if(fly&&fly.left!=null&&fly.t>=1&&(fly.left-=dt)<=0)fly=null;
  TL.visible=!!fly;tag.hidden=!fly;if(!fly)return;
- if(!tw)fly.t=Math.min(1,fly.t+dt/fly.dur);
+ if(!tw&&fly.t<1){fly.t=Math.min(1,fly.t+dt/fly.dur);if(fly.t===1&&!fly.bad&&cur.N[fly.to])hop(cur.N[fly.to])}
  const k=fly.p.length-1,i=Math.min(k-1,Math.floor(fly.t*k)),a=fly.p[Math.max(0,i)],b=fly.p[k?i+1:0],u0=k?fly.t*k-i:1,u=u0<.5?2*u0*u0:1-((-2*u0+2)**2)/2;
  TL.position.lerpVectors(a,b,u);TL.position.y+=Math.sin(Math.PI*u)*(.6+a.distanceTo(b)*.1);TL.quaternion.copy(cam.quaternion);
  TL.children[0].material.color.set(fly.bad?PC.pk[3]:PC.pk[0]);TL.children[1].material.color.set(PC.flap);

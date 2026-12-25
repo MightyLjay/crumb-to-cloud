@@ -216,7 +216,7 @@ function edgeAt(e){
  return best;
 }
 stage.addEventListener('pointerdown',e=>{
- if(!bd||grab||pull||two||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
+ if(!bd||grab||pull||two||e.button||e.target.closest('#hd,#hud,#sky,#log'))return;const id=partAt(e);if(!id||bd.link)return;
  aimAt(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
 },true);
 // A second finger means pinching: the part goes back to where it was. Gives the finger that held it.
