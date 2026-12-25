@@ -54,6 +54,15 @@ test('progress saved to a file comes back in a browser that has none', async ({ 
   await context.close();
 });
 
+test('parts found in the 3D count as progress, so they are saved and never replaced unasked', async ({ page }) => {
+  await open(page, { hash: 'css', saved: { dive: { css: { seen: [], ok: [0, 1] } } } });
+  await saveIt(page).click();
+  await expect(says(page)).toContainText('2 parts found in 3D');
+  await choose(page, backup());
+  await expect(asks(page)).toBeVisible();
+  expect((await progress(page)).dive.css.ok).toEqual([0, 1]);
+});
+
 test('loading over other progress shows both and asks first', async ({ page }) => {
   await open(page, { hash: 'css', saved: onPage() });
   const before = await progress(page);

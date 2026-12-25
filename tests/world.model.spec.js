@@ -87,10 +87,9 @@ const MACHINES = {
     await slide(page, 'Padding', 4);
     await slide(page, 'Gap', 0);
     await expect(code(page)).toHaveText('padding: 4px; gap: 0px; justify-content: center;');
-    await expect(labels(page).filter({ hasText: 'Gap' })).toBeHidden(); // no gap, nothing to point at
+    await expect(labels(page).filter({ hasText: 'Gap' })).not.toHaveClass(/out/); // a thin line marks where it would be
     await only(page, 'Spread');
     await expect(code(page)).toContainText('space-between');
-    await expect(labels(page).filter({ hasText: 'Gap' })).toBeVisible();
   },
   async js(page) {
     await only(page, 'Click the button');
@@ -236,7 +235,7 @@ for (const id of IDS) {
 test('find it: a wrong part explains itself, the right one counts, and the score is kept', async ({ page }) => {
   await enter(page, { hash: 'css' });
   await press(page, 'Find it: 3 questions');
-  await expect(title(page)).toContainText('Which part grows?');
+  await expect(title(page)).toContainText('Which part do you make bigger?');
   await labels(page).filter({ hasText: 'Border' }).click();
   await expect(panel(page)).toContainText('That is Border. The cardboard box around it. Try another part.');
   await level(page, 1); // the part is an answer now, not a door
@@ -384,7 +383,7 @@ for (const [name, size] of Object.entries({ phone: { width: 375, height: 780 }, 
       await page.waitForTimeout(150);
       const bad = await page.evaluate(() => {
         const box = e => e.getBoundingClientRect(), stage = box(document.querySelector('#stage')), out = [];
-        const seen = [...document.querySelectorAll('#rlabs .lab')].filter(l => !l.hidden && l.style.visibility !== 'hidden');
+        const seen = [...document.querySelectorAll('#rlabs .lab')].filter(l => !l.hidden && !l.classList.contains('out'));
         const all = [...seen, ...document.querySelectorAll('.wmenu .btn, #crumbs')];
         for (const l of seen) {
           const r = box(l);

@@ -499,6 +499,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .world .rlabs{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .world .lab{cursor:pointer}
 .world :is(.labs .lab small,.zone){display:none}
+.world .lab.out{opacity:0;pointer-events:none}
 .world .lab.c{translate:-50% calc(-100% - var(--len,16px))}.world .lab.b{translate:-50% var(--len,16px)}
 .world .lab:is(.c,.b)::before{left:calc(50% + var(--dx,0px));height:var(--len,16px)}
 .lab.r{translate:16px -50%}
@@ -551,6 +552,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .rail button{min-height:48px;padding-inline:11px}.rail i{left:11px;right:11px}
 .world .zoom{inset:auto auto 8px 8px}.world .zoom :is(#zIn,#zOut,#tL,#tR),.world:not([data-lv="0"]) .zoom{display:none}.world .zoom #mPause{position:static}
 }
+@media(max-width:600px) and (max-height:500px){.world .panel{height:52vh}.world .panel>.wbt{position:static}}
 @media(max-width:1100px),(max-height:480px){.world .hint{display:none}}
 @media(max-height:480px) and (orientation:landscape){.world .wsay{bottom:8px;padding:6px 12px;font-size:15px}.world .zoom :is(#zIn,#zOut){display:none}.world .panel{padding:14px;gap:10px}.rail button{min-height:44px}.world h1{font-size:20px}}
 </style>
@@ -1764,16 +1766,16 @@ html:{t:'A page is boxes inside boxes. Pull it apart and look behind it.',d:[.72
   E.forEach((e,i)=>{if(e[8]!==undefined)part(e[8],o[i],...[[-3,.55,0],[0,.35,0],[3.6,1.9,0,'c'],[-1.75,-.4,0,'l'],[0,-.45,0,'b']][e[8]])});
   const at=v=>E.forEach((e,i)=>{o[i].position.z=.1+e[5]*(.17+v*1.35)});at(0);
   const R=pull('Pull it apart',0,100,0,v=>at(v/100));
-  return{ctl:[R,{b:'Read it like a screen reader',f:()=>run(async()=>{for(const[i,t]of[[1,'Banner: Little Shop'],[2,'Navigation, 2 links: Shop, Cart'],[4,'Main. Heading level 1: Oak shelf'],[6,'List with 3 items'],[10,'Button: Add to cart']]){glow(o[i],1);say(t);await wait(1300);glow(o[i],0)}say('Good tags tell a blind visitor what each box is for.')})}],
-   rest:()=>o.forEach(x=>glow(x,0)),start:()=>R.go(70)}}},
+  return{ctl:[R,{b:'Read it like a screen reader',f:()=>run(async()=>{for(const[i,t]of[[1,'Banner: Little Shop'],[2,'Navigation, 2 links: Shop, Cart'],[4,'Main. Heading level 1: Oak shelf'],[5,'Image: oak shelf'],[6,'List with 3 items'],[10,'Button: Add to cart']]){glow(o[i],1);say(t);await wait(1300);glow(o[i],0)}say('Good tags tell a blind visitor what each box is for.')})}],
+   rest:()=>o.forEach(x=>glow(x,0)),start:()=>{if(!R.mine&&R.v!==70)R.go(70)}}}},
 
 css:{t:'Every box on a page wears layers. Change them and watch the shelf.',d:[.3,.34,1],s:[11.8,5],c:[0,1.9,0],
- p:[['Content','The gift itself.',[['width:','how wide the box is'],['12rem','12 times the page’s text size']]],
+ p:[['Content','The gift itself.',[['width:','how wide the content is'],['12rem','12 times the page’s text size']]],
   ['Padding','The bubble wrap between the gift and its box.',[['padding:','space inside the border'],['16px','on all four sides']]],
   ['Border','The cardboard box around it.',[['border:','the edge'],['2px','how thick'],['solid','one unbroken line'],['black','its colour']]],
   ['Gap','The empty shelf between two boxes.',[['gap:','space between items'],['20px','never at the outer edges']]],
   ['Container','The shelf. It decides how the boxes line up.',[['display:','how the children are laid out'],['flex;','in a line'],['justify-content:','where they sit on it'],['center','in the middle']]]],
- q:[['The words need more room inside the box. Which part grows?',1],['The boxes stand too close together. Which part do you change?',3],['Which part decides that the boxes sit in the middle?',4]],
+ q:[['The words touch the border. Which part do you make bigger?',1],['The boxes stand too close together. Which part do you change?',3],['Which part decides that the boxes sit in the middle?',4]],
  b({box,card,part,mat,grp,C,code,pull}){
   const U=1/40,tray=box(11.4,.3,2.8,C.dark,0,.15,0);part(4,tray,-4.7,-.1,1.4,'b');
   const B=['One','Two','Three'].map(t=>{const g=grp(0,0,0);return{g,bd:box(1,1,.8,mat(0xf2c14e),0,0,0,g),pd:box(1,1,1,mat(0x2f6fe4),0,0,0,g),ct:card(t,1.5,1.1,0,0,.6,{par:g,bg:'#ffffff',fg:'#17181b',d:.2})}});
@@ -1782,7 +1784,7 @@ css:{t:'Every box on a page wears layers. Change them and watch the shelf.',d:[.
   let p=16,g=20,j='center';
   const draw=()=>{const P=p*U,w=1.5+2*P,h=1.1+2*P,bw=w+.24,bh=h+.24,free=10.8-3*bw,G=j==='space-between'?free/2:g*U,sum=3*bw+2*G,x0=j==='flex-end'?5.4-sum:j==='center'?-sum/2:-5.4;
    B.forEach((b,i)=>{b.bd.scale.set(bw,bh,1);b.pd.scale.set(w,h,1);b.g.position.set(x0+bw/2+i*(bw+G),.3+bh/2,0)});
-   gp.forEach((b,i)=>{b.visible=G>.02;b.scale.x=Math.max(G,.02);b.position.x=x0+(i+1)*bw+i*G+G/2});
+   gp.forEach((b,i)=>{b.scale.x=Math.max(G,.06);b.position.x=x0+(i+1)*bw+i*G+G/2});
    code(`padding: ${p}px; gap: ${g}px; justify-content: ${j};`)};
   return{ctl:[pull('Padding',0,24,p,v=>{p=v;draw()},'px'),pull('Gap',0,40,g,v=>{g=v;draw()},'px'),{s:[['flex-start','Left'],['center','Middle'],['flex-end','Right'],['space-between','Spread']],v:j,l:'Line up',f(v){j=v;draw()}}],start:draw}}},
 
@@ -1809,7 +1811,7 @@ js:{t:'JavaScript is one cook with one pile of orders. Give it work.',d:[.28,.3,
   act(cap,hit);act(base,hit);
   return{rest(){clear();cap.position.y=.86;hand.rotation.z=0},ctl:[{b:'Click the button',f:hit},
    {b:'Start a timer',f:()=>run(async()=>{const c=await push('setTimeout()',0);say('setTimeout() only starts the clock.');await wait(700);await pop(c);say('The cook is free while the clock runs.');await to(hand.rotation,{z:-Math.PI*2},2.2);await ring()})},
-   {b:'Timer of 0 ms, busy cook',f:()=>run(async()=>{const a=await push('setTimeout(0)',0);await pop(a);const c=await push('drawPage()',0);say('0 milliseconds, but drawPage() is on the pile.');hand.rotation.z=-6;await wait(900);await ring(c)})}]}}},
+   {b:'Timer of 0 ms, busy cook',f:()=>run(async()=>{const c=await push('drawPage()',0);say('drawPage() runs, and starts a timer of 0 milliseconds.');const a=await push('setTimeout(0)',1);await wait(900);await pop(a);say('0 milliseconds, but drawPage() is still on the pile.');hand.rotation.z=-6;await wait(900);await ring(c)})}]}}},
 
 git:{t:'Every commit is a photo of your project you can return to.',d:[.22,.26,1],s:[11.4,6.4],c:[0,2.9,0],
  p:[['Working folder','Your desk, with the files you are changing.',[['git','the tool'],['status','what changed since the last photo?']]],
@@ -1818,32 +1820,33 @@ git:{t:'Every commit is a photo of your project you can return to.',d:[.22,.26,1
   ['Branch','A side road for trying things out.',[['git','the tool'],['switch','move to another branch'],['-c','create it first'],['add-cart','its name']]],
   ['Remote','The shared copy, for example on GitHub.',[['git','the tool'],['push','send your commits'],['origin','the shared copy’s nickname'],['main','this branch']]]],
  q:[['Where do teammates get your commits from?',4],['Where do you try an idea without touching main?',3],['Which part can you always go back to?',2]],
- b({box,ball,card,part,grp,mat,C,to,run,say,pipe,code}){
+ b({box,ball,card,part,grp,mat,C,to,run,say,pipe,code,clear}){
   box(11.4,.2,4.6,C.slab,0,.1,.4);
   const desk=box(2,.3,1.4,C.dark,-4.4,.35,1.6),paper=card('cart.js',1.2,.8,-4.4,1.1,1.6,{bg:'#fff',fg:'#17181b',mono:1});part(0,desk,0,-.1,.75,'b');part(0,paper,0,-.7,.75,'b');
   const bx=grp(-1.7,.2,1.6);for(const[w,d,x,z]of[[1.7,.1,0,.65],[1.7,.1,0,-.65],[.1,1.3,.8,0],[.1,1.3,-.8,0]])box(w,.7,d,mat(0xc79a5b),x,.35,z,bx);box(1.6,.06,1.3,C.dark,0,.03,0,bx);part(1,bx,0,.1,.75,'b');
   const cloud=card('GitHub',5,1.5,2.6,5.1,-.6,{bg:'#24262a',al:'top'});part(4,cloud,2,.75,0);
   const Y=[2,3.3],X=k=>-4.7+k*1.35,line=grp(0,0,0),far=grp(0,0,0),flag=['main','add-cart'].map((t,i)=>{const f=card(t,1.5,.5,0,0,-.3,{mono:1,bg:i?'#3f63b8':'#ff4f00',fg:i?'#fff':'#111'});part(3,f,0,.25,0);return f});
-  let G,now,sent,br=0;
+  /* now: 1 while you are on the side road, nb: how many side roads you made, br: where the last one starts */
+  let G,now,sent,nb,br=0;const name=()=>['add-cart','add-search','add-login'][(nb-1)%3];
   const put=(l,from,q)=>{const k=G.length,b=ball(.32,mat(l?0x2f6fe4:0xff4f00),X(k),Y[l],-.3,line);part(2,b,0,.32,0);for(const f of from)pipe([[X(f),Y[G[f].l],-.3],[X(k),Y[l],-.3]],C.dark,.07,line);G.push({l,b});if(!q)flags();return b};
   const last=l=>{for(let k=G.length-1;k>=0;k--)if(G[k].l===l)return k;return -1};
-  const flags=()=>{const m=last(0),a=Math.max(last(1),br);flag[0].position.set(X(m),Y[0]-.75,-.3);flag[1].visible=now===1||last(1)>m;flag[1].position.set(X(a),Y[1]+.75,-.3)};
-  const beam=(c,i)=>{const b=ball(.17,mat(c.l?0x2f6fe4:0xff4f00),.75+i*.55,4.7+c.l*.4,.02,far);part(4,b);return b};
-  const fresh=()=>{line.clear();far.clear();G=[];now=0;sent=0;put(0,[],1);put(0,[0],1);put(1,[1],1);put(1,[2],1);put(0,[1,3]);G.forEach(beam);sent=G.length};fresh();
+  const flags=()=>{const m=last(0),a=Math.max(last(1),br);flag[0].position.set(X(m),Y[0]-.75,-.3);flag[1].visible=nb>0;if(nb)flag[1].set(name());flag[1].position.set(X(a),Y[1]+.75,-.3)};
+  const beam=(c,i)=>{const b=ball(.17,mat(c.l?0x2f6fe4:0xff4f00),.75+i*.55,4.7+c.l*.4,.02,far);b.userData.end=b.position.clone();part(4,b);return b};
+  const fresh=()=>{clear(line);clear(far);G=[];now=0;sent=0;nb=0;br=0;put(0,[],1);put(0,[0],1);put(1,[1],1);put(1,[2],1);put(0,[1,3]);G.forEach(beam);sent=G.length};fresh();
   const room=()=>{if(G.length<8)return true;fresh();say('The line was full, so here is a fresh project.');return false};
-  const commit=()=>run(async()=>{if(!room())return;code('git add . && git commit -m "Add cart"');say('First the file goes into the box: git add.');await to(paper.position,{x:-1.7,y:1.3},.5);await to(paper.position,{y:.6},.3);
+  const commit=()=>run(async()=>{if(!room())return;code(`git add . && git commit -m "Add ${now?name().slice(4):'cart'}"`);say('First the file goes into the box: git add.');await to(paper.position,{x:-1.7,y:1.3},.5);await to(paper.position,{y:.6},.3);
    say('Then you take the photo: git commit.');const l=now,a=l?Math.max(last(1),br):last(0);const b=put(l,[a]);b.scale.setScalar(.01);paper.visible=false;await to(b.scale,{x:1,y:1,z:1},.4);say(l?'It sits on the side road. main has not changed.':'A new photo on main.')});
-  return{rest(){paper.visible=true;paper.position.set(-4.4,1.1,1.6);G.forEach(c=>c.b.scale.setScalar(1))},
-   ctl:[{b:'Commit',f:commit},{b:'New branch',f:()=>run(async()=>{if(!room())return;now=1;br=last(0);flags();code('git switch -c add-cart');say('You are on add-cart now. The next commits go there.')})},
-   {b:'Merge',f:()=>run(async()=>{const a=last(1);if(last(0)>a){say('Nothing to merge yet. Make a branch and commit on it first.');return}if(!room())return;now=0;code('git switch main && git merge --no-ff add-cart');put(0,[last(0),a]);say('Both roads join. main now has your work.')})},
-   {b:'Push',f:()=>run(async()=>{code('git push');if(sent===G.length){say('GitHub already has every commit.');return}const m=G.slice(sent);say(`${m.length} new commit${m.length>1?'s fly':' flies'} to GitHub.`);const from=sent;sent=G.length;
-    await Promise.all(m.map((c,i)=>{const b=beam(c,from+i),e=b.position.clone();b.position.copy(c.b.position);return to(b.position,{x:e.x,y:e.y,z:e.z},.8,i*.12)}));say('Your teammates can get them now.')})}],
+  return{rest(){paper.visible=true;paper.position.set(-4.4,1.1,1.6);G.forEach(c=>c.b.scale.setScalar(1));far.children.forEach(b=>b.position.copy(b.userData.end))},
+   ctl:[{b:'Commit',f:commit},{b:'New branch',f:()=>run(async()=>{if(now){say(`You are already on ${name()}. Commit something, then merge it.`);return}if(!room())return;now=1;nb++;br=last(0);flags();code('git switch -c '+name());say(`You are on ${name()} now. The next commits go there.`)})},
+   {b:'Merge',f:()=>run(async()=>{const a=last(1);if(last(0)>a){say('Nothing to merge yet. Make a branch and commit on it first.');return}if(!room())return;now=0;code('git switch main && git merge --no-ff '+name());put(0,[last(0),a]);say('Both roads join. main now has your work.')})},
+   {b:'Push',f:()=>run(async()=>{code(now?'git push -u origin '+name():'git push');if(sent===G.length){say('GitHub already has every commit.');return}const m=G.slice(sent);say(`${m.length} new commit${m.length>1?'s fly':' flies'} to GitHub.`);const from=sent;sent=G.length;
+    await Promise.all(m.map((c,i)=>{const b=beam(c,from+i),e=b.userData.end;b.position.copy(c.b.position);return to(b.position,{x:e.x,y:e.y,z:e.z},.8,i*.12)}));say('Your teammates can get them now.')})}],
    start:()=>code('git log --oneline')}}},
 
 http:{t:'The browser and the server talk in letters. Send one.',d:[.2,.24,1],s:[12.2,6],c:[0,2.75,0],
  p:[['Method','The verb: what you want done.',[['GET','read it'],['POST','create something'],['PATCH','change a part'],['DELETE','remove it']]],
   ['Address','Where the letter goes.',[['https://','sent encrypted'],['shop.example','which server'],['/products/42','which thing on it']]],
-  ['Headers','Notes on the outside of the envelope.',[['Accept:','the format you want back'],['application/json','JSON, please']]],
+  ['Headers','A cover note: facts about the letter, not the letter itself.',[['Accept:','the format you want back'],['application/json','JSON, please']]],
   ['Body','What is inside the envelope.',[['{','an object starts'],['"itemId":','a label'],['42','its value'],['}','the object ends']]],
   ['Status','The answer in three digits.',[['200','it worked'],['301','it moved'],['404','not found'],['500','the server broke']]]],
  q:[['Which part tells you that a page does not exist?',4],['Which part says you want to read, not delete?',0],['Where does the JSON you send travel?',3]],
@@ -1855,21 +1858,23 @@ http:{t:'The browser and the server talk in letters. Send one.',d:[.2,.24,1],s:[
   const A=grp(0,0,0),c=[card('GET',1.5,.72,-1.95,4.6,0,{par:A,mono:1,bg:'#ff4f00',fg:'#111'}),card('',3.7,.72,.8,4.6,0,{par:A,mono:1}),card('',5.4,.62,-.05,3.75,0,{par:A,mono:1,bg:'#3a3d43'}),card('',5.4,.62,-.05,2.95,0,{par:A,mono:1,bg:'#ffffff',fg:'#17181b'})];
   part(0,c[0],0,.36,0);part(1,c[1],.6,.36,0);part(2,c[2],-2.7,0,0,'l');part(3,c[3],0,-.32,0,'b');const st=card('200',2.4,.8,-4.8,4.2,0,{bg:'#1a7f4c'});part(4,st,0,.4,0);
   const Q={ask:['GET','/products/42','Accept: application/json','(no body)','200 OK',1,'Oak shelf','The server found it and sent it back.'],add:['POST','/cart','Content-Type: application/json','{ "itemId": 42 }','201 Created',1,'1 in cart','201: something new was made.'],
-   typo:['GET','/prodcuts/42','Accept: application/json','(no body)','404 Not Found',0,'Not here','The address has a typo, so nothing lives there.'],out:['GET','/orders','(no cookie)','(no body)','401 Unauthorized',0,'Sign in','The server does not know who is asking.'],bug:['GET','/products/0','Accept: application/json','(no body)','500 Server Error',0,'Oops','Your letter was fine. The server’s own code crashed.']};
+   typo:['GET','/prodcuts/42','Accept: application/json','(no body)','404 Not Found',0,'Not here','The address has a typo, so nothing lives there.'],out:['GET','/orders','(no cookie)','(no body)','401 Unauthorized',0,'Sign in','The server does not know who is asking.'],bug:['GET','/products/0','Accept: application/json','(no body)','500 Internal Server Error',0,'Oops','Your letter was fine. The server’s own code crashed.']};
   let k='ask';const show=()=>{Q[k].slice(0,4).forEach((t,i)=>c[i].set(t));code(`${Q[k][0]} ${Q[k][1]}`)};
-  const rest=()=>{A.scale.setScalar(1);A.position.set(0,0,0);A.visible=true;pk.visible=false;st.visible=true;led.forEach(l=>l.material.color.setHex(0x5a5f66))};
-  return{rest,ctl:[{s:[['ask','Ask'],['add','Add'],['typo','Typo'],['out','Signed out'],['bug','Bug']],v:k,l:'Letter',f(v){k=v;rest();show();st.set('…',{bg:'#3a3d43'});scr.set('');say('')}},
-   {b:'Send it',f:()=>run(async()=>{const q=Q[k];st.set('…',{bg:'#3a3d43'});scr.set('…');say('The browser packs the letter.');await Promise.all([to(A.scale,{x:.08,y:.08,z:.08},.5),to(A.position,{x:-3.6,y:.8},.5)]);A.visible=false;pk.visible=true;pk.material.color.setHex(0xff4f00);
+  /* the status and the screen always belong to the same answer: none while a letter is on its way */
+  let got=true;const answer=()=>{const q=Q[k];st.set(got?q[4]:'…',{bg:!got?'#3a3d43':q[5]?'#1a7f4c':'#b3261e'});scr.set(got?q[6]:'')};
+  const rest=()=>{A.scale.setScalar(1);A.position.set(0,0,0);A.visible=true;pk.visible=false;led.forEach(l=>l.material.color.setHex(0x5a5f66));answer()};
+  return{rest,ctl:[{s:[['ask','Ask'],['add','Add'],['typo','Typo'],['out','Signed out'],['bug','Bug']],v:k,l:'Letter',f(v){k=v;got=false;run(async()=>{show();say('')})}},
+   {b:'Send it',f:()=>run(async()=>{const q=Q[k];got=false;answer();say('The browser packs the letter.');await Promise.all([to(A.scale,{x:.08,y:.08,z:.08},.5),to(A.position,{x:-3.6,y:.8},.5)]);A.visible=false;pk.visible=true;pk.material.color.setHex(0xff4f00);
     await W2.go(pk,0,1,1);say('The server opens it and works out an answer.');for(let r=0;r<2;r++)for(const l of led){l.material.color.setHex(0xff4f00);await wait(110);l.material.color.setHex(0x5a5f66)}
-    pk.material.color.setHex(q[5]?0x1a7f4c:0xb3261e);await W2.go(pk,1,0,1);pk.visible=false;st.set(q[4],{bg:q[5]?'#1a7f4c':'#b3261e'});scr.set(q[6]);say(`${q[4]}. ${q[7]}`);A.visible=true;await Promise.all([to(A.scale,{x:1,y:1,z:1},.4),to(A.position,{x:0,y:0},.4)])})}],start(){show();scr.set('Oak shelf')}}}},
+    pk.material.color.setHex(q[5]?0x1a7f4c:0xb3261e);await W2.go(pk,1,0,1);pk.visible=false;got=true;answer();say(`${q[4]}. ${q[7]}`);A.visible=true;await Promise.all([to(A.scale,{x:1,y:1,z:1},.4),to(A.position,{x:0,y:0},.4)])})}],start:show}}},
 
 ts:{t:'A shape-sorting toy for your data. Throw a value at the hole.',d:[.3,.3,1],s:[11.4,6],c:[0,2.6,0],
  p:[['Value','Something you pass in, like a toy block.',[['total(','call the function'],['42','with a number'],[')','run it']]],
   ['Type','The shape of the hole. Only this kind fits.',[['price','the input’s name'],[':','has to be a'],['number','the kind of value']]],
-  ['Checker','The inspector at the gate, before anything runs.',[['tsc','the TypeScript compiler'],['--noEmit','only check, write no files']]],
+  ['Checker','The inspector reads your code before it runs. It never sees live data.',[['tsc','the TypeScript compiler'],['--noEmit','only check, write no files']]],
   ['Error','The red lamp: this shape does not fit, and why.',[["'string'",'what you passed'],['is not assignable to','does not fit into'],["'number'",'what it asked for']]],
-  ['Result','What runs in the end is plain JavaScript.',[['return','give back'],['price','no type here any more'],['+ 3','plus shipping']]]],
- q:[['Which part says what kind of value may go in?',1],['Who stops a wrong value before your code runs?',2],['Where does plain JavaScript come out?',4]],
+  ['Result','What runs in the end is plain JavaScript.',[['function total(price) {','the type is gone'],['return price + 3 }','the price plus shipping']]]],
+ q:[['Which part says what kind of value may go in?',1],['Who spots a wrong type before your code runs?',2],['Where does plain JavaScript come out?',4]],
  b({box,ball,cyl,card,part,act,mat,C,to,run,wait,say,code,glow}){
   box(11.4,.2,4.4,C.slab,0,.1,0);
   const wall=box(2.8,3.4,1.4,C.dark,1.3,1.9,0),hole=box(1,1,.1,mat(0x000000),-.15,1.5,0,wall);hole.position.set(-1.38,-.6,0);hole.rotation.y=Math.PI/2;
@@ -1904,10 +1909,10 @@ react:{t:'A screen built from blocks. Change one note and see who redraws.',d:[.
    for(const k of all){if(k!==own){const b=ball(.14,C.acc,0,0,0,dyn);await P[k].go(b,0,1,.22);b.visible=false}glow(o[k],1);to(o[k].position,{y:N[k][1]+.18},.1).then(()=>to(o[k].position,{y:N[k][1]},.15))}
    scr.set(`Cart ${n}`);await wait(500);all.forEach(k=>glow(o[k],0));say(own==='Cart'?`2 of 8 blocks ran again. The rest never noticed.`:`All 8 blocks ran again, for one small number. Keep a note close to where it is used.`)});
   act(st,add);
-  return{rest(){clear();Object.assign(st.position,place());for(const k in o){glow(o[k],0);o[k].position.y=N[k][1]}},ctl:[{b:'Add one',f:add},{s:[['Cart','In Cart'],['App','In App']],v:own,l:'Keep the note',f(v){own=v;run(async()=>{say(`The note now lives in ${v}.`)})}}]}}},
+  return{rest(){clear();Object.assign(st.position,place());st.rotation.y=0;scr.set(`Cart ${n}`);for(const k in o){glow(o[k],0);o[k].position.y=N[k][1]}},ctl:[{b:'Add one',f:add},{s:[['Cart','In Cart'],['App','In App']],v:own,l:'Keep the note',f(v){own=v;run(async()=>{say(`The note now lives in ${v}.`)})}}]}}},
 node:{t:'The kitchen behind the counter. Every order passes the same stations.',d:[.16,.55,1],s:[12.4,5.4],c:[0,2.1,0],
  p:[['Request','An order slip from a customer.',[['req','the request'],['.params','the parts taken from its address'],['.id','this one']]],
-  ['Middleware','The host at the door. Every order passes here first.',[['app.use(','do this for every request'],['checkSession','look, then let it through'],[')','done']]],
+  ['Middleware','The host at the door. Every order passes here first.',[['app.use(','do this for every request'],['checkSession','look, then let it through or stop it'],[')','done']]],
   ['Router','The board that says which cook makes what.',[['app.get(','when someone reads'],["'/products/:id',",'this address'],['showProduct)','run this function']]],
   ['Handler','The cook. One function makes one dish.',[['const p =','keep the answer'],['await','wait without blocking the others'],['findProduct(id)','ask the database']]],
   ['Response','The plate that goes back to the table.',[['res','the response'],['.status(200)','it worked'],['.json(p)','send it as JSON']]]],
@@ -1931,13 +1936,13 @@ node:{t:'The kitchen behind the counter. Every order passes the same stations.',
     say('Known guest. The board picks the cook.');await go(p,w);say(w?'addToCart() is working.':'showProduct() asks the database.');for(let i=0;i<3;i++){await to(hat[w].position,{y:2.5},.16);await to(hat[w].position,{y:2.25},.16)}
     await back(p,1,w?'201: added to the cart.':'200: here is your product.')})},
    {b:'Two orders at once',f:()=>run(async()=>{const a=pk(),b=pk(0x2f6fe4);b.position.x=-4.6;await Promise.all([go(a,0),to(b.position,{x:-2.4,z:0},.8)]);say('Order 1 waits for the database.');await to(a.position,{y:3.3},.4);await wait(700);
-    say('Meanwhile the kitchen serves order 2.');await go(b,1);await wait(500);await back(b,1,'Order 2 is done first. Waiting blocked nobody.');await wait(500);await to(a.position,{y:1},.3);await back(a,1,'Now order 1 is ready too.')})}]}}},
+    say('Node uses that wait to serve order 2.');await go(b,1);await wait(500);await back(b,1,'Order 2 is done first. Waiting blocked nobody.');await wait(500);await to(a.position,{y:1},.3);await back(a,1,'Now order 1 is ready too.')})}]}}},
 
 sql:{t:'A warehouse with labelled trays. Ask a question and watch the rows move.',d:[.14,.16,1],s:[12.4,6.8],c:[.1,3.3,0],
- p:[['Table','One tray for one kind of thing.',[['CREATE TABLE','make a tray'],['products','its name'],['(id INTEGER, name TEXT)','its columns, and what fits in each']]],
-  ['Row','One product: one line on the tray.',[['INSERT INTO products','add a line to the tray'],['VALUES','with these values'],["(6, 'Stool')",'one for each column']]],
+ p:[['Table','One tray for one kind of thing.',[['CREATE TABLE','make a tray'],['products','its name'],['(id INTEGER PRIMARY KEY,','a number no other line may share'],['name TEXT, kind TEXT, price INTEGER)','the other columns, and what fits in each']]],
+  ['Row','One product: one line on the tray.',[['INSERT INTO products','add a line to the tray'],['VALUES','with these values'],["(6, 'Stool', 'stool', 29)",'one for each column']]],
   ['Column','One detail that every line has.',[['SELECT','show me'],['name, price','only these columns'],['FROM products','from this tray']]],
-  ['Filter','A sieve. Only the lines that fit stay.',[['WHERE','keep a line only if'],["kind = 'shelf'",'this is true']]],
+  ['Filter','A sieve. Lines that match stay on it, the rest fall through.',[['WHERE','keep a line only if'],["kind = 'shelf'",'this is true']]],
   ['Key','A coat-check ticket: a number that points at exactly one line.',[['JOIN products','bring in the other tray'],['ON','where these match:'],['products.id','the ticket'],['= orders.product_id','the same number on the order']]]],
  q:[['Which part keeps only the shelves?',3],['What links an order to its product?',4],['A new product arrives. What do you add?',1]],
  b({box,card,part,grp,mat,C,to,run,say,code,pipe,dyn,clear}){
@@ -1948,14 +1953,16 @@ sql:{t:'A warehouse with labelled trays. Ask a question and watch the rows move.
   const R=D.map((d,i)=>{const g=grp(0,Y(i),0);d.forEach((v,j)=>{const c=card(String(v),CX[j][1],.6,CX[j][0],0,0,{bg:j?'#ffffff':'#ff4f00',fg:'#17181b',par:g,mono:!j||j===3});if(!j)part(4,c,-.4,0,.1,'l');else if(j===3&&i===2)part(1,c,.75,0,.1,'r');else part(1,c)});return g});
   const O=[[101,4],[102,1],[103,4]];O.forEach(([o,p],i)=>{card('order '+o,1.9,.6,3.35,2.85-i*.74,0,{bg:'#ffffff',fg:'#17181b'});part(4,card(String(p),1,.6,5,2.85-i*.74,0,{bg:'#ff4f00',fg:'#111',mono:1}))});
   const sv=box(6.9,.2,.7,mat(0xff4f00,{o:.85}),-2.6,6.05,.1);part(3,sv,2.6,.1,0);
-  let w=false,s=false,j=false;
+  let w=false,s=false,j=false,done=()=>{};
   const ask=()=>run(async()=>{const has=i=>O.some(o=>o[1]===D[i][0]),keep=D.map((d,i)=>(!w||d[2]==='shelf')&&(!j||has(i))),ord=[0,1,2,3,4].sort((a,b)=>s?D[a][3]-D[b][3]:a-b),vis=ord.filter(i=>keep[i]);
    code('SELECT * FROM products'+(j?' JOIN orders ON products.id = orders.product_id':'')+(w?" WHERE kind = 'shelf'":'')+(s?' ORDER BY price':'')+';');
    if(w)to(sv.position,{y:.5},.8).then(()=>to(sv.position,{y:6.05},.6));
+   const m=j?O.filter(o=>keep[o[1]-1]):[],lines=()=>m.forEach(o=>{const y=Y(vis.indexOf(o[1]-1)),k=O.indexOf(o);pipe([[LX,y,.15],[1.4,(y+2.85-k*.74)/2,.35],[2.35,2.85-k*.74,.15]],C.acc,.05,dyn)});
+   /* where everything ends up, also when the learner does not wait for it */
+   done=()=>{D.forEach((_,i)=>{if(keep[i])R[i].position.y=Y(vis.indexOf(i));R[i].position.z=keep[i]?0:-1.3});lines()};
    await Promise.all(D.map((_,i)=>keep[i]?to(R[i].position,{y:Y(vis.indexOf(i)),z:0},.7):to(R[i].position,{z:-1.3},.5,.1*i)));
-   const m=O.filter(o=>keep[o[1]-1]);if(j)m.forEach(o=>{const i=o[1]-1,y=Y(vis.indexOf(i)),k=O.indexOf(o);pipe([[LX,y,.15],[1.4,(y+2.85-k*.74)/2,.35],[2.35,2.85-k*.74,.15]],C.acc,.05,dyn)});
-   const n=j?m.length:vis.length;say(`${n} row${n===1?'':'s'}.${j?' Each order found its product by the number.':w?' The rest fell through the sieve.':s?' Cheapest first.':' That is the whole tray.'}`)});
-  return{rest(){clear();sv.position.y=6.05},start:ask,ctl:[{t:'Only shelves',v:w,f(v){w=v;ask()}},{t:'Cheapest first',v:s,f(v){s=v;ask()}},{t:'Join the orders',v:j,f(v){j=v;ask()}}]}}},
+   lines();const n=j?m.length:vis.length;say(`${n} row${n===1?'':'s'}.${j?' One per order. Pine shelf was ordered twice, so it counts twice.':w?' The rest fell through the sieve.':s?' Cheapest first.':' That is the whole tray.'}`)});
+  return{rest(){clear();sv.position.y=6.05;done()},start:ask,ctl:[{t:'Only shelves',v:w,f(v){w=v;ask()}},{t:'Cheapest first',v:s,f(v){s=v;ask()}},{t:'Join the orders',v:j,f(v){j=v;ask()}}]}}},
 
 deploy:{t:'A conveyor belt from your laptop to the world.',d:[.22,.32,1],s:[12.4,5.6],c:[0,2.2,0],
  p:[['Push','You put your work on the belt.',[['git','the tool'],['push','send it'],['origin main','to the shared copy']]],
@@ -1963,32 +1970,33 @@ deploy:{t:'A conveyor belt from your laptop to the world.',d:[.22,.32,1],s:[12.4
   ['Image','A lunch box with your app and all it needs, so it runs the same everywhere.',[['docker','the tool'],['build','pack the box'],['-t shop:2','name it, version 2'],['.','from this folder']]],
   ['Server','The shop that is open day and night.',[['docker','the tool'],['run','open the box'],['-p 80:3000','the shop door leads to the app'],['shop:2','this version']]],
   ['Secrets','The safe. Keys stay with the server, never in the code.',[['process.env','settings from outside the code'],['.DATABASE_URL','this secret']]]],
- q:[['A test fails. Which part stops the belt?',1],['Where do passwords and keys belong?',4],['Which part makes your app run the same on every computer?',2]],
+ q:[['A test fails. Which part stops the belt?',1],['Where does the database password belong?',4],['Which part makes your app run the same on every computer?',2]],
  b({box,ball,cyl,card,part,mat,grp,dyn,clear,C,to,run,wait,say,code}){
   box(12.6,.2,4.6,C.slab,0,.1,0);box(9,.34,1.3,C.dark,-.9,.42,0);for(let i=0;i<11;i++){const r=cyl(.1,1.4,C.slab,-5+i*.82,.62,0);r.rotation.x=Math.PI/2}
   const lap=box(1.7,.1,1.1,C.dark,-5,.85,0),scr=card('v2',1.7,1.1,-5,1.45,-.5,{bg:'#ffffff',fg:'#17181b',mono:1});part(0,scr,0,.55,0);part(0,lap,0,1.2,-.5);
   for(const z of[-.95,.95])part(1,box(.2,2.4,.2,C.dark,-2.1,1.4,z));const bar=box(.4,.4,2.2,C.dark,-2.1,2.7,0),lamp=ball(.27,mat(0x5a5f66),-2.1,3.1,0);part(1,lamp,0,.27,0);part(1,bar,0,.5,0);
   const pack=box(1.9,2.1,1.9,C.slab,.9,1.65,0);part(2,pack,0,1.05,0);box(.06,1.1,1.1,C.dark,-.07,1.3,0);
-  const shelf=grp(.9,0,-1.7);box(3,.1,.8,C.dark,0,.6,0,shelf);
+  const shelf=grp(-.95,0,1.75);box(3,.1,.8,C.dark,0,.25,0,shelf);const rack=[0,1,2,3].map(i=>card('',.6,.5,-1.08+i*.72,.55,0,{bg:'#2f6fe4',d:.5,par:shelf}));
   const srv=box(1.7,3.6,1.6,C.dark,4.7,2,0);part(3,srv,0,1.8,0);for(let i=0;i<4;i++)box(1.3,.12,.05,C.slab,4.7,.9+i*.35,.82);const live=card('v1 live',1.6,.7,4.7,3,.84,{bg:'#1a7f4c',d:.06});part(3,live,0,.8,-.8);
   const safe=box(1,1,.9,mat(0x8d9299),2.9,.7,1.7),dial=cyl(.22,.1,C.acc,2.9,.75,2.17);dial.rotation.x=Math.PI/2;part(4,safe,0,-.5,.45,'b');part(4,dial,0,-.5,0,'b');
-  let bad=false,v=1,next=2;const old=[];
-  const show=()=>{live.set(`v${v} live`,{bg:'#1a7f4c'});scr.set('v'+next)};
-  return{rest(){clear();lamp.material.color.setHex(0x5a5f66);dial.rotation.z=0;show()},start(){show();code('git push origin main')},
+  /* every box ever packed is kept: the shelf shows the last four that are not live */
+  let bad=false,v=1,next=2;const boxes=[1];
+  const show=()=>{live.set(`v${v} live`,{bg:'#1a7f4c'});scr.set('v'+next);const l=boxes.filter(b=>b!==v).slice(-4);rack.forEach((c,i)=>{c.visible=i<l.length;c.set(l[i]?'v'+l[i]:'')})};
+  return{rest(){clear();lamp.material.color.setHex(0x5a5f66);dial.rotation.z=0;pack.scale.y=1;show()},start(){show();code('git push origin main')},
    ctl:[{t:'Break a test',v:bad,f(x){bad=x;say(x?'You just wrote a bug. Now push it.':'Fixed.')}},
    {b:'Push',f:()=>run(async()=>{code('git push origin main');const b=box(.75,.6,.7,mat(0xc79a5b),-4.4,1.05,0,dyn);say('Your work goes on the belt.');await to(b.position,{x:-2.1},.9);say('The inspector runs every test.');lamp.material.color.setHex(0xf2c14e);await wait(900);
     if(bad){lamp.material.color.setHex(0xd0281c);say(`Red. The belt stops, and v${v} stays live. No visitor noticed.`);await to(b.position,{x:-4.2},.8);return}
     lamp.material.color.setHex(0x2aa866);code(`docker build -t shop:${next} .`);say('Green. The app is packed into one box.');await to(b.position,{x:.6},.8);b.visible=false;for(let i=0;i<3;i++){await to(pack.scale,{y:.94},.12);await to(pack.scale,{y:1},.12)}
-    const n=next,m=card('v'+n,.9,.7,1.3,1.1,0,{bg:'#2f6fe4',d:.8,par:dyn});code(`docker run -p 80:3000 shop:${n}`);await to(m.position,{x:3.4},.7);const key=ball(.14,C.acc,2.9,1.3,1.7,dyn);say('The server adds its own secrets.');await to(dial.rotation,{z:3},.4);await to(key.position,{x:4,y:2,z:.8},.5);key.visible=false;await to(m.position,{x:4.3,y:2},.4);m.visible=false;
-    old.push(v);if(old.length<4)card('v'+v,.6,.5,-1.1+(old.length-1)*.72,.9,0,{bg:'#2f6fe4',d:.5,par:shelf});v=n;next++;show();say(`v${v} is live. The old box stays on the shelf.`)})},
-   {b:'Roll back',f:()=>run(async()=>{if(!old.length){say('There is no older box yet. Push once first.');return}v=old[old.length-1];if(old.length>1)old.pop();code(`docker run -p 80:3000 shop:${v}`);live.set('…',{bg:'#3a3d43'});say('Something is wrong with the new version?');await wait(800);show();say(`v${v} is back in seconds, because its box was kept.`)})}]}}},
+    const n=next,m=card('v'+n,.9,.7,1.3,1.1,0,{bg:'#2f6fe4',d:.8,par:dyn});code(`docker run -p 80:3000 shop:${n}`);await to(m.position,{x:3.4},.7);const key=ball(.14,C.acc,2.9,1.3,1.7,dyn);say('The server adds its own secrets.');await to(dial.rotation,{z:3},.4);await to(key.position,{x:4,y:2,z:.8},.5);key.visible=false;say('The old box stops first, so the new one can take the door.');live.set('stopped',{bg:'#3a3d43'});await wait(900);await to(m.position,{x:4.3,y:2},.4);m.visible=false;
+    boxes.push(n);v=n;next++;show();say(`v${v} is live. The old box stays on the shelf.`)})},
+   {b:'Roll back',f:()=>run(async()=>{const i=boxes.indexOf(v);if(!i){say(boxes.length>1?'This is the first version, so there is no older box.':'There is no older box yet. Push once first.');return}v=boxes[i-1];code(`docker run -p 80:3000 shop:${v}`);live.set('…',{bg:'#3a3d43'});say('Something is wrong with the new version?');await wait(800);show();say(`v${v} is back in seconds, because its box was kept.`)})}]}}},
 
 auth:{t:'A hotel front desk. Prove who you are, get a key card, open your door.',d:[.2,.28,1],s:[12.4,5.4],c:[0,2.2,0],
  p:[['Password','Something only the guest knows.',[['type="password"','hides what you type'],['name="password"','the label it travels with']]],
-  ['Hash','A meat grinder: easy to turn, impossible to turn back.',[['await','this takes a moment, on purpose'],['argon2','a slow, strong grinder'],['.hash(password)','grind it']]],
-  ['User record','The guest book. It holds the mince, never the password.',[['SELECT password_hash','read the stored mince'],['FROM users','from the guest book'],['WHERE email = $1','for this guest']]],
+  ['Hash','A coffee grinder: easy to turn, impossible to turn back.',[['await','this takes a moment, on purpose'],['argon2','a slow, strong grinder'],['.hash(password)','grind it with a random pinch of salt']]],
+  ['User record','The guest book. It holds the ground coffee, never the beans.',[['SELECT password_hash','read the stored coffee'],['FROM users','from the guest book'],['WHERE email = $1','for this guest']]],
   ['Session cookie','The key card: a random number the desk remembers.',[['Set-Cookie:','dear browser, keep this'],['sid=8f2c…;','the random number'],['HttpOnly;','scripts cannot read it'],['Secure','only sent encrypted']]],
-  ['Guarded door','Every door checks the card, every time.',[['if (!req.session)','no valid card?'],['return res','answer right away'],['.sendStatus(401)','“who are you?”']]]],
+  ['Guarded door','Every door checks the card, every time.',[['if (!req.session.user)','nobody signed in on this card?'],['return res','answer right away'],['.sendStatus(401)','“who are you?”']]]],
  q:[['Someone steals the guest book. Which part keeps the passwords safe?',1],['What does the browser show at each door?',3],['Which part must check you again on every request?',4]],
  b({box,cyl,card,part,mat,grp,dyn,clear,C,to,run,wait,say,code}){
   box(12.6,.2,4.4,C.slab,0,.1,0);
@@ -1998,64 +2006,67 @@ auth:{t:'A hotel front desk. Prove who you are, get a key card, open your door.'
   box(1.5,.9,1,C.dark,2.6,.65,.4);const key=card('sid=8f2c',1.35,.75,2.6,1.6,.45,{mono:1,bg:'#ff4f00',fg:'#111',d:.05});part(3,key,0,.38,0);
   for(const x of[4,5.8])box(.2,3,.3,C.dark,x,1.7,0);box(2,.2,.3,C.dark,4.9,3.3,0);const leaf=grp(4.1,0,0),d=box(1.6,2.9,.14,mat(0x2f6fe4),.8,1.65,0,leaf);box(.1,.3,.12,C.white,1.4,1.6,.1,leaf);part(4,d,0,1.6,0);
   const hot=card('My orders',1.4,.7,4.9,1.7,-.8,{bg:'#ffffff',fg:'#17181b'});
-  let ok=true,inn=false;const put=()=>{key.visible=inn;key.position.set(-5,2.5,.5);pw.position.set(-5,1.55,.5);pw.scale.setScalar(1);pw.set(ok?'sunny-day':'12345')};
-  return{rest(){clear();put();leaf.rotation.y=0;cr.rotation.x=0;rec.set('9f3a…',{bg:'#24262a'});hot.visible=true},start(){put();key.visible=true;if(!inn)key.position.set(2.6,1.6,.45);code('')},
+  let ok=true,inn=false;/* the card lies blank on the desk until you sign in, so it can always be found */
+  const put=()=>{key.set(inn?'sid=8f2c':'blank',{bg:inn?'#ff4f00':'#8d9299'});key.position.set(...(inn?[-5,2.5,.5]:[2.6,1.6,.45]));pw.position.set(-5,1.55,.5);pw.scale.setScalar(1);pw.set(ok?'sunny-day':'12345')};
+  return{rest(){clear();put();leaf.rotation.y=0;cr.rotation.x=0;rec.set('9f3a…',{bg:'#24262a'});hot.visible=true},start(){put();code('')},
    ctl:[{s:[['ok','Right'],['no','Wrong']],v:'ok',l:'Password',f(v){ok=v==='ok';run(async()=>say(''))}},
    {b:'Sign in',f:()=>run(async()=>{inn=false;put();const h=ok?'9f3a…':'c71b…';code('await argon2.verify(user.password_hash, password)');say('The password goes into the grinder.');await to(pw.position,{x:-2.5,y:3.1,z:0},.6);await Promise.all([to(pw.position,{y:2},.5),to(pw.scale,{x:.1,y:.1,z:.1},.5)]);await to(cr.rotation,{x:Math.PI*4},1);
-    const m=card(h,1.3,.5,-1.6,1,.6,{mono:1,bg:ok?'#1a7f4c':'#b3261e',par:dyn});say('Is this the same mince as in the guest book?');await to(m.position,{x:.4,y:1.95,z:.75},.8);await wait(700);
-    if(!ok){say('No match. The desk says “wrong email or password”, not which one.');return}inn=true;code('Set-Cookie: sid=8f2c…; HttpOnly; Secure; SameSite=Lax');say('It matches. The desk hands over a key card.');key.visible=true;key.position.set(2.6,1.6,.45);await wait(500);await to(key.position,{x:-5,y:2.5,z:.5},1)})},
+    const m=card(h,1.3,.5,-1.6,1,.6,{mono:1,bg:ok?'#1a7f4c':'#b3261e',par:dyn});say('Is this the same coffee as in the guest book?');await to(m.position,{x:.4,y:1.95,z:.75},.8);await wait(700);
+    if(!ok){say('No match. The desk says “wrong email or password”, not which one.');return}inn=true;code('Set-Cookie: sid=8f2c…; HttpOnly; Secure; SameSite=Lax');say('It matches. The desk hands over a key card.');key.set('sid=8f2c',{bg:'#ff4f00'});await wait(500);await to(key.position,{x:-5,y:2.5,z:.5},1)})},
    {b:'Try the door',f:()=>run(async()=>{code(inn?'GET /orders   Cookie: sid=8f2c…':'GET /orders');if(!inn){const p=box(.5,.4,.4,mat(0xb3261e),-4,1.6,1.4,dyn);await to(p.position,{x:4.9},1.1);say('401: no key card, so the door stays shut.');await to(p.position,{x:3.6},.3);return}
     say('The browser shows the card by itself.');await to(key.position,{x:4.9,y:1.6,z:.9},1.1);await wait(300);say('The desk knows this number. Come in, Mia.');await to(leaf.rotation,{y:1.7},.7)})},
-   {b:'Sign out',f:()=>run(async()=>{if(!inn){say('You are not signed in.');return}inn=false;say('The desk forgets the number. The old card is just plastic now.');await to(key.position,{y:.2},.5);key.visible=false})}]}}},
+   {b:'Sign out',f:()=>run(async()=>{if(!inn){say('You are not signed in.');return}inn=false;say('The desk forgets the number. The old card is just plastic now.');await to(key.position,{y:.2},.5);await wait(300);put()})}]}}},
 
 sec:{t:'Five attacks, five shields. Drop a shield and see what gets through.',d:[.2,.18,1],s:[12.4,6.6],c:[0,3.2,0],
  p:[['Escaping','A receptionist who reads notes aloud but never obeys them.',[['el','a part of the page'],['.textContent =','show this as plain text'],['comment','whatever the visitor typed']]],
   ['Parameters','A form with fixed blanks: what you fill in can never become an order.',[["'SELECT * FROM users",'the question'],["WHERE email = $1',",'$1 is a blank'],['[email]','what goes in the blank']]],
-  ['SameSite cookie','A key card that only works when you walk in yourself.',[['Set-Cookie: sid=8f2c…;','your key card'],['SameSite=Lax','not sent when another site posts a form']]],
-  ['Owner check','A coat check that also looks at your name.',[['WHERE id = $1','this order'],['AND user_id = $2','and only if it is yours']]],
-  ['HTTPS','A sealed envelope instead of a postcard.',[['https','the s means sealed'],['://','then the address'],['shop.example','the right shop, proven by a certificate']]]],
+  ['SameSite cookie','A key card that only works when you walk in yourself.',[['Set-Cookie: sid=8f2c…;','your key card'],['SameSite=Lax','not sent on another site’s POST; plain links still send it']]],
+  ['Owner check','A coat check that also looks at your name.',[['WHERE id = $1','this order'],['AND user_id = $2','your id, from the session, never from the request']]],
+  ['HTTPS','A sealed envelope instead of a postcard.',[['https','the s means sealed'],['://','then the address'],['shop.example','really this address, proven by a certificate']]]],
  q:[['A visitor changes /orders/42 to /orders/43. What stops them?',3],['Someone on the café wifi listens in. What helps?',4],['A comment contains a script. What keeps it harmless?',0]],
  b({box,ball,card,part,act,mat,C,dyn,clear,to,run,say,code}){
   box(12.6,.2,3,C.slab,0,.1,0);
-  const A=[['Script','<script>','Page','The script ran in your visitors’ browsers.','Shown as plain text. Nothing ran.','comment = "<script>steal()"'],['SQL',"' OR 1=1 --",'Database','The query became “give me everyone”.','The quote mark is just text in a blank.',"email = \"' OR 1=1 --\""],['Trick','fake form','Session','Another site used your cookie to spend your money.','The cookie stayed home, so the server saw a stranger.','<form action="https://shop.example/pay">'],
-   ['Peek','/orders/43','Orders','You are reading someone else’s order.','404: not your order, so it does not exist for you.','GET /orders/43'],['Spy','wifi spy','Traffic','They read your password on its way.','They only see scrambled letters.','POST http://shop.example/login']];
+  const A=[['Script','<img onerror>','Page','The script ran in your visitors’ browsers.','Shown as plain text. Nothing ran.','comment = "<img src=x onerror=steal()>"'],['SQL',"' OR 1=1 --",'Database','The query became “give me everyone”.','The quote mark is just text in a blank.',"email = \"' OR 1=1 --\""],['Trick','fake form','Session','Another site used your cookie to spend your money.','The cookie stayed home, so the server saw a stranger.','<form method="post" action="https://shop.example/pay">'],
+   ['Peek','/orders/43','Orders','You are reading someone else’s order.','404: not your order, so it does not exist for you.','GET /orders/43'],['Spy','wifi spy','Traffic','They read your password on its way.','They only see scrambled letters.','POST https://shop.example/login']];
+  /* without its shield, the last attack listens to an address without the s */
+  const line=()=>on[k]?A[k][5]:A[k][5].replace('POST https','POST http');
   const Y=i=>5.6-i*1.12,on=[1,1,1,1,1];let k=0;
   const rm=A.map((a,i)=>card(a[2],2.6,.98,-4.6,Y(i),0,{d:1.6,bg:'#24262a'}));
   const sh=A.map((_,i)=>{const s=box(.24,.96,1.7,mat(0x2f6fe4),-1.7,Y(i),0);part(i,s,.1,.05,.85,'r');return s});
-  A.forEach((a,i)=>{const c=card(a[1],2.7,.8,4.5,Y(i),0,{mono:1,bg:'#ffffff',fg:'#b3261e',d:.3});act(c,()=>{k=i;ctl[0].set(String(i));go()})});
+  A.forEach((a,i)=>{const c=card(a[1],2.7,.8,4.5,Y(i),0,{mono:1,bg:'#ffffff',fg:'#b3261e',d:.3});act(c,()=>{k=i;ctl[0].set(String(i));ctl[1].set(!!on[i]);go()})});
   const set=()=>sh.forEach((s,i)=>{s.position.z=on[i]?0:-2.4;s.scale.y=on[i]?1:.3});
-  const go=()=>run(async()=>{const a=A[k],i=k;code(a[5]);const b=ball(.24,mat(0xb3261e),3,Y(i),.2,dyn);say(`Attack: ${a[1]}`);await to(b.position,{x:on[i]?-1.4:-3.1},.8);
+  const go=()=>run(async()=>{const a=A[k],i=k;code(line());const b=ball(.24,mat(0xb3261e),3,Y(i),.2,dyn);say(`Attack: ${a[1]}`);await to(b.position,{x:on[i]?-1.4:-3.1},.8);
    if(on[i]){sh[i].material.emissive.setHex(0x2f6fe4);say('Blocked. '+a[4]);await to(b.position,{x:.6,y:Y(i)+.5},.25);await to(b.position,{x:1.4,y:.4},.45);sh[i].material.emissive.setHex(0)}
    else{b.visible=false;rm[i].set('Broken in',{bg:'#b3261e'});say('It got in. '+a[3])}});
-  const ctl=[{s:A.map((a,i)=>[String(i),a[0]]),v:'0',l:'Attack',f(v){k=+v;ctl[1].set(!!on[k]);run(async()=>{code(A[k][5]);say('')})}},{t:'Its shield is up',v:true,f(v){on[k]=v?1:0;run(async()=>{set();say(v?`${shName(k)} is on.`:`${shName(k)} is off. Now attack.`)})}},{b:'Attack',f:go}];
+  const ctl=[{s:A.map((a,i)=>[String(i),a[0]]),v:'0',l:'Attack',f(v){k=+v;ctl[1].set(!!on[k]);run(async()=>{code(line());say('')})}},{t:'Its shield is up',v:true,f(v){on[k]=v?1:0;run(async()=>{set();code(line());say(v?`${shName(k)} is on.`:`${shName(k)} is off. Now attack.`)})}},{b:'Attack',f:go}];
   const shName=i=>ROOMS.sec.p[i][0];
-  return{rest(){clear();rm.forEach((r,i)=>r.set(A[i][2],{bg:'#24262a'}));sh.forEach(s=>s.material.emissive.setHex(0));set()},start(){set();code(A[k][5])},ctl}}},
+  return{rest(){clear();rm.forEach((r,i)=>r.set(A[i][2],{bg:'#24262a'}));sh.forEach(s=>s.material.emissive.setHex(0));set()},start(){set();code(line())},ctl}}},
 
 test:{t:'A pyramid of small robots that check your work. Break something and run them.',d:[.24,.26,1],s:[11.8,5.6],c:[0,2.6,0],
  p:[['Unit test','Tasting one ingredient. Fast, so have many.',[["test('adds up',",'a name for the check'],['() => {','what to do'],['expect(total(42, 2)).toBe(84)','the check'],['})','done']]],
-  ['Integration test','Tasting the sauce: do the parts work together?',[["await request(app)",'talk to the real server code'],[".post('/cart')",'send it a letter'],['.expect(201)','it must say “created”']]],
+  ['Integration test','Tasting the sauce: do the parts work together?',[["await request(app)",'talk to the real server code'],[".post('/cart')",'send it a letter'],['.expect(201, { total: 84 })','created, with the right total']]],
   ['End-to-end test','A guest eats the whole meal. Slow, so have few.',[["await page",'a real browser'],[".getByRole('button', { name: 'Buy' })",'find the button like a person does'],['.click()','press it']]],
-  ['Assertion','The judge: what you got against what you wanted.',[['expect(total)','what you got'],['.toBe(84)','what it must be']]],
-  ['Your code','The dish on the table.',[['return','give back'],['price * quantity','the sum']]]],
+  ['Assertion','The judge: what you got against what you wanted.',[['expect(total(42, 2))','what you got'],['.toBe(84)','what it must be']]],
+  ['Your code','The dish on the table.',[['return','give back'],['price * quantity','the total']]]],
  q:[['Which tests should you have the most of?',0],['Which test uses a real browser, like a visitor?',2],['Which part decides pass or fail?',3]],
  b({box,ball,card,part,C,dyn,clear,to,run,wait,say,code,glow}){
   box(12,.2,4,C.slab,0,.1,0);
   const cube=(t,i,x,y,w=1.2)=>{const c=card(t,w,1,x,y,0,{d:1.1,bg:'#5a5f66'});c.userData.t=t;return c};
-  const T=[];['price','sum','tax','title','date'].forEach((t,i)=>T.push([cube(t,0,-5+i*1.32,.72),0,.05]));['cart','order','sign-in'].forEach((t,i)=>T.push([cube(t,1,-4.34+i*1.98,1.86,1.85),1,.6]));T.push([cube('buy a shelf',2,-2.36,3,2.8),2,3]);
+  const T=[];['price','total','tax','title','date'].forEach((t,i)=>T.push([cube(t,0,-5+i*1.32,.72),0,.05]));['cart','order','sign-in'].forEach((t,i)=>T.push([cube(t,1,-4.34+i*1.98,1.86,1.85),1,.6]));T.push([cube('buy a shelf',2,-2.36,3,2.8),2,3]);
   T.forEach(([c,l])=>part(l,c,l===0?0:0,l===0?-.5:.5,.5,l===0?'b':'c'));part(1,T[7][0],.9,0,.5,'r');
   const src=card('price * quantity',3.4,.9,3.9,1.3,.2,{mono:1,bg:'#ffffff',fg:'#17181b'});box(3.6,.6,1.6,C.dark,3.9,.5,0);part(4,src,0,-.45,.2,'b');
   const jud=card('84 = 84',2.8,.8,3.9,3.3,.2,{mono:1,bg:'#5a5f66'});box(.14,1.6,.14,C.dark,3.9,2.4,-.1);part(3,jud,0,.4,0);
-  let bug='no';const F={no:[],sum:[1,5,8],wire:[6,8]},S={no:['price * quantity','84 = 84'],sum:['price + quantity','44 ≠ 84'],wire:['fetch("/crat")','404 ≠ 201']};
+  let bug='no';const F={no:[],sum:[1,5,8],wire:[5,8]},S={no:['price * quantity','84 = 84'],sum:['price + quantity','44 ≠ 84'],wire:["app.post('/crat')",'404 ≠ 201']};
   const clean=()=>{T.forEach(([c])=>c.set(c.userData.t,{bg:'#5a5f66'}));src.set(S[bug][0]);jud.set('?',{bg:'#5a5f66'})};
-  return{rest(){clear();clean();T.forEach(([c])=>glow(c,0))},start(){clean();code('npm test')},ctl:[{s:[['no','None'],['sum','In the sum'],['wire','In the wiring']],v:bug,l:'Bug',f(v){bug=v;run(async()=>say(v==='no'?'All good again.':v==='sum'?'You typed + instead of ×.':'One part now calls the wrong address.'))}},
+  return{rest(){clear();clean();T.forEach(([c])=>glow(c,0))},start(){clean();code('npm test')},ctl:[{s:[['no','None'],['sum','In the total'],['wire','In the wiring']],v:bug,l:'Bug',f(v){bug=v;run(async()=>say(v==='no'?'All good again.':v==='sum'?'You typed + instead of ×.':'The server now listens at a misspelt address.'))}},
    {b:'Run the tests',f:()=>run(async()=>{const r=ball(.2,C.acc,-5,1.6,.9,dyn),f=F[bug];let s=0;say('The small ones go first.');for(let i=0;i<T.length;i++){const[c,l,d]=T[i];await to(r.position,{x:c.position.x,y:c.position.y+.75},l?.3:.14);if(i===5)say('Now the parts together.');if(i===8)say('Last: a real browser, like a visitor.');await wait(l===2?1200:l?350:90);s+=d;c.set(c.userData.t,{bg:f.includes(i)?'#b3261e':'#1a7f4c'})}
-    r.visible=false;jud.set(S[bug][1],{bg:f.length?'#b3261e':'#1a7f4c'});say(!f.length?`9 passed in ${s.toFixed(1)} seconds. Safe to ship.`:bug==='sum'?`${f.length} failed. The small one names the exact spot: the sum.`:'2 failed, yet every unit test passed. Only bigger tests see bad wiring.')})}]}}},
+    r.visible=false;jud.set(S[bug][1],{bg:f.length?'#b3261e':'#1a7f4c'});say(!f.length?`9 passed in ${s.toFixed(1)} seconds. Safe to ship.`:bug==='sum'?`${f.length} failed. The small one names the exact spot: the total.`:'2 failed, yet every unit test passed. Only bigger tests see bad wiring.')})}]}}},
 
 perf:{t:'A race from the server to the phone. The slowest car decides when you see the page.',d:[.12,.8,1],s:[12.6,6],c:[0,1.2,0],
- p:[['Picture','The heavy truck. Usually the slowest.',[['<img','a picture'],['src="shelf.avif"','a small modern format'],['width="800"','its size, so the page does not jump'],['fetchpriority="high">','fetch this one early']]],
+ p:[['Picture','The heavy truck. Usually the slowest.',[['<img','a picture'],['src="shelf.avif"','a small modern format'],['width="800" height="600"','its size, so the page does not jump'],['fetchpriority="high">','fetch this one early']]],
   ['Script','A car that parks across the road, unless you tell it not to.',[['<script','some JavaScript'],['src="app.js"','this file'],['defer>','load it on the side, run it later']]],
   ['Near server','A corner shop instead of one warehouse far away. Its name is CDN.',[['Cache-Control:','who may keep a copy?'],['public,','anyone, so also the corner shop'],['max-age=3600','for one hour']]],
-  ['Cache','Your own fridge: what you fetched yesterday is still there.',[['Cache-Control:','a note on the file'],['max-age=31536000,','keep it for a year'],['immutable','it never changes']]],
+  ['Cache','Your own fridge: what you fetched yesterday is still there.',[['Cache-Control:','a note on the file'],['max-age=31536000,','keep it for a year'],['immutable','it never changes: a new version gets a new name']]],
   ['Largest paint','The finish line: the biggest thing is on the screen.',[['LCP','largest contentful paint'],['< 2.5 s','good, for 3 of every 4 visits']]]],
  q:[['A second visit is almost instant. Which part made that happen?',3],['Which part blocks the road if you forget “defer”?',1],['Visitors live far from your server. What helps?',2]],
  b({box,cyl,card,part,mat,grp,C,to,run,say,code}){
@@ -2067,12 +2078,13 @@ perf:{t:'A race from the server to the phone. The slowest car decides when you s
   for(const z of[-2.4,2.4])part(4,box(.18,2.6,.18,C.acc,5,1.5,z));part(4,box(.18,.3,5,C.acc,5,2.9,0),0,.15,0);
   const clk=card('0.0 s',2.6,1,-1.6,3.6,-2.2,{mono:1,bg:'#24262a'});const o={small:false,defer:false,near:false,hit:false};
   const lay=()=>{im.scale.setScalar(o.small?.55:1);near.scale.y=o.near?1:.06;near.position.y=o.near?1.1:.28;fr.scale.y=o.hit?1:.06;fr.position.y=o.hit?.9:.28;const x=o.hit?3.6:o.near?1.4:-3.6;[ht,js,im].forEach(c=>{c.position.x=x});clk.set('0.0 s',{bg:'#24262a'})};
-  const tog=(k,t,a,b)=>({t,v:false,f(v){o[k]=v;run(async()=>say(v?a:b))}});
-  return{rest:lay,start(){lay();code('<img src="shelf.jpg">  <script src="app.js">')},ctl:[tog('small','Smaller picture','The truck is a small van now.','Back to the big photo.'),tog('defer','Defer the script','The script no longer blocks the road.','The script blocks the road again.'),tog('near','Near server','A copy waits around the corner.','Everything comes from far away.'),tog('hit','Second visit','Most of it is already in your fridge.','A first visit: the fridge is empty.'),
-   {b:'Load the page',f:()=>run(async()=>{code(`<img src="shelf.${o.small?'avif':'jpg'}">  <script ${o.defer?'defer ':''}src="app.js">`);const f=o.hit?.06:1,lat=o.hit?.1:o.near?.3:1,h=.4*f,j=2*f*(o.near?.8:1),p=(o.small?.7:3.2)*f*(o.near?.8:1),lcp=lat+h+(o.defer?p:Math.max(p,j)),K=.75;
+  const line=()=>code(`<img src="shelf.${o.small?'avif':'jpg'}">  <script ${o.defer?'defer ':''}src="app.js">`);
+  const tog=(k,t,a,b)=>({t,v:false,f(v){o[k]=v;run(async()=>{line();say(v?a:b)})}});
+  return{rest:lay,start(){lay();line()},ctl:[tog('small','Smaller picture','The truck is a small van now.','Back to the big photo.'),tog('defer','Defer the script','The script no longer blocks the road.','The script blocks the road again.'),tog('near','Near server','A copy waits around the corner.','Everything comes from far away.'),tog('hit','Second visit','Most of it is already in your fridge.','A first visit: the fridge is empty.'),
+   {b:'Load the page',f:()=>run(async()=>{line();const f=o.hit?.06:1,lat=o.hit?.1:o.near?.3:1,h=.4*f,j=2*f*(o.near?.8:1),p=(o.small?.7:3.2)*f*(o.near?.8:1),lcp=lat+h+(o.defer?p:Math.max(p,j)),K=.75;
     const c={v:0,get t(){return this.v},set t(n){this.v=n;clk.set(n.toFixed(1)+' s')}};say('Go! First the page itself.');
     to(ht.position,{x:5.4},h*K+.1,lat*K);to(js.position,{x:o.defer?4.3:5.4},(o.defer?j+1:j)*K,(lat+h)*K);to(im.position,{x:5.4},p*K,(lat+h)*K);await to(c,{t:lcp},Math.max(lcp*K,.3),0,1);
-    const g=lcp<=2.5?0:lcp<=4?1:2;clk.set(lcp.toFixed(1)+' s',{bg:['#1a7f4c','#8a5a00','#b3261e'][g]});say(`${lcp.toFixed(1)} seconds: ${['good','needs work','poor'][g]}. ${!o.defer&&j>p?'The script held everything up.':p>1.5?'The picture came last.':'Nothing holds it up now.'}`)})}]}}},
+    const g=lcp<=2.5?0:lcp<=4?1:2;clk.set(lcp.toFixed(1)+' s',{bg:['#1a7f4c','#8a5a00','#b3261e'][g]});say(`${lcp.toFixed(1)} seconds: ${['good','needs work','poor'][g]}. ${!g&&lcp<1.5?'Nothing holds it up now.':!o.defer&&j>p?'The script held everything up.':'The picture came last.'}`)})}]}}},
 
 hero:{t:'One click on Buy crosses every room. A hero finds where it breaks.',d:[.2,.32,1],s:[12.6,5.6],c:[0,2.1,0],
  p:[['Browser','What the customer sees and presses.',[['F12','open the browser’s tools'],['Console','the page’s own error messages'],['Network','every letter it sent']]],
@@ -2080,7 +2092,7 @@ hero:{t:'One click on Buy crosses every room. A hero finds where it breaks.',d:[
   ['Front desk','Who are you, and is this yours?',[['401','who are you?'],['403','I know you, but no']]],
   ['Server','The kitchen. Its diary is called the log.',[['console.error(','write in the diary'],['err','what broke, and on which line'],[')','done']]],
   ['Database','The warehouse. Often the slow part.',[['EXPLAIN','show me your plan'],['SELECT * FROM orders','for this question'],['WHERE user_id = 7','for this customer']]]],
- q:[['The page says 401. Where do you look?',2],['Status 500. Whose diary do you read?',3],['Every page is right but slow, and one query takes 4 seconds. Where?',4]],
+ q:[['The answer is 401. Which room said no?',2],['Status 500. Whose diary do you read?',3],['Every page is right but slow, and one query takes 4 seconds. Where?',4]],
  b({box,ball,cyl,card,part,mat,C,dyn,clear,to,run,wait,say,code,pipe}){
   box(12.8,.2,4.4,C.slab,0,.1,0);
   box(2,1.5,.18,C.dark,-5,1.8,0);box(.2,.8,.2,C.dark,-5,.6,0);const buy=card('Buy',1.2,.55,-5,1.7,.16,{bg:'#ff4f00',fg:'#111'});part(0,buy,0,.85,0);
@@ -2089,13 +2101,13 @@ hero:{t:'One click on Buy crosses every room. A hero finds where it breaks.',d:[
   const srv=box(1.5,2.6,1.4,C.dark,2.5,1.5,0);for(let i=0;i<4;i++)box(1.1,.12,.05,C.slab,2.5,.7+i*.5,.73);part(3,srv,0,1.3,0);
   const db=[0,1,2].map(i=>cyl(.85,.58,mat(0xf2c14e),5,.52+i*.66,0));part(4,db[2],0,.3,0);db.forEach(d=>part(4,d,0,.4,0));
   pipe([[-5,.5,1.4],[5,.5,1.4]],C.dark,.08);const X=[-5,-2.4,0,2.5,5],lamp=X.map(x=>ball(.2,mat(0x5a5f66),x,.55,1.4));
-  const C5=[['Nothing happens. The console says: buy is not defined.',0,'The code on the page never ran.'],['The page says “You are offline”. There is no status at all.',1,'No status means no answer came back.'],['Status 401. The page asks who you are.',2,'The desk did not know your key card.'],['Status 500. The log says: total is not a function.',3,'500 is always the server’s own fault.'],['It works, but takes 9 seconds. The server waits for one query.',4,'It needs an index, like the one at the back of a book.']];
+  const C5=[['Nothing happens. The console says: buy is not defined.',0,'The page’s own code broke before it sent anything.'],['The page says “You are offline”. There is no status at all.',1,'No status means no answer came back.'],['Status 401. The page asks who you are.',2,'The desk did not know your key card.'],['Status 500. The log says: total is not a function.',3,'500 means the server side broke. Its log says where.'],['It works, but takes 9 seconds. The server waits for one query.',4,'An index often fixes it, like the one at the back of a book.']];
   let c=-1,left=[];
   const trip=async(e,bad)=>{const p=box(.6,.42,.42,mat(0xff4f00),-5,.95,1.4,dyn);for(let i=0;i<=e;i++){await to(p.position,{x:X[i]},i?.45:.01);lamp[i].material.color.setHex(i===e&&bad?0xd0281c:0x2aa866);await wait(180)}return p};
-  return{rest(){clear();lamp.forEach(l=>l.material.color.setHex(0x5a5f66))},start(){c=-1;code('POST /orders')},
-   ctl:[{b:'Press Buy',f:()=>run(async()=>{c=-1;code('POST /orders');say('One click, five rooms.');const p=await trip(4);p.material.color.setHex(0x2aa866);say('Saved. Now the answer travels back.');await to(p.position,{x:-5},1.2);say('“Thank you!” All of that in a blink.')})},
+  return{rest(){clear();c=-1;lamp.forEach(l=>l.material.color.setHex(0x5a5f66))},start(){code('POST /orders')},
+   ctl:[{b:'Press Buy',f:()=>run(async()=>{code('POST /orders');say('One click, five rooms.');const p=await trip(4);p.material.color.setHex(0x2aa866);say('Saved. Now the answer travels back.');await to(p.position,{x:-5},1.2);say('“Thank you!” All of that in a blink.')})},
    {b:'Give me a mystery',f:()=>run(async()=>{if(!left.length)left=[0,1,2,3,4].sort(()=>Math.random()-.5);c=left.pop();code('');say(`${C5[c][0]} Click the room that is broken.`)})}],
-   pick(i){if(c<0)return false;const m=C5[c],n=ROOMS.hero.p[i][0];if(i===m[1]){c=-1;run(async()=>{say(`Yes, ${n}. ${m[2]}`);await trip(i,true)})}else say(`Not ${n}. Read the clue again: ${m[0]}`);return true}}}},
+   pick(i){if(c<0)return false;const m=C5[c],n=ROOMS.hero.p[i][0];if(i===m[1])run(async()=>{say(`Yes, ${n}. ${m[2]}`);await trip(i,true)});else say(`Not ${n}. Read the clue again: ${m[0]}`);return true}}}},
 }
 
 const KEY='webstack-v1';
@@ -2281,13 +2293,19 @@ function initScene(){
  const WHITE=new THREE.MeshStandardMaterial({color:0xf1f2f3,roughness:.5}),PLAIN=new THREE.MeshStandardMaterial({color:ACC,roughness:.5}),MADE={},rlabs=$('#rlabs'),veil=$('#veil'),tip=$('#tip');
  let room=null,goal=null,goalPart=-1,fly=null,hot=0,swapT=0;
  const touch=()=>{hot=6};
- /* Movements. Starting something new drops the old ones, and whatever waited for them simply stops there. */
+ /* Movements. Starting something new drops the old ones, and whatever waited for them simply stops there.
+    Less motion shortens the movements, but not the pauses: those are there for reading. */
  let TW=[];
- const to=(o,p,s=.5,d=0,even=0)=>new Promise(done=>{TW.push({o,p,s:Math.max(RM?Math.min(s,.35):s,.001),d,t:0,from:null,done,even})});
+ const to=(o,p,s=.5,d=0,even=0)=>new Promise(done=>{TW.push({o,p,s:Math.max(RM&&Object.keys(p).length?Math.min(s,.35):s,.001),d,t:0,from:null,done,even})});
  function stepTw(dt){if(!TW.length)return;touch();const end=[];
   for(const w of TW){w.t+=dt;if(w.t<w.d)continue;if(!w.from){w.from={};for(const k in w.p)w.from[k]=w.o[k]}
    const u=Math.min(1,(w.t-w.d)/w.s),e=RM?1:w.even?u:ease(u);for(const k in w.p)w.o[k]=w.from[k]+(w.p[k]-w.from[k])*e;if(u===1)end.push(w)}
   if(end.length){TW=TW.filter(w=>!end.includes(w));end.forEach(w=>w.done())}}
+ /* Stops a machine and puts everything back in its place. */
+ const halt=r=>{TW=[];if(r.o.rest)r.o.rest();touch()};
+ /* Empties a group and gives its memory back, except the materials that other things use too. */
+ const SHARED=new Set([...Object.values(M),WHITE,PLAIN]);
+ const wipe=g=>{g.traverse(o=>{if(o===g)return;if(o.geometry)o.geometry.dispose();if(o.free)o.free();for(const m of[].concat(o.material||[]))if(!SHARED.has(m)){if(m.map)m.map.dispose();m.dispose()}});g.clear()};
  function make(id){const g=new THREE.Group(),dyn=new THREE.Group(),r={id,g,parts:[],code:'',def:ROOMS[id]};g.add(dyn);
   const C={dark:M.dark,slab:M.slab2,white:WHITE,acc:PLAIN},wait=ms=>to({},{},ms/1000);
   const glow=(m,on)=>{[].concat(m.material).forEach(x=>{x.emissive.setHex(on?ACC:0);x.emissiveIntensity=on?.55:1});touch()};
@@ -2301,17 +2319,19 @@ function initScene(){
      T=ctex(Math.round(w*K),Math.round(h*K),(c,W,H)=>{c.fillStyle=s.bg;c.fillRect(0,0,W,H);if(!s.t)return;let p=Math.min(H*.56,.36*K);const f=()=>{c.font=`500 ${p}px ${o.mono?'"Geist Mono", ui-monospace, monospace':'Geist, system-ui, sans-serif'}`};
       f();const n=c.measureText(s.t).width,max=W-.22*K;if(n>max){p*=max/n;f()}c.fillStyle=s.fg;c.textBaseline='middle';c.textAlign=o.al==='left'?'left':'center';c.fillText(s.t,o.al==='left'?.25*K:W/2,o.al==='top'?p*.85:H/2+p*.04)});
      T.t.anisotropy=8;const face=new THREE.MeshStandardMaterial({map:T.t,roughness:.7}),m=mesh(new THREE.BoxGeometry(w,h,o.d||.16),[side,side,side,side,face,side],x,y,z,o.par||g,true);
-     m.set=(t2,c={})=>{Object.assign(s,c,{t:t2});side.color.set(s.bg);T.paint();touch()};return m},
+     m.set=(t2,c={})=>{Object.assign(s,c,{t:t2});side.color.set(s.bg);T.paint();touch()};m.says=()=>s.t;m.free=()=>{const k=TEX.indexOf(T);if(k>=0)TEX.splice(k,1)};return m},
    pipe(pts,m,rad,par){const q=pts.map(p=>new THREE.Vector3(...p)),c=q.length>2?new THREE.CatmullRomCurve3(q):new THREE.LineCurve3(q[0],q[1]);
      return{m:mesh(new THREE.TubeGeometry(c,q.length>2?48:1,rad,8,false),m,0,0,0,par||g,false),go:(o,a,b,s)=>to({get u(){return a},set u(v){c.getPoint(v,o.position)}},{u:b},s)}},
    /* the first object with an offset carries the label, the others only listen for clicks */
    part(i,o,x,y=0,z=0,dir='c'){o.userData.part=i;const p=r.parts[i]=r.parts[i]||{dir:'',o:[]},q={o,a:new THREE.Vector3(x||0,y,z),l:x!==undefined};if(q.l&&!p.dir)p.dir=dir;const k=q.l?p.o.findIndex(c=>!c.l):-1;if(k<0)p.o.push(q);else p.o.splice(k,0,q)},
    act(o,f){o.userData.act=f},
-   clear(){dyn.clear()},
-   run(f){TW=[];if(r.o.rest)r.o.rest();touch();Promise.resolve(f()).catch(e=>console.error(e))},
+   clear(q=dyn){wipe(q);const home=o=>{while(o&&o!==g)o=o.parent;return!!o};r.parts.forEach(p=>{p.o=p.o.filter(k=>home(k.o))})},
+   run(f){halt(r);Promise.resolve(f()).catch(e=>console.error(e))},
    say(t){wSay(t);touch()},
    code(t){r.code=t;wCode(t);touch()},
-   pull(l,min,max,v,f,u=''){const c={l,min,max,v,u,f:n=>{c.v=n;f(n);touch()},go:n=>to({get x(){return c.v},set x(k){c.f(k);c.set(Math.round(k))}},{x:n},1.2)};return c}};
+   /* go moves the slider by itself, until the learner takes it */
+   pull(l,min,max,v,f,u=''){let turn=0;const put=n=>{c.v=n;f(n);touch()},c={l,min,max,v,u,mine:false,f:n=>{turn++;c.mine=true;put(n)},
+    go:n=>{const my=++turn;return to({get x(){return c.v},set x(k){if(my===turn){put(k);c.set(Math.round(k))}}},{x:n},1.2)}};return c}};
   r.o=r.def.b(api);r.o.ctl.forEach(c=>{c.set=v=>{c.v=v;if(c.sync)c.sync()}});
   r.labs=r.parts.map((p,i)=>{const el=document.createElement('button');el.type='button';el.className='lab '+p.dir;el.textContent=r.def.p[i][0];el.addEventListener('click',()=>onPart(i));el.hidden=true;rlabs.appendChild(el);return el});
   return r}
@@ -2323,7 +2343,7 @@ function initScene(){
  function pose(i){const D=room.def,vf=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),w=stage.clientWidth,h=stage.clientHeight,nar=w<560,d=new THREE.Vector3(D.d[0]+(nar?.4:0),D.d[1]+(nar?.14:0),1).normalize(),t=new THREE.Vector3(...D.c);
   /* the bars at the top and the bottom of the stage leave this much height for the room */
   const free=Math.max(.5,(h-(nar?120:150))/h);let k=Math.max(D.s[0]*(nar?.9:1)/2/(vf*cam.aspect),D.s[1]/2/(vf*free))+(nar?.9:2.4);const far=k,q=i>=0&&body(room,i);
-  if(q){const b=new THREE.Box3().setFromObject(q.o),z=b.getSize(mid).length();b.getCenter(t);k=Math.min(far*.72,Math.max(far*.4,z*2.7));t.y-=k*vf*(nar?.16:.34)}
+  if(q){room.g.updateMatrixWorld();const b=new THREE.Box3().setFromObject(q.o),z=b.getSize(mid).length();b.getCenter(t);k=Math.min(far*.72,Math.max(far*.4,z*2.7));t.y-=k*vf*(nar?.16:.34)}
   else t.y-=k*vf*(nar?.02:.03);
   return{t,p:t.clone().addScaledVector(d,k),far}}
  function flyTo(p,s){moved=false;turn=0;if(RM||!s){fly=null;ctl.target.copy(p.t);cam.position.copy(p.p);touch();return}fly={u:0,s,a:ctl.target.clone(),b:cam.position.clone(),t:p.t,p:p.p}}
@@ -2336,8 +2356,10 @@ function initScene(){
   else{plates(null);limits();if(from){const f=FOC[from];ctl.target.set(f[0],f[1],f[2]);cam.position.copy(ctl.target).addScaledVector(DIR,FITD*.4)}flyTo({t:want.clone(),p:want.clone().addScaledVector(DIR,FITD)},1)}
   veil.classList.remove('on');dirty=true;bars=null;touch()}
  /* Goes to a room, to one part in it, or back out to the whole model. */
- function view(id,part=-1){goalPart=part;bars=null;if(id===goal){if(room&&!swapT)aim(.8);return}
-  const from=goal;goal=id;TW=[];
+ function view(id,part=-1){goalPart=part;bars=null;
+  /* a part is opened where it belongs, not where a running machine happens to have it */
+  if(id===goal){if(id&&part>=0&&TW.length)halt(MADE[id]);if(room&&!swapT)aim(.8);return}
+  const from=goal;goal=id;TW=[];wSay('');
   if(id){const r=MADE[id]=MADE[id]||make(id);if(r.o.rest)r.o.rest();if(r.o.start)r.o.start()}
   clearTimeout(swapT);if(RM){swap(from);return}
   veil.classList.add('on');if(!room&&id){const f=FOC[id],t=new THREE.Vector3(f[0],f[1],f[2]);flyTo({t,p:t.clone().addScaledVector(DIR,FITD*.3)},.45)}
@@ -2346,35 +2368,42 @@ function initScene(){
  /* The code of a part, as plates in front of the camera. Laid out in pixels, so they are readable on every screen. */
  const PL=new THREE.Group(),PZ=3;PL.position.z=-PZ;cam.add(PL);let pls=[],bit=-1;
  const plateTop=()=>pls.length?Math.min(...pls.map(p=>p.y-p.h/2)):1e4;
- function plates(pc){PL.clear();bit=-1;tip.hidden=true;pls=(pc||[]).map(([t])=>({t}));if(!pls.length){dirty=true;return}layPlates();
+ function plates(pc){wipe(PL);bit=-1;tip.hidden=true;pls=(pc||[]).map(([t])=>({t}));if(!pls.length){dirty=true;return}layPlates();
   if(!RM)pls.forEach((p,i)=>{const y=p.m.position.y;p.m.position.y=y-.9;to(p.m.position,{y},.5,.35+i*.07)})}
  function layPlates(){if(!pls.length)return;const w=stage.clientWidth,h=stage.clientHeight,u=2*PZ*Math.tan(THREE.MathUtils.degToRad(cam.fov/2))/h,nar=w<560,fs=nar?15:23,H=nar?40:58,gap=nar?7:10,max=w-(nar?20:60),rows=[[]];let x=0;
   for(const p of pls){p.w=Math.min(max,p.t.length*fs*.602+(nar?20:30));p.h=H;if(x+p.w>max&&x){rows.push([]);x=0}rows[rows.length-1].push(p);x+=p.w+gap}
   const foot=nar?16:84;rows.forEach((row,j)=>{let a=(w-row.reduce((s,p)=>s+p.w+gap,-gap))/2;for(const p of row){p.x=a+p.w/2;p.y=h-foot-H/2-(rows.length-1-j)*(H+gap+6);a+=p.w+gap}});
-  PL.clear();pls.forEach((p,i)=>{const s=2,T=drawn(p,i,s,fs),e=new THREE.MeshBasicMaterial({color:0x4a4f56}),f=new THREE.MeshBasicMaterial({color:0x777d85});p.T=T;
-   p.m=new THREE.Mesh(new THREE.BoxGeometry(p.w*u,p.h*u,14*u),[e,e,f,e,new THREE.MeshBasicMaterial({map:T.t}),e]);p.m.userData.bit=i;p.m.position.set((p.x-w/2)*u,(h/2-p.y)*u,0);p.m.rotation.x=.16;PL.add(p.m)});
+  wipe(PL);pls.forEach((p,i)=>{const s=2,T=drawn(p,i,s,fs),e=new THREE.MeshBasicMaterial({color:0x4a4f56}),f=new THREE.MeshBasicMaterial({color:0x777d85});p.T=T;
+   p.m=new THREE.Mesh(new THREE.BoxGeometry(p.w*u,p.h*u,14*u),[e,e,f,e,new THREE.MeshBasicMaterial({map:T.t}),e]);p.m.userData.bit=i;p.at=[(p.x-w/2)*u,(h/2-p.y)*u,7*u];p.m.position.set(p.at[0],p.at[1],0);p.m.rotation.x=.16;PL.add(p.m)});
   dirty=true}
  function drawn(p,i,s,fs){const T=ctex(Math.round(p.w*s),Math.round(p.h*s),(c,W,H)=>{const on=i===bit;c.fillStyle=on?'#ff4f00':'#0c0d0e';c.fillRect(0,0,W,H);c.font=`500 ${fs*s}px "Geist Mono", ui-monospace, monospace`;c.fillStyle=on?'#111':'#f1f2f3';c.textAlign='center';c.textBaseline='middle';c.fillText(p.t,W/2,H/2,W-16)});TEX.pop();T.t.minFilter=THREE.LinearFilter;return T}
- function lift(k){bit=k;pls.forEach((p,i)=>{p.T.paint();p.m.position.z=i===k?.12:0});dirty=true;tip.hidden=k<0||!pls[k];if(tip.hidden)return;
+ function lift(k){bit=k;pls.forEach((p,i)=>{p.T.paint();
+  /* the chosen plate comes nearer and a little up, without sliding away from its place */
+  const up=i===k,z=up?.12:0,[x,y,d]=p.at;p.m.position.set(x*(1-z/PZ),y*(1-z/PZ)+(up?d:0),z)});dirty=true;tip.hidden=k<0||!pls[k];if(tip.hidden)return;
   tip.textContent=goal&&goalPart>=0?ROOMS[goal].p[goalPart][2][k][1]:'';const w=stage.clientWidth,p=pls[k],tw=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(w-8-tw,p.x-tw/2))+'px';tip.style.top=(plateTop()-tip.offsetHeight-14)+'px'}
 
  /* Keeps the labels inside the stage and off each other: one that would cover another gets a longer line.
-    A label that still does not fit is left out. Its part can be clicked, and turning the model brings it back. */
+    A label that still does not fit is left out. Its part can be clicked, and the keyboard brings it back:
+    the label that has the focus goes first, and always gets a place. */
  const SIZE=new Map();let bars=null;
  function spread(list,w,h){const put=[];
   if(!bars)bars=[$('#crumbs'),$('.wmenu'),$('h1')].map(e=>{const s=stage.getBoundingClientRect(),r=e.getBoundingClientRect();return{l:r.left-s.left,r:r.right-s.left,t:r.top-s.top,b:r.bottom-s.top}}).filter(b=>b.r-b.l>2);
   put.push(...bars);
-  for(const L of list.sort((a,b)=>b.el.classList.contains('on')-a.el.classList.contains('on'))){const el=L.el,d=L.d;let z=SIZE.get(el);if(!z||!z[0]){z=[el.offsetWidth,el.offsetHeight];SIZE.set(el,z)}const[lw,lh]=z;let len=16,ok=L.ok&&L.x>-8&&L.x<w+8&&L.y<h;
-   const l0=d==='l'?L.x-16-lw:d==='r'?L.x+16:L.x-lw/2,l=Math.max(4,Math.min(w-4-lw,l0));
+  const now=document.activeElement,rank=L=>(L.el===now?2:0)+(L.el.classList.contains('on')?1:0);
+  for(const L of list.sort((a,b)=>rank(b)-rank(a))){const el=L.el,d=L.d,held=el===now;let y=L.y;let z=SIZE.get(el);if(!z||!z[0]){z=[el.offsetWidth,el.offsetHeight];SIZE.set(el,z)}const[lw,lh]=z;let len=16,ok=held||L.ok&&L.x>-8&&L.x<w+8&&L.y<h;
+   const l0=d==='l'?L.x-16-lw:d==='r'?L.x+16:L.x-lw/2,l=Math.max(4,Math.min(w-4-lw,l0)),hits=t=>put.some(b=>l<b.r+3&&l+lw>b.l-3&&t<b.b+3&&t+lh>b.t-3);
    for(let n=0;ok;n++){const t=d==='c'?L.y-len-lh:d==='b'?L.y+len:L.y-lh/2;if(t<2&&d==='c'&&len>0){len=-lh-6;continue} /* no room above: sit on the part instead */
-    if(t<2||t+lh>h){ok=false;break}if(!put.some(b=>l<b.r+3&&l+lw>b.l-3&&t<b.b+3&&t+lh>b.t-3)){put.push({l,r:l+lw,t,b:t+lh});break}if(n>8||d==='l'||d==='r'){ok=false;break}if(d==='c'&&(len<0||n===4))len=len<0?len-lh/2-2:-lh-6;else if(n===4){ok=false;break}else len+=lh/2+2}
-   el.style.visibility=ok?'':'hidden';if(!ok)continue;el.style.setProperty('--len',len+'px');el.style.setProperty('--dx',(l0-l).toFixed(1)+'px');el.style.transform=`translate3d(${(L.x+l-l0).toFixed(1)}px,${L.y.toFixed(1)}px,0)`}}
+    if(t<2||t+lh>h){ok=false;break}if(!hits(t)){put.push({l,r:l+lw,t,b:t+lh});break}if(n>8||d==='l'||d==='r'){ok=false;break}if(d==='c'&&(len<0||n===4))len=len<0?len-lh/2-2:-lh-6;else if(n===4){ok=false;break}else len+=lh/2+2}
+   if(held&&!ok){const at=[],best=y-lh/2;for(let t=2;t<=h-lh-2;t+=6)at.push(t);const t=at.sort((a,b)=>Math.abs(a-best)-Math.abs(b-best)).find(t=>!hits(t));
+    if(t!==undefined){ok=true;put.push({l,r:l+lw,t,b:t+lh});if(d==='c')len=y-t-lh;else if(d==='b')len=t-y;else y=t+lh/2}}
+   el.style.visibility='';el.classList.toggle('out',!ok);if(!ok)continue;el.style.setProperty('--len',len+'px');el.style.setProperty('--dx',(l0-l).toFixed(1)+'px');el.style.transform=`translate3d(${(L.x+l-l0).toFixed(1)}px,${y.toFixed(1)}px,0)`}}
+ for(const t of['focusin','focusout'])stage.addEventListener(t,()=>{dirty=true;touch()});
  const remeasure=()=>{SIZE.clear();bars=null};
 
  /* what is under the pointer: a code plate, something that acts, or a part */
  function under(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
   for(const h of ray.intersectObjects(PL.children))return{bit:h.object.userData.bit};
-  for(const h of ray.intersectObjects(room.g.children,true)){if(h.object.isLine)continue;const u={};for(let o=h.object;o&&o!==room.g;o=o.parent){if(!o.visible)return null;if(o.userData.act&&!u.act)u.act=o.userData.act;if(o.userData.part!==undefined&&u.part===undefined)u.part=o.userData.part}
+  for(const h of ray.intersectObjects(room.g.children,true)){if(h.object.isLine)continue;const u={};for(let o=h.object;o&&o!==room.g;o=o.parent){if(!o.visible)return null;if(o.userData.act&&!u.act&&WD.lv<2&&WD.find<0)u.act=o.userData.act;if(o.userData.part!==undefined&&u.part===undefined)u.part=o.userData.part}
    return u.act||u.part!==undefined?u:null}
   return null}
  function placeRoom(){const w=stage.clientWidth,h=stage.clientHeight,low=goalPart>=0?plateTop()-(tip.hidden?0:50):h;
@@ -2399,7 +2428,7 @@ function initScene(){
   for(const h of ray.intersectObjects(S.children,true)){if(h.object.isLine)continue;let o=h.object;while(o&&!o.userData.id)o=o.parent;return o?o.userData.id:null}return null}
  cv.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]});
  cv.addEventListener('pointerup',e=>{if(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<6&&!swapT){if(room)tap(under(e));else{const id=pick(e);if(id)onPick(id)}}dn=null});
- const tap=u=>{if(!u)return;if(u.bit!==undefined)onBit(u.bit);else if(u.act&&WD.find<0)u.act();else if(u.part!==undefined)onPart(u.part)};
+ const tap=u=>{if(!u)return;if(u.bit!==undefined)onBit(u.bit);else if(u.act)u.act();else if(u.part!==undefined)onPart(u.part)};
  cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse')return;cv.style.cursor=(room?under(e):pick(e))?'pointer':''});
  stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&!WD.on)e.stopPropagation()},{capture:true});
 
@@ -2437,7 +2466,7 @@ function initScene(){
   zoom(f){const off=cam.position.clone().sub(ctl.target).multiplyScalar(f);const d=off.length();if(d<ctl.minDistance||d>ctl.maxDistance)return;cam.position.copy(ctl.target).add(off);moved=true},
   turn(a){turn+=a;moved=true},
   reset(){fit();if(room)flyTo(pose(goalPart),.6);else resetView()},
-  view,lift,made:id=>MADE[id],guess:i=>{const o=goal&&MADE[goal].o;return!!(o&&o.pick&&o.pick(i))},tag(i,ok){MADE[goal].labs[i].classList.add(ok?'yes':'no')},
+  view,lift,stop(){if(goal)halt(MADE[goal])},made:id=>MADE[id],guess:i=>{const o=goal&&MADE[goal].o;return!!(o&&o.pick&&o.pick(i))},tag(i,ok){MADE[goal].labs[i].classList.add(ok?'yes':'no')},
   still(on){still=on;dirty=true}
  };
 }
@@ -3675,40 +3704,43 @@ function railSee(){const r=$('#railBox'),b=$('#rail .on');if(b)r.scrollTo({left:
 function wFocus(){const a=document.activeElement;if(!a||a===document.body||a.closest('#rlabs')||!a.getClientRects().length||getComputedStyle(a).visibility==='hidden')focusOn($('#panel h2'))}
 function wMove(lv,part=-1){Object.assign(WD,{lv,part,bit:-1,find:-1,msg:''});wMark();wSync();mark();renderPanel();railSee();wFocus()}
 function dive(i){if(JR.on)jExit();if(RV.on)rvExit();Object.assign(WD,{lv:1,part:-1,bit:-1,find:-1,msg:''});wMark();select(i);railSee();wFocus()}
-function wPart(i){const id=STOPS[cur].id;note(id,'seen',i);wMove(2,i);announce(`${ROOMS[id].p[i][0]}. ${ROOMS[id].p[i][1]}`)}
+/* A screen reader already says the name when the heading gets the focus. */
+function wPart(i){const id=STOPS[cur].id,[n,l]=ROOMS[id].p[i];note(id,'seen',i);wMove(2,i);announce(document.activeElement===$('#panel h2')?l:`${n}. ${l}`)}
 function wUp(){if(JR.on)jExit();else if(RV.on)rvExit();else if(WD.find>=0||WD.lv>1)wMove(1);else if(WD.lv)wMove(0)}
 /* a part was chosen in the 3D or by its label */
 function onPart(i){if(!WD.lv)return;if(WD.find>=0)wAnswer(i);else if(!(sc&&sc.guess(i)))wPart(i)}
-function onBit(k){if(WD.lv<2)return;WD.bit=WD.bit===k?-1:k;if(sc)sc.lift(WD.bit);renderPanel()}
+function onBit(k){if(WD.lv<2)return;WD.bit=WD.bit===k?-1:k;if(sc)sc.lift(WD.bit);renderPanel();announce(WD.bit<0?'':ROOMS[STOPS[cur].id].p[WD.part][2][WD.bit][1])}
 /* find it: a question that is answered by clicking the right part */
 function wMark(){$$('#rlabs .lab').forEach(l=>l.classList.remove('yes','no'))}
-function wFind(k){Object.assign(WD,{lv:1,part:-1,bit:-1,find:k,right:false,msg:''});wMark();wSay('');wSync();renderPanel();focusOn($('#panel h2'))}
+function wFind(k){Object.assign(WD,{lv:1,part:-1,bit:-1,find:k,right:false,msg:''});wMark();if(sc)sc.stop();wSay('');wSync();renderPanel();focusOn($('#panel h2'))}
 function wAnswer(i){if(WD.right)return;const id=STOPS[cur].id,R=ROOMS[id],[,a]=R.q[WD.find],[n,l]=R.p[i];wMark();if(sc)sc.tag(i,i===a);
- if(i===a){WD.right=true;note(id,'ok',WD.find);WD.msg=`Yes, ${n}. ${l}`}else WD.msg=`That is ${n}. ${l} Try another part.`;renderPanel();if(WD.right)focusOn($('#panel [data-w=qnext]'))}
+ if(i===a){WD.right=true;note(id,'ok',WD.find);WD.msg=`Yes, ${n}. ${l}`}else WD.msg=`That is ${n}. ${l} Try another part.`;renderPanel();announce(WD.msg);if(WD.right)focusOn($('#panel [data-w=qnext]'))}
 function drawWorld(){const s=STOPS[cur],R=ROOMS[s.id],d=dived(s.id),pn=$('#panel'),nx=STOPS[cur+1],goOn=nx?`<button type="button" class="btn" data-w="next">Next room: ${esc(nx.short)}</button>`:'<button type="button" class="btn" data-w="top">Back to the whole app</button>';
  if(!WD.lv){const n=nextRoom(),all=STOPS.map(x=>roomPart(x.id)),any=all.some(x=>x>0);
   pn.innerHTML=`<h2>Your web app, taken apart</h2><p>Click any part to dive in. Behind each one is a room with a machine you can run.</p><p class="wpc"><b>${all.filter(x=>x===1).length}</b> of ${all.length} rooms finished</p><div class="mbar"><i style="width:${Math.round(all.reduce((a,b)=>a+b,0)/all.length*100)}%"></i></div>
   <div class="wbt">${n<0?'':`<button type="button" class="btn pri" data-w="go" data-n="${n}">${any?'Go on with':'Start with'} ${esc(STOPS[n].name)}</button>`}<button type="button" class="btn" data-w="trip">Watch a request travel</button></div>`;return}
  if(WD.find>=0){const last=WD.find===R.q.length-1;
-  pn.innerHTML=`<p class="kick">Find it · ${WD.find+1} of ${R.q.length}</p><h2>${esc(R.q[WD.find][0])}</h2><p class="wfb${WD.right?' yes':WD.msg?' no':''}" role="status">${esc(WD.msg||'Click the part in the model.')}</p>
+  pn.innerHTML=`<p class="kick">Find it · ${WD.find+1} of ${R.q.length}</p><h2>${esc(R.q[WD.find][0])}</h2><p class="wfb${WD.right?' yes':WD.msg?' no':''}">${esc(WD.msg||'Click the part in the model.')}</p>
   <div class="wbt">${WD.right?`<button type="button" class="btn pri" data-w="qnext">${last?'Finish':'Next question'}</button>`:''}<button type="button" class="btn ghost" data-w="stop">${WD.right&&last?'':'Stop asking'}</button></div>`;if(WD.right&&last)pn.querySelector('[data-w=stop]').remove();return}
  if(WD.lv>1){const p=R.p[WD.part],k=(WD.part+1)%R.p.length;
-  pn.innerHTML=`<h2>${esc(p[0])}</h2><p class="wlife">${esc(p[1])}</p><p class="cap" id="bitsT">In code. Press a piece to see what it means.</p><div class="bits" role="group" aria-labelledby="bitsT">${p[2].map(([t],i)=>`<button type="button" data-bit="${i}" aria-pressed="${i===WD.bit}">${esc(t)}</button>`).join('')}</div><p class="wmean" role="status">${WD.bit<0?'':esc(p[2][WD.bit][1])}</p>
+  pn.innerHTML=`<h2>${esc(p[0])}</h2><p class="wlife">${esc(p[1])}</p><p class="cap" id="bitsT">In code. Press a piece to see what it means.</p><div class="bits" role="group" aria-labelledby="bitsT">${p[2].map(([t],i)=>`<button type="button" data-bit="${i}" aria-pressed="${i===WD.bit}">${esc(t)}</button>`).join('')}</div><p class="wmean">${WD.bit<0?'':esc(p[2][WD.bit][1])}</p>
   <div class="wbt"><button type="button" class="btn pri" data-w="pnext" data-n="${k}">Next part: ${esc(R.p[k][0])}</button><button type="button" class="btn" data-w="up">Back to the room</button></div>`;return}
- const all=d.ok.length>=R.q.length;
+ const all=d.ok.length>=R.q.length,r=sc&&sc.made(s.id);
  pn.innerHTML=`<h2>${esc(s.name)}</h2><p>${esc(R.t)}</p><div class="wctl" id="wctl"></div><pre class="mini" id="wcode" hidden></pre>
  <p class="wdid">${d.seen.length} of ${R.p.length} parts opened · ${d.ok.length} of ${R.q.length} found</p>
- <div class="wbt"><button type="button" class="btn${all?'':' ink'}" data-w="find">${all?'Find it again':'Find it: '+R.q.length+' questions'}</button>${goOn}</div>`;
- const r=sc&&sc.made(s.id);if(r){drawCtl($('#wctl'),r.o.ctl);wCode(r.code)}else $('#wctl').innerHTML='<p class="cap">Loading the machine…</p>'}
+ <div class="wbt">${r?`<button type="button" class="btn${all?'':' ink'}" data-w="find">${all?'Find it again':'Find it: '+R.q.length+' questions'}</button>`:''}${goOn}</div>`;
+ if(r){drawCtl($('#wctl'),r.o.ctl);wCode(r.code)}else $('#wctl').innerHTML='<p class="cap">Loading the machine…</p>'}
 /* the controls of a room: a slider, a choice, a switch or a button */
 function drawCtl(box,list){list.forEach((c,n)=>{const id='wc'+n,e=document.createElement('div');c.sync=null;
  if(c.max!==undefined){e.className='wrow';e.innerHTML=`<label for="${id}">${esc(c.l)}</label><output for="${id}"></output><input type="range" id="${id}" min="${c.min}" max="${c.max}">`;const i=e.querySelector('input'),o=e.querySelector('output');c.sync=()=>{i.value=c.v;o.textContent=Math.round(c.v)+c.u};i.addEventListener('input',()=>{c.f(+i.value);o.textContent=i.value+c.u})}
- else if(c.s){e.className='wseg';e.setAttribute('role','group');e.setAttribute('aria-label',c.l);e.innerHTML=`<span>${esc(c.l)}</span>`+c.s.map(([v,t])=>`<button type="button" data-v="${esc(v)}">${esc(t)}</button>`).join('');c.sync=()=>e.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(c.v))));e.addEventListener('click',x=>{const b=x.target.closest('button');if(b){c.set(b.dataset.v);c.f(c.v)}})}
+ else if(c.s){e.className='wseg';e.setAttribute('role','group');e.setAttribute('aria-label',c.l);e.innerHTML=`<span>${esc(c.l)}</span>`+c.s.map(([v,t])=>`<button type="button" id="${id}-${esc(v)}" data-v="${esc(v)}">${esc(t)}</button>`).join('');c.sync=()=>e.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(c.v))));e.addEventListener('click',x=>{const b=x.target.closest('button');if(b){c.set(b.dataset.v);c.f(c.v)}})}
  else if(c.t){e.className='wsw';e.innerHTML=`<label><input type="checkbox" id="${id}"><span>${esc(c.t)}</span></label>`;const i=e.querySelector('input');c.sync=()=>{i.checked=c.v};i.addEventListener('change',()=>{c.v=i.checked;c.f(c.v)})}
  else{e.innerHTML=`<button type="button" class="btn act" id="${id}">${esc(c.b)}</button>`;e.firstChild.addEventListener('click',()=>c.f())}
  if(c.sync)c.sync();box.appendChild(e)})}
 /* Notes is the long page: lessons, pictures, playgrounds and quizzes. It is also what is left when 3D does not work. */
-function setWorld(on,keep){WD.on=on;document.documentElement.classList.toggle('world',on);if(keep){if(on)delete P.notes;else P.notes=true;save()}
+function setWorld(on,keep){WD.on=on;document.documentElement.classList.toggle('world',on);
+ /* a review and a journey belong to the whole model */
+ if(on&&(JR.on||RV.on))Object.assign(WD,{lv:0,part:-1,bit:-1,find:-1,msg:''});if(keep){if(on)delete P.notes;else P.notes=true;save()}
  if(!on){if(sc)sc.view(null);wSay('');scrollTo(0,0)}wSync();mark();if(!JR.on&&!RV.on)renderPanel()}
 function onWorld(e){const b=e.target.closest('[data-w],[data-bit]');if(!b)return false;if(b.dataset.bit){onBit(+b.dataset.bit);return true}
  const n=+b.dataset.n;({go:()=>dive(n),next:()=>dive(cur+1),top:()=>wMove(0),up:()=>wMove(1),stop:()=>wMove(1),find:()=>wFind(0),pnext:()=>wPart(n),trip:()=>{jGo(0,true);focusOn($('#panel h2'))},
@@ -3718,7 +3750,7 @@ function mark(){const h=WD.on&&!WD.lv?'':'#'+STOPS[cur].id;try{if(location.hash!
 
 /* ---------- navigation ---------- */
 function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i<0)return;if(WD.on)dive(i);else select(i)}
-function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur){$('#mkMsg').textContent='';GONE=[];announce(`${STOPS[i].name}. Stop ${i+1} of ${STOPS.length}.`)}cur=i;
+function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur){Object.assign(WD,{lv:Math.min(WD.lv,1),part:-1,bit:-1,find:-1,right:false,msg:''});wMark();$('#mkMsg').textContent='';GONE=[];announce(`${STOPS[i].name}. Stop ${i+1} of ${STOPS.length}.`)}cur=i;
  wSync();renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
  mark();
  /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
@@ -3735,7 +3767,7 @@ function swapP(p){const s=STOPS[cur],code=()=>JSON.stringify(P.code[s.id]),old=c
 function tally(p){const on=o=>Object.values(o).filter(Boolean).length;
  return[[Object.keys(p.srs).filter(id=>QIX[id]||p.mine.some(m=>m.id===id)).length,'question answered','questions answered'],[on(p.built),'project built','projects built'],[p.mine.length,'question of your own','questions of your own'],
   [Object.keys(p.code).length,'stop with your code','stops with your code'],[on(p.chk),'challenge solved','challenges solved'],[on(p.hero),'launch check ticked','launch checks ticked'],[p.pred.n,'picture predicted','pictures predicted'],
-  [Object.values(p.dive).reduce((n,d)=>n+d.seen.length,0),'3D part opened','3D parts opened']]
+  [Object.values(p.dive).reduce((n,d)=>n+d.seen.length,0),'3D part opened','3D parts opened'],[Object.values(p.dive).reduce((n,d)=>n+d.ok.length,0),'part found in 3D','parts found in 3D']]
   .filter(x=>x[0]>0).map(([n,one,many])=>`${n} ${n===1?one:many}`).join(', ')}
 const bkSay=t=>{$('#bkMsg').textContent=t};
 /* Some hosts show this page in a frame that cannot download by itself, and save files for it instead. */
@@ -3762,19 +3794,21 @@ function bkUse(){const p=BK;if(!p)return;bkAsk(null);if(JR.on)jExit();if(RV.on)r
 
 /* The 3D libraries download while the page is already in use. Lessons never wait for them. */
 function whenLibs(go){let done=false;const end=()=>{if(!done){done=true;go()}},check=()=>{if(window.THREE&&THREE.OrbitControls)end()};
- $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check();if(document.readyState==='complete')end()}
+ $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check();if(document.readyState==='complete')end();
+ /* a download that neither arrives nor fails: go on with the notes, and start the 3D whenever it comes */
+ setTimeout(()=>{if(!done)no3d('The 3D model is taking long to download. It starts by itself when it arrives.')},1e4)}
 const modelNote=t=>{const n=$('#nogl');n.hidden=!t;$('#zoom').hidden=$('#hint').hidden=!!t;if(t)n.firstElementChild.textContent=t+' Everything else works: use the row of stops below.'};
 /* Pausing stops what the model does by itself. It still follows the learner's own clicks and drags. */
 let paused=false;
 function setPaused(on){paused=on;if(sc)sc.still(on);const b=$('#mPause'),w=on?'Play':'Pause';
  b.setAttribute('aria-label',w+' the model');$('#mPause span').textContent=w;$('#mPause path').setAttribute('d',on?'M3 1l10 6-10 6z':'M2 1h3.5v12H2zM8.5 1H12v12H8.5z')}
 /* Without 3D the page opens on the notes, where everything else works. */
-function no3d(t){modelNote(t);$('#to3d').hidden=true;if(WD.on)setWorld(false)}
+function no3d(t){const a=document.activeElement;modelNote(t);$('#to3d').hidden=true;if(!WD.on)return;setWorld(false);if(a!==document.body&&!a.getClientRects().length)focusOn($('#panel h2'))}
 function startModel(){
  if(!window.THREE||!THREE.OrbitControls){no3d('The 3D model could not be downloaded. Check your connection, then reload the page.');return}
  try{sc=initScene()}catch(e){console.error(e);sc=null}
  if(!sc){no3d('The 3D model needs WebGL, which is turned off in this browser.');return}
- modelNote('');sc.still(paused);sc.mastery(masteryMap());
+ modelNote('');$('#to3d').hidden=false;sc.still(paused);sc.mastery(masteryMap());
  if(JR.on){const st=J[JR.k];sc.journey(true);sc.highlight(st.ids);sc.packet(st.pk)}
  else if(RV.on){const q=QBY(RV.q[RV.i]);if(q)sc.focus(q.s)}
  else{sc.focus(STOPS[cur].id);wSync();renderPanel()}}

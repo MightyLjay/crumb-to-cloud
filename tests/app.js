@@ -17,7 +17,7 @@ const SCRIPT = { contentType: 'text/javascript', headers: { 'access-control-allo
 // The page keeps its code in a private block. Tests that check content need to
 // read it, so this adds one line that shares the data before start-up.
 const ANCHOR = '/* ---------- navigation ---------- */';
-const HOOKS = 'window.__app={STOPS,ROOMS,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,getP:()=>P,getCur:()=>cur};';
+const HOOKS = 'window.__app={STOPS,ROOMS,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,getP:()=>P,getCur:()=>cur,getSc:()=>sc};';
 
 const START = 'else start(H&&H.data||{});';
 
@@ -33,7 +33,8 @@ function html({ hooks = false, slowStart = false } = {}) {
 }
 
 // options: hash, saved (what localStorage holds), hooks,
-//   model: true loads the 3D libraries; 'late' answers after 1.5 s, 'hang' never, 'changed' with altered code
+//   model: true loads the 3D libraries; 'late' answers after 1.5 s, 'hang' never, 'changed' with altered code,
+//     or a promise to wait for
 //   fonts: 'hang' never answers; otherwise the font host is unreachable
 //   slowStart: the page starts after everything has loaded, as a host that shows it in a frame may do
 //   world: true stays in the 3D world the page opens with; otherwise the test starts on the Notes
@@ -49,6 +50,7 @@ async function open(page, { hash = '', saved, hooks = false, model = false, font
     if (!model || !lib) return route.abort();
     if (model === 'hang') return;
     if (model === 'late') await new Promise(r => setTimeout(r, 1500));
+    if (model.then) await model;
     return route.fulfill({ ...SCRIPT, body: read(LIBS[lib]) + (model === 'changed' ? '\nwindow.changed = true;' : '') }).catch(() => {});
   });
   if (!webgl) await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
