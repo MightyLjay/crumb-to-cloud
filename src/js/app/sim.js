@@ -99,7 +99,7 @@ function waitsOf(s){
  return {n,avg:s.avg,p50:p(50),p95:p(95),p99:p(99),row:Array.from({length:100},(_,i)=>p(i<99?i+1:99.5))}; // the last one stands for the slowest 1 in 100
 }
 
-// Where a cache gets its copies from (null: nothing here says). New ones only come while one of these answers. Copies live for n.life seconds; without it, longer than anyone watches.
+// Where a cache gets its copies from (null: nothing here says). New ones only come while one of these answers. Copies live for n.life seconds; without it, longer than anyone watches. Build says it for each database (n.own).
 const sourceOf=(s,n)=>{if(n.src)return n.src.map(id=>s.N[id]);const l=n.outs.filter(e=>e.kind==='m').map(e=>e.b);return l.length?l:null};
 function tick(s,dt){
  s.t+=dt;
@@ -108,7 +108,17 @@ function tick(s,dt){
  for(const n of s.nodes){
   if(n.pending.length){const r=n.pending.filter(t=>t<=s.t).length;if(r){n.pending=n.pending.filter(t=>t>s.t);n.n=Math.min(16,n.n+r);log(`${n.name}: ${r} new instance${r>1?'s':''} ready, ${n.n} in total`)}}
   if(n.respawn.length){const r=n.respawn.filter(t=>t<=s.t).length;if(r){n.respawn=n.respawn.filter(t=>t>s.t);n.n+=r;log(`Kubernetes replaced the crashed pod in ${n.name}`)}}
-  if(n.hit0!=null&&!n.down){const from=sourceOf(s,n);n.dry=!!from&&from.every(b=>b.down||b.okP===0);n.warm=!n.dry?Math.min(1,n.warm+dt/25):n.life?Math.max(0,n.warm-dt/n.life):n.warm}
+  if(n.hit0!=null&&!n.down){
+   const mute=l=>l.every(b=>b.down||b.okP===0),next=(w,dry)=>!dry?Math.min(1,w+dt/25):n.fresh?0:n.life?Math.max(0,w-dt/n.life):w; // n.fresh: it was put there just now, so it has no copies yet
+   if(n.own){
+    // Several databases: when one of them breaks, only the copies of its own customers run out.
+    const of={};n.short=[];
+    if(n.per&&n.per.all===n.warm)for(const db in n.per.of)if(!n.own.some(([id])=>id===db))of[db]=next(n.per.of[db],true); // no server asks this one now
+    for(const [db,l] of n.own){const dry=mute(l.map(id=>s.N[id]));if(dry)n.short.push(db);of[db]=next(warmFor(n,db),dry)}
+    const all=n.own.length?n.own.map(([db])=>of[db]):Object.values(of);n.dry=n.short.length===n.own.length;n.warm=all.length?all.reduce((a,w)=>a+w,0)/all.length:next(n.warm,true);n.per={of,all:n.warm};
+   }else{const from=sourceOf(s,n);n.dry=!!from&&mute(from);n.warm=next(n.warm,n.dry)}
+   n.fresh=false;
+  }
  }
  let m=1;
  if(G.daily)m=.3+.7*(.5-.5*Math.cos(2*Math.PI*(clockH(s.t)-4)/24));

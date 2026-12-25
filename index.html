@@ -1580,7 +1580,7 @@ function shardFor(customer) {
   return r},
  judge:r=>{
   const ids=['A','B','C'],most=ids.reduce((a,b)=>r[a]>=r[b]?a:b),least=ids.reduce((a,b)=>r[a]<=r[b]?a:b);
-  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?r.raw?'Nobody got a shard. A customer is a name, such as “ana”, and you can’t count with a name. `hash(customer)` turns it into a number first.':r.big?'Nobody got a shard, because the number is too big, or not a whole one: there are only shards 0, 1 and 2. `%` brings it back.':r.nan?'Nobody got a shard, because what’s between the brackets isn’t a number. How long a list is, is its `length`.':r.text!=null?`Your line hands back the text “${r.text}”, not the shard itself. Take one out of the list: \`shards[…]\`.`:'Nobody got a shard. Hand one back with `return`: `shards[…]`, with 0, 1 or 2 between the brackets, and nothing after them.':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
+  return r.number?'You handed back a number, not a shard. Use the number to take one out of the list: `shards[…]`.':r.none===r.n?r.raw?'Nobody got a shard. A customer is a name, such as “ana”, and you can’t count with a name. `hash(customer)` turns it into a number first.':r.big?'Nobody got a shard, because the number is too big, or not a whole one: there are only shards 0, 1 and 2. `%` brings it back.':r.nan?'Nobody got a shard, because what’s between the brackets isn’t a number. `hash(customer)` gives you one, and how long a list is, is its `length`.':r.text!=null?`Your line hands back the text “${r.text}”, not the shard itself. Take one out of the list: \`shards[…]\`.`:'Nobody got a shard. Hand one back with `return`: `shards[…]`, with 0, 1 or 2 between the brackets, and nothing after them.':r.none&&!r.A&&r.B&&r.C?'Nobody ended up in shard A, and many customers got no shard at all. The first shard in the list is number 0, so you’re one place too far.':r.none?'Many customers got no shard. The number between the brackets must end up as 0, 1 or 2, because there are three shards. “ana” starts as 304, and `% shards.length` brings that back.'
    :r.moved?`The first time, “${r.who}” went to shard ${r.from}, and the second time to shard ${r.to}. Now nobody can find those orders. Use \`hash(customer)\`.`
    :r[most]>.55*r.n?`${r[most]===r.n?'All':'Most'} customers ended up in shard ${most}, and it can’t take that many. Let \`hash(customer)\` spread them out.`:r[least]<.15*r.n?`Shard ${least} stays almost empty, so the others do its work.`:''},
  show:(s,r)=>{const {app}=s.N,ok=r.n-r.none;app.split={a:share(r.A,ok),b:share(r.B,ok),c:share(r.C,ok)};app.fail=Math.min(1,(r.none+r.moved)/r.n);app.note=r.none?'no shard':r.moved?'orders not found':'';
@@ -1645,7 +1645,7 @@ app.get('/cart', async (req, res) => {
   :r.text&&!r.mixed?`For a stranger, \`sessions\` answers \`${r.text}\`: nobody. Your line turns that into the word “${r.text}”, and a word counts as something, so the stranger gets past the check. Keep the answer as it is.`
   :typeof r.who==='string'?'The long number in the cookie isn’t the customer’s number. Look it up in `sessions` first.'
   :r.open?'A stranger who isn’t logged in got a cart too. Only trust what `sessions` says about the cookie.'
-  :r.mixed?('Ana got someone else’s cart. A visitor can write anything in the address, so only trust the cookie.')
+  :r.mixed?typeof r.who==='boolean'?'Your line only says whether somebody is logged in (`true`), and not who. Then Ana can’t get her own cart. Keep what `sessions` answers as it is.':'Ana got someone else’s cart. A visitor can write anything in the address, so only trust the cookie.'
   :!r.out?'':r.wrote?'`sessions.set` writes something down. To look something up, it’s `sessions.get`.':!r.asked?'Your line never asks the store, so Ana is sent back to the login page. Look the cookie up with `sessions.get(…)`.'
   :r.hit?'The store gave the right answer, just the number 7, but your line does something else with it. Ana is sent back to the login page.':'Ana has just logged in, and she’s still sent back to the login page. Which cookie do you look up?',
  show:(s,r)=>{const bad=Math.max(r.out+r.mixed+r.open+(r.promise?3:0),r.silent)/7;for(const i of ['a','b','c']){const n=s.N[i];n.fail=Math.min(1,bad);n.note=!bad?'':r.silent?'no answer':r.open||r.promise?'lets anyone in':r.out?'“who are you?”':'wrong cart'}}},
@@ -1667,12 +1667,12 @@ async function ordersOf(customer) {
   const cols=['id','customer_id','item','price','created_at'],idx=[],r={read:0,made:0};
   const no=m=>{throw Object.assign(new Error(m),{sql:true})},kept=new Set('all analyse analyze and any array as asc asymmetric authorization binary both case cast check collate collation column concurrently constraint create cross current_date current_role current_time current_timestamp current_user default deferrable desc distinct do else end except false fetch for foreign freeze from full grant group having ilike in initially inner intersect into is isnull join lateral leading left like limit localtime localtimestamp natural not notnull null offset on only or order outer overlaps placing primary references returning right select session_user similar some symmetric table tablesample then to trailing true union unique user using variadic verbose when where window with'.split(' ')),
    // A name in double quotes counts letter by letter. Without them capitals don’t matter, but some words are taken, and a name can’t start with a digit.
-   clean=x=>x.split(/("[^"]*")/).map((p,i)=>i%2?p.slice(1,-1):p.toLowerCase()).join('').trim(),name=x=>{if(!/^"/.test(x)&&(/^\d/.test(x)||kept.has(x.toLowerCase())))no(`syntax error at “${x}”. ${/^\d/.test(x)?'A name can’t start with a digit':'That word means something in SQL already, so choose another name'}`);return clean(x)},bare=x=>{let y=x;while(/^\([^()]*\)$/.test(y))y=y.slice(1,-1).trim();return /^\w+$/.test(y)&&!/^\d/.test(y)?y:x}; // “((customer_id))” is just the column
+   clean=x=>x.split(/("[^"]*")/).map((p,i)=>i%2?p.slice(1,-1):p.toLowerCase()).join('').trim(),name=(x,tbl)=>{if(!/^"/.test(x)&&(/^\d/.test(x)||kept.has(x.toLowerCase())))no(`syntax error at “${x}”. ${/^\d/.test(x)?'A name can’t start with a digit':`That word means something in SQL already${tbl?', and the table is called `orders`':', so choose another name'}`}`);return clean(x)},bare=x=>{let y=x;while(/^\([^()]*\)$/.test(y))y=y.slice(1,-1).trim();return /^\w+$/.test(y)&&!/^\d/.test(y)?y:x}; // “((customer_id))” is just the column
   const query=async(q,p)=>{
    const t=String(q&&q.text||q).replace(/\/\*[^]*?\*\/|--.*/g,' ').trim().replace(/[\s;]+$/,'').replace(/\s+/g,' ');
    const c=/^create (unique )?index (?:concurrently )?(if not exists )?(?:(?!on )("[^"]+"|[\p{L}\d_][\p{L}\d_$]*) )?on (?:only )?((?:public\.)?(?:"[^"]+"|\w+)) ?(?:using (\w+) ?)?\(((?:[^()]|\([^()]*\))+)\)(?: include ?\([^()]+\))?(?: with ?\([^()]+\))?(?: where (.+))?$/iu.exec(t);
    if(c){
-    if(c[3])name(c[3]);const table=name(c[4].replace(/^public\./i,'')),how=(c[5]||'btree').toLowerCase(),list=c[6].split(/,(?![^(]*\))/).map(x=>bare(clean(x).replace(/( asc| desc)?( nulls (first|last))?$/,'').replace(/ \w+_ops$/,'')));
+    if(c[3])name(c[3]);const table=name(c[4].replace(/^public\./i,''),true),how=(c[5]||'btree').toLowerCase(),list=c[6].split(/,(?![^(]*\))/).map(x=>bare(clean(x).replace(/( asc| desc)?( nulls (first|last))?$/,'').replace(/ \w+_ops$/,'')));
     if(c[2]&&!c[3])no('after `IF NOT EXISTS` it needs a name for the index');if(!['btree','hash','brin'].includes(how))no(`access method “${how}” doesn’t work for this column`);if(table!=='orders')no(`relation “${table}” does not exist`);
     for(const x of list){if(/^'/.test(x))no(`${x} in single quotes is text, not a column. Leave those quotes out`);if(!/^([a-z_]\w*|\w+ ?\(.*\)|\(.*\))$/i.test(x))no(`syntax error at “${x||')'}”`);if(/^\w+$/.test(x)&&!cols.includes(x))no(`column “${x}” does not exist`)}
     if(how==='hash'&&list.length>1)no('access method “hash” takes only one column');
@@ -1708,8 +1708,8 @@ app.use(limit); // in front of everything else`,
  hints:['It starts with a question: `if (hits > …)`.','`res.sendStatus(…)` sends an answer with only a number. Put `return` in front of it, or the code carries on to `next()`.','Fill in the gaps: `if (hits > ___) return res.sendStatus(___);`'],
  win:'The script gets a 429, and your visitors get their pages.||The browser played two minutes: six normal visitors, one in a hurry, and a script that asked 1,500 times a minute.',
  test:async(w,make)=>{
-  const s=w.server(),store=new Map(),r={v:0,no:0,script:0,work:0,said:0,both:0,silent:0,early:0,late:0},cache={
-   incr:async k=>{const x=store.get(k),c=x&&x.until>w.now()?x:{n:0,until:Infinity};c.n++;store.set(k,c);return c.n},expire:async(k,sec)=>{const x=store.get(k);if(x)x.until=w.now()+sec*1000;return 1}};
+  const s=w.server(),store=new Map(),r={v:0,no:0,script:0,work:0,said:0,both:0,silent:0,early:0,late:0,counts:0},cache={
+   incr:async k=>{r.counts++;const x=store.get(k),c=x&&x.until>w.now()?x:{n:0,until:Infinity};c.n++;store.set(k,c);return c.n},expire:async(k,sec)=>{const x=store.get(k);if(x)x.until=w.now()+sec*1000;return 1}};
   let who='',got=false;make({app:s.app,cache});s.app.get('/products',(req,res)=>{got=true;if(who==='script')r.work++;res.json([])});
   const plan=[];const add=(name,ip,perMin)=>{for(let i=0;i<2*perMin;i++)plan.push([(i+.5)*6e4/perMin,name,ip])};
   for(let i=1;i<=6;i++)add('v','203.0.113.'+i,12);add('v','203.0.113.7',60);add('script','198.51.100.9',1500);plan.sort((a,b)=>a[0]-b[0]);
@@ -1718,7 +1718,7 @@ app.use(limit); // in front of everything else`,
    const no=!got||a.status>=400,second=at>=6e4;if(name==='v'){if(no)r.no++}else if(a.none)r.silent++;else if(no){r.said++;r.status=a.status||200;if(got)r.both++}else r[second?'late':'early']++;
   }
   return r},
- judge:r=>r.no>.02*r.v?(r.no>.98*r.v&&r.work>0?'Your customers are refused, and the script gets in. Turn the question around: *more* than 100.':r.no>.98*r.v?'Now nobody gets in, not even your customers.':r.work>r.script/2?`${r.no} of ${r.v} requests from real visitors were refused, and most of the script’s got in. Who should be stopped: people with many hits, or with few?`:`The script is stopped, but so are ${r.no} of ${r.v} requests from real visitors. Your limit is too low: someone in a hurry can ask 60 times a minute.`)
+ judge:r=>r.no>.02*r.v?(r.no>.98*r.v&&r.said+r.silent>.98*r.script?`Now ${r.work>0&&!r.both?'hardly anybody':'nobody'} gets in, not even your customers. Ask a question first: only someone with more than 100 \`hits\` should be stopped.`:r.no>.98*r.v?'Your customers are refused, and the script gets in. Turn the question around: *more* than 100.':r.counts>r.v+r.script?`Your line counts every request a second time, so ${r.no} of ${r.v} requests from real visitors were refused as well. The number is there already: it’s in \`hits\`.`:r.work>r.script/2?`${r.no} of ${r.v} requests from real visitors were refused, and most of the script’s got in. Who should be stopped: people with many hits, or with few?`:`The script is stopped, but so are ${r.no} of ${r.v} requests from real visitors. Your limit is too low: someone in a hurry can ask 60 times a minute.`)
   :r.silent?'The script is stopped, but it never gets an answer, and its connections stay open. Say no clearly: `res.sendStatus(429)`.'
   :r.both?'You say no, and then the code carries on to `next()` and does the work anyway. `return` makes it stop there.'
   :r.work>=r.script?'The script still gets everything it asks for.':r.work>r.script/2?`You refuse only ${fmt(r.said)} of the script’s ${fmt(r.script)} requests, and the rest still get in. Stop *everything* above 100.`
@@ -1741,11 +1741,15 @@ function unread(line,ex){
 function explain(x,ex,line=''){
  if(x.blocked)return 'This browser doesn’t let the page run your line, so it can’t be checked here. Try another browser.';
  if(x.endless)return 'Your line never finishes, so the server hangs and nobody gets an answer. Is something repeating forever?';
- if(x.syntax)return /await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${quoted(x.syntax)}. Choose the one the next line needs.`:`JavaScript can’t read this line. ${unread(line,ex)} The browser says: “${quoted(x.syntax)}”.`;
+ if(x.syntax)return /,\s*$/.test(line)&&!/\{\n *¤/.test(ex.code)?'Your line ends with a comma, so JavaScript reads the next line as a part of it. End it with a semicolon.':/await is only valid/.test(x.syntax)?'`await` only works inside an `async` function, and this one isn’t.':/already been declared|redeclaration|duplicate variable/i.test(x.syntax)?`That name is already taken: ${quoted(x.syntax)}. Choose the one the next line needs.`:`JavaScript can’t read this line. ${unread(line,ex)} The browser says: “${quoted(x.syntax)}”.`;
  if(/call stack|recursion/.test(x.err.message))return 'Your line calls the function it’s in, so that starts again, and again, without end.';
  const m=x.err.message,a=/(\S+) is not defined|find variable: (\S+)/.exec(m),b=/([\w$.]+) is not a function/.exec(m),c=/reading '(.+?)'|evaluating '.*?\.?(\w+)'/.exec(m);
- if(a){const n=a[1]||a[2];return n===ex.makes?`The next lines need something called \`${n}\`, and your line doesn’t make it. Start with \`const ${n} = …\`.`:`There’s nothing called \`${n}\` here. Check the spelling: capital letters count too.`}
- if(b){const n=b[1].replace(/^\.+/,'');return `There’s no \`${n}\` to call. Check the spelling.${/^(res|req|app)\./.test(n)?' (The Express in this page is a small one: it only knows the most common words.)':''}`}
+ if(a){const n=a[1]||a[2];return n===ex.makes?`The next lines need something called \`${n}\`, and your line doesn’t make it. Start with \`const ${n} = …\`.`:/^[A-Z]{3,}$/.test(n)||new RegExp('[\'"]'+n.replace(/\$/g,'\\$')+'\\b').test(ex.code+ex.hints)?`There’s nothing called \`${n}\` here. Check the spelling, or put quotes around it if you mean the word itself: \`'${n}'\`.`:`There’s nothing called \`${n}\` here. Check the spelling: capital letters count too.`}
+ if(/constant variable|assignment to const|readonly property/i.test(m))return '`=` gives a name a new value, and this name can’t change. To keep something, choose a new name. To compare two things, use `===`.';
+ if(b){const n=b[1].replace(/^\.+/,''),text=ex.code+ex.hints.join(' ');
+  if(/^\w+$/.test(n)&&text.includes(n+'['))return `\`${n}\` is a list, and round brackets don’t work on it. Square ones take one thing out: \`${n}[…]\`.`;
+  if(/^\w+$/.test(n)&&new RegExp(`(^|[^.\\w])${n}\\.`).test(text))return `\`${n}\` itself can’t be called. What it should do comes first, after a dot: \`${n}.…(…)\`.`;
+  return `There’s no \`${n}\` to call. Check the spelling.${/^(res|req|app)\./.test(n)?' (The Express in this page is a small one: it only knows the most common words.)':''}`}
  if(c)return `Your line asks for \`.${c[1]||c[2]}\` of something that is empty. The program stopped there.`;
  return `The program stopped with an error: “${quoted(m)}”.`;
 }
@@ -1811,6 +1815,8 @@ function readDesign(o){
 const linked=(d,a,b)=>d.links.some(l=>l[0]===a&&l[1]===b);
 // What visitors ask for: photos, pages (which read from the database) and orders (which write to it, and send an email).
 const MIX={photo:.5,read:.4,order:.1},TAKEOVER=3; // seconds before a replica takes over from a broken database
+// How full a cache is with the copies of one database. n.per keeps that apart, for as long as nothing else changed n.warm.
+const warmFor=(n,db)=>n.per&&n.per.all===n.warm&&n.per.of[db]!=null?n.per.of[db]:n.warm;
 const typeIn=(d,id)=>(d.parts.find(p=>p.id===id)||{}).t;
 const low=x=>x.replace(/^(?!CDN)./,c=>c.toLowerCase()); // a name in the middle of a sentence
 const nameIn=(d,p)=>{const own=(KIT[p.t].more||{}).label||EASY[p.t].label,like=d.parts.filter(q=>q.t===p.t);return like.length>1?`${own} ${like.indexOf(p)+1}`:own};
@@ -1858,7 +1864,9 @@ function route(s,dt){
  // The replica that takes over from a broken database: the one that most servers can reach.
  const reach=r=>r.ins.filter(e=>is(e.a,'app')).length,lead=db=>off[db.id]>TAKEOVER?db.outs.map(e=>e.b).filter(r=>!r.down&&has(r,db)).sort((a,b)=>reach(b)-reach(a))[0]||null:null;
  // The copies in a cache last a minute, as in lesson 3, and new ones only come while its servers can ask a database.
- for(const n of s.nodes)if(is(n,'cache')){n.life=60;n.src=n.ins.length?[...new Set(n.ins.flatMap(e=>e.a.down?[]:e.a.outs.map(x=>x.b)).filter(b=>is(b,'db')||is(b,'replica')&&filled(b)).map(b=>b.id))]:null;if(all&&n.src&&!n.src.length)n.warm=0}else if(is(n,'cdn'))n.src=n.outs.map(e=>e.b.id);
+ // n.own: whose customers it keeps copies of, and which parts can still make new ones: [[database, [parts]]].
+ const owners=n=>{const apps=n.ins.map(e=>e.a).filter(a=>!a.down),m=new Map();for(const b of apps.flatMap(a=>a.outs.map(e=>e.b))){for(const db of is(b,'db')?[b]:is(b,'replica')?b.ins.map(e=>e.a).filter(a=>is(a,'db')&&has(b,a)):[])m.set(db.id,(m.get(db.id)||new Set()).add(b.id))}return [...m].map(([id,l])=>[id,[...l]])};
+ for(const n of s.nodes)if(is(n,'cache')){n.life=60;n.own=n.ins.length?owners(n):null;if(all&&n.own&&!n.own.length)n.warm=0}else if(is(n,'cdn')){const list=['lb','app'].flatMap(t=>n.outs.map(e=>e.b).filter(b=>is(b,t))),to=list.find(b=>!b.down)||list[0];n.src=to?[to.id]:[]} // the one part it asks, as in door()
 
  for(const n of s.topo){
   const t=T.get(n),tot=t.photo+t.read+t.order+t.copy+t.mail,kept=n.down?n.bypass?1:0:n.capT>0&&n.in>0?Math.min(1,n.capT/n.in):1;
@@ -1875,11 +1883,11 @@ function route(s,dt){
   else if(is(n,'app')){
    // What comes in through a load balancer is shared out. What comes in directly lands on one server.
    if(n.n>1&&n.direct>0){n.capMul=tot/(n.n*n.direct+tot-n.direct);n.flag=true;const all=n.direct>tot*.999;n.note=all?`only 1 of ${n.n} works`:'uneven';n.say=all?`Only 1 of ${n.n} works, because visitors know one address.`:'Some visitors come in past the load balancer, and they all land on the same server.'}
-   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down),homes=dbs.length?dbs.map(e=>e.b):[...new Set(reps.flatMap(e=>e.b.ins.map(x=>x.a).filter(a=>is(a,'db')&&has(e.b,a))))];let reads=t.read,safe=0;
-   if(caches.length){spread(caches,'read',t.read);reads=caches.reduce((a,e)=>a+t.read*e.b.n/caches.length*(e.b.down?1:1-e.b.hit*e.b.warm),0)}
+   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down),homes=dbs.length?dbs.map(e=>e.b):[...new Set(reps.flatMap(e=>e.b.ins.map(x=>x.a).filter(a=>is(a,'db')&&has(e.b,a))))];let safe=0;const left=db=>caches.length?caches.reduce((a,e)=>a+t.read*e.b.n/caches.length*(e.b.down?1:1-e.b.hit*warmFor(e.b,db.id)),0):t.read;
+   if(caches.length)spread(caches,'read',t.read);
    // Each database has its own customers, and a replica only knows those of the databases it copies.
-   for(const db of homes){const own=reps.filter(e=>has(e.b,db)&&joins(db,e.b));spread(own.length?own:dbs.filter(e=>e.b===db),'read',reads/homes.length)}
-   if(!homes.length){lost+=reads;n.miss='nodata'}
+   for(const db of homes){const own=reps.filter(e=>has(e.b,db)&&joins(db,e.b));spread(own.length?own:dbs.filter(e=>e.b===db),'read',left(db)/homes.length)}
+   if(!homes.length){lost+=left({});n.miss='nodata'}
    for(const e of dbs){const to=e.b.down&&lead(e.b),alt=to&&n.outs.find(x=>x.b===to)||e;send(alt,'order',t.order/dbs.length);if(!alt.b.down)safe+=(1-(alt.b.pF||0))/dbs.length}
    if(!dbs.length){lost+=t.order;n.miss=homes.length?'readonly':'nodata'}
    const q=outs('queue'),m=outs('notify'),mail=t.order*safe;if(q.length)spread(works(q),'mail',mail);else if(m.length)spread(works(m),'mail',mail); // no email for an order that wasn’t saved
@@ -3728,7 +3736,7 @@ function waitsOf(s){
  return {n,avg:s.avg,p50:p(50),p95:p(95),p99:p(99),row:Array.from({length:100},(_,i)=>p(i<99?i+1:99.5))}; // the last one stands for the slowest 1 in 100
 }
 
-// Where a cache gets its copies from (null: nothing here says). New ones only come while one of these answers. Copies live for n.life seconds; without it, longer than anyone watches.
+// Where a cache gets its copies from (null: nothing here says). New ones only come while one of these answers. Copies live for n.life seconds; without it, longer than anyone watches. Build says it for each database (n.own).
 const sourceOf=(s,n)=>{if(n.src)return n.src.map(id=>s.N[id]);const l=n.outs.filter(e=>e.kind==='m').map(e=>e.b);return l.length?l:null};
 function tick(s,dt){
  s.t+=dt;
@@ -3737,7 +3745,17 @@ function tick(s,dt){
  for(const n of s.nodes){
   if(n.pending.length){const r=n.pending.filter(t=>t<=s.t).length;if(r){n.pending=n.pending.filter(t=>t>s.t);n.n=Math.min(16,n.n+r);log(`${n.name}: ${r} new instance${r>1?'s':''} ready, ${n.n} in total`)}}
   if(n.respawn.length){const r=n.respawn.filter(t=>t<=s.t).length;if(r){n.respawn=n.respawn.filter(t=>t>s.t);n.n+=r;log(`Kubernetes replaced the crashed pod in ${n.name}`)}}
-  if(n.hit0!=null&&!n.down){const from=sourceOf(s,n);n.dry=!!from&&from.every(b=>b.down||b.okP===0);n.warm=!n.dry?Math.min(1,n.warm+dt/25):n.life?Math.max(0,n.warm-dt/n.life):n.warm}
+  if(n.hit0!=null&&!n.down){
+   const mute=l=>l.every(b=>b.down||b.okP===0),next=(w,dry)=>!dry?Math.min(1,w+dt/25):n.fresh?0:n.life?Math.max(0,w-dt/n.life):w; // n.fresh: it was put there just now, so it has no copies yet
+   if(n.own){
+    // Several databases: when one of them breaks, only the copies of its own customers run out.
+    const of={};n.short=[];
+    if(n.per&&n.per.all===n.warm)for(const db in n.per.of)if(!n.own.some(([id])=>id===db))of[db]=next(n.per.of[db],true); // no server asks this one now
+    for(const [db,l] of n.own){const dry=mute(l.map(id=>s.N[id]));if(dry)n.short.push(db);of[db]=next(warmFor(n,db),dry)}
+    const all=n.own.length?n.own.map(([db])=>of[db]):Object.values(of);n.dry=n.short.length===n.own.length;n.warm=all.length?all.reduce((a,w)=>a+w,0)/all.length:next(n.warm,true);n.per={of,all:n.warm};
+   }else{const from=sourceOf(s,n);n.dry=!!from&&mute(from);n.warm=next(n.warm,n.dry)}
+   n.fresh=false;
+  }
  }
  let m=1;
  if(G.daily)m=.3+.7*(.5-.5*Math.cos(2*Math.PI*(clockH(s.t)-4)/24));
@@ -4227,7 +4245,7 @@ function updPanel(){
  if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
  if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
- if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.dry&&(n.life||n.warm<1)?n.hit*n.warm<.005?'. It’s empty, and no new copies come in':n.life?'. Its copies run out one by one, and no new ones come in':', and no new copies come in':n.warm<1?' (warming up)':''}.`);
+ if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.dry&&(n.life||n.warm<1)?n.hit*n.warm<.005?'. It’s empty, and no new copies come in':n.life?'. Its copies run out one by one, and no new ones come in':', and no new copies come in':n.short&&n.short.length&&n.life?(x=>n.short.some(id=>warmFor(n,id)>.005)?`. Its copies from ${x} run out one by one, and no new ones come in`:`. It has no copies from ${x} left, and no new ones come in`)(n.short.map(id=>low(cur.N[id].name)).join(' and ')):n.warm<1?' (warming up)':''}.`);
  if(n.q&&n.bl>1){
   const idle=n.outs.filter(e=>e.bl>1&&capOf(e.b)<=0).map(e=>e.b),on=idle.map(stuckOn).find(Boolean);
   t.push(`${fmt(n.bl)} messages waiting${on?`, because ${down(on)}`:!idle.length?'':idle.length===n.outs.length?', and nobody is picking them up':`, and ${plainly(idle[0])} can’t pick them up`}.`);
@@ -4429,7 +4447,7 @@ function goLesson(i,st=0,step=0,was=null){
  const k=was?was.k:same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
  const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- if(cur&&!ls)hush();leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ if(cur&&!(same&&ls.kind===kind))hush();leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){readDone();doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
  listLessons();setMode();stack=[];
  if(!live){quiet();buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr)setTraffic(tr);renderChips()}
@@ -4459,7 +4477,7 @@ function setKnob(id,v){
 const hand={get s(){return cur},get k(){return ls.k},set:setKnob,tr:v=>setTraffic(v),look:t=>lookUp(t),
  down:(id,v=true)=>{const n=cur.N[id];if(!n||n.down===v)return;n.down=v;if(!v&&n.hit0!=null)n.warm=0}};
 // Nothing broken, and the usual visitors. A task's text describes what happens from there, whatever you tried before. Your own shop in lesson 9 keeps its visitors.
-function lineUp(own){if(!own)setTraffic(cur.def.traffic);cur.f.away={};for(const n of cur.nodes){n.down=false;n.warm=1}}
+function lineUp(own){hush();if(!own)setTraffic(cur.def.traffic);cur.f.away={};for(const n of cur.nodes){n.down=false;n.warm=1}}
 function lookUp(text){
  const t=text.trim().toLowerCase().slice(0,20);if(!t)return;const n=ls.k.n,h=hashOf(t),i=h%n,id='abcd'[i];
  ls.asked.add(n);ls.found=[...ls.found,`${t}: ${h} % ${n} shards = ${i}, so shard ${id.toUpperCase()}`].slice(-3);ls.name=t;
@@ -4671,12 +4689,12 @@ function rebuild(tr){
  const old=cur,same=old&&old.floor===floorOf(bd.d),c=chal(),s=buildSim({...sceneOf(bd.d),kit:c.kit},c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
  if(old){
   Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t});keepWaits(s,old);if(same)s.f={off:{...old.f.off},got:copyOf(old.f.got||{})};
-  for(const n of s.nodes){const o=same&&old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
+  for(const n of s.nodes){const o=same&&old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,per:o.per,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
  }else if(tr)s.traffic=tr;
  s.floor=floorOf(bd.d);cur=s;if(sel&&!s.N[sel])sel=null;bd.link=null;if(bd.edge&&!linked(bd.d,...bd.edge))bd.edge=null;
- buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;tick(s,.001);
- for(const n of s.nodes)if(n.dry&&!(same&&old.N[n.id]&&old.N[n.id].in>0))n.warm=0; // a new cache that nobody can fill is empty
-syncSlider();fresh=true;renderPanel();
+ buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;
+ for(const n of s.nodes)n.fresh=!(same&&old.N[n.id]&&old.N[n.id].in>0); // a new cache that nobody can fill is empty
+ tick(s,.001);syncSlider();fresh=true;renderPanel();
  if(old&&Object.keys(s.def.yard).some(k=>s.def.yard[k]!==old.def.yard[k])&&!moved)fit(450);
  if(held)s.N[sel||'u'].v.el.focus({preventScroll:true});
 }
@@ -4693,7 +4711,7 @@ function addPart(t){
  const d=copyOf(bd.d),K=KIT[t];if(d.parts.length>=BOARD.max){log(`The floor is full: ${BOARD.max} parts is the most.`);return}
  const at=spotFor(d,K.x,K.z||0,null,5)||spotFor(d,K.x,K.z||0); // some room around it, if there is any
  if(!at){log('There’s no room left. Move or delete a part first.');return}
- const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;const got=cur.f.got||{};delete got[p.id];for(const k in got)delete got[k][p.id]; // a number may come back, but a new replica starts empty, and nobody has copies of a new database
+ const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;const got=cur.f.got||{};delete got[p.id];for(const k in got)delete got[k][p.id];for(const n of cur.nodes)if(n.per)delete n.per.of[p.id]; // a number may come back, but a new replica starts empty, and nobody has copies of a new database
  bd.edge=null;change(d);$('panel').scrollTop=0;
 }
 function removePart(id){

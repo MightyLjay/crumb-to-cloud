@@ -65,6 +65,12 @@ await Promise.all([
     await upset(); await pg.selectOption('#sc', 'chat'); await pg.waitForTimeout(500); if (!/ false false Speed 1×$/.test(await look())) no('reset', `the next system starts with ${await look()}`);
     step('Reset');
   })(),
+  (async () => { // “Server B failed” is gone once it's repaired, and when you go to another lesson
+    const { pg } = await open(DESK, '#lesson-2-change', 'messages', null, url), said = () => pg.evaluate(() => document.getElementById('log').textContent), tap = () => pg.click('[data-do="run"]:not([disabled])');
+    const breakB = async () => { await pg.evaluate(() => window.lab.pick('b')); await pg.click('[data-act="fail"]'); if (!/Server B failed/.test(await said())) no('messages', `after breaking server B: “${await said()}”`); };
+    await breakB(); await pg.evaluate(() => window.lab.tasks.go(2, 'try')); if (await said()) no('messages', `the next lesson opens with “${await said()}”`);
+    await pg.evaluate(() => window.lab.tasks.go(1, 'change')); await breakB(); await pg.evaluate(() => window.lab.pick(null)); await tap(); await pg.waitForTimeout(200); if (await said()) no('messages', `everything is repaired first, and it still says “${await said()}”`); step('messages about what’s over');
+  })(),
   (async () => { // Two tabs add to each other's work
     const { ctx, pg: a } = await open(DESK, '#lesson-3-write', 'tab A', null, url), { pg: b } = await open(DESK, '#lesson-8-write', 'tab B', ctx, url), kept = () => a.evaluate(() => [localStorage.getItem('sal-write'), localStorage.getItem('sal-done')].join(' '));
     await a.fill('#wl', 'await cache.set(id, product, { ttl: 60 });'); await a.click('[data-p="recap"]'); await a.waitForTimeout(300); if (!/✓ 3\./.test(await b.textContent('#ls'))) no('tabs', 'the other tab doesn’t show a finished lesson');

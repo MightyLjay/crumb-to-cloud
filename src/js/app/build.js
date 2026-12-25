@@ -50,12 +50,12 @@ function rebuild(tr){
  const old=cur,same=old&&old.floor===floorOf(bd.d),c=chal(),s=buildSim({...sceneOf(bd.d),kit:c.kit},c.traffic),was=moved,held=document.activeElement&&document.activeElement.classList.contains('nl');
  if(old){
   Object.assign(s,{traffic:old.test?c.traffic:old.traffic,hist:old.hist,t:old.t});keepWaits(s,old);if(same)s.f={off:{...old.f.off},got:copyOf(old.f.got||{})};
-  for(const n of s.nodes){const o=same&&old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
+  for(const n of s.nodes){const o=same&&old.N[n.id];if(!o||o.d.t!==n.d.t)continue;Object.assign(n,{down:o.down&&!(old.test&&old.test.broke===n.id),warm:o.warm,per:o.per,util:o.util,in:o.in});for(const e of n.outs){const x=o.outs.find(x=>x.b.id===e.b.id);if(x)e.bl=x.bl}}
  }else if(tr)s.traffic=tr;
  s.floor=floorOf(bd.d);cur=s;if(sel&&!s.N[sel])sel=null;bd.link=null;if(bd.edge&&!linked(bd.d,...bd.edge))bd.edge=null;
- buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;tick(s,.001);
- for(const n of s.nodes)if(n.dry&&!(same&&old.N[n.id]&&old.N[n.id].in>0))n.warm=0; // a new cache that nobody can fill is empty
-syncSlider();fresh=true;renderPanel();
+ buildScene(s,old&&new Set(old.nodes.map(n=>n.id)));moved=was;
+ for(const n of s.nodes)n.fresh=!(same&&old.N[n.id]&&old.N[n.id].in>0); // a new cache that nobody can fill is empty
+ tick(s,.001);syncSlider();fresh=true;renderPanel();
  if(old&&Object.keys(s.def.yard).some(k=>s.def.yard[k]!==old.def.yard[k])&&!moved)fit(450);
  if(held)s.N[sel||'u'].v.el.focus({preventScroll:true});
 }
@@ -72,7 +72,7 @@ function addPart(t){
  const d=copyOf(bd.d),K=KIT[t];if(d.parts.length>=BOARD.max){log(`The floor is full: ${BOARD.max} parts is the most.`);return}
  const at=spotFor(d,K.x,K.z||0,null,5)||spotFor(d,K.x,K.z||0); // some room around it, if there is any
  if(!at){log('There’s no room left. Move or delete a part first.');return}
- const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;const got=cur.f.got||{};delete got[p.id];for(const k in got)delete got[k][p.id]; // a number may come back, but a new replica starts empty, and nobody has copies of a new database
+ const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;const got=cur.f.got||{};delete got[p.id];for(const k in got)delete got[k][p.id];for(const n of cur.nodes)if(n.per)delete n.per.of[p.id]; // a number may come back, but a new replica starts empty, and nobody has copies of a new database
  bd.edge=null;change(d);$('panel').scrollTop=0;
 }
 function removePart(id){

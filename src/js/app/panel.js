@@ -86,7 +86,7 @@ function updPanel(){
  if(full>1&&!why)t.push(`Overloaded: dropping ${fmt(full)} requests/s.`);
  if(bad>1&&!why&&!n.say)t.push(n.d.bal&&n.outs.every(e=>e.b.down)?'There’s nothing working behind it, so requests fail.':`${fmt(bad)} requests/s fail here${n.note?`: ${n.note}`:''}.`);
  if(n.cut>1)t.push(`Turning away ${fmt(n.cut)} requests/s.`);
- if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.dry&&(n.life||n.warm<1)?n.hit*n.warm<.005?'. It’s empty, and no new copies come in':n.life?'. Its copies run out one by one, and no new ones come in':', and no new copies come in':n.warm<1?' (warming up)':''}.`);
+ if(n.hit0!=null&&!n.down)t.push(`Hit rate ${Math.round(n.hit*n.warm*100)}%${n.dry&&(n.life||n.warm<1)?n.hit*n.warm<.005?'. It’s empty, and no new copies come in':n.life?'. Its copies run out one by one, and no new ones come in':', and no new copies come in':n.short&&n.short.length&&n.life?(x=>n.short.some(id=>warmFor(n,id)>.005)?`. Its copies from ${x} run out one by one, and no new ones come in`:`. It has no copies from ${x} left, and no new ones come in`)(n.short.map(id=>low(cur.N[id].name)).join(' and ')):n.warm<1?' (warming up)':''}.`);
  if(n.q&&n.bl>1){
   const idle=n.outs.filter(e=>e.bl>1&&capOf(e.b)<=0).map(e=>e.b),on=idle.map(stuckOn).find(Boolean);
   t.push(`${fmt(n.bl)} messages waiting${on?`, because ${down(on)}`:!idle.length?'':idle.length===n.outs.length?', and nobody is picking them up':`, and ${plainly(idle[0])} can’t pick them up`}.`);

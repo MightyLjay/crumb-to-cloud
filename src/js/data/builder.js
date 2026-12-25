@@ -37,6 +37,8 @@ function readDesign(o){
 const linked=(d,a,b)=>d.links.some(l=>l[0]===a&&l[1]===b);
 // What visitors ask for: photos, pages (which read from the database) and orders (which write to it, and send an email).
 const MIX={photo:.5,read:.4,order:.1},TAKEOVER=3; // seconds before a replica takes over from a broken database
+// How full a cache is with the copies of one database. n.per keeps that apart, for as long as nothing else changed n.warm.
+const warmFor=(n,db)=>n.per&&n.per.all===n.warm&&n.per.of[db]!=null?n.per.of[db]:n.warm;
 const typeIn=(d,id)=>(d.parts.find(p=>p.id===id)||{}).t;
 const low=x=>x.replace(/^(?!CDN)./,c=>c.toLowerCase()); // a name in the middle of a sentence
 const nameIn=(d,p)=>{const own=(KIT[p.t].more||{}).label||EASY[p.t].label,like=d.parts.filter(q=>q.t===p.t);return like.length>1?`${own} ${like.indexOf(p)+1}`:own};
@@ -84,7 +86,9 @@ function route(s,dt){
  // The replica that takes over from a broken database: the one that most servers can reach.
  const reach=r=>r.ins.filter(e=>is(e.a,'app')).length,lead=db=>off[db.id]>TAKEOVER?db.outs.map(e=>e.b).filter(r=>!r.down&&has(r,db)).sort((a,b)=>reach(b)-reach(a))[0]||null:null;
  // The copies in a cache last a minute, as in lesson 3, and new ones only come while its servers can ask a database.
- for(const n of s.nodes)if(is(n,'cache')){n.life=60;n.src=n.ins.length?[...new Set(n.ins.flatMap(e=>e.a.down?[]:e.a.outs.map(x=>x.b)).filter(b=>is(b,'db')||is(b,'replica')&&filled(b)).map(b=>b.id))]:null;if(all&&n.src&&!n.src.length)n.warm=0}else if(is(n,'cdn'))n.src=n.outs.map(e=>e.b.id);
+ // n.own: whose customers it keeps copies of, and which parts can still make new ones: [[database, [parts]]].
+ const owners=n=>{const apps=n.ins.map(e=>e.a).filter(a=>!a.down),m=new Map();for(const b of apps.flatMap(a=>a.outs.map(e=>e.b))){for(const db of is(b,'db')?[b]:is(b,'replica')?b.ins.map(e=>e.a).filter(a=>is(a,'db')&&has(b,a)):[])m.set(db.id,(m.get(db.id)||new Set()).add(b.id))}return [...m].map(([id,l])=>[id,[...l]])};
+ for(const n of s.nodes)if(is(n,'cache')){n.life=60;n.own=n.ins.length?owners(n):null;if(all&&n.own&&!n.own.length)n.warm=0}else if(is(n,'cdn')){const list=['lb','app'].flatMap(t=>n.outs.map(e=>e.b).filter(b=>is(b,t))),to=list.find(b=>!b.down)||list[0];n.src=to?[to.id]:[]} // the one part it asks, as in door()
 
  for(const n of s.topo){
   const t=T.get(n),tot=t.photo+t.read+t.order+t.copy+t.mail,kept=n.down?n.bypass?1:0:n.capT>0&&n.in>0?Math.min(1,n.capT/n.in):1;
@@ -101,11 +105,11 @@ function route(s,dt){
   else if(is(n,'app')){
    // What comes in through a load balancer is shared out. What comes in directly lands on one server.
    if(n.n>1&&n.direct>0){n.capMul=tot/(n.n*n.direct+tot-n.direct);n.flag=true;const all=n.direct>tot*.999;n.note=all?`only 1 of ${n.n} works`:'uneven';n.say=all?`Only 1 of ${n.n} works, because visitors know one address.`:'Some visitors come in past the load balancer, and they all land on the same server.'}
-   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down),homes=dbs.length?dbs.map(e=>e.b):[...new Set(reps.flatMap(e=>e.b.ins.map(x=>x.a).filter(a=>is(a,'db')&&has(e.b,a))))];let reads=t.read,safe=0;
-   if(caches.length){spread(caches,'read',t.read);reads=caches.reduce((a,e)=>a+t.read*e.b.n/caches.length*(e.b.down?1:1-e.b.hit*e.b.warm),0)}
+   const caches=outs('cache'),dbs=outs('db'),reps=outs('replica').filter(e=>!e.b.down),homes=dbs.length?dbs.map(e=>e.b):[...new Set(reps.flatMap(e=>e.b.ins.map(x=>x.a).filter(a=>is(a,'db')&&has(e.b,a))))];let safe=0;const left=db=>caches.length?caches.reduce((a,e)=>a+t.read*e.b.n/caches.length*(e.b.down?1:1-e.b.hit*warmFor(e.b,db.id)),0):t.read;
+   if(caches.length)spread(caches,'read',t.read);
    // Each database has its own customers, and a replica only knows those of the databases it copies.
-   for(const db of homes){const own=reps.filter(e=>has(e.b,db)&&joins(db,e.b));spread(own.length?own:dbs.filter(e=>e.b===db),'read',reads/homes.length)}
-   if(!homes.length){lost+=reads;n.miss='nodata'}
+   for(const db of homes){const own=reps.filter(e=>has(e.b,db)&&joins(db,e.b));spread(own.length?own:dbs.filter(e=>e.b===db),'read',left(db)/homes.length)}
+   if(!homes.length){lost+=left({});n.miss='nodata'}
    for(const e of dbs){const to=e.b.down&&lead(e.b),alt=to&&n.outs.find(x=>x.b===to)||e;send(alt,'order',t.order/dbs.length);if(!alt.b.down)safe+=(1-(alt.b.pF||0))/dbs.length}
    if(!dbs.length){lost+=t.order;n.miss=homes.length?'readonly':'nodata'}
    const q=outs('queue'),m=outs('notify'),mail=t.order*safe;if(q.length)spread(works(q),'mail',mail);else if(m.length)spread(works(m),'mail',mail); // no email for an order that wasn’t saved

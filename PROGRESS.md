@@ -3,7 +3,7 @@
 Work on the branch `write-build-measure`. Nothing here is pushed or merged.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** the final pass, from the first lesson to the last, until nothing significant is left.
+**Next step:** nothing is open in this list. The owner decides about merging this branch, putting the app online, more objects in Blender, and downloading Firefox and Safari’s engine for tests.
 
 ## Checklist
 
@@ -46,7 +46,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - [x] Tests, browser check, review, 5 weakest things, committed
 
 ### Final pass
-- [ ] From the first lesson to the last until a full pass finds nothing significant
+- [x] From the first lesson to the last until a full pass finds nothing significant (13 rounds; evidence below)
 
 ## Decisions
 
@@ -143,6 +143,10 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | A replica that lost its connection keeps an old copy that nobody reads. Connected again, it can take over | Undo has to bring back what you had. Before, the app called it empty |
 | Final | An answer with an error status is wrong, also when the rest of the line is right | The visitor’s browser reads the status first |
 | Final | A floor name that finds no free spot on a small screen goes away | It was unreadable under a part’s name anyway |
+| Final | A cache keeps the copies of each database apart. When one of two breaks, only the copies of its customers run out | The hit rate stayed at 90%, because the other database still worked |
+| Final | A CDN gets its copies from the one address it asks, not from a spare beside it | With every server broken, a second load balancer without work counted as a source |
+| Final | Messages such as “Server B failed” go away when you open another part of a lesson, and when a task repairs everything first | They told you about something that was over |
+| Final | A reason in Write says what to type if a word is missing its quotes, if a list is called like a function, if a line ends with a comma, or if `=` stands where `===` belongs | “Check the spelling” was no help, because the spelling was right |
 
 ## Known issues
 
@@ -200,3 +204,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Final pass, round 12: two fresh testers. Learn and Write: about 1,180 new lines, every task read after 3, 15 and 75 s, every part broken and repaired, 97 code steps in ten languages, 480 presses in random order. Build and Explore: all five challenges (number 5 with only the keyboard), 99 kinds of connections, 140 random states, 30 experiments for 60 s, 88 screens. 8 significant findings: two tabs erased each other’s lesson progress; a tap in the moment a test ends lost the result; a replica answered for customers it didn’t know; the broken counters of lesson 12; emails for orders that weren’t saved; Write accepted copies that weren’t the product, gave a wrong reason for a line with `return`, and left the model red after a right answer. 14 smaller ones. All fixed. The new checks in `write`, `build`, `build-screen`, `places`, `truth` and `reach` fail on the version before and pass now.
 - Floor names under part names, in six systems on four screens: 12 before, 0 now.
 - Full suite after round 12: all 17 files pass.
+- Final pass, round 13: two fresh testers and I. Learn and Write: 652 new lines (194 right, 458 wrong) without one wrong verdict, more than 60 states of lessons 6, 9, 10 and 12 with a part broken at four amounts of traffic, all 36 tasks by hand on a dark desktop, phone and tablet. Build and Explore: 400 designs in 2,400 states against a list of rules, 1,500 running systems that follow the advice, all challenges by mouse and one by touch, every experiment, inside view and server language in numbers beside its text, 157 damaged saves, dark pictures on five screens. Both testers were cut off by a technical fault before they finished; I did the rest of their lists myself. 1 significant finding: with one of two databases broken, the cache kept all its copies, so “Answered” said 93% where 75% was true. Smaller ones: one untrue reason and five that didn’t help in Write, and a message that stayed too long. All fixed.
+- New test `rules`: Build’s rules written a second time, in another way, compared with the app in random systems whose parts break and get repaired for minutes. The version before fails at least 5 of the first 40 systems (the test stops at five). It found one more: a CDN that filled itself from a load balancer without servers. After that, 3,450 states without a difference.
+- Full suite after round 13: build, lint and all 18 test files pass.
+- Last pass, after the last fix: every part of all twelve lessons on a desktop and on a phone, tasks done with their own buttons, no page errors, and all 116 pictures looked at. Nothing significant. This last pass was done with scripts and by eye, not by another fresh tester.
