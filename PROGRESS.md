@@ -1,9 +1,9 @@
 # Progress
 
-Work on the branch `write-build-measure`. Nothing here is pushed or merged.
+Done on the branch `write-build-measure`, merged into the local `main` on 25 December 2026. Nothing is pushed.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** nothing is open in this list. The owner decides about merging this branch, putting the app online, more objects in Blender, and downloading Firefox and Safari’s engine for tests.
+**Next step:** nothing is open in this list. When the app goes online, add `og:url` and `og:image` (the full address of `docs/preview.png`) to `src/page.html`: link previews need a full address. The owner decides about putting it online, more objects in Blender, and downloading Firefox and Safari’s engine for tests.
 
 ## Checklist
 
@@ -147,6 +147,9 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | A CDN gets its copies from the one address it asks, not from a spare beside it | With every server broken, a second load balancer without work counted as a source |
 | Final | Messages such as “Server B failed” go away when you open another part of a lesson, and when a task repairs everything first | They told you about something that was over |
 | Final | A reason in Write says what to type if a word is missing its quotes, if a list is called like a function, if a line ends with a comma, or if `=` stands where `===` belongs | “Check the spelling” was no help, because the spelling was right |
+| Online | The tab icon is the letter that travels through the model, drawn inside the page | The page stays one file, and the letter is what you follow in every lesson |
+| Online | The preview picture (`docs/preview.png`, 1200 x 630) is a real picture of the app with a server that is failing | It shows in one look what the app is about |
+| Online | The hook that saved your place on the first host is gone | Your browser’s own storage does the same everywhere |
 
 ## Known issues
 
