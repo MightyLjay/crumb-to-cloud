@@ -109,9 +109,9 @@ test('dragging turns the model without choosing a stop', async ({ page }) => {
 });
 
 test('without WebGL the page says so and every lesson still works', async ({ page }) => {
-  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
-  await open(page, { model: true });
+  await open(page, { model: true, webgl: false });
   await expect(page.locator('#nogl')).toContainText('WebGL');
+  await expect(page.locator('#to3d')).toBeHidden(); // and no 3D world to go back to
   await expect(page.locator('#mPause')).toBeHidden(); // there is nothing to pause
   await page.locator('#next').click();
   await expect(page.locator('#lTitle')).toHaveText('CSS, zero to hero');

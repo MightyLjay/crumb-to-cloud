@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="world" data-lv="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Web stack, zero to hero</title>
-<meta name="claude:search" content="An interactive 3D model of the languages and skills behind a web app: HTML, CSS, JavaScript, Git, HTTP and JSON, TypeScript, React, Node.js, SQL, deployment, sign-in (authentication), web security, testing, performance and hero skills such as accessibility, clean code and code review, drawn as an exploded building you can turn and click. Each of the 15 parts opens zero-to-hero lessons that start with a real-life scene (a house being built and decorated, a postal service, prefab rooms, a restaurant kitchen, a warehouse, a hotel front desk, a bank, a car factory, a pizza delivery) which follows the step you are reading and can switch its labels from real life to code, then three step-by-step animated diagrams that picture its key ideas (45 in all, such as the DOM tree, the CSS box model, the event loop, a merge conflict, a SQL JOIN, password hashing, session cookies, OAuth, XSS, SQL injection, CSRF, the testing pyramid, Core Web Vitals and caching), a live code playground or simulator (including a sign-in simulator, an attack lab, a test runner and a page-speed lab; playground challenges are checked automatically), and 8 quiz questions per stop in three formats: multiple choice, put in order and type the answer. Answers come back on a spaced-review schedule; a review mode turns the 3D model to the part each question belongs to, like a memory palace, and parts glow as they are mastered. The diagrams ask you to predict the next step before showing it, and you can write your own quiz questions. A request-journey animation follows one tap from button to database and back. Also a full-stack learning roadmap and course map.">
+<meta name="claude:search" content="A full-screen 3D world that teaches the web stack from zero to hero. You click a part of a model web app (HTML, CSS, JavaScript, Git, HTTP, TypeScript, React, Node.js, SQL, deploy, sign-in, security, testing, performance) and dive into its room: a small 3D machine you run yourself, with parts to open, code taken apart piece by piece and questions answered by clicking the right part. A Notes view holds the long lessons, pictures, playgrounds, quizzes with spaced review, a road map and a backup. An interactive explainer and course.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -447,6 +447,112 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 @media(max-width:600px){.bar.ax em:not(:last-child) span,.bar.ax em span span{display:none}.stage{height:clamp(320px,100vw,460px)}#ed{font-size:16px}.bar{grid-template-columns:76px minmax(0,1fr) 48px;gap:8px}.bar .bn{font-size:14px}.hint{display:none}.zoom{inset:10px;align-items:flex-end;pointer-events:none}.zoom button{pointer-events:auto}.zoom :is(#tL,#tR,#mPause){position:absolute;top:0}#tL{left:0}#tR{left:50px}#mPause{right:0}.lab small,.zone{display:none}.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:440px){.ladder{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}:is(.viz,.life) svg .nw{animation:none}}
+/* the world: the model fills the screen, words stay in a slim column */
+:is(.wtop,.rail,.wsay,.tip,.veil,.rlabs),.hint .w{display:none}
+.world,.world body{height:100%;overflow:hidden}
+.world body{display:flex;flex-direction:column}
+.world main{flex:1;min-height:0}
+.world :is(.scale,.lessons,#journey,#road,#backup,.links,.lede,.meter,.n3d),.world body>footer,.world .hint .n{display:none}
+.world .hint .w{display:inline}
+.world .top{position:absolute;z-index:2;left:0;top:0;padding:20px 24px;pointer-events:none}
+.world h1{font-size:clamp(24px,2.7vw,40px);max-width:9em;text-wrap:balance}
+.world:not([data-lv="0"]) .top{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.world .model{height:100%;padding:0}
+.world .mgrid{max-width:none;height:100%;gap:0;grid-template:"s p" minmax(0,1fr) "r p" auto/minmax(0,1fr) clamp(264px,20vw,380px)}
+.world .stage{grid-area:s;height:auto;border:0;border-radius:0}
+.world .panel{grid-area:p;border-width:0 0 0 1px;border-radius:0;padding:24px 20px 20px;overflow-y:auto;gap:14px}
+.world .panel>*{flex:none;margin:0}
+.world .panel h2{font-size:clamp(24px,2vw,32px);line-height:1.12}
+.world .panel .tag{font-size:16px;color:var(--mute)}
+.world .panel p{line-height:1.45}
+.world .panel :is(.wbt,.jctl){margin-top:auto}
+.world .panel .mini{margin:0;padding:10px 12px}
+.wbt{display:grid;gap:8px}
+.world .panel>.wbt{position:sticky;bottom:-20px;padding:10px 0 20px;margin-bottom:-20px;background:var(--card)}
+.wbt .btn{width:100%}
+.btn.ink{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.wpc{color:var(--mute)}.wpc b{font-size:34px;font-weight:500;letter-spacing:-.03em;color:var(--ink);margin-right:4px}
+.wdid{font-size:14px;color:var(--mute)}
+.wctl{display:grid;gap:10px}
+.wctl .act{width:100%;background:var(--soft);border-color:var(--field)}
+.wctl .act:hover{border-color:var(--ink)}
+.wrow{display:grid;grid-template-columns:1fr auto;font-size:15px}
+.wrow output{font-family:"Geist Mono",ui-monospace,monospace;font-size:14px}
+.wrow input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--acc);cursor:pointer}
+.wseg{display:flex;flex-wrap:wrap;gap:6px}
+.wseg span{flex:1 0 100%;font-size:14px;color:var(--mute);margin-bottom:-2px}
+.wseg button{flex:1 0 auto;min-height:44px;padding:6px 12px;border:1px solid var(--field);border-radius:4px;background:transparent;font-size:15px}
+.wseg button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.wsw label{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+.wsw input{appearance:none;flex:none;width:44px;height:26px;margin:0;border:1px solid var(--field);border-radius:13px;background:var(--soft);cursor:pointer;position:relative}
+.wsw input::before{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--field);transition:translate .15s}
+.wsw input:checked{background:var(--acc);border-color:var(--acc)}
+.wsw input:checked::before{translate:18px 0;background:#111}
+.wlife{font-size:18px}
+.bits{display:flex;flex-wrap:wrap;gap:6px}
+.bits button{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--code);color:var(--cink);font:500 14px/1.35 "Geist Mono",ui-monospace,monospace;text-align:left;overflow-wrap:anywhere}
+.bits button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111}
+.wmean{min-height:3em;font-weight:500}
+.wfb.yes,.wfb.no{padding-left:26px;position:relative}
+.wfb:is(.yes,.no)::before{position:absolute;left:0;font-weight:600}
+.wfb.yes::before{content:"\2713";color:light-dark(#1a7f4c,#4cc38a)}.wfb.no::before{content:"\00d7";color:light-dark(#b3261e,#ff8a7a)}
+.world .rlabs{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.world .lab{cursor:pointer}
+.world :is(.labs .lab small,.zone){display:none}
+.world .lab.c{translate:-50% calc(-100% - var(--len,16px))}.world .lab.b{translate:-50% var(--len,16px)}
+.world .lab:is(.c,.b)::before{left:calc(50% + var(--dx,0px));height:var(--len,16px)}
+.lab.r{translate:16px -50%}
+.lab.r::before{right:100%;top:50%;width:16px;border-top:1px solid var(--ink)}
+.lab.yes{background:#1a7f4c;border-color:#1a7f4c;color:#fff}.lab.no{background:#b3261e;border-color:#b3261e;color:#fff}
+.world .wtop{display:flex;position:absolute;z-index:3;left:16px;right:16px;top:14px;justify-content:space-between;align-items:start;gap:12px;pointer-events:none}
+.wtop>*{pointer-events:auto}
+.crumbs:not(:empty){background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 8px;min-height:44px}
+.crumbs{list-style:none;display:flex;flex-wrap:wrap;align-items:center;margin:0;padding:0;font-size:17px}
+.crumbs li{display:flex;align-items:center}
+.crumbs li+li::before{content:"";width:7px;height:7px;border:solid var(--mute);border-width:1.5px 1.5px 0 0;rotate:45deg;margin:0 10px 0 6px}
+.crumbs button{min-height:44px;padding:4px 6px;border:0;background:none;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mute)}
+.crumbs span{font-weight:500;padding:0 6px}
+.wmenu{display:flex;gap:8px;margin-left:auto}
+.wmenu .btn{background:var(--card);border-color:var(--line);font-size:15px;padding:8px 14px;white-space:nowrap}
+.wmenu .btn:hover{border-color:var(--ink)}
+.world .rail{grid-area:r;display:block;overflow-x:auto;background:var(--card);border-top:1px solid var(--line);scrollbar-width:none}
+.rail ol{list-style:none;display:flex;margin:0;padding:0 8px;min-width:max-content}
+.rail li{flex:1 0 auto}
+.rail button{position:relative;width:100%;min-height:52px;padding:6px clamp(7px,.72vw,16px) 10px;border:0;background:none;font-size:15px;white-space:nowrap}
+.rail button:hover{background:var(--soft)}
+.rail .on{font-weight:600}
+.rail .on::before{content:"";position:absolute;inset:-1px 0 auto;height:3px;background:var(--acc)}
+.rail i{position:absolute;left:clamp(7px,.72vw,16px);right:clamp(7px,.72vw,16px);bottom:8px;height:3px;background:var(--line)}
+.rail b{display:block;height:100%;background:var(--acc)}
+.world .wsay{display:block;position:absolute;z-index:2;left:50%;bottom:20px;translate:-50% 0;width:max-content;max-width:min(560px,calc(100% - 520px));margin:0;padding:10px 16px;background:var(--ink);color:var(--card);border-radius:4px;font-size:17px;line-height:1.35;text-align:center;pointer-events:none}
+.world .tip{display:block;position:absolute;z-index:3;left:0;top:0;max-width:min(420px,calc(100% - 16px));margin:0;padding:9px 14px;background:var(--acc);color:#111;border-radius:4px;font-weight:500;pointer-events:none}
+.world .veil{display:block;position:absolute;inset:0;z-index:1;background:light-dark(#eceef0,#17181b);opacity:0;pointer-events:none;transition:opacity .28s}
+.world .veil.on{opacity:1}
+.world .zoom{z-index:2;left:16px;bottom:16px}
+.world:not([data-lv="0"]) :is(#mPause,.hint){display:none}
+.world .hint{left:320px;right:auto;bottom:28px;text-align:left}
+.world[data-lv="2"] :is(.wsay,.zoom){display:none}
+.n3d{margin-top:16px}
+.panel .n3d{width:100%;margin:0 0 8px}
+@media(max-width:600px),(max-width:900px) and (orientation:portrait){
+.world .mgrid{grid-template:"s" minmax(0,1fr) "r" auto "p" auto/minmax(0,1fr)}
+.world .panel{border-width:1px 0 0;padding:14px 16px;gap:10px;height:min(41vh,360px)}
+.world .panel>.wbt{bottom:-14px;padding:8px 0 14px;margin-bottom:-14px}
+.world .panel h2{font-size:22px}
+.world .wlife,.world .wsay{font-size:16px}
+.world .wsay{bottom:8px;padding:8px 12px;max-width:calc(100% - 16px)}
+.world h1{font-size:24px}.world .top{padding:16px}
+.world .wtop{left:8px;right:8px;top:8px}
+.crumbs li{display:none}.crumbs li:nth-last-child(2){display:flex}.crumbs li:nth-last-child(2)::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 0 2px 2px;rotate:45deg;margin:0 2px 0 6px}.crumbs button{text-decoration:none}
+.world .labs .lab{padding:2px 6px}
+.wctl{display:flex;flex-wrap:wrap}.wctl>*{flex:1 1 150px}.wctl .wseg{flex-basis:100%}.wseg span{flex:0 0 auto;align-self:center}
+.wbt{display:flex;flex-wrap:wrap}.wbt .btn{flex:1 1 140px;padding-inline:10px}
+.wmean{min-height:0}
+.rail button{min-height:48px;padding-inline:11px}.rail i{left:11px;right:11px}
+.world .zoom{inset:auto auto 8px 8px}.world .zoom :is(#zIn,#zOut,#tL,#tR),.world:not([data-lv="0"]) .zoom{display:none}.world .zoom #mPause{position:static}
+}
+@media(max-width:1100px),(max-height:480px){.world .hint{display:none}}
+@media(max-height:480px) and (orientation:landscape){.world .wsay{bottom:8px;padding:6px 12px;font-size:15px}.world .zoom :is(#zIn,#zOut){display:none}.world .panel{padding:14px;gap:10px}.rail button{min-height:44px}.world h1{font-size:20px}}
 </style>
 </head>
 <body>
@@ -456,6 +562,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
     <div>
       <h1>Web stack, zero to hero</h1>
       <p class="lede">Every language a web app needs, built as one model in the order you learn them. Drag to turn it, click any part to open its lessons, or watch a single tap travel through all of it.</p>
+      <button type="button" class="btn pri n3d" id="to3d">Back to the 3D world</button>
     </div>
     <div class="meter" aria-live="polite">
       <div class="mnum"><b id="mPct">0%</b>mastered</div>
@@ -474,9 +581,14 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 <section class="band model" id="model" aria-label="3D model">
   <div class="wrap mgrid">
     <div class="stage" id="stage">
-      <canvas id="gl" role="img" aria-label="3D model of the web stack. Use the labels or the scale below to choose a part."></canvas>
-      <p class="hint" id="hint" hidden>Drag to turn · Ctrl + scroll or pinch to zoom</p>
+      <canvas id="gl" role="img" aria-label="3D model of the web stack. Use the labels or the row of stops below to choose a part."></canvas>
+      <p class="hint" id="hint" hidden>Drag to turn · <span class="n">Ctrl + scroll</span><span class="w">scroll</span> or pinch to zoom</p>
       <div class="labs" id="labs"></div>
+      <div class="rlabs" id="rlabs"></div>
+      <div class="veil" id="veil" aria-hidden="true"></div>
+      <div class="wtop"><nav aria-label="Where you are"><ol class="crumbs" id="crumbs"></ol></nav><div class="wmenu"><button type="button" class="btn" id="wrv">Review</button><button type="button" class="btn" id="toNotes">Notes</button></div></div>
+      <p class="tip" id="tip" hidden></p>
+      <p class="wsay" id="wsay" role="status" hidden></p>
       <div class="zoom" id="zoom" hidden><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button><button type="button" id="tL" aria-label="Turn left" title="Turn left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 5.1A8 4.5 0 1 1 5 12.5M8.9 11.7L5 12.5l2 3.4"/></svg></button><button type="button" id="tR" aria-label="Turn right" title="Turn right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 5.1A8 4.5 0 1 0 15 12.5M11.1 11.7l3.9.8-2 3.4"/></svg></button><button type="button" id="mPause" aria-label="Pause the model"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/></svg><span>Pause</span></button></div>
       <div class="nogl" id="nogl" role="status"><p>Loading the 3D model…</p></div>
     </div>
@@ -486,6 +598,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
       <p class="tag">The skeleton</p>
       <p>Loading the model…</p>
     </aside>
+    <nav class="rail" id="railBox" aria-label="Rooms"><ol id="rail"></ol></nav>
   </div>
 </section>
 
@@ -1631,8 +1744,362 @@ const J=[
  {ids:['react','css','perf'],pk:['A',0,0],t:'The screen updates',x:"React sets new state and re-renders only the cart badge, and CSS animates it. A fast app does all of this in well under a second.",c:'setCount(3)  ->  <span class="badge">3</span>'}
 ];
 
+/* ---------- the rooms: one working machine inside each stop ---------- */
+/* t: what the room shows, d: where the camera looks from, s and c: the size and centre it must fit,
+   p: the parts as [name, real life, its code in pieces], q: questions answered by clicking a part, b: builds it.
+   A builder returns ctl (the controls), and may return rest (back to the starting pose), start and tick. */
+const ROOMS={
+html:{t:'A page is boxes inside boxes. Pull it apart and look behind it.',d:[.72,.3,1],s:[11.5,7.4],c:[0,3.3,1.6],
+ p:[['Header','The sign above the shop door. It says whose page this is.',[['<header>','an opening tag'],['Little Shop','what visitors see'],['</header>','the closing tag']]],
+  ['Navigation','The signposts that lead to other rooms.',[['<nav>','a group of links'],['<a href="/cart">','a link and its address'],['Cart','the words you click'],['</a>','the link ends'],['</nav>','the group ends']]],
+  ['Main','The shop floor. Each page has one main part.',[['<main>','the main part starts'],['<h1>','the biggest heading'],['Oak shelf','its words'],['</h1>','the heading ends'],['</main>','the main part ends']]],
+  ['List','A shopping list: every line is its own item.',[['<ul>','a list with bullets'],['<li>','one item'],['Solid oak','its words'],['</li>','the item ends'],['</ul>','the list ends']]],
+  ['Button','A doorbell. Pressing it makes something happen.',[['<button','the element'],['type="button"','an attribute: an extra detail'],['>','the opening tag ends'],['Add to cart','the words on it'],['</button>','the closing tag']]]],
+ q:[['Which part leads to other pages?',1],['Which part does something when you press it?',4],['Which part should a page have only one of?',2]],
+ b({card,part,pull,run,wait,say,glow}){
+  const L='#eceef0',K='#17181b',E=[['',8.4,6.1,0,3.35,0,'#ffffff'],['Little Shop',7.8,1,0,5.7,1,'#24262a','#f1f2f3',0,'left'],['Shop    Cart',2.8,.6,2.2,5.7,2,'#3f63b8','#fff',1],
+   ['',7.8,3.75,0,3.15,1,L,K,2],['Oak shelf',3.4,.75,-1.95,4.45,2,'#ffffff',K,2],['photo',3.2,1.9,1.95,3.9,2,'#c79a5b','#2a1c0a',2],['',3.4,1.95,-1.95,2.6,2,'#ffffff',K,3],
+   ['Solid oak',3,.48,-1.95,3.2,3,'#dcdfe3',K,3],['80 cm wide',3,.48,-1.95,2.6,3,'#dcdfe3',K,3],['Two hooks',3,.48,-1.95,2,3,'#dcdfe3',K,3],['Add to cart',3.2,.8,1.95,2,2,'#ff4f00','#111',4],['© Little Shop',7.8,.62,0,.75,1,'#24262a','#9ea3aa']];
+  const o=E.map(([t,w,h,x,y,z,bg,fg,,al])=>card(t,w,h,x,y,z,{bg,fg,al,d:.14}));
+  E.forEach((e,i)=>{if(e[8]!==undefined)part(e[8],o[i],...[[-3,.55,0],[0,.35,0],[3.6,1.9,0,'c'],[-1.75,-.4,0,'l'],[0,-.45,0,'b']][e[8]])});
+  const at=v=>E.forEach((e,i)=>{o[i].position.z=.1+e[5]*(.17+v*1.35)});at(0);
+  const R=pull('Pull it apart',0,100,0,v=>at(v/100));
+  return{ctl:[R,{b:'Read it like a screen reader',f:()=>run(async()=>{for(const[i,t]of[[1,'Banner: Little Shop'],[2,'Navigation, 2 links: Shop, Cart'],[4,'Main. Heading level 1: Oak shelf'],[6,'List with 3 items'],[10,'Button: Add to cart']]){glow(o[i],1);say(t);await wait(1300);glow(o[i],0)}say('Good tags tell a blind visitor what each box is for.')})}],
+   rest:()=>o.forEach(x=>glow(x,0)),start:()=>R.go(70)}}},
+
+css:{t:'Every box on a page wears layers. Change them and watch the shelf.',d:[.3,.34,1],s:[11.8,5],c:[0,1.9,0],
+ p:[['Content','The gift itself.',[['width:','how wide the box is'],['12rem','12 times the page’s text size']]],
+  ['Padding','The bubble wrap between the gift and its box.',[['padding:','space inside the border'],['16px','on all four sides']]],
+  ['Border','The cardboard box around it.',[['border:','the edge'],['2px','how thick'],['solid','one unbroken line'],['black','its colour']]],
+  ['Gap','The empty shelf between two boxes.',[['gap:','space between items'],['20px','never at the outer edges']]],
+  ['Container','The shelf. It decides how the boxes line up.',[['display:','how the children are laid out'],['flex;','in a line'],['justify-content:','where they sit on it'],['center','in the middle']]]],
+ q:[['The words need more room inside the box. Which part grows?',1],['The boxes stand too close together. Which part do you change?',3],['Which part decides that the boxes sit in the middle?',4]],
+ b({box,card,part,mat,grp,C,code,pull}){
+  const U=1/40,tray=box(11.4,.3,2.8,C.dark,0,.15,0);part(4,tray,-4.7,-.1,1.4,'b');
+  const B=['One','Two','Three'].map(t=>{const g=grp(0,0,0);return{g,bd:box(1,1,.8,mat(0xf2c14e),0,0,0,g),pd:box(1,1,1,mat(0x2f6fe4),0,0,0,g),ct:card(t,1.5,1.1,0,0,.6,{par:g,bg:'#ffffff',fg:'#17181b',d:.2})}});
+  B.forEach((b,i)=>{part(0,b.ct,i?0:0,.55,.1);part(1,b.pd,0,-.5,.5,'b');part(2,b.bd,0,.5,0)});
+  const gp=[0,1].map(()=>{const g=box(1,.12,1.4,C.acc,0,.37,0);part(3,g,0,.1,.7,'b');return g});
+  let p=16,g=20,j='center';
+  const draw=()=>{const P=p*U,w=1.5+2*P,h=1.1+2*P,bw=w+.24,bh=h+.24,free=10.8-3*bw,G=j==='space-between'?free/2:g*U,sum=3*bw+2*G,x0=j==='flex-end'?5.4-sum:j==='center'?-sum/2:-5.4;
+   B.forEach((b,i)=>{b.bd.scale.set(bw,bh,1);b.pd.scale.set(w,h,1);b.g.position.set(x0+bw/2+i*(bw+G),.3+bh/2,0)});
+   gp.forEach((b,i)=>{b.visible=G>.02;b.scale.x=Math.max(G,.02);b.position.x=x0+(i+1)*bw+i*G+G/2});
+   code(`padding: ${p}px; gap: ${g}px; justify-content: ${j};`)};
+  return{ctl:[pull('Padding',0,24,p,v=>{p=v;draw()},'px'),pull('Gap',0,40,g,v=>{g=v;draw()},'px'),{s:[['flex-start','Left'],['center','Middle'],['flex-end','Right'],['space-between','Spread']],v:j,l:'Line up',f(v){j=v;draw()}}],start:draw}}},
+
+js:{t:'JavaScript is one cook with one pile of orders. Give it work.',d:[.28,.3,1],s:[11.4,6.6],c:[0,2.8,0],
+ p:[['Event','A doorbell: nothing runs until someone rings.',[['button','the thing you watch'],['.addEventListener(','wait for something'],["'click',",'what to wait for'],['add)','the function to run then']]],
+  ['Call stack','The pile of orders. The cook always does the top one first.',[['add','the function’s name'],['()','run it now']]],
+  ['Timer','A kitchen timer. The cook does other work until it rings.',[['setTimeout(','start a timer'],['ring,','what to run later'],['3000)','after 3,000 milliseconds']]],
+  ['Queue','Timers that rang wait here until the cook is free.',[['setTimeout(ring,','run ring later'],['0)','even 0 waits its turn in line']]],
+  ['Variable','A labelled jar that holds one value.',[['let','a jar you may refill'],['count','its label'],['= 0','what is inside']]]],
+ q:[['Which part remembers the number?',4],['The timer rang, but the cook is busy. Where does its function wait?',3],['Where is the function that is running right now?',1]],
+ b({box,cyl,card,part,act,grp,mat,C,to,wait,run,say,dyn,clear}){
+  box(11.4,.2,5,C.slab,0,.1,0);
+  const base=cyl(.95,.5,C.dark,-4.4,.45,.8),cap=cyl(.7,.42,C.acc,-4.4,.86,.8);part(0,base,0,-.2,.95,'b');part(0,cap,0,-.2,.95,'b');
+  const jar=cyl(.85,1.5,mat(0x9fb6d6,{o:.35}),-4.4,3.05,-.9),num=card('0',.8,.8,-4.4,3,-.9,{bg:'#ff4f00',fg:'#111'});box(2,.15,1.7,C.dark,-4.4,2.2,-.9);box(.16,2,.16,C.dark,-4.4,1.2,-1.3);part(4,jar,0,.75,0);part(4,num,0,1.1,0);
+  const tray=box(2.8,.22,1.9,C.dark,-1.2,.31,.2);for(const x of[-2.62,.22])box(.1,3.9,.1,C.dark,x,2.2,-.7);part(1,tray,0,4.3,-.6);
+  const disc=cyl(1.15,.26,C.white,2.3,3.9,-.7);disc.rotation.x=Math.PI/2;const hand=grp(2.3,3.9,-.52);box(.1,.95,.06,C.acc,0,.42,0,hand);box(.16,2.6,.16,C.dark,2.3,1.5,-.8);part(2,disc,0,1.15,0);part(2,hand,0,1.15,0);
+  const belt=box(4.7,.32,1.4,C.dark,3.2,.5,1.3);for(let k=0;k<6;k++){const r=cyl(.12,1.5,C.slab,1.2+k*.8,.7,1.3);r.rotation.x=Math.PI/2}part(3,belt,.9,-.1,.8,'b');
+  let n=0;const y=k=>.75+k*.66,mk=(t,x,yy,z,bg)=>card(t,2.5,.58,x,yy,z,{mono:1,d:1.3,par:dyn,bg:bg||'#24262a'});
+  const push=async(t,k)=>{const c=mk(t,-1.2,6,.2);await to(c.position,{y:y(k)},.45);return c},pop=async c=>{await to(c.position,{y:6.2},.35);c.visible=false};
+  const ring=async busy=>{const c=mk('ring()',2.3,3.9,.4,'#3f63b8');say('Time is up. ring() drops into the queue.');await to(c.position,{y:1.1,z:1.3},.5);await wait(700);
+   if(busy){say('The cook is still busy, so ring() has to wait.');await wait(1500);await pop(busy);say('The pile is empty. Now ring() may go.')}else say('The pile is empty, so ring() may go.');
+   await wait(500);await to(c.position,{x:-1.2,y:5.4,z:.2},.5);await to(c.position,{y:y(0)},.3);say('ring() runs.');await wait(900);await pop(c)};
+  const hit=()=>run(async()=>{await to(cap.position,{y:.7},.1);await to(cap.position,{y:.86},.15);say('Click! add() goes on the pile.');const c=await push('add()',0);await wait(500);n++;num.set(String(n));say(`add() runs and puts ${n} in the jar.`);await wait(900);await pop(c);say('Done. The cook is free again.')});
+  act(cap,hit);act(base,hit);
+  return{rest(){clear();cap.position.y=.86;hand.rotation.z=0},ctl:[{b:'Click the button',f:hit},
+   {b:'Start a timer',f:()=>run(async()=>{const c=await push('setTimeout()',0);say('setTimeout() only starts the clock.');await wait(700);await pop(c);say('The cook is free while the clock runs.');await to(hand.rotation,{z:-Math.PI*2},2.2);await ring()})},
+   {b:'Timer of 0 ms, busy cook',f:()=>run(async()=>{const a=await push('setTimeout(0)',0);await pop(a);const c=await push('drawPage()',0);say('0 milliseconds, but drawPage() is on the pile.');hand.rotation.z=-6;await wait(900);await ring(c)})}]}}},
+
+git:{t:'Every commit is a photo of your project you can return to.',d:[.22,.26,1],s:[11.4,6.4],c:[0,2.9,0],
+ p:[['Working folder','Your desk, with the files you are changing.',[['git','the tool'],['status','what changed since the last photo?']]],
+  ['Staging area','The box you pack before you take the photo.',[['git','the tool'],['add','put in the box'],['index.html','this file']]],
+  ['Commit','A labelled photo of the whole project.',[['git','the tool'],['commit','take the photo'],['-m','with a message'],['"Add cart"','what changed']]],
+  ['Branch','A side road for trying things out.',[['git','the tool'],['switch','move to another branch'],['-c','create it first'],['add-cart','its name']]],
+  ['Remote','The shared copy, for example on GitHub.',[['git','the tool'],['push','send your commits'],['origin','the shared copy’s nickname'],['main','this branch']]]],
+ q:[['Where do teammates get your commits from?',4],['Where do you try an idea without touching main?',3],['Which part can you always go back to?',2]],
+ b({box,ball,card,part,grp,mat,C,to,run,say,pipe,code}){
+  box(11.4,.2,4.6,C.slab,0,.1,.4);
+  const desk=box(2,.3,1.4,C.dark,-4.4,.35,1.6),paper=card('cart.js',1.2,.8,-4.4,1.1,1.6,{bg:'#fff',fg:'#17181b',mono:1});part(0,desk,0,-.1,.75,'b');part(0,paper,0,-.7,.75,'b');
+  const bx=grp(-1.7,.2,1.6);for(const[w,d,x,z]of[[1.7,.1,0,.65],[1.7,.1,0,-.65],[.1,1.3,.8,0],[.1,1.3,-.8,0]])box(w,.7,d,mat(0xc79a5b),x,.35,z,bx);box(1.6,.06,1.3,C.dark,0,.03,0,bx);part(1,bx,0,.1,.75,'b');
+  const cloud=card('GitHub',5,1.5,2.6,5.1,-.6,{bg:'#24262a',al:'top'});part(4,cloud,2,.75,0);
+  const Y=[2,3.3],X=k=>-4.7+k*1.35,line=grp(0,0,0),far=grp(0,0,0),flag=['main','add-cart'].map((t,i)=>{const f=card(t,1.5,.5,0,0,-.3,{mono:1,bg:i?'#3f63b8':'#ff4f00',fg:i?'#fff':'#111'});part(3,f,0,.25,0);return f});
+  let G,now,sent,br=0;
+  const put=(l,from,q)=>{const k=G.length,b=ball(.32,mat(l?0x2f6fe4:0xff4f00),X(k),Y[l],-.3,line);part(2,b,0,.32,0);for(const f of from)pipe([[X(f),Y[G[f].l],-.3],[X(k),Y[l],-.3]],C.dark,.07,line);G.push({l,b});if(!q)flags();return b};
+  const last=l=>{for(let k=G.length-1;k>=0;k--)if(G[k].l===l)return k;return -1};
+  const flags=()=>{const m=last(0),a=Math.max(last(1),br);flag[0].position.set(X(m),Y[0]-.75,-.3);flag[1].visible=now===1||last(1)>m;flag[1].position.set(X(a),Y[1]+.75,-.3)};
+  const beam=(c,i)=>{const b=ball(.17,mat(c.l?0x2f6fe4:0xff4f00),.75+i*.55,4.7+c.l*.4,.02,far);part(4,b);return b};
+  const fresh=()=>{line.clear();far.clear();G=[];now=0;sent=0;put(0,[],1);put(0,[0],1);put(1,[1],1);put(1,[2],1);put(0,[1,3]);G.forEach(beam);sent=G.length};fresh();
+  const room=()=>{if(G.length<8)return true;fresh();say('The line was full, so here is a fresh project.');return false};
+  const commit=()=>run(async()=>{if(!room())return;code('git add . && git commit -m "Add cart"');say('First the file goes into the box: git add.');await to(paper.position,{x:-1.7,y:1.3},.5);await to(paper.position,{y:.6},.3);
+   say('Then you take the photo: git commit.');const l=now,a=l?Math.max(last(1),br):last(0);const b=put(l,[a]);b.scale.setScalar(.01);paper.visible=false;await to(b.scale,{x:1,y:1,z:1},.4);say(l?'It sits on the side road. main has not changed.':'A new photo on main.')});
+  return{rest(){paper.visible=true;paper.position.set(-4.4,1.1,1.6);G.forEach(c=>c.b.scale.setScalar(1))},
+   ctl:[{b:'Commit',f:commit},{b:'New branch',f:()=>run(async()=>{if(!room())return;now=1;br=last(0);flags();code('git switch -c add-cart');say('You are on add-cart now. The next commits go there.')})},
+   {b:'Merge',f:()=>run(async()=>{const a=last(1);if(last(0)>a){say('Nothing to merge yet. Make a branch and commit on it first.');return}if(!room())return;now=0;code('git switch main && git merge --no-ff add-cart');put(0,[last(0),a]);say('Both roads join. main now has your work.')})},
+   {b:'Push',f:()=>run(async()=>{code('git push');if(sent===G.length){say('GitHub already has every commit.');return}const m=G.slice(sent);say(`${m.length} new commit${m.length>1?'s fly':' flies'} to GitHub.`);const from=sent;sent=G.length;
+    await Promise.all(m.map((c,i)=>{const b=beam(c,from+i),e=b.position.clone();b.position.copy(c.b.position);return to(b.position,{x:e.x,y:e.y,z:e.z},.8,i*.12)}));say('Your teammates can get them now.')})}],
+   start:()=>code('git log --oneline')}}},
+
+http:{t:'The browser and the server talk in letters. Send one.',d:[.2,.24,1],s:[12.2,6],c:[0,2.75,0],
+ p:[['Method','The verb: what you want done.',[['GET','read it'],['POST','create something'],['PATCH','change a part'],['DELETE','remove it']]],
+  ['Address','Where the letter goes.',[['https://','sent encrypted'],['shop.example','which server'],['/products/42','which thing on it']]],
+  ['Headers','Notes on the outside of the envelope.',[['Accept:','the format you want back'],['application/json','JSON, please']]],
+  ['Body','What is inside the envelope.',[['{','an object starts'],['"itemId":','a label'],['42','its value'],['}','the object ends']]],
+  ['Status','The answer in three digits.',[['200','it worked'],['301','it moved'],['404','not found'],['500','the server broke']]]],
+ q:[['Which part tells you that a page does not exist?',4],['Which part says you want to read, not delete?',0],['Where does the JSON you send travel?',3]],
+ b({box,card,part,grp,mat,C,to,run,wait,say,pipe,code}){
+  box(12.4,.2,3.6,C.slab,0,.1,0);
+  box(2.6,1.9,.2,C.dark,-4.8,2,0);const scr=card('',2.3,1.6,-4.8,2,.12,{bg:'#fff',fg:'#17181b'});box(.3,1,.2,C.dark,-4.8,.7,-.05);
+  box(1.8,3,1.6,C.slab,4.9,1.7,0);const led=[0,1,2,3].map(k=>box(1.3,.16,.05,mat(0x5a5f66),4.9,.8+k*.6,.83));
+  const W2=pipe([[-3.6,1.1,0],[-1.5,.75,.3],[1.5,.75,.3],[4,1.1,0]],C.dark,.07),pk=box(.8,.55,.5,mat(0xff4f00),-3.6,1.1,0);pk.visible=false;
+  const A=grp(0,0,0),c=[card('GET',1.5,.72,-1.95,4.6,0,{par:A,mono:1,bg:'#ff4f00',fg:'#111'}),card('',3.7,.72,.8,4.6,0,{par:A,mono:1}),card('',5.4,.62,-.05,3.75,0,{par:A,mono:1,bg:'#3a3d43'}),card('',5.4,.62,-.05,2.95,0,{par:A,mono:1,bg:'#ffffff',fg:'#17181b'})];
+  part(0,c[0],0,.36,0);part(1,c[1],.6,.36,0);part(2,c[2],-2.7,0,0,'l');part(3,c[3],0,-.32,0,'b');const st=card('200',2.4,.8,-4.8,4.2,0,{bg:'#1a7f4c'});part(4,st,0,.4,0);
+  const Q={ask:['GET','/products/42','Accept: application/json','(no body)','200 OK',1,'Oak shelf','The server found it and sent it back.'],add:['POST','/cart','Content-Type: application/json','{ "itemId": 42 }','201 Created',1,'1 in cart','201: something new was made.'],
+   typo:['GET','/prodcuts/42','Accept: application/json','(no body)','404 Not Found',0,'Not here','The address has a typo, so nothing lives there.'],out:['GET','/orders','(no cookie)','(no body)','401 Unauthorized',0,'Sign in','The server does not know who is asking.'],bug:['GET','/products/0','Accept: application/json','(no body)','500 Server Error',0,'Oops','Your letter was fine. The server’s own code crashed.']};
+  let k='ask';const show=()=>{Q[k].slice(0,4).forEach((t,i)=>c[i].set(t));code(`${Q[k][0]} ${Q[k][1]}`)};
+  const rest=()=>{A.scale.setScalar(1);A.position.set(0,0,0);A.visible=true;pk.visible=false;st.visible=true;led.forEach(l=>l.material.color.setHex(0x5a5f66))};
+  return{rest,ctl:[{s:[['ask','Ask'],['add','Add'],['typo','Typo'],['out','Signed out'],['bug','Bug']],v:k,l:'Letter',f(v){k=v;rest();show();st.set('…',{bg:'#3a3d43'});scr.set('');say('')}},
+   {b:'Send it',f:()=>run(async()=>{const q=Q[k];st.set('…',{bg:'#3a3d43'});scr.set('…');say('The browser packs the letter.');await Promise.all([to(A.scale,{x:.08,y:.08,z:.08},.5),to(A.position,{x:-3.6,y:.8},.5)]);A.visible=false;pk.visible=true;pk.material.color.setHex(0xff4f00);
+    await W2.go(pk,0,1,1);say('The server opens it and works out an answer.');for(let r=0;r<2;r++)for(const l of led){l.material.color.setHex(0xff4f00);await wait(110);l.material.color.setHex(0x5a5f66)}
+    pk.material.color.setHex(q[5]?0x1a7f4c:0xb3261e);await W2.go(pk,1,0,1);pk.visible=false;st.set(q[4],{bg:q[5]?'#1a7f4c':'#b3261e'});scr.set(q[6]);say(`${q[4]}. ${q[7]}`);A.visible=true;await Promise.all([to(A.scale,{x:1,y:1,z:1},.4),to(A.position,{x:0,y:0},.4)])})}],start(){show();scr.set('Oak shelf')}}}},
+
+ts:{t:'A shape-sorting toy for your data. Throw a value at the hole.',d:[.3,.3,1],s:[11.4,6],c:[0,2.6,0],
+ p:[['Value','Something you pass in, like a toy block.',[['total(','call the function'],['42','with a number'],[')','run it']]],
+  ['Type','The shape of the hole. Only this kind fits.',[['price','the input’s name'],[':','has to be a'],['number','the kind of value']]],
+  ['Checker','The inspector at the gate, before anything runs.',[['tsc','the TypeScript compiler'],['--noEmit','only check, write no files']]],
+  ['Error','The red lamp: this shape does not fit, and why.',[["'string'",'what you passed'],['is not assignable to','does not fit into'],["'number'",'what it asked for']]],
+  ['Result','What runs in the end is plain JavaScript.',[['return','give back'],['price','no type here any more'],['+ 3','plus shipping']]]],
+ q:[['Which part says what kind of value may go in?',1],['Who stops a wrong value before your code runs?',2],['Where does plain JavaScript come out?',4]],
+ b({box,ball,cyl,card,part,act,mat,C,to,run,wait,say,code,glow}){
+  box(11.4,.2,4.4,C.slab,0,.1,0);
+  const wall=box(2.8,3.4,1.4,C.dark,1.3,1.9,0),hole=box(1,1,.1,mat(0x000000),-.15,1.5,0,wall);hole.position.set(-1.38,-.6,0);hole.rotation.y=Math.PI/2;
+  const sign=card('price: number',3,.72,1.3,4.1,.2,{mono:1,bg:'#ffffff',fg:'#17181b'});part(1,sign,0,.36,0);part(1,wall,0,2.6,.2);
+  const posts=[-.95,.95].map(z=>box(.2,2.6,.2,C.dark,-1.2,1.5,z)),bar=box(.24,.24,2.1,C.dark,-1.2,2.8,0),scan=box(.06,2.1,1.7,mat(0x2f6fe4,{o:.3}),-1.2,1.55,0);[...posts,scan].forEach(o=>part(2,o));part(2,bar,0,.15,0);
+  const lamp=ball(.32,mat(0x5b1512),3.6,3.7,0);box(.12,.4,.12,C.dark,3.6,3.3,0);box(1.9,.12,.3,C.dark,3.2,3.05,0);part(3,lamp,0,.32,0);
+  const out=card('45',2.2,.9,4.3,1.4,.2,{mono:1,bg:'#1a7f4c'});part(4,out,0,-.45,.1,'b');
+  const V=[['42',box(.8,.8,.8,mat(0xf2c14e),-4.8,.6,.3),45,1],["'42'",ball(.48,mat(0xe86a92),-3.7,.68,.9),"'423'",0],['true',cyl(.5,.85,mat(0x2f6fe4),-2.7,.62,.1,null,.02),4,0]],home=V.map(v=>v[1].position.clone());
+  V.forEach((v,i)=>{part(0,v[1],0,-.3,.4,'b');act(v[1],()=>go(i))});let on=true;
+  const go=i=>run(async()=>{const[t,o,r,ok]=V[i];code(`total(${t})`);say(`total(${t})`);await to(o.position,{x:-1.9,y:1.4,z:0},.5);
+   if(on){glow(scan,1);await wait(500);glow(scan,0);if(!ok){lamp.material.emissive.setHex(0xff2a1a);out.set('not run',{bg:'#3a3d43'});say(`Stopped. ${i===1?"A 'string'":"A 'boolean'"} does not fit a number, and you know before anyone runs it.`);await to(o.position,{x:home[i].x,y:2.4,z:home[i].z},.35);await to(o.position,{y:home[i].y},.25);return}}
+   await to(o.position,{x:.3,y:1.3},.35);o.visible=false;await wait(300);out.set(String(r),{bg:ok?'#1a7f4c':'#b3261e'});say(ok?'It fits: 42 + 3 is 45.':i===1?"Nobody checked: '42' + 3 glues text together and gives '423'.":'Nobody checked: true counts as 1, so the total is 4.');await wait(600);o.visible=true;o.position.set(home[i].x,2,home[i].z);await to(o.position,{y:home[i].y},.3)});
+  return{rest(){V.forEach((v,i)=>{v[1].visible=true;v[1].position.copy(home[i])});lamp.material.emissive.setHex(0);glow(scan,0)},ctl:[{b:'Throw 42',f:()=>go(0)},{b:"Throw '42'",f:()=>go(1)},{b:'Throw true',f:()=>go(2)},{t:'Check types',v:true,f(v){on=v;scan.visible=v;say(v?'The inspector is back.':'No inspector. Now throw the ball.')}}],start:()=>code('function total(price: number) { return price + 3 }')}}},
+
+react:{t:'A screen built from blocks. Change one note and see who redraws.',d:[.22,.24,1],s:[11.6,6.8],c:[0,3,0],
+ p:[['Component','A reusable block, like a prefab room.',[['function','a component is a function'],['Cart(','its name, with a capital'],['{ count }','what it is given'],[')','the inputs end']]],
+  ['Props','Parcels handed from a parent to a child.',[['<Badge','use the Badge block'],['count={3}','hand it this parcel'],['/>','done']]],
+  ['State','A note a component keeps. Change it and it draws again.',[['const [count,','the note right now'],['setCount]','the way to change it'],['= useState(0)','it starts at 0']]],
+  ['Screen','React only touches what is different.',[['<b>','an element'],['{count}','the value goes here'],['</b>','the closing tag']]],
+  ['List items','Every item wears a name tag.',[['<Item','one for each product'],['key={p.id}','its name tag'],['/>','done']]]],
+ q:[['What changes first when you press Add one?',2],['How does a parent hand data to its child?',1],['Which ones need a key?',4]],
+ b({box,ball,card,part,act,mat,C,to,run,wait,say,pipe,dyn,clear,glow}){
+  box(11.6,.2,3.6,C.slab,0,.1,0);
+  const N={App:[0,5.6],Header:[-3.4,4],List:[0,4],Cart:[3.6,4],Item1:[-1.5,2.4],Item2:[0,2.4],Item3:[1.5,2.4],Badge:[3.6,2.4]},UP={Header:'App',List:'App',Cart:'App',Item1:'List',Item2:'List',Item3:'List',Badge:'Cart'},o={},P={};
+  for(const n in N){const it=n.startsWith('Item');o[n]=card(it?'Item':n,it?1.25:1.9,.8,N[n][0],N[n][1],0,{d:.6});part(it?4:0,o[n],it?-.2:0,it?-.4:.4,0,it?'b':'c')}
+  for(const n in UP){P[n]=pipe([[N[UP[n]][0],N[UP[n]][1]-.4,0],[N[n][0],N[n][1]+.4,0]],C.dark,.05);part(1,P[n].m,n==='Badge'?.2:0,0,0)}
+  const st=box(.55,.55,.55,mat(0xff4f00),4.9,4.1,.3);part(2,st,.1,.3,0);
+  box(2.4,1.5,.2,C.dark,-4,1.35,.6);const scr=card('Cart 0',2.1,1.2,-4,1.35,.72,{bg:'#fff',fg:'#17181b'});box(.3,.5,.3,C.dark,-4,.45,.5);part(3,scr,0,-.65,.1,'b');
+  let own='Cart',n=0;const place=()=>{const[x,y]=N[own];return{x:x+1.3,y:y+.1}};
+  const under=a=>[a,...Object.keys(UP).filter(k=>UP[k]===a).flatMap(under)];
+  const add=()=>run(async()=>{n++;const all=under(own);say(`The note changes to ${n}.`);await to(st.rotation,{y:st.rotation.y+Math.PI},.5);
+   for(const k of all){if(k!==own){const b=ball(.14,C.acc,0,0,0,dyn);await P[k].go(b,0,1,.22);b.visible=false}glow(o[k],1);to(o[k].position,{y:N[k][1]+.18},.1).then(()=>to(o[k].position,{y:N[k][1]},.15))}
+   scr.set(`Cart ${n}`);await wait(500);all.forEach(k=>glow(o[k],0));say(own==='Cart'?`2 of 8 blocks ran again. The rest never noticed.`:`All 8 blocks ran again, for one small number. Keep a note close to where it is used.`)});
+  act(st,add);
+  return{rest(){clear();Object.assign(st.position,place());for(const k in o){glow(o[k],0);o[k].position.y=N[k][1]}},ctl:[{b:'Add one',f:add},{s:[['Cart','In Cart'],['App','In App']],v:own,l:'Keep the note',f(v){own=v;run(async()=>{say(`The note now lives in ${v}.`)})}}]}}},
+node:{t:'The kitchen behind the counter. Every order passes the same stations.',d:[.16,.55,1],s:[12.4,5.4],c:[0,2.1,0],
+ p:[['Request','An order slip from a customer.',[['req','the request'],['.params','the parts taken from its address'],['.id','this one']]],
+  ['Middleware','The host at the door. Every order passes here first.',[['app.use(','do this for every request'],['checkSession','look, then let it through'],[')','done']]],
+  ['Router','The board that says which cook makes what.',[['app.get(','when someone reads'],["'/products/:id',",'this address'],['showProduct)','run this function']]],
+  ['Handler','The cook. One function makes one dish.',[['const p =','keep the answer'],['await','wait without blocking the others'],['findProduct(id)','ask the database']]],
+  ['Response','The plate that goes back to the table.',[['res','the response'],['.status(200)','it worked'],['.json(p)','send it as JSON']]]],
+ q:[['Visitors who are not signed in must be stopped before any cook starts. Where?',1],['Which part reads the address and picks the function?',2],['Which part makes the dish?',3]],
+ b({box,ball,cyl,card,part,mat,dyn,clear,C,to,run,wait,say,code}){
+  box(12.6,.2,4.8,C.slab,0,.1,0);
+  const slip=card('GET /products/42',2.3,.62,-4.9,.9,1.3,{mono:1,bg:'#ffffff',fg:'#17181b'});box(2.3,.36,.9,C.dark,-4.9,.38,1.2);part(0,slip,0,-.5,.3,'b');
+  const plate=cyl(.85,.12,C.white,-4.9,.5,-1.2);box(2.1,.24,1.7,C.dark,-4.9,.32,-1.2);part(4,plate,-.3,.1,0);
+  for(const z of[-1.2,1.2])part(1,box(.22,2.5,.22,C.dark,-2.4,1.45,z));const lamp=box(.3,.3,2.7,mat(0x5a5f66),-2.4,2.8,0);part(1,lamp,0,.15,0);
+  box(.16,3,.16,C.dark,.1,1.7,-.9);const s1=card('/products',1.9,.6,.4,3.1,-.75,{mono:1,bg:'#ff4f00',fg:'#111'}),s2=card('/cart',1.9,.6,.4,2.4,-.75,{mono:1,bg:'#3f63b8'});part(2,s1,-.2,.3,0);part(2,s2,-.2,1,0);
+  const cook=(t,z,c)=>{const x=z<0?3.3:4.7,o=box(2,.9,1.3,C.dark,x,.65,z),h=cyl(.32,.5,C.white,x,2.25,z),f=ball(.34,mat(0xc79a5b),x,1.75,z);const n=card(t,1.9,.5,x,.75,z+.7,{mono:1,bg:c,fg:c==='#ff4f00'?'#111':'#fff',d:.06});[o,h,f,n].forEach(x=>part(3,x,0,z<0?.9:1,0));return h};
+  const hat=[cook('showProduct',-1.25,'#ff4f00'),cook('addToCart',1.25,'#3f63b8')];
+  const pk=(c=0xff4f00)=>box(.6,.42,.42,mat(c),-3.7,1,.4,dyn),V={ok:['GET /products/42',0],cart:['POST /cart',1],out:['GET /orders',-1],typo:['GET /prodcuts',-2]};let k='ok';
+  const back=async(p,ok,t)=>{p.material.color.setHex(ok?0x1a7f4c:0xb3261e);say(t);await to(p.position,{y:3.6},.35);await to(p.position,{x:-4.9,z:-1.2},1);await to(p.position,{y:.8},.3)};
+  const go=async(p,w)=>{const z=w?1.25:-1.25;await to(p.position,{x:.1,z:0},.6);await to(p.position,{x:w?3.3:1.9,z},.6)};
+  return{rest(){clear();lamp.material.color.setHex(0x5a5f66);hat.forEach(h=>{h.position.y=2.25})},start(){slip.set(V[k][0]);code(V[k][0])},
+   ctl:[{s:[['ok','Product'],['cart','Cart'],['out','Signed out'],['typo','Typo']],v:k,l:'Order',f(v){k=v;run(async()=>{slip.set(V[v][0]);code(V[v][0]);say('')})}},
+   {b:'Send the order',f:()=>run(async()=>{const p=pk(),w=V[k][1];say('The host checks who is asking.');await to(p.position,{x:-2.4,z:0},.6);await wait(400);
+    if(w===-1){lamp.material.color.setHex(0xb3261e);await wait(400);await back(p,0,'401: sign in first. No cook was bothered.');return}lamp.material.color.setHex(0x1a7f4c);
+    if(w===-2){say('Known guest. The board is next.');await to(p.position,{x:.1},.6);await wait(500);await back(p,0,'404: no cook makes that. The address has a typo.');return}
+    say('Known guest. The board picks the cook.');await go(p,w);say(w?'addToCart() is working.':'showProduct() asks the database.');for(let i=0;i<3;i++){await to(hat[w].position,{y:2.5},.16);await to(hat[w].position,{y:2.25},.16)}
+    await back(p,1,w?'201: added to the cart.':'200: here is your product.')})},
+   {b:'Two orders at once',f:()=>run(async()=>{const a=pk(),b=pk(0x2f6fe4);b.position.x=-4.6;await Promise.all([go(a,0),to(b.position,{x:-2.4,z:0},.8)]);say('Order 1 waits for the database.');await to(a.position,{y:3.3},.4);await wait(700);
+    say('Meanwhile the kitchen serves order 2.');await go(b,1);await wait(500);await back(b,1,'Order 2 is done first. Waiting blocked nobody.');await wait(500);await to(a.position,{y:1},.3);await back(a,1,'Now order 1 is ready too.')})}]}}},
+
+sql:{t:'A warehouse with labelled trays. Ask a question and watch the rows move.',d:[.14,.16,1],s:[12.4,6.8],c:[.1,3.3,0],
+ p:[['Table','One tray for one kind of thing.',[['CREATE TABLE','make a tray'],['products','its name'],['(id INTEGER, name TEXT)','its columns, and what fits in each']]],
+  ['Row','One product: one line on the tray.',[['INSERT INTO products','add a line to the tray'],['VALUES','with these values'],["(6, 'Stool')",'one for each column']]],
+  ['Column','One detail that every line has.',[['SELECT','show me'],['name, price','only these columns'],['FROM products','from this tray']]],
+  ['Filter','A sieve. Only the lines that fit stay.',[['WHERE','keep a line only if'],["kind = 'shelf'",'this is true']]],
+  ['Key','A coat-check ticket: a number that points at exactly one line.',[['JOIN products','bring in the other tray'],['ON','where these match:'],['products.id','the ticket'],['= orders.product_id','the same number on the order']]]],
+ q:[['Which part keeps only the shelves?',3],['What links an order to its product?',4],['A new product arrives. What do you add?',1]],
+ b({box,card,part,grp,mat,C,to,run,say,code,pipe,dyn,clear}){
+  box(12.6,.2,2.6,C.slab,0,.1,0);
+  const tb=box(6.7,5.1,.2,C.dark,-2.6,2.85,-.25);part(0,tb,1.8,-2.55,.1,'b');const ob=box(3.5,3.7,.2,C.dark,4,2.15,-.25);card('orders',3.3,.6,4,3.6,0,{bg:'#3f63b8',mono:1});part(0,ob);
+  const CX=[[-5.4,.8],[-3.85,2.1],[-1.95,1.5],[-.35,1.5]],H=['id','name','kind','price'].map((t,i)=>card(t,CX[i][1],.6,CX[i][0],4.95,0,{bg:'#3a3d43',mono:1}));part(2,H[2],0,.3,0);[0,1,3].forEach(i=>part(2,H[i],0,.3,0));
+  const D=[[1,'Oak shelf','shelf',42],[2,'Brass hook','hook',8],[3,'Lamp','lamp',55],[4,'Pine shelf','shelf',38],[5,'Coat hook','hook',12]],Y=i=>4.2-i*.74,LX=.45;
+  const R=D.map((d,i)=>{const g=grp(0,Y(i),0);d.forEach((v,j)=>{const c=card(String(v),CX[j][1],.6,CX[j][0],0,0,{bg:j?'#ffffff':'#ff4f00',fg:'#17181b',par:g,mono:!j||j===3});if(!j)part(4,c,-.4,0,.1,'l');else if(j===3&&i===2)part(1,c,.75,0,.1,'r');else part(1,c)});return g});
+  const O=[[101,4],[102,1],[103,4]];O.forEach(([o,p],i)=>{card('order '+o,1.9,.6,3.35,2.85-i*.74,0,{bg:'#ffffff',fg:'#17181b'});part(4,card(String(p),1,.6,5,2.85-i*.74,0,{bg:'#ff4f00',fg:'#111',mono:1}))});
+  const sv=box(6.9,.2,.7,mat(0xff4f00,{o:.85}),-2.6,6.05,.1);part(3,sv,2.6,.1,0);
+  let w=false,s=false,j=false;
+  const ask=()=>run(async()=>{const has=i=>O.some(o=>o[1]===D[i][0]),keep=D.map((d,i)=>(!w||d[2]==='shelf')&&(!j||has(i))),ord=[0,1,2,3,4].sort((a,b)=>s?D[a][3]-D[b][3]:a-b),vis=ord.filter(i=>keep[i]);
+   code('SELECT * FROM products'+(j?' JOIN orders ON products.id = orders.product_id':'')+(w?" WHERE kind = 'shelf'":'')+(s?' ORDER BY price':'')+';');
+   if(w)to(sv.position,{y:.5},.8).then(()=>to(sv.position,{y:6.05},.6));
+   await Promise.all(D.map((_,i)=>keep[i]?to(R[i].position,{y:Y(vis.indexOf(i)),z:0},.7):to(R[i].position,{z:-1.3},.5,.1*i)));
+   const m=O.filter(o=>keep[o[1]-1]);if(j)m.forEach(o=>{const i=o[1]-1,y=Y(vis.indexOf(i)),k=O.indexOf(o);pipe([[LX,y,.15],[1.4,(y+2.85-k*.74)/2,.35],[2.35,2.85-k*.74,.15]],C.acc,.05,dyn)});
+   const n=j?m.length:vis.length;say(`${n} row${n===1?'':'s'}.${j?' Each order found its product by the number.':w?' The rest fell through the sieve.':s?' Cheapest first.':' That is the whole tray.'}`)});
+  return{rest(){clear();sv.position.y=6.05},start:ask,ctl:[{t:'Only shelves',v:w,f(v){w=v;ask()}},{t:'Cheapest first',v:s,f(v){s=v;ask()}},{t:'Join the orders',v:j,f(v){j=v;ask()}}]}}},
+
+deploy:{t:'A conveyor belt from your laptop to the world.',d:[.22,.32,1],s:[12.4,5.6],c:[0,2.2,0],
+ p:[['Push','You put your work on the belt.',[['git','the tool'],['push','send it'],['origin main','to the shared copy']]],
+  ['Tests','The inspector on the belt. A red light stops everything.',[['npm ci','install the exact same packages'],['&&','only if that worked'],['npm test','run every test']]],
+  ['Image','A lunch box with your app and all it needs, so it runs the same everywhere.',[['docker','the tool'],['build','pack the box'],['-t shop:2','name it, version 2'],['.','from this folder']]],
+  ['Server','The shop that is open day and night.',[['docker','the tool'],['run','open the box'],['-p 80:3000','the shop door leads to the app'],['shop:2','this version']]],
+  ['Secrets','The safe. Keys stay with the server, never in the code.',[['process.env','settings from outside the code'],['.DATABASE_URL','this secret']]]],
+ q:[['A test fails. Which part stops the belt?',1],['Where do passwords and keys belong?',4],['Which part makes your app run the same on every computer?',2]],
+ b({box,ball,cyl,card,part,mat,grp,dyn,clear,C,to,run,wait,say,code}){
+  box(12.6,.2,4.6,C.slab,0,.1,0);box(9,.34,1.3,C.dark,-.9,.42,0);for(let i=0;i<11;i++){const r=cyl(.1,1.4,C.slab,-5+i*.82,.62,0);r.rotation.x=Math.PI/2}
+  const lap=box(1.7,.1,1.1,C.dark,-5,.85,0),scr=card('v2',1.7,1.1,-5,1.45,-.5,{bg:'#ffffff',fg:'#17181b',mono:1});part(0,scr,0,.55,0);part(0,lap,0,1.2,-.5);
+  for(const z of[-.95,.95])part(1,box(.2,2.4,.2,C.dark,-2.1,1.4,z));const bar=box(.4,.4,2.2,C.dark,-2.1,2.7,0),lamp=ball(.27,mat(0x5a5f66),-2.1,3.1,0);part(1,lamp,0,.27,0);part(1,bar,0,.5,0);
+  const pack=box(1.9,2.1,1.9,C.slab,.9,1.65,0);part(2,pack,0,1.05,0);box(.06,1.1,1.1,C.dark,-.07,1.3,0);
+  const shelf=grp(.9,0,-1.7);box(3,.1,.8,C.dark,0,.6,0,shelf);
+  const srv=box(1.7,3.6,1.6,C.dark,4.7,2,0);part(3,srv,0,1.8,0);for(let i=0;i<4;i++)box(1.3,.12,.05,C.slab,4.7,.9+i*.35,.82);const live=card('v1 live',1.6,.7,4.7,3,.84,{bg:'#1a7f4c',d:.06});part(3,live,0,.8,-.8);
+  const safe=box(1,1,.9,mat(0x8d9299),2.9,.7,1.7),dial=cyl(.22,.1,C.acc,2.9,.75,2.17);dial.rotation.x=Math.PI/2;part(4,safe,0,-.5,.45,'b');part(4,dial,0,-.5,0,'b');
+  let bad=false,v=1,next=2;const old=[];
+  const show=()=>{live.set(`v${v} live`,{bg:'#1a7f4c'});scr.set('v'+next)};
+  return{rest(){clear();lamp.material.color.setHex(0x5a5f66);dial.rotation.z=0;show()},start(){show();code('git push origin main')},
+   ctl:[{t:'Break a test',v:bad,f(x){bad=x;say(x?'You just wrote a bug. Now push it.':'Fixed.')}},
+   {b:'Push',f:()=>run(async()=>{code('git push origin main');const b=box(.75,.6,.7,mat(0xc79a5b),-4.4,1.05,0,dyn);say('Your work goes on the belt.');await to(b.position,{x:-2.1},.9);say('The inspector runs every test.');lamp.material.color.setHex(0xf2c14e);await wait(900);
+    if(bad){lamp.material.color.setHex(0xd0281c);say(`Red. The belt stops, and v${v} stays live. No visitor noticed.`);await to(b.position,{x:-4.2},.8);return}
+    lamp.material.color.setHex(0x2aa866);code(`docker build -t shop:${next} .`);say('Green. The app is packed into one box.');await to(b.position,{x:.6},.8);b.visible=false;for(let i=0;i<3;i++){await to(pack.scale,{y:.94},.12);await to(pack.scale,{y:1},.12)}
+    const n=next,m=card('v'+n,.9,.7,1.3,1.1,0,{bg:'#2f6fe4',d:.8,par:dyn});code(`docker run -p 80:3000 shop:${n}`);await to(m.position,{x:3.4},.7);const key=ball(.14,C.acc,2.9,1.3,1.7,dyn);say('The server adds its own secrets.');await to(dial.rotation,{z:3},.4);await to(key.position,{x:4,y:2,z:.8},.5);key.visible=false;await to(m.position,{x:4.3,y:2},.4);m.visible=false;
+    old.push(v);if(old.length<4)card('v'+v,.6,.5,-1.1+(old.length-1)*.72,.9,0,{bg:'#2f6fe4',d:.5,par:shelf});v=n;next++;show();say(`v${v} is live. The old box stays on the shelf.`)})},
+   {b:'Roll back',f:()=>run(async()=>{if(!old.length){say('There is no older box yet. Push once first.');return}v=old[old.length-1];if(old.length>1)old.pop();code(`docker run -p 80:3000 shop:${v}`);live.set('…',{bg:'#3a3d43'});say('Something is wrong with the new version?');await wait(800);show();say(`v${v} is back in seconds, because its box was kept.`)})}]}}},
+
+auth:{t:'A hotel front desk. Prove who you are, get a key card, open your door.',d:[.2,.28,1],s:[12.4,5.4],c:[0,2.2,0],
+ p:[['Password','Something only the guest knows.',[['type="password"','hides what you type'],['name="password"','the label it travels with']]],
+  ['Hash','A meat grinder: easy to turn, impossible to turn back.',[['await','this takes a moment, on purpose'],['argon2','a slow, strong grinder'],['.hash(password)','grind it']]],
+  ['User record','The guest book. It holds the mince, never the password.',[['SELECT password_hash','read the stored mince'],['FROM users','from the guest book'],['WHERE email = $1','for this guest']]],
+  ['Session cookie','The key card: a random number the desk remembers.',[['Set-Cookie:','dear browser, keep this'],['sid=8f2c…;','the random number'],['HttpOnly;','scripts cannot read it'],['Secure','only sent encrypted']]],
+  ['Guarded door','Every door checks the card, every time.',[['if (!req.session)','no valid card?'],['return res','answer right away'],['.sendStatus(401)','“who are you?”']]]],
+ q:[['Someone steals the guest book. Which part keeps the passwords safe?',1],['What does the browser show at each door?',3],['Which part must check you again on every request?',4]],
+ b({box,cyl,card,part,mat,grp,dyn,clear,C,to,run,wait,say,code}){
+  box(12.6,.2,4.4,C.slab,0,.1,0);
+  box(1.9,.9,1,C.dark,-5,.65,.4);const pw=card('sunny-day',1.9,.6,-5,1.55,.5,{mono:1,bg:'#ffffff',fg:'#17181b'});part(0,pw,0,.3,0);
+  const gr=box(1.3,1.1,1.1,C.dark,-2.5,1.1,0),fun=cyl(.35,.8,mat(0x8d9299),-2.5,2.05,0,null,.8),cr=grp(-1.8,1.1,0);box(.5,.14,.14,C.acc,.2,0,0,cr);box(.14,.7,.14,C.acc,.4,.3,0,cr);part(1,fun,0,.4,0);part(1,gr,0,1.35,0);
+  const db=[0,1,2].map(i=>cyl(.95,.6,mat(0xf2c14e),.4,.55+i*.68,-.5)),rec=card('9f3a…',1.6,.55,.4,1.3,.55,{mono:1,bg:'#24262a',d:.06});part(2,db[2],0,.3,0);part(2,rec,0,1,-1);
+  box(1.5,.9,1,C.dark,2.6,.65,.4);const key=card('sid=8f2c',1.35,.75,2.6,1.6,.45,{mono:1,bg:'#ff4f00',fg:'#111',d:.05});part(3,key,0,.38,0);
+  for(const x of[4,5.8])box(.2,3,.3,C.dark,x,1.7,0);box(2,.2,.3,C.dark,4.9,3.3,0);const leaf=grp(4.1,0,0),d=box(1.6,2.9,.14,mat(0x2f6fe4),.8,1.65,0,leaf);box(.1,.3,.12,C.white,1.4,1.6,.1,leaf);part(4,d,0,1.6,0);
+  const hot=card('My orders',1.4,.7,4.9,1.7,-.8,{bg:'#ffffff',fg:'#17181b'});
+  let ok=true,inn=false;const put=()=>{key.visible=inn;key.position.set(-5,2.5,.5);pw.position.set(-5,1.55,.5);pw.scale.setScalar(1);pw.set(ok?'sunny-day':'12345')};
+  return{rest(){clear();put();leaf.rotation.y=0;cr.rotation.x=0;rec.set('9f3a…',{bg:'#24262a'});hot.visible=true},start(){put();key.visible=true;if(!inn)key.position.set(2.6,1.6,.45);code('')},
+   ctl:[{s:[['ok','Right'],['no','Wrong']],v:'ok',l:'Password',f(v){ok=v==='ok';run(async()=>say(''))}},
+   {b:'Sign in',f:()=>run(async()=>{inn=false;put();const h=ok?'9f3a…':'c71b…';code('await argon2.verify(user.password_hash, password)');say('The password goes into the grinder.');await to(pw.position,{x:-2.5,y:3.1,z:0},.6);await Promise.all([to(pw.position,{y:2},.5),to(pw.scale,{x:.1,y:.1,z:.1},.5)]);await to(cr.rotation,{x:Math.PI*4},1);
+    const m=card(h,1.3,.5,-1.6,1,.6,{mono:1,bg:ok?'#1a7f4c':'#b3261e',par:dyn});say('Is this the same mince as in the guest book?');await to(m.position,{x:.4,y:1.95,z:.75},.8);await wait(700);
+    if(!ok){say('No match. The desk says “wrong email or password”, not which one.');return}inn=true;code('Set-Cookie: sid=8f2c…; HttpOnly; Secure; SameSite=Lax');say('It matches. The desk hands over a key card.');key.visible=true;key.position.set(2.6,1.6,.45);await wait(500);await to(key.position,{x:-5,y:2.5,z:.5},1)})},
+   {b:'Try the door',f:()=>run(async()=>{code(inn?'GET /orders   Cookie: sid=8f2c…':'GET /orders');if(!inn){const p=box(.5,.4,.4,mat(0xb3261e),-4,1.6,1.4,dyn);await to(p.position,{x:4.9},1.1);say('401: no key card, so the door stays shut.');await to(p.position,{x:3.6},.3);return}
+    say('The browser shows the card by itself.');await to(key.position,{x:4.9,y:1.6,z:.9},1.1);await wait(300);say('The desk knows this number. Come in, Mia.');await to(leaf.rotation,{y:1.7},.7)})},
+   {b:'Sign out',f:()=>run(async()=>{if(!inn){say('You are not signed in.');return}inn=false;say('The desk forgets the number. The old card is just plastic now.');await to(key.position,{y:.2},.5);key.visible=false})}]}}},
+
+sec:{t:'Five attacks, five shields. Drop a shield and see what gets through.',d:[.2,.18,1],s:[12.4,6.6],c:[0,3.2,0],
+ p:[['Escaping','A receptionist who reads notes aloud but never obeys them.',[['el','a part of the page'],['.textContent =','show this as plain text'],['comment','whatever the visitor typed']]],
+  ['Parameters','A form with fixed blanks: what you fill in can never become an order.',[["'SELECT * FROM users",'the question'],["WHERE email = $1',",'$1 is a blank'],['[email]','what goes in the blank']]],
+  ['SameSite cookie','A key card that only works when you walk in yourself.',[['Set-Cookie: sid=8f2c…;','your key card'],['SameSite=Lax','not sent when another site posts a form']]],
+  ['Owner check','A coat check that also looks at your name.',[['WHERE id = $1','this order'],['AND user_id = $2','and only if it is yours']]],
+  ['HTTPS','A sealed envelope instead of a postcard.',[['https','the s means sealed'],['://','then the address'],['shop.example','the right shop, proven by a certificate']]]],
+ q:[['A visitor changes /orders/42 to /orders/43. What stops them?',3],['Someone on the café wifi listens in. What helps?',4],['A comment contains a script. What keeps it harmless?',0]],
+ b({box,ball,card,part,act,mat,C,dyn,clear,to,run,say,code}){
+  box(12.6,.2,3,C.slab,0,.1,0);
+  const A=[['Script','<script>','Page','The script ran in your visitors’ browsers.','Shown as plain text. Nothing ran.','comment = "<script>steal()"'],['SQL',"' OR 1=1 --",'Database','The query became “give me everyone”.','The quote mark is just text in a blank.',"email = \"' OR 1=1 --\""],['Trick','fake form','Session','Another site used your cookie to spend your money.','The cookie stayed home, so the server saw a stranger.','<form action="https://shop.example/pay">'],
+   ['Peek','/orders/43','Orders','You are reading someone else’s order.','404: not your order, so it does not exist for you.','GET /orders/43'],['Spy','wifi spy','Traffic','They read your password on its way.','They only see scrambled letters.','POST http://shop.example/login']];
+  const Y=i=>5.6-i*1.12,on=[1,1,1,1,1];let k=0;
+  const rm=A.map((a,i)=>card(a[2],2.6,.98,-4.6,Y(i),0,{d:1.6,bg:'#24262a'}));
+  const sh=A.map((_,i)=>{const s=box(.24,.96,1.7,mat(0x2f6fe4),-1.7,Y(i),0);part(i,s,.1,.05,.85,'r');return s});
+  A.forEach((a,i)=>{const c=card(a[1],2.7,.8,4.5,Y(i),0,{mono:1,bg:'#ffffff',fg:'#b3261e',d:.3});act(c,()=>{k=i;ctl[0].set(String(i));go()})});
+  const set=()=>sh.forEach((s,i)=>{s.position.z=on[i]?0:-2.4;s.scale.y=on[i]?1:.3});
+  const go=()=>run(async()=>{const a=A[k],i=k;code(a[5]);const b=ball(.24,mat(0xb3261e),3,Y(i),.2,dyn);say(`Attack: ${a[1]}`);await to(b.position,{x:on[i]?-1.4:-3.1},.8);
+   if(on[i]){sh[i].material.emissive.setHex(0x2f6fe4);say('Blocked. '+a[4]);await to(b.position,{x:.6,y:Y(i)+.5},.25);await to(b.position,{x:1.4,y:.4},.45);sh[i].material.emissive.setHex(0)}
+   else{b.visible=false;rm[i].set('Broken in',{bg:'#b3261e'});say('It got in. '+a[3])}});
+  const ctl=[{s:A.map((a,i)=>[String(i),a[0]]),v:'0',l:'Attack',f(v){k=+v;ctl[1].set(!!on[k]);run(async()=>{code(A[k][5]);say('')})}},{t:'Its shield is up',v:true,f(v){on[k]=v?1:0;run(async()=>{set();say(v?`${shName(k)} is on.`:`${shName(k)} is off. Now attack.`)})}},{b:'Attack',f:go}];
+  const shName=i=>ROOMS.sec.p[i][0];
+  return{rest(){clear();rm.forEach((r,i)=>r.set(A[i][2],{bg:'#24262a'}));sh.forEach(s=>s.material.emissive.setHex(0));set()},start(){set();code(A[k][5])},ctl}}},
+
+test:{t:'A pyramid of small robots that check your work. Break something and run them.',d:[.24,.26,1],s:[11.8,5.6],c:[0,2.6,0],
+ p:[['Unit test','Tasting one ingredient. Fast, so have many.',[["test('adds up',",'a name for the check'],['() => {','what to do'],['expect(total(42, 2)).toBe(84)','the check'],['})','done']]],
+  ['Integration test','Tasting the sauce: do the parts work together?',[["await request(app)",'talk to the real server code'],[".post('/cart')",'send it a letter'],['.expect(201)','it must say “created”']]],
+  ['End-to-end test','A guest eats the whole meal. Slow, so have few.',[["await page",'a real browser'],[".getByRole('button', { name: 'Buy' })",'find the button like a person does'],['.click()','press it']]],
+  ['Assertion','The judge: what you got against what you wanted.',[['expect(total)','what you got'],['.toBe(84)','what it must be']]],
+  ['Your code','The dish on the table.',[['return','give back'],['price * quantity','the sum']]]],
+ q:[['Which tests should you have the most of?',0],['Which test uses a real browser, like a visitor?',2],['Which part decides pass or fail?',3]],
+ b({box,ball,card,part,C,dyn,clear,to,run,wait,say,code,glow}){
+  box(12,.2,4,C.slab,0,.1,0);
+  const cube=(t,i,x,y,w=1.2)=>{const c=card(t,w,1,x,y,0,{d:1.1,bg:'#5a5f66'});c.userData.t=t;return c};
+  const T=[];['price','sum','tax','title','date'].forEach((t,i)=>T.push([cube(t,0,-5+i*1.32,.72),0,.05]));['cart','order','sign-in'].forEach((t,i)=>T.push([cube(t,1,-4.34+i*1.98,1.86,1.85),1,.6]));T.push([cube('buy a shelf',2,-2.36,3,2.8),2,3]);
+  T.forEach(([c,l])=>part(l,c,l===0?0:0,l===0?-.5:.5,.5,l===0?'b':'c'));part(1,T[7][0],.9,0,.5,'r');
+  const src=card('price * quantity',3.4,.9,3.9,1.3,.2,{mono:1,bg:'#ffffff',fg:'#17181b'});box(3.6,.6,1.6,C.dark,3.9,.5,0);part(4,src,0,-.45,.2,'b');
+  const jud=card('84 = 84',2.8,.8,3.9,3.3,.2,{mono:1,bg:'#5a5f66'});box(.14,1.6,.14,C.dark,3.9,2.4,-.1);part(3,jud,0,.4,0);
+  let bug='no';const F={no:[],sum:[1,5,8],wire:[6,8]},S={no:['price * quantity','84 = 84'],sum:['price + quantity','44 ≠ 84'],wire:['fetch("/crat")','404 ≠ 201']};
+  const clean=()=>{T.forEach(([c])=>c.set(c.userData.t,{bg:'#5a5f66'}));src.set(S[bug][0]);jud.set('?',{bg:'#5a5f66'})};
+  return{rest(){clear();clean();T.forEach(([c])=>glow(c,0))},start(){clean();code('npm test')},ctl:[{s:[['no','None'],['sum','In the sum'],['wire','In the wiring']],v:bug,l:'Bug',f(v){bug=v;run(async()=>say(v==='no'?'All good again.':v==='sum'?'You typed + instead of ×.':'One part now calls the wrong address.'))}},
+   {b:'Run the tests',f:()=>run(async()=>{const r=ball(.2,C.acc,-5,1.6,.9,dyn),f=F[bug];let s=0;say('The small ones go first.');for(let i=0;i<T.length;i++){const[c,l,d]=T[i];await to(r.position,{x:c.position.x,y:c.position.y+.75},l?.3:.14);if(i===5)say('Now the parts together.');if(i===8)say('Last: a real browser, like a visitor.');await wait(l===2?1200:l?350:90);s+=d;c.set(c.userData.t,{bg:f.includes(i)?'#b3261e':'#1a7f4c'})}
+    r.visible=false;jud.set(S[bug][1],{bg:f.length?'#b3261e':'#1a7f4c'});say(!f.length?`9 passed in ${s.toFixed(1)} seconds. Safe to ship.`:bug==='sum'?`${f.length} failed. The small one names the exact spot: the sum.`:'2 failed, yet every unit test passed. Only bigger tests see bad wiring.')})}]}}},
+
+perf:{t:'A race from the server to the phone. The slowest car decides when you see the page.',d:[.12,.8,1],s:[12.6,6],c:[0,1.2,0],
+ p:[['Picture','The heavy truck. Usually the slowest.',[['<img','a picture'],['src="shelf.avif"','a small modern format'],['width="800"','its size, so the page does not jump'],['fetchpriority="high">','fetch this one early']]],
+  ['Script','A car that parks across the road, unless you tell it not to.',[['<script','some JavaScript'],['src="app.js"','this file'],['defer>','load it on the side, run it later']]],
+  ['Near server','A corner shop instead of one warehouse far away. Its name is CDN.',[['Cache-Control:','who may keep a copy?'],['public,','anyone, so also the corner shop'],['max-age=3600','for one hour']]],
+  ['Cache','Your own fridge: what you fetched yesterday is still there.',[['Cache-Control:','a note on the file'],['max-age=31536000,','keep it for a year'],['immutable','it never changes']]],
+  ['Largest paint','The finish line: the biggest thing is on the screen.',[['LCP','largest contentful paint'],['< 2.5 s','good, for 3 of every 4 visits']]]],
+ q:[['A second visit is almost instant. Which part made that happen?',3],['Which part blocks the road if you forget “defer”?',1],['Visitors live far from your server. What helps?',2]],
+ b({box,cyl,card,part,mat,grp,C,to,run,say,code}){
+  box(12.8,.2,5.4,C.slab,0,.1,0);for(const z of[-1.5,0,1.5])box(10.4,.04,1.15,C.dark,.2,.23,z);
+  box(1.1,2.2,4.4,C.dark,-5.6,1.3,0);
+  const car=(t,w,h,z,c)=>{const g=grp(-4.6,.25,z),b=card(t,w,h,0,h/2+.2,.45,{d:.9,bg:c,fg:c==='#ff4f00'||c==='#f2c14e'?'#111':'#fff',par:g});b.position.z=0;for(const x of[-w*.3,w*.3]){const y=cyl(.2,1,C.white,x,.2,0,g);y.rotation.x=Math.PI/2}return g};
+  const ht=car('page',1,.55,-1.5,'#8d9299'),js=car('script',1.4,.8,0,'#2f6fe4'),im=car('picture',2.2,1.4,1.5,'#ff4f00');part(1,js,0,1,0);part(0,im,0,.05,.6,'b');
+  const near=box(.5,1.8,4.6,mat(0x2aa866),.2,1.1,0),fr=box(.5,1.4,4.6,mat(0xf2c14e),2.9,.9,0);part(2,near,0,.9,-2);part(3,fr,0,.7,-2);
+  for(const z of[-2.4,2.4])part(4,box(.18,2.6,.18,C.acc,5,1.5,z));part(4,box(.18,.3,5,C.acc,5,2.9,0),0,.15,0);
+  const clk=card('0.0 s',2.6,1,-1.6,3.6,-2.2,{mono:1,bg:'#24262a'});const o={small:false,defer:false,near:false,hit:false};
+  const lay=()=>{im.scale.setScalar(o.small?.55:1);near.scale.y=o.near?1:.06;near.position.y=o.near?1.1:.28;fr.scale.y=o.hit?1:.06;fr.position.y=o.hit?.9:.28;const x=o.hit?3.6:o.near?1.4:-3.6;[ht,js,im].forEach(c=>{c.position.x=x});clk.set('0.0 s',{bg:'#24262a'})};
+  const tog=(k,t,a,b)=>({t,v:false,f(v){o[k]=v;run(async()=>say(v?a:b))}});
+  return{rest:lay,start(){lay();code('<img src="shelf.jpg">  <script src="app.js">')},ctl:[tog('small','Smaller picture','The truck is a small van now.','Back to the big photo.'),tog('defer','Defer the script','The script no longer blocks the road.','The script blocks the road again.'),tog('near','Near server','A copy waits around the corner.','Everything comes from far away.'),tog('hit','Second visit','Most of it is already in your fridge.','A first visit: the fridge is empty.'),
+   {b:'Load the page',f:()=>run(async()=>{code(`<img src="shelf.${o.small?'avif':'jpg'}">  <script ${o.defer?'defer ':''}src="app.js">`);const f=o.hit?.06:1,lat=o.hit?.1:o.near?.3:1,h=.4*f,j=2*f*(o.near?.8:1),p=(o.small?.7:3.2)*f*(o.near?.8:1),lcp=lat+h+(o.defer?p:Math.max(p,j)),K=.75;
+    const c={v:0,get t(){return this.v},set t(n){this.v=n;clk.set(n.toFixed(1)+' s')}};say('Go! First the page itself.');
+    to(ht.position,{x:5.4},h*K+.1,lat*K);to(js.position,{x:o.defer?4.3:5.4},(o.defer?j+1:j)*K,(lat+h)*K);to(im.position,{x:5.4},p*K,(lat+h)*K);await to(c,{t:lcp},Math.max(lcp*K,.3),0,1);
+    const g=lcp<=2.5?0:lcp<=4?1:2;clk.set(lcp.toFixed(1)+' s',{bg:['#1a7f4c','#8a5a00','#b3261e'][g]});say(`${lcp.toFixed(1)} seconds: ${['good','needs work','poor'][g]}. ${!o.defer&&j>p?'The script held everything up.':p>1.5?'The picture came last.':'Nothing holds it up now.'}`)})}]}}},
+
+hero:{t:'One click on Buy crosses every room. A hero finds where it breaks.',d:[.2,.32,1],s:[12.6,5.6],c:[0,2.1,0],
+ p:[['Browser','What the customer sees and presses.',[['F12','open the browser’s tools'],['Console','the page’s own error messages'],['Network','every letter it sent']]],
+  ['Network','The road between them.',[['curl','send a letter by hand'],['-i','show the status and headers too'],['https://shop.example','to this address']]],
+  ['Front desk','Who are you, and is this yours?',[['401','who are you?'],['403','I know you, but no']]],
+  ['Server','The kitchen. Its diary is called the log.',[['console.error(','write in the diary'],['err','what broke, and on which line'],[')','done']]],
+  ['Database','The warehouse. Often the slow part.',[['EXPLAIN','show me your plan'],['SELECT * FROM orders','for this question'],['WHERE user_id = 7','for this customer']]]],
+ q:[['The page says 401. Where do you look?',2],['Status 500. Whose diary do you read?',3],['Every page is right but slow, and one query takes 4 seconds. Where?',4]],
+ b({box,ball,cyl,card,part,mat,C,dyn,clear,to,run,wait,say,code,pipe}){
+  box(12.8,.2,4.4,C.slab,0,.1,0);
+  box(2,1.5,.18,C.dark,-5,1.8,0);box(.2,.8,.2,C.dark,-5,.6,0);const buy=card('Buy',1.2,.55,-5,1.7,.16,{bg:'#ff4f00',fg:'#111'});part(0,buy,0,.85,0);
+  const cl=[[0,1.7,.6],[-.55,1.5,.42],[.55,1.5,.45]].map(([x,y,r])=>ball(r,C.white,-2.4+x,y,0));part(1,cl[0],0,.6,0);cl.slice(1).forEach(c=>part(1,c));
+  for(const x of[-.7,.7])part(2,box(.2,2.2,.3,C.dark,x,1.3,0));part(2,box(1.7,.24,.34,C.acc,0,2.5,0),0,.12,0);
+  const srv=box(1.5,2.6,1.4,C.dark,2.5,1.5,0);for(let i=0;i<4;i++)box(1.1,.12,.05,C.slab,2.5,.7+i*.5,.73);part(3,srv,0,1.3,0);
+  const db=[0,1,2].map(i=>cyl(.85,.58,mat(0xf2c14e),5,.52+i*.66,0));part(4,db[2],0,.3,0);db.forEach(d=>part(4,d,0,.4,0));
+  pipe([[-5,.5,1.4],[5,.5,1.4]],C.dark,.08);const X=[-5,-2.4,0,2.5,5],lamp=X.map(x=>ball(.2,mat(0x5a5f66),x,.55,1.4));
+  const C5=[['Nothing happens. The console says: buy is not defined.',0,'The code on the page never ran.'],['The page says “You are offline”. There is no status at all.',1,'No status means no answer came back.'],['Status 401. The page asks who you are.',2,'The desk did not know your key card.'],['Status 500. The log says: total is not a function.',3,'500 is always the server’s own fault.'],['It works, but takes 9 seconds. The server waits for one query.',4,'It needs an index, like the one at the back of a book.']];
+  let c=-1,left=[];
+  const trip=async(e,bad)=>{const p=box(.6,.42,.42,mat(0xff4f00),-5,.95,1.4,dyn);for(let i=0;i<=e;i++){await to(p.position,{x:X[i]},i?.45:.01);lamp[i].material.color.setHex(i===e&&bad?0xd0281c:0x2aa866);await wait(180)}return p};
+  return{rest(){clear();lamp.forEach(l=>l.material.color.setHex(0x5a5f66))},start(){c=-1;code('POST /orders')},
+   ctl:[{b:'Press Buy',f:()=>run(async()=>{c=-1;code('POST /orders');say('One click, five rooms.');const p=await trip(4);p.material.color.setHex(0x2aa866);say('Saved. Now the answer travels back.');await to(p.position,{x:-5},1.2);say('“Thank you!” All of that in a blink.')})},
+   {b:'Give me a mystery',f:()=>run(async()=>{if(!left.length)left=[0,1,2,3,4].sort(()=>Math.random()-.5);c=left.pop();code('');say(`${C5[c][0]} Click the room that is broken.`)})}],
+   pick(i){if(c<0)return false;const m=C5[c],n=ROOMS.hero.p[i][0];if(i===m[1]){c=-1;run(async()=>{say(`Yes, ${n}. ${m[2]}`);await trip(i,true)})}else say(`Not ${n}. Read the clue again: ${m[0]}`);return true}}}},
+}
+
 const KEY='webstack-v1';
-const blank=()=>({quiz:{},built:{},hero:{},code:{},srs:{},chk:{},mine:[],pred:{n:0,ok:0}});
+const blank=()=>({quiz:{},built:{},hero:{},code:{},srs:{},chk:{},mine:[],pred:{n:0,ok:0},dive:{}});
 const DAY=864e5,INT=[0,1,3,7,16,35];
 /* Saved data can be damaged or from an older version: keep every part that still makes sense. */
 const kind=v=>Array.isArray(v)?'list':v===null?'null':typeof v;
@@ -1643,6 +2110,7 @@ function tidy(s){const p=blank(),now=Date.now();if(kind(s)!=='object')return p;
  for(const k in p.code){if(kind(p.code[k])!=='object'){delete p.code[k];continue}for(const t in p.code[k])if(!isText(p.code[k][t]))delete p.code[k][t]}
  for(const k in p.srs){const c=p.srs[k];if(kind(c)!=='object'||!Number.isFinite(c.b)||!Number.isFinite(c.d)){delete p.srs[k];continue}c.b=Math.max(0,Math.min(5,Math.round(c.b)));
   c.d=Math.min(c.d,now+INT[c.b]*DAY)} /* a date further away than this level allows means the clock was wrong */
+ for(const k in p.dive){const r=ROOMS[k],d=p.dive[k],ok=(l,n)=>Array.isArray(l)?[...new Set(l)].filter(i=>Number.isInteger(i)&&i>=0&&i<n):[];if(!r||kind(d)!=='object')delete p.dive[k];else p.dive[k]={seen:ok(d.seen,r.p.length),ok:ok(d.ok,r.q.length)}}
  p.mine=p.mine.filter(isQ).map(m=>Object.assign(m,{t:'mc'}));
  if(!Number.isFinite(p.pred.n)||!Number.isFinite(p.pred.ok))p.pred=blank().pred;
  return p}
@@ -1672,7 +2140,7 @@ function initScene(){
  const ctl=new THREE.OrbitControls(cam,cv);
  ctl.enableDamping=!RM;ctl.dampingFactor=.08;ctl.enablePan=false;ctl.rotateSpeed=.7;ctl.maxPolarAngle=Math.PI*.47;ctl.minDistance=9;ctl.target.copy(CENTER);
  /* turn is the angle the Turn buttons still have to cover. Taking hold of the model ends it. */
- let moved=false,turn=0;ctl.addEventListener('start',()=>{moved=true;turn=0});
+ let moved=false,turn=0;ctl.addEventListener('start',()=>{moved=true;turn=0;fly=null});
  const hemi=new THREE.HemisphereLight(0xffffff,0x9aa0a6,.75);S.add(hemi);
  const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-10,20,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
  Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,near:1,far:70});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0006;S.add(sun);
@@ -1787,29 +2255,140 @@ function initScene(){
   LB.forEach(l=>l.id&&l.el.classList.toggle('on',HL.has(l.id)));dirty=true}
  function theme(){const r=document.documentElement.dataset.theme;const dk=r?r==='dark':matchMedia('(prefers-color-scheme: dark)').matches;pal=PAL[dk?'dark':'light'];
   M.ground.color.setHex(pal.ground);M.slab2.color.setHex(pal.slab2);M.dark.color.setHex(pal.dark);M.edge.color.setHex(pal.edge);M.wire.color.setHex(pal.wire);M.grid.color.setHex(pal.grid);
-  hemi.groundColor.setHex(pal.hemiG);hemi.intensity=pal.hi;sun.intensity=pal.si;paintHL()}
+  hemi.groundColor.setHex(pal.hemiG);hemi.intensity=pal.hi;sun.intensity=pal.si;hemi2.groundColor.setHex(pal.hemiG);paintHL()}
  const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
- if(document.fonts){const repaint=()=>{TEX.forEach(T=>T.paint());dirty=true};document.fonts.ready.then(repaint);document.fonts.addEventListener('loadingdone',repaint)}
+ if(document.fonts){const repaint=()=>{TEX.forEach(T=>T.paint());remeasure();dirty=true;touch()};document.fonts.ready.then(repaint);document.fonts.addEventListener('loadingdone',repaint)}
 
  // labels
  const labs=$('#labs');
  for(const s of STOPS){const[x,y,z,a]=ANCH[s.id];const el=document.createElement('button');el.type='button';el.className='lab '+a;el.innerHTML=`${esc(s.name)}<small>${esc(s.role)}</small><span class="lm" aria-hidden="true"><i></i></span>`;el.addEventListener('click',()=>onPick(s.id));labs.appendChild(el);LB.push({id:s.id,el,p:s.id==='http'?A.getPoint(.72).add(new THREE.Vector3(0,.2,0)):new THREE.Vector3(x,y,z)})}
  for(const[t,x,y,z]of[['In the browser',-6,.5,3.1],['On the server',10.6,.5,-1.9]]){const el=document.createElement('span');el.className='zone';el.textContent=t;labs.appendChild(el);LB.push({el,p:new THREE.Vector3(x,y,z)})}
- cv.addEventListener('webglcontextlost',()=>{labs.hidden=true;modelNote('The browser paused the 3D model to free up memory. It comes back by itself, or when you reload the page.')});
- cv.addEventListener('webglcontextrestored',()=>{labs.hidden=false;modelNote('');dirty=true});
+ cv.addEventListener('webglcontextlost',()=>{labs.hidden=rlabs.hidden=true;modelNote('The browser paused the 3D model to free up memory. It comes back by itself, or when you reload the page.')});
+ cv.addEventListener('webglcontextrestored',()=>{labs.hidden=!!room;rlabs.hidden=false;modelNote('');remeasure();dirty=true;touch()});
  const v=new THREE.Vector3();
- function place(){const w=stage.clientWidth,h=stage.clientHeight;for(const L of LB){v.copy(L.p);if(L.id&&G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);let x=(v.x+1)/2*w;const y=(1-v.y)/2*h;
+ function place(){const w=stage.clientWidth,h=stage.clientHeight;
+  if(WD.on){spread(LB.filter(L=>L.id).map(L=>{v.copy(L.p);if(G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);return{el:L.el,d:ANCH[L.id][3],x:(v.x+1)/2*w,y:(1-v.y)/2*h,ok:v.z<1}}),w,h);return}
+  for(const L of LB){v.copy(L.p);if(L.id&&G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);let x=(v.x+1)/2*w;const y=(1-v.y)/2*h;
   /* the chosen label stays inside the box, and --dx keeps its line on the part */
   if(L.el.classList.contains('on')){const lw=L.el.offsetWidth,a=x-(L.el.classList.contains('l')?lw+16:lw/2),d=Math.max(6-a,Math.min(0,w-6-a-lw));x+=d;L.el.style.setProperty('--dx',(-d).toFixed(1)+'px')}
   L.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;L.el.style.visibility=v.z<1?'':'hidden'}}
 
+ /* ---------- the rooms: a second scene behind each stop, seen by the same camera ---------- */
+ const RS=new THREE.Scene(),hemi2=new THREE.HemisphereLight(0xffffff,0x9aa0a6,.75),sun2=new THREE.DirectionalLight(0xffffff,.54);RS.add(hemi2,sun2);
+ sun2.position.set(-6,13,11);sun2.castShadow=true;sun2.shadow.mapSize.set(2048,2048);sun2.shadow.bias=-.0008;
+ Object.assign(sun2.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:40});sun2.shadow.camera.updateProjectionMatrix();
+ const WHITE=new THREE.MeshStandardMaterial({color:0xf1f2f3,roughness:.5}),PLAIN=new THREE.MeshStandardMaterial({color:ACC,roughness:.5}),MADE={},rlabs=$('#rlabs'),veil=$('#veil'),tip=$('#tip');
+ let room=null,goal=null,goalPart=-1,fly=null,hot=0,swapT=0;
+ const touch=()=>{hot=6};
+ /* Movements. Starting something new drops the old ones, and whatever waited for them simply stops there. */
+ let TW=[];
+ const to=(o,p,s=.5,d=0,even=0)=>new Promise(done=>{TW.push({o,p,s:Math.max(RM?Math.min(s,.35):s,.001),d,t:0,from:null,done,even})});
+ function stepTw(dt){if(!TW.length)return;touch();const end=[];
+  for(const w of TW){w.t+=dt;if(w.t<w.d)continue;if(!w.from){w.from={};for(const k in w.p)w.from[k]=w.o[k]}
+   const u=Math.min(1,(w.t-w.d)/w.s),e=RM?1:w.even?u:ease(u);for(const k in w.p)w.o[k]=w.from[k]+(w.p[k]-w.from[k])*e;if(u===1)end.push(w)}
+  if(end.length){TW=TW.filter(w=>!end.includes(w));end.forEach(w=>w.done())}}
+ function make(id){const g=new THREE.Group(),dyn=new THREE.Group(),r={id,g,parts:[],code:'',def:ROOMS[id]};g.add(dyn);
+  const C={dark:M.dark,slab:M.slab2,white:WHITE,acc:PLAIN},wait=ms=>to({},{},ms/1000);
+  const glow=(m,on)=>{[].concat(m.material).forEach(x=>{x.emissive.setHex(on?ACC:0);x.emissiveIntensity=on?.55:1});touch()};
+  const api={dyn,C,to,wait,glow,
+   mat:(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5},o.o?{transparent:true,opacity:o.o}:{})),
+   grp(x,y,z,par){const q=new THREE.Group();q.position.set(x,y,z);(par||g).add(q);return q},
+   box:(w,h,d,m,x,y,z,par)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,par||g,true),
+   ball:(rad,m,x,y,z,par)=>mesh(new THREE.SphereGeometry(rad,28,18),m,x,y,z,par||g,false),
+   cyl:(rad,h,m,x,y,z,par,top=rad)=>mesh(new THREE.CylinderGeometry(top,rad,h,40),m,x,y,z,par||g,true),
+   card(t,w,h,x,y,z,o={}){const s={t,bg:o.bg||'#24262a',fg:o.fg||'#f1f2f3'},K=160,side=new THREE.MeshStandardMaterial({color:s.bg,roughness:.6}),
+     T=ctex(Math.round(w*K),Math.round(h*K),(c,W,H)=>{c.fillStyle=s.bg;c.fillRect(0,0,W,H);if(!s.t)return;let p=Math.min(H*.56,.36*K);const f=()=>{c.font=`500 ${p}px ${o.mono?'"Geist Mono", ui-monospace, monospace':'Geist, system-ui, sans-serif'}`};
+      f();const n=c.measureText(s.t).width,max=W-.22*K;if(n>max){p*=max/n;f()}c.fillStyle=s.fg;c.textBaseline='middle';c.textAlign=o.al==='left'?'left':'center';c.fillText(s.t,o.al==='left'?.25*K:W/2,o.al==='top'?p*.85:H/2+p*.04)});
+     T.t.anisotropy=8;const face=new THREE.MeshStandardMaterial({map:T.t,roughness:.7}),m=mesh(new THREE.BoxGeometry(w,h,o.d||.16),[side,side,side,side,face,side],x,y,z,o.par||g,true);
+     m.set=(t2,c={})=>{Object.assign(s,c,{t:t2});side.color.set(s.bg);T.paint();touch()};return m},
+   pipe(pts,m,rad,par){const q=pts.map(p=>new THREE.Vector3(...p)),c=q.length>2?new THREE.CatmullRomCurve3(q):new THREE.LineCurve3(q[0],q[1]);
+     return{m:mesh(new THREE.TubeGeometry(c,q.length>2?48:1,rad,8,false),m,0,0,0,par||g,false),go:(o,a,b,s)=>to({get u(){return a},set u(v){c.getPoint(v,o.position)}},{u:b},s)}},
+   /* the first object with an offset carries the label, the others only listen for clicks */
+   part(i,o,x,y=0,z=0,dir='c'){o.userData.part=i;const p=r.parts[i]=r.parts[i]||{dir:'',o:[]},q={o,a:new THREE.Vector3(x||0,y,z),l:x!==undefined};if(q.l&&!p.dir)p.dir=dir;const k=q.l?p.o.findIndex(c=>!c.l):-1;if(k<0)p.o.push(q);else p.o.splice(k,0,q)},
+   act(o,f){o.userData.act=f},
+   clear(){dyn.clear()},
+   run(f){TW=[];if(r.o.rest)r.o.rest();touch();Promise.resolve(f()).catch(e=>console.error(e))},
+   say(t){wSay(t);touch()},
+   code(t){r.code=t;wCode(t);touch()},
+   pull(l,min,max,v,f,u=''){const c={l,min,max,v,u,f:n=>{c.v=n;f(n);touch()},go:n=>to({get x(){return c.v},set x(k){c.f(k);c.set(Math.round(k))}},{x:n},1.2)};return c}};
+  r.o=r.def.b(api);r.o.ctl.forEach(c=>{c.set=v=>{c.v=v;if(c.sync)c.sync()}});
+  r.labs=r.parts.map((p,i)=>{const el=document.createElement('button');el.type='button';el.className='lab '+p.dir;el.textContent=r.def.p[i][0];el.addEventListener('click',()=>onPart(i));el.hidden=true;rlabs.appendChild(el);return el});
+  return r}
+ const shown=o=>{for(;o;o=o.parent){if(!o.visible)return false;if(o===RS)return true}return false};
+ const body=(r,i)=>{const p=r.parts[i];return p&&(p.o.find(q=>shown(q.o))||null)};
+ /* where the label of a part points: the middle of the part, plus an offset that grows with it */
+ const mid=new THREE.Vector3();
+ function anchor(q,out){const geo=q.o.geometry;if(geo&&!geo.boundingBox)geo.computeBoundingBox();if(geo)geo.boundingBox.getCenter(mid);else mid.set(0,0,0);return out.copy(q.o.localToWorld(mid)).add(mid.copy(q.a).multiply(q.o.scale))}
+ function pose(i){const D=room.def,vf=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),w=stage.clientWidth,h=stage.clientHeight,nar=w<560,d=new THREE.Vector3(D.d[0]+(nar?.4:0),D.d[1]+(nar?.14:0),1).normalize(),t=new THREE.Vector3(...D.c);
+  /* the bars at the top and the bottom of the stage leave this much height for the room */
+  const free=Math.max(.5,(h-(nar?120:150))/h);let k=Math.max(D.s[0]*(nar?.9:1)/2/(vf*cam.aspect),D.s[1]/2/(vf*free))+(nar?.9:2.4);const far=k,q=i>=0&&body(room,i);
+  if(q){const b=new THREE.Box3().setFromObject(q.o),z=b.getSize(mid).length();b.getCenter(t);k=Math.min(far*.72,Math.max(far*.4,z*2.7));t.y-=k*vf*(nar?.16:.34)}
+  else t.y-=k*vf*(nar?.02:.03);
+  return{t,p:t.clone().addScaledVector(d,k),far}}
+ function flyTo(p,s){moved=false;turn=0;if(RM||!s){fly=null;ctl.target.copy(p.t);cam.position.copy(p.p);touch();return}fly={u:0,s,a:ctl.target.clone(),b:cam.position.clone(),t:p.t,p:p.p}}
+ function stepFly(dt){if(!fly)return;fly.u=Math.min(1,fly.u+dt/fly.s);const e=ease(fly.u);ctl.target.lerpVectors(fly.a,fly.t,e);cam.position.lerpVectors(fly.b,fly.p,e);touch();if(fly.u===1)fly=null}
+ function limits(){if(room){const f=pose(-1).far;ctl.minDistance=2.5;ctl.maxDistance=f*1.5}else{ctl.minDistance=9;ctl.maxDistance=FITD*1.7}}
+ function aim(s){flyTo(pose(goalPart),s);plates(goalPart>=0?room.def.p[goalPart][2]:null);room.labs.forEach((el,i)=>el.classList.toggle('on',i===goalPart))}
+ function swap(from){clearTimeout(swapT);swapT=0;if(room){RS.remove(room.g);room.labs.forEach(l=>{l.hidden=true})}
+  room=goal?MADE[goal]:null;labs.hidden=!!room;RS.remove(cam);
+  if(room){RS.add(room.g);RS.add(cam);RS.updateMatrixWorld();room.labs.forEach(l=>{l.hidden=false});limits();const p=pose(-1);ctl.target.copy(p.t);cam.position.copy(p.t).add(p.p.sub(p.t).multiplyScalar(1.5));aim(1)}
+  else{plates(null);limits();if(from){const f=FOC[from];ctl.target.set(f[0],f[1],f[2]);cam.position.copy(ctl.target).addScaledVector(DIR,FITD*.4)}flyTo({t:want.clone(),p:want.clone().addScaledVector(DIR,FITD)},1)}
+  veil.classList.remove('on');dirty=true;bars=null;touch()}
+ /* Goes to a room, to one part in it, or back out to the whole model. */
+ function view(id,part=-1){goalPart=part;bars=null;if(id===goal){if(room&&!swapT)aim(.8);return}
+  const from=goal;goal=id;TW=[];
+  if(id){const r=MADE[id]=MADE[id]||make(id);if(r.o.rest)r.o.rest();if(r.o.start)r.o.start()}
+  clearTimeout(swapT);if(RM){swap(from);return}
+  veil.classList.add('on');if(!room&&id){const f=FOC[id],t=new THREE.Vector3(f[0],f[1],f[2]);flyTo({t,p:t.clone().addScaledVector(DIR,FITD*.3)},.45)}
+  swapT=setTimeout(()=>swap(from),320)}
+
+ /* The code of a part, as plates in front of the camera. Laid out in pixels, so they are readable on every screen. */
+ const PL=new THREE.Group(),PZ=3;PL.position.z=-PZ;cam.add(PL);let pls=[],bit=-1;
+ const plateTop=()=>pls.length?Math.min(...pls.map(p=>p.y-p.h/2)):1e4;
+ function plates(pc){PL.clear();bit=-1;tip.hidden=true;pls=(pc||[]).map(([t])=>({t}));if(!pls.length){dirty=true;return}layPlates();
+  if(!RM)pls.forEach((p,i)=>{const y=p.m.position.y;p.m.position.y=y-.9;to(p.m.position,{y},.5,.35+i*.07)})}
+ function layPlates(){if(!pls.length)return;const w=stage.clientWidth,h=stage.clientHeight,u=2*PZ*Math.tan(THREE.MathUtils.degToRad(cam.fov/2))/h,nar=w<560,fs=nar?15:23,H=nar?40:58,gap=nar?7:10,max=w-(nar?20:60),rows=[[]];let x=0;
+  for(const p of pls){p.w=Math.min(max,p.t.length*fs*.602+(nar?20:30));p.h=H;if(x+p.w>max&&x){rows.push([]);x=0}rows[rows.length-1].push(p);x+=p.w+gap}
+  const foot=nar?16:84;rows.forEach((row,j)=>{let a=(w-row.reduce((s,p)=>s+p.w+gap,-gap))/2;for(const p of row){p.x=a+p.w/2;p.y=h-foot-H/2-(rows.length-1-j)*(H+gap+6);a+=p.w+gap}});
+  PL.clear();pls.forEach((p,i)=>{const s=2,T=drawn(p,i,s,fs),e=new THREE.MeshBasicMaterial({color:0x4a4f56}),f=new THREE.MeshBasicMaterial({color:0x777d85});p.T=T;
+   p.m=new THREE.Mesh(new THREE.BoxGeometry(p.w*u,p.h*u,14*u),[e,e,f,e,new THREE.MeshBasicMaterial({map:T.t}),e]);p.m.userData.bit=i;p.m.position.set((p.x-w/2)*u,(h/2-p.y)*u,0);p.m.rotation.x=.16;PL.add(p.m)});
+  dirty=true}
+ function drawn(p,i,s,fs){const T=ctex(Math.round(p.w*s),Math.round(p.h*s),(c,W,H)=>{const on=i===bit;c.fillStyle=on?'#ff4f00':'#0c0d0e';c.fillRect(0,0,W,H);c.font=`500 ${fs*s}px "Geist Mono", ui-monospace, monospace`;c.fillStyle=on?'#111':'#f1f2f3';c.textAlign='center';c.textBaseline='middle';c.fillText(p.t,W/2,H/2,W-16)});TEX.pop();T.t.minFilter=THREE.LinearFilter;return T}
+ function lift(k){bit=k;pls.forEach((p,i)=>{p.T.paint();p.m.position.z=i===k?.12:0});dirty=true;tip.hidden=k<0||!pls[k];if(tip.hidden)return;
+  tip.textContent=goal&&goalPart>=0?ROOMS[goal].p[goalPart][2][k][1]:'';const w=stage.clientWidth,p=pls[k],tw=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(w-8-tw,p.x-tw/2))+'px';tip.style.top=(plateTop()-tip.offsetHeight-14)+'px'}
+
+ /* Keeps the labels inside the stage and off each other: one that would cover another gets a longer line.
+    A label that still does not fit is left out. Its part can be clicked, and turning the model brings it back. */
+ const SIZE=new Map();let bars=null;
+ function spread(list,w,h){const put=[];
+  if(!bars)bars=[$('#crumbs'),$('.wmenu'),$('h1')].map(e=>{const s=stage.getBoundingClientRect(),r=e.getBoundingClientRect();return{l:r.left-s.left,r:r.right-s.left,t:r.top-s.top,b:r.bottom-s.top}}).filter(b=>b.r-b.l>2);
+  put.push(...bars);
+  for(const L of list.sort((a,b)=>b.el.classList.contains('on')-a.el.classList.contains('on'))){const el=L.el,d=L.d;let z=SIZE.get(el);if(!z||!z[0]){z=[el.offsetWidth,el.offsetHeight];SIZE.set(el,z)}const[lw,lh]=z;let len=16,ok=L.ok&&L.x>-8&&L.x<w+8&&L.y<h;
+   const l0=d==='l'?L.x-16-lw:d==='r'?L.x+16:L.x-lw/2,l=Math.max(4,Math.min(w-4-lw,l0));
+   for(let n=0;ok;n++){const t=d==='c'?L.y-len-lh:d==='b'?L.y+len:L.y-lh/2;if(t<2&&d==='c'&&len>0){len=-lh-6;continue} /* no room above: sit on the part instead */
+    if(t<2||t+lh>h){ok=false;break}if(!put.some(b=>l<b.r+3&&l+lw>b.l-3&&t<b.b+3&&t+lh>b.t-3)){put.push({l,r:l+lw,t,b:t+lh});break}if(n>8||d==='l'||d==='r'){ok=false;break}if(d==='c'&&(len<0||n===4))len=len<0?len-lh/2-2:-lh-6;else if(n===4){ok=false;break}else len+=lh/2+2}
+   el.style.visibility=ok?'':'hidden';if(!ok)continue;el.style.setProperty('--len',len+'px');el.style.setProperty('--dx',(l0-l).toFixed(1)+'px');el.style.transform=`translate3d(${(L.x+l-l0).toFixed(1)}px,${L.y.toFixed(1)}px,0)`}}
+ const remeasure=()=>{SIZE.clear();bars=null};
+
+ /* what is under the pointer: a code plate, something that acts, or a part */
+ function under(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+  for(const h of ray.intersectObjects(PL.children))return{bit:h.object.userData.bit};
+  for(const h of ray.intersectObjects(room.g.children,true)){if(h.object.isLine)continue;const u={};for(let o=h.object;o&&o!==room.g;o=o.parent){if(!o.visible)return null;if(o.userData.act&&!u.act)u.act=o.userData.act;if(o.userData.part!==undefined&&u.part===undefined)u.part=o.userData.part}
+   return u.act||u.part!==undefined?u:null}
+  return null}
+ function placeRoom(){const w=stage.clientWidth,h=stage.clientHeight,low=goalPart>=0?plateTop()-(tip.hidden?0:50):h;
+  spread(room.labs.map((el,i)=>{const q=body(room,i);if(q)anchor(q,v).project(cam);return{el,d:room.parts[i].dir,x:(v.x+1)/2*w,y:(1-v.y)/2*h,ok:!!q&&v.z<1}}),w,low)}
+ let seen='';
+ /* A room is only drawn when something in it, or the camera, has moved. */
+ function drawRoom(){const now=cam.position.toArray().concat(ctl.target.toArray()).map(n=>n.toFixed(4)).join();if(now===seen&&!dirty&&hot<=0)return;seen=now;hot--;dirty=false;R.shadowMap.needsUpdate=true;R.render(RS,cam);placeRoom()}
+
  // sizing
  let FITD=30;
  function fit(){dirty=true;const w=stage.clientWidth||600,h=stage.clientHeight||400;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
-  const vf=THREE.MathUtils.degToRad(cam.fov/2),hf=Math.atan(Math.tan(vf)*cam.aspect);const nar=w<560;CENTER.x=nar?-3.4:-1;FITD=Math.max((nar?12.2:16)/Math.tan(hf),(nar?7:8.6)/Math.tan(vf));ctl.maxDistance=FITD*1.7}
+  const vf=THREE.MathUtils.degToRad(cam.fov/2),hf=Math.atan(Math.tan(vf)*cam.aspect);const nar=w<560;CENTER.x=nar?-3.4:-1;FITD=Math.max((nar?12.2:16)/Math.tan(hf),(nar?7:8.6)/Math.tan(vf));limits();remeasure();if(room){layPlates();lift(bit)}}
  const want=CENTER.clone(),dv=new THREE.Vector3();
- function resetView(){cam.position.copy(CENTER).addScaledVector(DIR,FITD);ctl.target.copy(CENTER);want.copy(CENTER);moved=false;turn=0}
+ function resetView(){if(room){flyTo(pose(goalPart),0);return}fly=null;cam.position.copy(CENTER).addScaledVector(DIR,FITD);ctl.target.copy(CENTER);want.copy(CENTER);moved=false;turn=0}
  fit();resetView();
  const ro=new ResizeObserver(()=>{fit();if(!moved)resetView()});ro.observe(stage);
  let vis=true;const io=new IntersectionObserver(es=>{vis=es[0].isIntersecting});io.observe(stage);
@@ -1819,14 +2398,18 @@ function initScene(){
  function pick(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
   for(const h of ray.intersectObjects(S.children,true)){if(h.object.isLine)continue;let o=h.object;while(o&&!o.userData.id)o=o.parent;return o?o.userData.id:null}return null}
  cv.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]});
- cv.addEventListener('pointerup',e=>{if(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<6){const id=pick(e);if(id)onPick(id)}dn=null});
- cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse')return;cv.style.cursor=pick(e)?'pointer':''});
- stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)e.stopPropagation()},{capture:true});
+ cv.addEventListener('pointerup',e=>{if(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<6&&!swapT){if(room)tap(under(e));else{const id=pick(e);if(id)onPick(id)}}dn=null});
+ const tap=u=>{if(!u)return;if(u.bit!==undefined)onBit(u.bit);else if(u.act&&WD.find<0)u.act();else if(u.part!==undefined)onPart(u.part)};
+ cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse')return;cv.style.cursor=(room?under(e):pick(e))?'pointer':''});
+ stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&!WD.on)e.stopPropagation()},{capture:true});
 
  // loop
  const clk=new THREE.Clock();let t=0,still=false,jon=false,jpk=null,jp=1,frames=0,last='';R.shadowMap.autoUpdate=false;
  const ease=p=>p<.5?2*p*p:1-((-2*p+2)**2)/2;
- function loop(){requestAnimationFrame(loop);if(!vis)return;const dt=Math.min(clk.getDelta(),.05);
+ let was=performance.now();
+ const orbit=()=>{if(!turn)return;const a=RM||Math.abs(turn)<.002?turn:turn*.12;turn-=a;cam.position.sub(ctl.target).applyAxisAngle(cam.up,a).add(ctl.target)};
+ function loop(){requestAnimationFrame(loop);if(!vis)return;const dt=Math.min(clk.getDelta(),.05),at=performance.now(),rd=Math.min((at-was)/1000,.25);was=at;
+  stepTw(rd);stepFly(rd);if(room){orbit();ctl.update();drawRoom();return}
   /* What the model does by itself runs on t, which stands still while it is paused. */
   if(!still){t+=dt;g1.rotation.y+=dt*.6;g2.rotation.y-=dt*.6*.8/.52;g3.rotation.y+=dt*.6*.8/.36;atom.rotation.z+=dt*.5;NDL.rotation.z=-.8+.25*Math.sin(t*1.3)}
   LEDS.forEach((m,k)=>m.color.setHex(Math.sin(t*3+k*1.7)>.2?ACC:pal.dark));
@@ -1835,8 +2418,8 @@ function initScene(){
   PKB.visible=!jon;if(!jon)PKB.position.copy(B.getPoint((t*.3+.5)%1));
   JP.visible=jon&&!!jpk;if(JP.visible){jp=Math.min(1,jp+dt/1.5);const[seg,f,to]=jpk;const u=f+(to-f)*(RM?1:ease(jp));JP.position.copy((seg==='A'?A:B).getPoint(u))}
   for(const id in G){if(id==='deploy'||id==='hero')continue;const o=G[id],tg=HL.has(id)?.22:0;o.g.position.y+=(tg-o.g.position.y)*(RM?1:.12)}
-  dv.subVectors(want,ctl.target).multiplyScalar(RM?1:.06);ctl.target.add(dv);cam.position.add(dv);
-  if(turn){const a=RM||Math.abs(turn)<.002?turn:turn*.12;turn-=a;cam.position.sub(ctl.target).applyAxisAngle(cam.up,a).add(ctl.target)}
+  if(!fly){dv.subVectors(want,ctl.target).multiplyScalar(RM?1:.06);ctl.target.add(dv);cam.position.add(dv)}
+  orbit();
   ctl.update();
   /* A paused model is only drawn again when something changes. */
   if(still){const now=[cam.position,ctl.target,JP.position].map(p=>p.toArray().map(n=>n.toFixed(3))).join()+JP.visible+Object.values(G).map(o=>o.g.position.y.toFixed(3));if(now===last&&!dirty)return;last=now}
@@ -1853,7 +2436,8 @@ function initScene(){
   packet(pk){jpk=pk;jp=pk&&pk[1]!==pk[2]?0:1},
   zoom(f){const off=cam.position.clone().sub(ctl.target).multiplyScalar(f);const d=off.length();if(d<ctl.minDistance||d>ctl.maxDistance)return;cam.position.copy(ctl.target).add(off);moved=true},
   turn(a){turn+=a;moved=true},
-  reset(){fit();resetView()},
+  reset(){fit();if(room)flyTo(pose(goalPart),.6);else resetView()},
+  view,lift,made:id=>MADE[id],guess:i=>{const o=goal&&MADE[goal].o;return!!(o&&o.pick&&o.pick(i))},tag(i,ok){MADE[goal].labs[i].classList.add(ok?'yes':'no')},
   still(on){still=on;dirty=true}
  };
 }
@@ -1862,14 +2446,14 @@ function initScene(){
 /* Drawing a part of the page again removes the button that was just pressed. This puts the keyboard
    focus on its replacement, or on the fallback when that button is gone or switched off. */
 function keepFocus(box,draw,fallback){
- const el=document.activeElement,had=box.contains(el),key=had&&['data-j','data-i'].find(k=>el.hasAttribute(k)),val=key&&el.getAttribute(key);
+ const el=document.activeElement,had=box.contains(el),key=had&&['data-j','data-i','data-w','data-bit','id'].find(k=>el.hasAttribute(k)),val=key&&el.getAttribute(key);
  draw();if(!had||(box.contains(document.activeElement)&&!document.activeElement.disabled))return;
  focusOn(key&&box.querySelector(`[${key}="${val}"]:not(:disabled)`)||box.querySelector(fallback))}
 /* Tells a screen reader what changed, without reading the whole panel again. */
 const announce=t=>{$('#say').textContent=t};
 function focusOn(el){if(!el)return;if(!el.matches('button,a,input,textarea,select'))el.tabIndex=-1;el.focus({preventScroll:true})}
 /* Scrolls to a section and takes the keyboard there too. */
-function goTo(section,el){$(section).scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});focusOn($(el||section))}
+function goTo(section,el){if(WD.on&&section!=='#model')setWorld(false,true);$(section).scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});focusOn($(el||section))}
 /* Switches a button off and hands its focus to another one. */
 function off(b,yes,other){const had=document.activeElement===b;b.disabled=yes;if(yes&&had)focusOn(other)}
 function renderMeter(){const m=STOPS.map(s=>mastery(s.id)),pct=Math.round(m.reduce((a,b)=>a+b,0)/m.length*100),all=STOPS.flatMap(s=>s.qs),strong=all.filter(q=>(P.srs[q.id]||{b:0}).b>=3).length,due=dueList().length;
@@ -1880,10 +2464,10 @@ function drawTicks(){
  $('#ticks').innerHTML=STOPS.map((s,i)=>{const ms=mastery(s.id),n=Math.round(ms*4);return `<li><button type="button" data-i="${i}" class="${i===cur?'on':''}" ${i===cur?'aria-current="step"':''} aria-label="${esc((s.name.includes(s.short)?'':s.short+': ')+s.name)}, ${Math.round(ms*100)}% mastered"><span class="nm">${esc(s.short)}</span><span class="dots">${[0,1,2,3].map(k=>`<i class="${k<n?'f':''}"></i>`).join('')}</span></button></li>`}).join('');
  $('#ptr').style.left=((cur+.5)/STOPS.length*100)+'%'}
 function renderPanel(){keepFocus($('#panel'),drawPanel,'h2')}
-function drawPanel(){const s=STOPS[cur];
+function drawPanel(){if(WD.on){drawWorld();return}const s=STOPS[cur];
  $('#panel').innerHTML=`<p class="kick">Stop ${cur+1} of ${STOPS.length} · ${esc(s.kind)}</p><h2>${esc(s.name)}</h2><p class="tag">${esc(s.tag)}</p><p>${fmt(s.what)}</p><p><b>Think of it as</b> ${fmt(s.like)}</p>
  <dl class="facts"><div><dt>Time</dt><dd>${s.id==='hero'?s.weeks+'+ weeks':'about '+s.weeks+' weeks'}</dd></div><div><dt>Lives in</dt><dd>${esc(s.lives)}</dd></div><div><dt>Your mastery</dt><dd>${Math.round(mastery(s.id)*100)}%</dd></div></dl>
- <button type="button" class="btn go" data-go="lessons">Open the ${esc(s.short)} lessons</button>`}
+ ${sc?`<button type="button" class="btn n3d" data-w="enter">Step into the 3D room</button>`:''}<button type="button" class="btn go" data-go="lessons">Open the ${esc(s.short)} lessons</button>`}
 function renderBars(){keepFocus($('#bars'),drawBars,'.on')}
 function drawBars(){let a=0;const MAX=45;
  $('#bars').innerHTML=STOPS.map((s,i)=>{const l=a/MAX*100,w=s.weeks/MAX*100;a+=s.weeks;return `<button type="button" class="bar${i===cur?' on':''}"${i===cur?' aria-current="true"':''} data-i="${i}"><span class="bn">${esc(s.name)}</span><span class="tr"><i style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%"></i></span><span class="w">${s.id==='hero'?s.weeks+'+ wk':s.weeks+' wk'}</span></button>`}).join('')
@@ -2213,7 +2797,7 @@ function renderLessons(){const s=STOPS[cur];
  if(lifeFor!==s.id){lifeFor=s.id;renderLife()}
  if(vizFor!==s.id){vizFor=s.id;renderViz()}
  if(mountedFor!==s.id){mountedFor=s.id;$('#tryTitle').textContent=s.demo.title||TRY[s.demo.type];({auth:mountAuth,sec:mountSec,perf:mountPerf,pg:mountPg,http:mountHttp,ts:mountTs,sql:mountSql,git:mountGit,deploy:mountDeploy,hero:mountHero})[s.demo.type](s)}}
-function progress(){renderMeter();renderTicks();if(!JR.on&&!RV.on)renderPanel();rvLabel();if(sc)sc.mastery(masteryMap())}
+function progress(){renderMeter();renderTicks();if(WD.on)drawRail();if(!JR.on&&!RV.on)renderPanel();rvLabel();if(sc)sc.mastery(masteryMap())}
 
 /* ---------- playground ---------- */
 /* An endless loop would freeze the preview for good, so every for and while condition also checks the time.
@@ -2475,7 +3059,7 @@ function jDraw(){const st=J[JR.k],last=JR.k===J.length-1;
  $('#panel').innerHTML=`<p class="kick">Request journey · step ${JR.k+1} of ${J.length}</p><h2>${esc(st.t)}</h2><p class="tag">${st.ids.map(id=>esc(byId(id).name)).join(' · ')}</p><p>${fmt(st.x)}</p><pre class="mini"><code>${esc(st.c)}</code></pre>
  <div class="jctl"><button type="button" class="btn" data-j="back" ${JR.k?'':'disabled'}>Back</button><button type="button" class="btn pri" data-j="toggle">${JR.play?'Pause':last?'Replay':'Play'}</button><button type="button" class="btn" data-j="next" ${last?'disabled':''}>Next</button><button type="button" class="btn ghost" data-j="exit">Exit</button></div>
  <div class="jbar"><i style="width:${((JR.k+1)/J.length*100).toFixed(1)}%"></i></div>`}
-function jGo(k,play){if(RV.on)rvExit();JR.on=true;JR.k=k;JR.play=play;clearTimeout(JR.timer);const st=J[k];
+function jGo(k,play){if(RV.on)rvExit();if(WD.on&&WD.lv)wMove(0);JR.on=true;JR.k=k;JR.play=play;clearTimeout(JR.timer);const st=J[k];
  if(sc){sc.journey(true);sc.highlight(st.ids);sc.packet(st.pk)}
  jRender();announce(plain(`Step ${k+1} of ${J.length}. ${st.t}. ${st.x}`));$$('#steps button').forEach((b,i)=>{b.classList.toggle('on',i===k);if(i===k)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});$('#play').textContent='Stop the journey';
  if(play)JR.timer=setTimeout(()=>{if(JR.k<J.length-1)jGo(JR.k+1,true);else{JR.play=false;jRender()}},4300)}
@@ -2857,7 +3441,9 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const norm=s=>String(s).toLowerCase().replace(/[`'"“”‘’]/g,'').replace(/;+\s*$/,'').replace(/\s+/g,'');
 const strength=id=>{const c=P.srs[id];return c?Math.min(c.b,3)/3:0};
 function mastery(id){const s=byId(id);let have=0,need=0;for(const q of s.qs){have+=strength(q.id);need++}
- need++;if(P.built[id])have++;if(CHK[id]){need++;if(P.chk[id])have++}return have/need}
+ need++;if(P.built[id])have++;if(CHK[id]){need++;if(P.chk[id])have++}
+ /* a finished room counts as one more answer, up to full mastery */
+ const d=P.dive[id];if(d)have=Math.min(need,have+d.seen.length/ROOMS[id].p.length/2+d.ok.length/ROOMS[id].q.length/2);return have/need}
 const masteryMap=()=>Object.fromEntries(STOPS.map(s=>[s.id,mastery(s.id)]));
 const allQs=()=>STOPS.flatMap(s=>s.qs).concat(P.mine);
 const stopQs=id=>byId(id).qs.concat(P.mine.filter(m=>m.s===id));
@@ -2922,8 +3508,8 @@ const refreshQmap=()=>{const m=$('#quiz .qmap'),h=$('#quiz .qhead>span'),q=QBY(Q
 
 /* ---------- review: the model turns to where each answer lives ---------- */
 const RV={on:false,q:[],i:0,right:0,n:0,again:new Set()};
-function rvLabel(){const b=$('#rv');if(!b)return;if(RV.on){b.textContent='End the review';return}const n=dueList().length;b.textContent=n?`Review: ${n} due`:'Start a review'}
-function rvStart(){if(JR.on)jExit();
+function rvLabel(){const n=dueList().length;$('#rv').textContent=RV.on?'End the review':n?`Review: ${n} due`:'Start a review';$('#wrv').textContent=RV.on?'End review':n?`Review: ${n} due`:'Review'}
+function rvStart(){if(JR.on)jExit();if(WD.on&&WD.lv)wMove(0);
  /* missed questions first, then the others that are due, then new ones */
  const missed=q=>P.srs[q.id].b===0,due=shuffle(dueList()).sort((a,b)=>missed(b)-missed(a)).slice(0,20),fresh=[];
  for(let k=0;k<STOPS.length&&fresh.length<5;k++)for(const q of stopQs(STOPS[(cur+k)%STOPS.length].id))if(!P.srs[q.id]&&fresh.length<5)fresh.push(q);
@@ -3068,11 +3654,73 @@ function renderViz(){stopPlay();const s=STOPS[cur],list=VIS[s.id]||[];VS.k=[0,0,
  list.forEach((_,i)=>drawViz(i))}
 
 
+/* ---------- the world: the 3D model fills the screen, and you dive into it ---------- */
+/* lv 0 is the whole model, 1 a room, 2 one part of it. find is the question being answered, or -1. */
+const WD={on:true,lv:0,part:-1,bit:-1,find:-1,right:false,msg:''};
+const wSay=t=>{const e=$('#wsay');e.textContent=t;e.hidden=!t};
+const wCode=t=>{const e=$('#wcode');if(e){e.textContent=t;e.hidden=!t}};
+const dived=id=>{const d=P.dive[id];return d||{seen:[],ok:[]}};
+/* how much of a room is explored: parts opened and questions found, from 0 to 1 */
+const roomPart=id=>(dived(id).seen.length+dived(id).ok.length)/(ROOMS[id].p.length+ROOMS[id].q.length);
+function note(id,k,i){const d=P.dive[id]=P.dive[id]||{seen:[],ok:[]};if(d[k].includes(i))return;d[k].push(i);save();renderMeter();renderTicks();drawRail();if(sc)sc.mastery(masteryMap())}
+const nextRoom=()=>{for(let k=0;k<STOPS.length;k++){const i=(cur+k)%STOPS.length;if(roomPart(STOPS[i].id)<1)return i}return -1};
+/* Puts the 3D, the path at the top and the row of stops in step with WD. */
+function wSync(){if(!WD.on)return;const s=STOPS[cur],R=ROOMS[s.id];document.documentElement.dataset.lv=WD.lv;$('#rlabs').classList.toggle('ask',WD.find>=0);
+ if(sc)sc.view(WD.lv?s.id:null,WD.part);if(!WD.lv||WD.part>=0)wSay('');
+ $('#crumbs').innerHTML=!WD.lv?'':[['0','Web app'],['1',s.name]].concat(WD.lv>1?[['2',R.p[WD.part][0]]]:[]).map(([l,t])=>+l===WD.lv?`<li><span aria-current="page">${esc(t)}</span></li>`:`<li><button type="button" data-lv="${l}">${esc(t)}</button></li>`).join('');
+ drawRail()}
+function drawRail(){keepFocus($('#rail'),()=>{$('#rail').innerHTML=STOPS.map((s,i)=>`<li><button type="button" data-i="${i}"${WD.lv&&i===cur?' class="on" aria-current="step"':''}${s.short===s.name||s.name.includes(s.short)?'':` aria-label="${esc(s.short)}: ${esc(s.name)}"`}>${esc(s.short)}<i aria-hidden="true"><b style="width:${Math.round(roomPart(s.id)*100)}%"></b></i></button></li>`).join('')},'.on')}
+function railSee(){const r=$('#railBox'),b=$('#rail .on');if(b)r.scrollTo({left:b.offsetLeft-r.clientWidth/2+b.offsetWidth/2,behavior:RM?'auto':'smooth'})}
+/* After a move the pressed button may be gone. The keyboard then continues at the heading beside the model. */
+function wFocus(){const a=document.activeElement;if(!a||a===document.body||a.closest('#rlabs')||!a.getClientRects().length||getComputedStyle(a).visibility==='hidden')focusOn($('#panel h2'))}
+function wMove(lv,part=-1){Object.assign(WD,{lv,part,bit:-1,find:-1,msg:''});wMark();wSync();mark();renderPanel();railSee();wFocus()}
+function dive(i){if(JR.on)jExit();if(RV.on)rvExit();Object.assign(WD,{lv:1,part:-1,bit:-1,find:-1,msg:''});wMark();select(i);railSee();wFocus()}
+function wPart(i){const id=STOPS[cur].id;note(id,'seen',i);wMove(2,i);announce(`${ROOMS[id].p[i][0]}. ${ROOMS[id].p[i][1]}`)}
+function wUp(){if(JR.on)jExit();else if(RV.on)rvExit();else if(WD.find>=0||WD.lv>1)wMove(1);else if(WD.lv)wMove(0)}
+/* a part was chosen in the 3D or by its label */
+function onPart(i){if(!WD.lv)return;if(WD.find>=0)wAnswer(i);else if(!(sc&&sc.guess(i)))wPart(i)}
+function onBit(k){if(WD.lv<2)return;WD.bit=WD.bit===k?-1:k;if(sc)sc.lift(WD.bit);renderPanel()}
+/* find it: a question that is answered by clicking the right part */
+function wMark(){$$('#rlabs .lab').forEach(l=>l.classList.remove('yes','no'))}
+function wFind(k){Object.assign(WD,{lv:1,part:-1,bit:-1,find:k,right:false,msg:''});wMark();wSay('');wSync();renderPanel();focusOn($('#panel h2'))}
+function wAnswer(i){if(WD.right)return;const id=STOPS[cur].id,R=ROOMS[id],[,a]=R.q[WD.find],[n,l]=R.p[i];wMark();if(sc)sc.tag(i,i===a);
+ if(i===a){WD.right=true;note(id,'ok',WD.find);WD.msg=`Yes, ${n}. ${l}`}else WD.msg=`That is ${n}. ${l} Try another part.`;renderPanel();if(WD.right)focusOn($('#panel [data-w=qnext]'))}
+function drawWorld(){const s=STOPS[cur],R=ROOMS[s.id],d=dived(s.id),pn=$('#panel'),nx=STOPS[cur+1],goOn=nx?`<button type="button" class="btn" data-w="next">Next room: ${esc(nx.short)}</button>`:'<button type="button" class="btn" data-w="top">Back to the whole app</button>';
+ if(!WD.lv){const n=nextRoom(),all=STOPS.map(x=>roomPart(x.id)),any=all.some(x=>x>0);
+  pn.innerHTML=`<h2>Your web app, taken apart</h2><p>Click any part to dive in. Behind each one is a room with a machine you can run.</p><p class="wpc"><b>${all.filter(x=>x===1).length}</b> of ${all.length} rooms finished</p><div class="mbar"><i style="width:${Math.round(all.reduce((a,b)=>a+b,0)/all.length*100)}%"></i></div>
+  <div class="wbt">${n<0?'':`<button type="button" class="btn pri" data-w="go" data-n="${n}">${any?'Go on with':'Start with'} ${esc(STOPS[n].name)}</button>`}<button type="button" class="btn" data-w="trip">Watch a request travel</button></div>`;return}
+ if(WD.find>=0){const last=WD.find===R.q.length-1;
+  pn.innerHTML=`<p class="kick">Find it · ${WD.find+1} of ${R.q.length}</p><h2>${esc(R.q[WD.find][0])}</h2><p class="wfb${WD.right?' yes':WD.msg?' no':''}" role="status">${esc(WD.msg||'Click the part in the model.')}</p>
+  <div class="wbt">${WD.right?`<button type="button" class="btn pri" data-w="qnext">${last?'Finish':'Next question'}</button>`:''}<button type="button" class="btn ghost" data-w="stop">${WD.right&&last?'':'Stop asking'}</button></div>`;if(WD.right&&last)pn.querySelector('[data-w=stop]').remove();return}
+ if(WD.lv>1){const p=R.p[WD.part],k=(WD.part+1)%R.p.length;
+  pn.innerHTML=`<h2>${esc(p[0])}</h2><p class="wlife">${esc(p[1])}</p><p class="cap" id="bitsT">In code. Press a piece to see what it means.</p><div class="bits" role="group" aria-labelledby="bitsT">${p[2].map(([t],i)=>`<button type="button" data-bit="${i}" aria-pressed="${i===WD.bit}">${esc(t)}</button>`).join('')}</div><p class="wmean" role="status">${WD.bit<0?'':esc(p[2][WD.bit][1])}</p>
+  <div class="wbt"><button type="button" class="btn pri" data-w="pnext" data-n="${k}">Next part: ${esc(R.p[k][0])}</button><button type="button" class="btn" data-w="up">Back to the room</button></div>`;return}
+ const all=d.ok.length>=R.q.length;
+ pn.innerHTML=`<h2>${esc(s.name)}</h2><p>${esc(R.t)}</p><div class="wctl" id="wctl"></div><pre class="mini" id="wcode" hidden></pre>
+ <p class="wdid">${d.seen.length} of ${R.p.length} parts opened · ${d.ok.length} of ${R.q.length} found</p>
+ <div class="wbt"><button type="button" class="btn${all?'':' ink'}" data-w="find">${all?'Find it again':'Find it: '+R.q.length+' questions'}</button>${goOn}</div>`;
+ const r=sc&&sc.made(s.id);if(r){drawCtl($('#wctl'),r.o.ctl);wCode(r.code)}else $('#wctl').innerHTML='<p class="cap">Loading the machine…</p>'}
+/* the controls of a room: a slider, a choice, a switch or a button */
+function drawCtl(box,list){list.forEach((c,n)=>{const id='wc'+n,e=document.createElement('div');c.sync=null;
+ if(c.max!==undefined){e.className='wrow';e.innerHTML=`<label for="${id}">${esc(c.l)}</label><output for="${id}"></output><input type="range" id="${id}" min="${c.min}" max="${c.max}">`;const i=e.querySelector('input'),o=e.querySelector('output');c.sync=()=>{i.value=c.v;o.textContent=Math.round(c.v)+c.u};i.addEventListener('input',()=>{c.f(+i.value);o.textContent=i.value+c.u})}
+ else if(c.s){e.className='wseg';e.setAttribute('role','group');e.setAttribute('aria-label',c.l);e.innerHTML=`<span>${esc(c.l)}</span>`+c.s.map(([v,t])=>`<button type="button" data-v="${esc(v)}">${esc(t)}</button>`).join('');c.sync=()=>e.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(c.v))));e.addEventListener('click',x=>{const b=x.target.closest('button');if(b){c.set(b.dataset.v);c.f(c.v)}})}
+ else if(c.t){e.className='wsw';e.innerHTML=`<label><input type="checkbox" id="${id}"><span>${esc(c.t)}</span></label>`;const i=e.querySelector('input');c.sync=()=>{i.checked=c.v};i.addEventListener('change',()=>{c.v=i.checked;c.f(c.v)})}
+ else{e.innerHTML=`<button type="button" class="btn act" id="${id}">${esc(c.b)}</button>`;e.firstChild.addEventListener('click',()=>c.f())}
+ if(c.sync)c.sync();box.appendChild(e)})}
+/* Notes is the long page: lessons, pictures, playgrounds and quizzes. It is also what is left when 3D does not work. */
+function setWorld(on,keep){WD.on=on;document.documentElement.classList.toggle('world',on);if(keep){if(on)delete P.notes;else P.notes=true;save()}
+ if(!on){if(sc)sc.view(null);wSay('');scrollTo(0,0)}wSync();mark();if(!JR.on&&!RV.on)renderPanel()}
+function onWorld(e){const b=e.target.closest('[data-w],[data-bit]');if(!b)return false;if(b.dataset.bit){onBit(+b.dataset.bit);return true}
+ const n=+b.dataset.n;({go:()=>dive(n),next:()=>dive(cur+1),top:()=>wMove(0),up:()=>wMove(1),stop:()=>wMove(1),find:()=>wFind(0),pnext:()=>wPart(n),trip:()=>{jGo(0,true);focusOn($('#panel h2'))},
+  qnext:()=>{if(WD.find<ROOMS[STOPS[cur].id].q.length-1)wFind(WD.find+1);else wMove(1)},enter:()=>{setWorld(true,true);dive(cur)}})[b.dataset.w]();return true}
+/* The address remembers the stop, except while the whole model is on screen. */
+function mark(){const h=WD.on&&!WD.lv?'':'#'+STOPS[cur].id;try{if(location.hash!==h)history.replaceState(null,'',h||location.pathname+location.search)}catch{/* some embeds do not allow this */}}
+
 /* ---------- navigation ---------- */
-function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i>=0)select(i)}
+function onPick(id){const i=STOPS.findIndex(s=>s.id===id);if(i<0)return;if(WD.on)dive(i);else select(i)}
 function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(RV.on)rvExit();if(i!==cur){$('#mkMsg').textContent='';GONE=[];announce(`${STOPS[i].name}. Stop ${i+1} of ${STOPS.length}.`)}cur=i;
- renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
- try{if(location.hash.slice(1)!==STOPS[i].id)history.replaceState(null,'','#'+STOPS[i].id)}catch{/* some embeds do not allow this */}
+ wSync();renderPanel();renderTicks();renderLessons();renderBars();if(sc)sc.focus(STOPS[i].id);
+ mark();
  /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
  for(const id of['#prev','#prev2'])$(id).setAttribute('aria-disabled',String(i===0));for(const id of['#next','#next2'])$(id).setAttribute('aria-disabled',String(i===STOPS.length-1));}
 const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
@@ -3086,7 +3734,8 @@ function swapP(p){const s=STOPS[cur],code=()=>JSON.stringify(P.code[s.id]),old=c
 /* Counts what is in some progress, in words. Empty when there is none. */
 function tally(p){const on=o=>Object.values(o).filter(Boolean).length;
  return[[Object.keys(p.srs).filter(id=>QIX[id]||p.mine.some(m=>m.id===id)).length,'question answered','questions answered'],[on(p.built),'project built','projects built'],[p.mine.length,'question of your own','questions of your own'],
-  [Object.keys(p.code).length,'stop with your code','stops with your code'],[on(p.chk),'challenge solved','challenges solved'],[on(p.hero),'launch check ticked','launch checks ticked'],[p.pred.n,'picture predicted','pictures predicted']]
+  [Object.keys(p.code).length,'stop with your code','stops with your code'],[on(p.chk),'challenge solved','challenges solved'],[on(p.hero),'launch check ticked','launch checks ticked'],[p.pred.n,'picture predicted','pictures predicted'],
+  [Object.values(p.dive).reduce((n,d)=>n+d.seen.length,0),'3D part opened','3D parts opened']]
   .filter(x=>x[0]>0).map(([n,one,many])=>`${n} ${n===1?one:many}`).join(', ')}
 const bkSay=t=>{$('#bkMsg').textContent=t};
 /* Some hosts show this page in a frame that cannot download by itself, and save files for it instead. */
@@ -3114,27 +3763,35 @@ function bkUse(){const p=BK;if(!p)return;bkAsk(null);if(JR.on)jExit();if(RV.on)r
 /* The 3D libraries download while the page is already in use. Lessons never wait for them. */
 function whenLibs(go){let done=false;const end=()=>{if(!done){done=true;go()}},check=()=>{if(window.THREE&&THREE.OrbitControls)end()};
  $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check();if(document.readyState==='complete')end()}
-const modelNote=t=>{const n=$('#nogl');n.hidden=!t;$('#zoom').hidden=$('#hint').hidden=!!t;if(t)n.firstElementChild.textContent=t+' Everything else works: use the scale below to move through the stops.'};
+const modelNote=t=>{const n=$('#nogl');n.hidden=!t;$('#zoom').hidden=$('#hint').hidden=!!t;if(t)n.firstElementChild.textContent=t+' Everything else works: use the row of stops below.'};
 /* Pausing stops what the model does by itself. It still follows the learner's own clicks and drags. */
 let paused=false;
 function setPaused(on){paused=on;if(sc)sc.still(on);const b=$('#mPause'),w=on?'Play':'Pause';
  b.setAttribute('aria-label',w+' the model');$('#mPause span').textContent=w;$('#mPause path').setAttribute('d',on?'M3 1l10 6-10 6z':'M2 1h3.5v12H2zM8.5 1H12v12H8.5z')}
+/* Without 3D the page opens on the notes, where everything else works. */
+function no3d(t){modelNote(t);$('#to3d').hidden=true;if(WD.on)setWorld(false)}
 function startModel(){
- if(!window.THREE||!THREE.OrbitControls){modelNote('The 3D model could not be downloaded. Check your connection, then reload the page.');return}
+ if(!window.THREE||!THREE.OrbitControls){no3d('The 3D model could not be downloaded. Check your connection, then reload the page.');return}
  try{sc=initScene()}catch(e){console.error(e);sc=null}
- if(!sc){modelNote('The 3D model needs WebGL, which is turned off in this browser.');return}
+ if(!sc){no3d('The 3D model needs WebGL, which is turned off in this browser.');return}
  modelNote('');sc.still(paused);sc.mastery(masteryMap());
  if(JR.on){const st=J[JR.k];sc.journey(true);sc.highlight(st.ids);sc.packet(st.pk)}
  else if(RV.on){const q=QBY(RV.q[RV.i]);if(q)sc.focus(q.s)}
- else sc.focus(STOPS[cur].id)}
+ else{sc.focus(STOPS[cur].id);wSync();renderPanel()}}
 
 function start(d){
  d=d||{};if(d.P&&typeof d.P==='object')P=tidy(d.P);migrate();remap();
  const hi=STOPS.findIndex(s=>s.id===location.hash.slice(1));cur=hi>=0?hi:(Number.isInteger(d.cur)?d.cur:0);
+ WD.on=P.notes!==true;WD.lv=hi>=0?1:0;document.documentElement.classList.toggle('world',WD.on);
  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({cur,P}));
  renderSteps();
  [['#prev',-1],['#prev2',-1],['#next',1],['#next2',1]].forEach(([id,d])=>$(id).addEventListener('click',()=>{if(STOPS[cur+d])select(cur+d)}));
- $('#rv').addEventListener('click',()=>{if(RV.on)rvExit();else rvStart()});
+ for(const id of['#rv','#wrv'])$(id).addEventListener('click',()=>{if(RV.on)rvExit();else rvStart()});
+ $('#toNotes').addEventListener('click',()=>{setWorld(false,true);focusOn($('h1'))});
+ $('#to3d').addEventListener('click',()=>{setWorld(true,true);focusOn($('#panel h2'))});
+ $('#rail').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)dive(+b.dataset.i)});
+ $('#crumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-lv]');if(b)wMove(+b.dataset.lv)});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&WD.on&&!e.defaultPrevented)wUp()});
  $('#play').addEventListener('click',()=>{if(JR.on)jExit();else{jGo(0,true);toModel()}});
  $('#reset').addEventListener('click',()=>sc&&sc.reset());
  $('#zIn').addEventListener('click',()=>sc&&sc.zoom(.85));$('#zOut').addEventListener('click',()=>sc&&sc.zoom(1.18));
@@ -3144,7 +3801,7 @@ function start(d){
  $('#mPause').addEventListener('click',()=>{setPaused(!paused);if(paused)P.still=true;else delete P.still;save();announce(paused?'The model is paused.':'The model is moving.')});
  $('#ticks').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)select(+b.dataset.i)});
  $('#ticks').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();select(cur+(e.key==='ArrowRight'?1:-1));const b=$('#ticks .on');if(b){b.focus();b.scrollIntoView({block:'nearest',inline:'nearest'})}});
- $('#panel').addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){rvNav(r.dataset.r);return}const g=e.target.closest('[data-go]');if(g){goTo('#lessons','#lTitle');return}
+ $('#panel').addEventListener('click',e=>{if(onWorld(e))return;const r=e.target.closest('[data-r]');if(r){rvNav(r.dataset.r);return}const g=e.target.closest('[data-go]');if(g){goTo('#lessons','#lTitle');return}
   const j=e.target.closest('[data-j]');if(!j)return;const a=j.dataset.j;
   if(a==='exit')jExit();else if(a==='back')jGo(JR.k-1,false);else if(a==='next')jGo(JR.k+1,false);
   else if(JR.play){JR.play=false;clearTimeout(JR.timer);jRender()}else jGo(JR.k===J.length-1?0:JR.k,true)});
@@ -3171,7 +3828,7 @@ function start(d){
   if(e.target.closest('.art')){stopPlay();stepViz(i,1)}});
  $('#copy').addEventListener('click',async()=>{const b=$('#copy');try{await navigator.clipboard.writeText($('#exCode').textContent);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('#exCode'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl+C'}setTimeout(()=>{b.textContent='Copy'},1800)});
  $$('.links a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const to=a.getAttribute('href');goTo(to,to==='#model'?to:to+' h2')}));
- addEventListener('hashchange',()=>{const i=STOPS.findIndex(s=>s.id===location.hash.slice(1));if(i>=0&&i!==cur)select(i)});
+ addEventListener('hashchange',()=>{const i=STOPS.findIndex(s=>s.id===location.hash.slice(1));if(i<0||(i===cur&&(!WD.on||WD.lv)))return;if(WD.on)dive(i);else select(i)});
  addEventListener('message',e=>{const m=e.data,f=$('#out'),c=$('#con');if(!m||m.pg!==1||!f||!c||e.source!==f.contentWindow)return;c.textContent+=(m.t==='err'?'Error: ':m.t==='warn'?'Warning: ':'')+m.m+'\n';c.scrollTop=c.scrollHeight});
  addEventListener('claude:export',e=>e.detail.setRows('#ladder',STOPS.map(s=>{const r={Stop:s.name,Kind:s.kind,'What it is':s.what,'Think of it as':s.like,'About (weeks)':String(s.weeks)};
   s.levels.forEach((it,k)=>{r[LV[k]]=(s.lvNames?s.lvNames[k]+': ':'')+it.join('; ').replace(/`/g,'')});r['Pictures']=(VIS[s.id]||[]).map(v=>v.t).join('; ');r['Build this']=s.build.replace(/`/g,'');return r})));

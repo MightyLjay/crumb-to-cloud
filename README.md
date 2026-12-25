@@ -2,11 +2,16 @@
 
 One interactive page that teaches the languages and tools behind a web app, from the first HTML tag to a live site.
 
-A 3D model shows the stack as layers. Pick a layer and the page explains it with an everyday scene (a restaurant kitchen, a hotel key card), step-by-step pictures, a code example you can read and a demo you can use. Turn the model by dragging it or with its buttons. It can be paused, and starts paused if your system asks for less motion.
+The page opens in a 3D world that fills the screen, with only a slim column of words. Click a part of the model and you dive into its room: a small machine you can run, such as a race between a picture and a script, or a front desk that checks a password. Click a part of the machine to go one step deeper. Its code floats in front of you in pieces, and each piece says what it means.
+
+The **Notes** button opens the long version: an everyday scene, step-by-step pictures, a code example, a demo and a quiz for every stop.
+
+Turn the model by dragging it or with its buttons. It can be paused. If your system asks for less motion, it starts paused and the camera jumps instead of flying.
 
 ## What is in it
 
 - **15 stops:** HTML, CSS, JavaScript, Git, HTTP, TypeScript, React, Node.js, SQL, deployment, sign-in, security, testing, speed and a final checklist
+- **15 rooms in 3D**, each with a working machine, five parts to open, and three questions you answer by clicking the right part
 - **45 pictures and 15 everyday scenes** you click through one step at a time
 - **15 demos:** a live code playground, a request simulator, a query builder, a branch and merge graph, a speed lab and more
 - **120 questions** that come back on a schedule (tomorrow, 3 days, a week, then longer), plus questions you write yourself
@@ -16,9 +21,9 @@ A 3D model shows the stack as layers. Pick a layer and the page explains it with
 
 Open `index.html` in a browser. There is nothing to install or build.
 
-The 3D library (three.js) and the fonts come from public CDNs, so the model needs an internet connection. Without one, the lessons, demos and quizzes still work.
+The 3D library (three.js) and the fonts come from public CDNs, so the model needs an internet connection. Without one, or without WebGL (the browser's way to draw 3D), the page opens on the Notes, where the lessons, demos and quizzes still work.
 
-Progress is kept in this browser only (`localStorage`, key `webstack-v1`). Clearing the browser's data erases it, so the Backup part at the bottom of the page can save it to a file and load it again.
+Progress is kept in this browser only (`localStorage`, key `webstack-v1`). Clearing the browser's data erases it, so the Backup part at the bottom of the Notes can save it to a file and load it again.
 
 ## Test it
 
@@ -47,10 +52,15 @@ Everything is in `index.html`, in this order:
 2. The page's HTML
 3. Code examples and playground starters, in `<script type="text/plain">` blocks
 4. The lessons (`STOPS`) and extra questions (`QX`)
-5. The 3D model and the everyday scenes (`LIFE`)
-6. The playground and the demos
-7. The pictures (`VIS`)
-8. The quiz, the reviews, navigation and the backup
+5. The rooms (`ROOMS`): the words, the parts and the machine of each one
+6. The 3D scene (`initScene`): the model, then the engine that builds the rooms and moves the camera
+7. The everyday scenes (`LIFE`), the playground and the demos
+8. The pictures (`VIS`)
+9. The quiz and the reviews
+10. The world (`WD`): which room and part is open, and the column of words
+11. Navigation and the backup
+
+To add a part to a room, add its words to `p` and mark its object with `part(number, object)` in the same room's `b`. The comment above `ROOMS` explains the rest.
 
 Two things to know before you edit:
 

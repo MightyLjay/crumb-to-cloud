@@ -28,8 +28,9 @@ async function survives(page, errors, name, value) {
 }
 
 test('the page opens whatever a saved field was damaged into', async ({ page }) => {
+  test.slow(); // it opens the page 48 times
   const { errors } = await open(page);
-  for (const field of ['srs', 'mine', 'code', 'quiz', 'chk', 'built', 'hero', 'pred', 'lfm', 'v']) {
+  for (const field of ['srs', 'mine', 'code', 'quiz', 'chk', 'built', 'hero', 'pred', 'lfm', 'v', 'dive', 'notes']) {
     for (const value of [null, 'abc', 5, [1]]) await survives(page, errors, `${field}=${JSON.stringify(value)}`, { ...good(), [field]: value });
   }
 });

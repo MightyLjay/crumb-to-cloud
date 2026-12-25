@@ -9,6 +9,7 @@ const card = b => ({ b, d: Date.now() + DAY, n: b, r: b });
 const inFile = () => ({
   v: 2, quiz: {}, built: { css: true, html: true }, hero: { 'hc-0-0': true }, code: { css: { css: '.row { color: teal }' } },
   srs: { 'css-0': card(3), 'css-1': card(1), 'me-1': card(2) }, chk: { css: true }, mine: [own('me-1', 'From the file?')], pred: { n: 2, ok: 1 },
+  dive: { css: { seen: [0, 3], ok: [1] } },
 });
 const onPage = () => ({ v: 2, srs: { 'css-2': card(1) }, mine: [own('me-9', 'Already here?')], code: { css: { css: '.row { color: red }' } } });
 
@@ -29,6 +30,7 @@ test('progress saved to a file comes back in a browser that has none', async ({ 
   expect(download.suggestedFilename()).toMatch(/^web-stack-progress-\d{4}-\d\d-\d\d\.json$/);
   await expect(says(page)).toContainText(download.suggestedFilename());
   await expect(says(page)).toContainText('3 questions answered');
+  await expect(says(page)).toContainText('2 3D parts opened');
   const text = fs.readFileSync(await download.path(), 'utf8');
   const saved = await progress(page);
   expect(JSON.parse(text)).toMatchObject({ app: 'web-stack', data: saved });

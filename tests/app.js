@@ -17,7 +17,7 @@ const SCRIPT = { contentType: 'text/javascript', headers: { 'access-control-allo
 // The page keeps its code in a private block. Tests that check content need to
 // read it, so this adds one line that shares the data before start-up.
 const ANCHOR = '/* ---------- navigation ---------- */';
-const HOOKS = 'window.__app={STOPS,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,getP:()=>P,getCur:()=>cur};';
+const HOOKS = 'window.__app={STOPS,ROOMS,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,getP:()=>P,getCur:()=>cur};';
 
 const START = 'else start(H&&H.data||{});';
 
@@ -36,7 +36,9 @@ function html({ hooks = false, slowStart = false } = {}) {
 //   model: true loads the 3D libraries; 'late' answers after 1.5 s, 'hang' never, 'changed' with altered code
 //   fonts: 'hang' never answers; otherwise the font host is unreachable
 //   slowStart: the page starts after everything has loaded, as a host that shows it in a frame may do
-async function open(page, { hash = '', saved, hooks = false, model = false, fonts, slowStart } = {}) {
+//   world: true stays in the 3D world the page opens with; otherwise the test starts on the Notes
+//   webgl: false is a browser that cannot draw 3D
+async function open(page, { hash = '', saved, hooks = false, model = false, fonts, slowStart, world = false, webgl = true } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', async route => {
@@ -49,6 +51,7 @@ async function open(page, { hash = '', saved, hooks = false, model = false, font
     if (model === 'late') await new Promise(r => setTimeout(r, 1500));
     return route.fulfill({ ...SCRIPT, body: read(LIBS[lib]) + (model === 'changed' ? '\nwindow.changed = true;' : '') }).catch(() => {});
   });
+  if (!webgl) await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   if (saved !== undefined) {
     await page.addInitScript(([k, v]) => {
       if (window === window.top && !sessionStorage.getItem('seeded')) {
@@ -60,6 +63,9 @@ async function open(page, { hash = '', saved, hooks = false, model = false, font
   // 'commit': a page that is still waiting for a slow host has not finished loading
   await page.goto(URL + (hash ? '#' + hash : ''), { waitUntil: 'commit' });
   await expect(page.locator('#ticks button')).toHaveCount(15);
+  // Without working 3D the page goes to the Notes by itself.
+  if (!world && webgl && model && model !== 'changed') await page.locator('#toNotes').click();
+  if (!world) await expect(page.locator('html')).not.toHaveClass(/world/);
   return { errors };
 }
 

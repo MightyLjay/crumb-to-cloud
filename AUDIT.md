@@ -4,6 +4,8 @@ Branch: `audit/full-check`. Nothing here has been merged, pushed or deployed.
 
 The project is one file, `index.html`: a page that teaches the web stack through a 3D model, 15 stops, 120 questions, 45 pictures and 15 demos. It has no server, no accounts and no database. Progress is saved in the browser (`localStorage`).
 
+The page was redesigned afterwards, on branch `redesign/3d-world`: it now opens in a full-screen 3D world with a room for every stop, and the page described here is behind its Notes button. The checks below were run again on that version.
+
 ## Plan
 
 - [x] Create a git branch. The folder had no git history, so the first commit holds the page as it was.
@@ -21,7 +23,7 @@ The project is one file, `index.html`: a page that teaches the web stack through
 | Check | At the start | Now |
 | --- | --- | --- |
 | Lint (ESLint and html-validate) | 22 errors | 0 errors |
-| Tests | None | 202, all passing |
+| Tests | None | 237, all passing |
 | Findings fixed | | All 47 below, plus 13 from the second reading |
 
 No rule was switched off and no test was skipped to get there.
@@ -37,7 +39,8 @@ No rule was switched off and no test was skipped to get there.
 
 - The guard against endless loops covers `for` and `while` in the JavaScript tab and in `<script>`. It does not cover a loop written inside an HTML attribute such as `onclick`, or `for…of` over a source that never ends.
 - A loop that needs more than about a second of honest work is stopped too.
-- On narrow screens the camera moves in on the chosen part, so labels of parts far from it can be cut off at the edge of the box.
+- In the 3D world, a label that finds no free spot is left out. Its part can still be clicked, and "Next part" reaches it too.
+- On narrow screens the Notes show the model close to the chosen part, so labels of parts far from it can be cut off at the edge of the box.
 
 ## Baseline
 
@@ -162,6 +165,6 @@ These are product choices, so the page only changes where an answer is noted.
 3. Should "Reset code" and "Delete" ask first, or offer Undo? Both throw work away at once. **Answered:** both now offer Undo. A deleted question keeps its row until you move to another stop, and a reset can be undone until you type something new.
 4. Should there be a way to download progress and load it again? It lives in one browser, so clearing browser data erases it. **Answered:** the Backup part at the bottom of the page saves it to a file and loads it again. Loading replaces what is there, and asks first when there is something to replace.
 5. Should the page have a Content Security Policy (a list of what the page may load)? It adds a safety net, but would also stop `fetch()` in the learner's own code.
-6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10, and the Sign-in and SQL stops touch on it, but the Security stop does not name it.
+6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10, and the Sign-in and SQL stops touch on it, but the Security stop does not name it. The 3D Security room now shows it (the attack "Peek" against the "Owner check"). The written lesson still does not.
 7. When should the shared copy of the page get these fixes? **Answered:** it got all of them on 2026-12-23. The changes from questions 1 to 4 have been added to it since. Saving a file there needs the page's `downloads` permission, which is on.
 8. If this goes to GitHub, should it be private or public? The commits carry the author's email address.

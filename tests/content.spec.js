@@ -6,8 +6,8 @@ test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
   await open(page, { hooks: true });
   app = await page.evaluate(() => {
-    const { STOPS, CHK, LIFE, VIS, PRED, EV, VE, QE, J, TRY } = window.__app;
-    return JSON.parse(JSON.stringify({ STOPS, CHK, LIFE, VIS, PRED, EV, VE, QE, J, TRY }));
+    const { STOPS, ROOMS, CHK, LIFE, VIS, PRED, EV, VE, QE, J, TRY } = window.__app;
+    return JSON.parse(JSON.stringify({ STOPS, ROOMS, CHK, LIFE, VIS, PRED, EV, VE, QE, J, TRY }));
   });
   await page.close();
 });
@@ -39,6 +39,23 @@ test('every term, picture and question has an everyday example', () => {
     for (const q of s.qs) expect(app.QE[q.id], q.id).toBeTruthy();
   }
   expect(Object.keys(app.QE)).toHaveLength(120);
+});
+
+test('every room has five explained parts, three answerable questions, and few words', () => {
+  expect(Object.keys(app.ROOMS)).toEqual(app.STOPS.map(s => s.id));
+  for (const [id, room] of Object.entries(app.ROOMS)) {
+    expect(room.t.length, id).toBeLessThanOrEqual(95);
+    expect(room.p, id).toHaveLength(5);
+    expect(room.q, id).toHaveLength(3);
+    expect(new Set(room.q.map(q => q[1])).size, id + ' asks about three different parts').toBe(3);
+    for (const [, answer] of room.q) expect(room.p[answer], id).toBeDefined();
+    for (const [name, life, pieces] of room.p) {
+      expect(life.length, name).toBeLessThanOrEqual(80);
+      expect(life, name).toMatch(/[.?]$/);
+      expect(pieces.length, name).toBeGreaterThan(1);
+      for (const [text, means] of pieces) expect(Boolean(text && means), name).toBe(true);
+    }
+  }
 });
 
 test('every picture has a prediction with a valid answer, asked before its last step', () => {
