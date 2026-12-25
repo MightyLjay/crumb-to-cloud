@@ -1,9 +1,9 @@
 # Progress
 
-Done on the branch `write-build-measure`, merged into the local `main` on 25 December 2026. Nothing is pushed.
+Online since 26 December 2026: https://mightyljay.github.io/system-architecture-lab/. GitHub Pages serves the branch `main`, so every push updates the site within about a minute.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** nothing is open in this list. When the app goes online, add `og:url` and `og:image` (the full address of `docs/preview.png`) to `src/page.html`: link previews need a full address. The owner decides about putting it online, more objects in Blender, and downloading Firefox and Safari’s engine for tests.
+**Next step:** nothing is open in this list. Still untested: a real phone, Firefox and Safari. The owner decides about more objects in Blender, and about downloading Firefox and Safari’s engine for tests.
 
 ## Checklist
 
@@ -149,6 +149,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Final | A reason in Write says what to type if a word is missing its quotes, if a list is called like a function, if a line ends with a comma, or if `=` stands where `===` belongs | “Check the spelling” was no help, because the spelling was right |
 | Online | The tab icon is the letter that travels through the model, drawn inside the page | The page stays one file, and the letter is what you follow in every lesson |
 | Online | The preview picture (`docs/preview.png`, 1200 x 630) is a real picture of the app with a server that is failing | It shows in one look what the app is about |
+| Online | `.nojekyll` is in the project | GitHub Pages then serves the files as they are |
 | Online | The hook that saved your place on the first host is gone | Your browser’s own storage does the same everywhere |
 
 ## Known issues
