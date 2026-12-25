@@ -18,7 +18,7 @@ Open `index.html` in a browser. There is nothing to install or build.
 
 The 3D library (three.js) and the fonts come from public CDNs, so the model needs an internet connection. Without one, the lessons, demos and quizzes still work.
 
-Progress is kept in this browser only (`localStorage`, key `webstack-v1`). Clearing the browser's data erases it.
+Progress is kept in this browser only (`localStorage`, key `webstack-v1`). Clearing the browser's data erases it, so the Backup part at the bottom of the page can save it to a file and load it again.
 
 ## Test it
 
@@ -50,7 +50,7 @@ Everything is in `index.html`, in this order:
 5. The 3D model and the everyday scenes (`LIFE`)
 6. The playground and the demos
 7. The pictures (`VIS`)
-8. The quiz, the reviews and navigation
+8. The quiz, the reviews, navigation and the backup
 
 Two things to know before you edit:
 

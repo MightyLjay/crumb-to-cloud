@@ -424,6 +424,14 @@ table.res{border-collapse:collapse;width:100%;font-size:14px}
 .ax em{position:absolute;top:0;font-style:normal;font-size:13px;color:var(--mute);translate:-50% 0;white-space:nowrap}
 .ax em:first-child{translate:0 0}
 .ax em:last-child{translate:-100% 0}
+.bk{display:flex;flex-wrap:wrap;gap:10px}
+.lede+.bk{margin-top:22px}
+#bkMsg{margin:14px 0 0;min-height:1.5em;overflow-wrap:anywhere}
+.bkask{margin-top:18px;max-width:680px;padding:clamp(18px,2.4vw,28px);background:var(--card);border:1px solid var(--line);border-radius:4px}
+.bkask h3{margin:0 0 14px}
+.bkask dl{display:grid;gap:14px;margin:0 0 14px}
+.bkask dt{font-size:14px;color:var(--mute)}
+.bkask dd{margin:2px 0 0;font-weight:500}
 footer{font-size:14px;color:var(--mute)}
 footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 
@@ -456,7 +464,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
     </div>
   </div>
   <nav class="scroll links" aria-label="Sections">
-    <a href="#model">The model</a><a href="#lessons">Lessons</a><a href="#journey">Request journey</a><a href="#road">Road map</a>
+    <a href="#model">The model</a><a href="#lessons">Lessons</a><a href="#journey">Request journey</a><a href="#road">Road map</a><a href="#backup">Backup</a>
   </nav>
 </header>
 
@@ -577,11 +585,27 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
   </div>
 </section>
 
+<section class="band" id="backup">
+  <div class="wrap">
+    <h2>Keep your progress safe</h2>
+    <p class="lede">Your answers, questions and code live in this browser only, like notes in a single notebook. Save a photocopy to a file, and load it here or on another computer whenever you need it.</p>
+    <div class="bk"><button type="button" class="btn ink" id="bkSave">Save to a file</button><button type="button" class="btn" id="bkLoad">Load from a file</button></div>
+    <input type="file" id="bkFile" accept=".json,application/json" aria-label="Progress file" hidden>
+    <p id="bkMsg" aria-live="polite"></p>
+    <div class="bkask" id="bkAsk" role="group" aria-labelledby="bkQ" hidden>
+      <h3 id="bkQ">Replace the progress on this page?</h3>
+      <dl><div><dt id="bkWhen"></dt><dd id="bkNew"></dd></div><div><dt>On this page now</dt><dd id="bkOld"></dd></div></dl>
+      <p class="cap">The file takes the place of what is here, and this cannot be undone. To keep both, save what is here to a file first.</p>
+      <div class="bk"><button type="button" class="btn ink" id="bkYes">Replace it</button><button type="button" class="btn" id="bkNo">Keep what is here</button></div>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer class="band"><div class="wrap">A study model. Progress is kept in this browser only. Time estimates are rough and vary from person to person.</div></footer>
 
-<div class="nosave" id="noSave" role="alert" hidden><p>Your progress is not being saved. This browser’s storage is full or turned off, so it will be gone when you close the page.</p><button type="button" class="btn" id="noSaveX">Close</button></div>
+<div class="nosave" id="noSave" role="alert" hidden><p>Your progress is not being saved. This browser’s storage is full or turned off, so it will be gone when you close the page. To keep it, save it to a file at the bottom of the page.</p><button type="button" class="btn" id="noSaveX">Close</button></div>
 
 <!-- Starter code for the playgrounds and the examples -->
 <script type="text/plain" id="s-html-html">
@@ -3053,6 +3077,40 @@ function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(
  for(const id of['#prev','#prev2'])$(id).setAttribute('aria-disabled',String(i===0));for(const id of['#next','#next2'])$(id).setAttribute('aria-disabled',String(i===STOPS.length-1));}
 const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
 
+/* ---------- backup: progress in a file ---------- */
+/* Shows progress that came from another tab or from a file. */
+function swapP(p){const s=STOPS[cur],code=()=>JSON.stringify(P.code[s.id]),old=code();P=p;
+ migrate();remap();[...new Set(RV.q)].filter(id=>!QBY(id)).forEach(rvDrop);
+ if(code()!==old&&s.demo.type==='pg')mountPg(s);
+ progress();renderMine();refreshQmap();vzSub();$('#built').checked=!!P.built[s.id];if(s.demo.type==='hero')mountHero()}
+/* Counts what is in some progress, in words. Empty when there is none. */
+function tally(p){const on=o=>Object.values(o).filter(Boolean).length;
+ return[[Object.keys(p.srs).filter(id=>QIX[id]||p.mine.some(m=>m.id===id)).length,'question answered','questions answered'],[on(p.built),'project built','projects built'],[p.mine.length,'question of your own','questions of your own'],
+  [Object.keys(p.code).length,'stop with your code','stops with your code'],[on(p.chk),'challenge solved','challenges solved'],[on(p.hero),'launch check ticked','launch checks ticked'],[p.pred.n,'picture predicted','pictures predicted']]
+  .filter(x=>x[0]>0).map(([n,one,many])=>`${n} ${n===1?one:many}`).join(', ')}
+const bkSay=t=>{$('#bkMsg').textContent=t};
+/* Some hosts show this page in a frame that cannot download by itself, and save files for it instead. */
+const HOST=window.claude&&typeof window.claude.use==='function'?Promise.resolve(window.claude.use('downloads')).catch(()=>null):null;
+async function bkSave(){const what=tally(P);if(!what){bkSay('There is nothing to save yet. Answer a question first.');return}
+ const now=new Date(),day=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-'),
+  filename=`web-stack-progress-${day}.json`,data=JSON.stringify({app:'web-stack',saved:now.toISOString(),data:P});
+ if(HOST){bkSay('Preparing the file…');try{await(await HOST).save({filename,data});bkSay(`Saved as ${filename}: ${what}.`)}
+  catch(e){bkSay({declined:'Nothing was saved.',rate_limited:'Nothing was saved. Wait a moment, then try again.'}[e.code]||'Files cannot be saved here. Open this page in a web browser and try again.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+ bkSay(`Look for ${filename} in your downloads: ${what}.`)}
+let BK=null; /* progress read from a file, waiting for a yes */
+function bkAsk(p,when){BK=p;$('#bkAsk').hidden=!p;if(!p)return;
+ $('#bkWhen').textContent='In the file'+when;$('#bkNew').textContent=tally(p);$('#bkOld').textContent=tally(P);focusOn($('#bkQ'))}
+async function bkRead(file){bkAsk(null);bkSay('');let f=null;
+ if(file.size>5e6){bkSay('That file is too big to be a progress file. Nothing was changed.');return}
+ try{f=JSON.parse(await file.text())}catch{/* not JSON: f stays null */}
+ if(kind(f)!=='object'||f.app!=='web-stack'||kind(f.data)!=='object'){bkSay('That is not a progress file from this page. Nothing was changed.');return}
+ const p=tidy(f.data),d=new Date(f.saved);if(!tally(p)){bkSay('There is no progress in that file. Nothing was changed.');return}
+ bkAsk(p,isNaN(d)?'':`, saved ${d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}`);if(!tally(P))bkUse()}
+function bkUse(){const p=BK;if(!p)return;bkAsk(null);if(JR.on)jExit();if(RV.on)rvExit();
+ GONE=[];swapP(p);save();renderQuiz(true);LS.m=[0,1,2].includes(P.lfm)?P.lfm:1;lifeMode();setPaused(RM||P.still===true);
+ bkSay(`Loaded: ${tally(P)}.`);focusOn($('#bkLoad'))}
+
 /* The 3D libraries download while the page is already in use. Lessons never wait for them. */
 function whenLibs(go){let done=false;const end=()=>{if(!done){done=true;go()}},check=()=>{if(window.THREE&&THREE.OrbitControls)end()};
  $$('script[data-lib]').forEach(s=>{s.addEventListener('load',check);s.addEventListener('error',end)});addEventListener('load',end);check();if(document.readyState==='complete')end()}
@@ -3128,11 +3186,12 @@ function start(d){
   lf.addEventListener('pointercancel',()=>{sx=null})}
  addEventListener('scroll',()=>{if(!lfRaf)lfRaf=requestAnimationFrame(lifeScroll)},{passive:true});
  /* another tab saved: take over its progress, or the next save here would erase it */
- addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;const code=()=>JSON.stringify(P.code[STOPS[cur].id]),old=code();
-  try{P=load()}catch{return}
-  migrate();remap();[...new Set(RV.q)].filter(id=>!QBY(id)).forEach(rvDrop);
-  if(code()!==old&&STOPS[cur].demo.type==='pg')mountPg(STOPS[cur]);
-  progress();renderMine();refreshQmap();vzSub();$('#built').checked=!!P.built[STOPS[cur].id];if(STOPS[cur].demo.type==='hero')mountHero()});
+ addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;let p;try{p=load()}catch{return}swapP(p)});
+ $('#bkSave').addEventListener('click',bkSave);
+ $('#bkLoad').addEventListener('click',()=>$('#bkFile').click());
+ $('#bkFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)bkRead(f);e.target.value=''}); /* so the same file can be chosen again */
+ $('#bkYes').addEventListener('click',bkUse);
+ $('#bkNo').addEventListener('click',()=>{bkAsk(null);bkSay('Nothing was changed.');focusOn($('#bkLoad'))});
  select(cur);renderMeter();rvLabel();whenLibs(startModel)}
 
 const H=window.claude&&window.claude.hot;

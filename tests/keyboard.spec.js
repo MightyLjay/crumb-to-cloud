@@ -89,7 +89,7 @@ test('Push to main keeps the focus while the pipeline runs', async ({ page }) =>
 test('links that scroll to a section bring the keyboard along', async ({ page }) => {
   await open(page);
   const links = page.getByRole('navigation', { name: 'Sections' });
-  for (const [name, target] of [['Lessons', '#lTitle'], ['Request journey', '#journey h2'], ['Road map', '#road h2'], ['The model', '#model']]) {
+  for (const [name, target] of [['Lessons', '#lTitle'], ['Request journey', '#journey h2'], ['Road map', '#road h2'], ['Backup', '#backup h2'], ['The model', '#model']]) {
     await press(page, links.getByRole('link', { name }));
     await expect(page.locator(target), name).toBeFocused();
   }

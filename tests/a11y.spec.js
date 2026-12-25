@@ -134,7 +134,7 @@ test('the page has one main area, and labels never show raw backticks', async ({
   const mine = [{ id: 'me-1', s: 'html', t: 'mc', q: 'What is `<a>`?', o: ['a link', 'a list'], a: 0, w: '', mine: true }];
   await open(page, { saved: { v: 2, mine } });
   await expect(page.locator('main')).toHaveCount(1);
-  await expect(page.locator('main > section')).toHaveCount(5);
+  await expect(page.locator('main > section')).toHaveCount(6);
   await expect(page.getByRole('button', { name: 'Delete your question: What is <a>?' })).toBeVisible();
   for (const id of ['js', 'test', 'http']) {
     await page.evaluate(id => { location.hash = id; }, id);
