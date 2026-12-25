@@ -23,8 +23,8 @@ The page was redesigned afterwards, on branch `redesign/3d-world`: it now opens 
 | Check | At the start | Now |
 | --- | --- | --- |
 | Lint (ESLint and html-validate) | 22 errors | 0 errors |
-| Tests | None | 237, all passing |
-| Findings fixed | | All 47 below, plus 13 from the second reading |
+| Tests | None | 286, all passing |
+| Findings fixed | | All 47 below, plus 13 from the second reading and 53 from the review of the 3D world |
 
 No rule was switched off and no test was skipped to get there.
 
@@ -39,7 +39,7 @@ No rule was switched off and no test was skipped to get there.
 
 - The guard against endless loops covers `for` and `while` in the JavaScript tab and in `<script>`. It does not cover a loop written inside an HTML attribute such as `onclick`, or `for…of` over a source that never ends.
 - A loop that needs more than about a second of honest work is stopped too.
-- In the 3D world, a label that finds no free spot is left out. Its part can still be clicked, and "Next part" reaches it too.
+- In the 3D world, a label that finds no free spot is left out. Its part can still be clicked, and the label comes back when the keyboard reaches it.
 - On narrow screens the Notes show the model close to the chosen part, so labels of parts far from it can be cut off at the edge of the box.
 
 ## Baseline
@@ -146,6 +146,35 @@ Line numbers point to `index.html` in commit `e6b020c`. The first six were side 
 | R12 | `playwright.config.js` | `npm test` found no tests in a folder with "model" in its path | Fixed |
 | R13 | `tests/` | Five tests could pass while the thing they protect was broken | Fixed |
 
+### Third reading: the 3D world
+
+Two fresh reviews of the redesign, one of the code and one of the facts. Each code problem has a test in `tests/interrupt.model.spec.js` (the one about backups is in `tests/backup.spec.js`) that failed before the fix.
+
+| Severity | What was wrong | Status |
+| --- | --- | --- |
+| High | Two "Find it" questions could not be answered, because the right part was hidden (Sign-in, CSS) | Fixed |
+| High | What one room said stayed on screen in the next room | Fixed |
+| High | Parts found in the 3D did not count as progress: they could not be saved, and loading a file erased them without asking | Fixed |
+| Medium | A machine that was interrupted left a wrong answer, a dot in the air, a wrong switch or a wrong count (HTTP, Git, Security, React, Deploy) | Fixed |
+| Medium | Opening a part while it moved pointed the camera at empty space | Fixed |
+| Medium | Less motion also cut the time to read each caption to a third of a second | Fixed |
+| Medium | Coming back from the Notes could show an old question, or a review beside a room | Fixed |
+| Medium | A 3D download that never ends left the page waiting. After 10 seconds it now opens the Notes, and the 3D starts if it arrives later | Fixed |
+| Low | Nine smaller ones: the slider in the HTML room, the code line in the Speed room, captions during a question, a mystery that never ended, answers out of the keyboard's reach in small windows, covered words at 400% zoom, memory that grew, focus lost when another tab saved, answers a screen reader may have missed | Fixed |
+
+The facts, in the rooms where a learner would have picked up something wrong:
+
+| Room | What was wrong |
+| --- | --- |
+| Security | The forged form used GET, which `SameSite=Lax` does not stop. The script attack used a tag that would not have run. A safe connection was shown with `http://` |
+| Sign-in | `if (!req.session)` lets everyone in. It now checks `req.session.user` |
+| Speed | `width` alone does not keep the page from jumping. It needs `height` too |
+| Testing | The bug "in the wiring" turned the wrong test red |
+| Git | Making the same branch twice, and pushing a new branch without `-u`, both fail in real Git |
+| JavaScript | The 0 ms timer started while nothing was running, so it should not have had to wait |
+| TypeScript | It said that values are checked. Only the code is |
+| Others | Smaller corrections in SQL, CSS, Node.js, Deploy, HTTP and Hero |
+
 ### Checked and found safe
 
 - Markup typed into your own questions is shown as text and never runs.
@@ -168,3 +197,4 @@ These are product choices, so the page only changes where an answer is noted.
 6. Should the Security stop cover broken access control? It is number 1 in the OWASP Top 10, and the Sign-in and SQL stops touch on it, but the Security stop does not name it. The 3D Security room now shows it (the attack "Peek" against the "Owner check"). The written lesson still does not.
 7. When should the shared copy of the page get these fixes? **Answered:** it got all of them on 2026-12-23. The changes from questions 1 to 4 have been added to it since. Saving a file there needs the page's `downloads` permission, which is on.
 8. If this goes to GitHub, should it be private or public? The commits carry the author's email address.
+9. Should the browser's Back button go up one level in the 3D world? Now it leaves the page, and Escape or the path at the top goes up. Back would feel natural on a phone, but it adds a step to the browser's history for every dive.
