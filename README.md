@@ -6,6 +6,8 @@ The page opens in a 3D world that fills the screen, with only a slim column of w
 
 The **Notes** button opens the long version: an everyday scene, step-by-step pictures, a code example, a demo and a quiz for every stop.
 
+The world is bright by day: a green island under a blue sky, and every stop has its own colour, from its part of the model to its room. The moon button switches to night colours, and the page remembers the choice.
+
 Turn the model by dragging it or with its buttons. It can be paused. If your system asks for less motion, it starts paused and the camera jumps instead of flying.
 
 ## What is in it
@@ -48,7 +50,7 @@ To test another copy of the page, set `PAGE` to its path.
 
 Everything is in `index.html`, in this order:
 
-1. Styles, with light and dark colours together (`light-dark()`)
+1. Styles, with the day and night colours together (`light-dark()`). Night is on when the page's root has `data-sky="night"`
 2. The page's HTML
 3. Code examples and playground starters, in `<script type="text/plain">` blocks
 4. The lessons (`STOPS`) and extra questions (`QX`)
@@ -61,6 +63,8 @@ Everything is in `index.html`, in this order:
 11. Navigation and the backup
 
 To add a part to a room, add its words to `p` and mark its object with `part(number, object)` in the same room's `b`. The comment above `ROOMS` explains the rest.
+
+The colours of the 3D are in three lists: `HUE` (one colour per stop), `WOOD` (the furniture of each room) and `PAL` (sky, grass and light, by day and by night).
 
 Two things to know before you edit:
 

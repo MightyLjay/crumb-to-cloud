@@ -36,10 +36,9 @@ const contrast = (page, a, b) => page.evaluate(([a, b]) => {
 }, [a, b]);
 const css = (locator, prop) => locator.first().evaluate((e, prop) => getComputedStyle(e)[prop], prop);
 
-for (const scheme of ['light', 'dark']) {
+for (const scheme of ['day', 'night']) {
   test(`the focus ring and the edges of fields stand out in ${scheme} colours`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    await open(page, { hash: 'http' });
+    await open(page, { hash: 'http', night: scheme === 'night' });
     await page.keyboard.press('Tab');
     const ringColor = await css(page.locator(':focus'), 'outlineColor');
     for (const behind of ['body', '.lessons', '.scale', '.qr', '#steps button']) {
@@ -52,8 +51,7 @@ for (const scheme of ['light', 'dark']) {
   });
 
   test(`numbers and labels in two pictures can be read in ${scheme} colours`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    await open(page, { hash: 'sql', hooks: true });
+    await open(page, { hash: 'sql', hooks: true, night: scheme === 'night' });
     // Every row number on an orange row is dark.
     const rows = await page.evaluate(() => {
       const box = document.createElement('div'); box.className = 'viz'; document.body.append(box);
@@ -75,11 +73,12 @@ for (const scheme of ['light', 'dark']) {
 
 for (const id of ['html', 'css', 'js', 'git', 'http', 'ts', 'react', 'node', 'sql', 'deploy', 'auth', 'sec', 'test', 'perf', 'hero']) {
   test(`the automatic accessibility check finds nothing at the ${id} stop`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, { hash: id });
-    expect(await axe(page), 'light').toEqual([]);
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
-    expect(await axe(page), 'dark').toEqual([]);
+    expect(await axe(page), 'day').toEqual([]);
+    await page.getByRole('button', { name: 'Night colours' }).click();
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+    expect(await axe(page), 'night').toEqual([]);
   });
 }
 

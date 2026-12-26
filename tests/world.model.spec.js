@@ -400,10 +400,11 @@ for (const [name, size] of Object.entries({ phone: { width: 375, height: 780 }, 
   });
 }
 
-for (const scheme of ['light', 'dark']) {
+for (const scheme of ['day', 'night']) {
   test(`the automatic accessibility check finds nothing in the world (${scheme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
     await enter(page);
+    if (scheme === 'night') await page.getByRole('button', { name: 'Night colours' }).click();
+    await expect(page.locator('html')).toHaveCSS('color-scheme', scheme === 'night' ? 'dark' : 'light');
     expect(await axe(page), 'whole model').toEqual([]);
     for (const id of ['css', 'sql']) {
       await page.evaluate(h => { location.hash = '#' + h; }, id);

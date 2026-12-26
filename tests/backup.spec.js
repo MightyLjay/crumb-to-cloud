@@ -213,11 +213,10 @@ test.describe('inside a host that saves files for the page', () => {
   }
 });
 
-for (const colorScheme of ['light', 'dark']) {
-  test(`the backup part is accessible and fits a small phone (${colorScheme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
+for (const scheme of ['day', 'night']) {
+  test(`the backup part is accessible and fits a small phone (${scheme})`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    await open(page, { hash: 'css', saved: onPage() });
+    await open(page, { hash: 'css', saved: onPage(), night: scheme === 'night' });
     await page.getByRole('link', { name: 'Backup' }).click();
     await expect(page.locator('#backup h2')).toBeFocused();
     await choose(page, backup());

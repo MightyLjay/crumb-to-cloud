@@ -137,10 +137,9 @@ test('the quiz on screen keeps its question and its count through Delete and Und
   await expect(asked).toContainText('Round done: 1 of 1 right.');
 });
 
-for (const scheme of ['light', 'dark']) {
+for (const scheme of ['day', 'night']) {
   test(`a deleted question and its Undo can be read in ${scheme} colours`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    await open(page, { saved: { v: 2, mine: [own(1)] } });
+    await open(page, { saved: { v: 2, mine: [own(1)] }, night: scheme === 'night' });
     await del(page, 1).click();
     await expect(undo(page, 1)).toBeVisible();
     expect(await axe(page)).toEqual([]);

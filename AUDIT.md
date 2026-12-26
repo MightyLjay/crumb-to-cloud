@@ -23,7 +23,7 @@ The page was redesigned afterwards, on branch `redesign/3d-world`: it now opens 
 | Check | At the start | Now |
 | --- | --- | --- |
 | Lint (ESLint and html-validate) | 22 errors | 0 errors |
-| Tests | None | 286, all passing |
+| Tests | None | 294, all passing |
 | Findings fixed | | All 47 below, plus 13 from the second reading and 53 from the review of the 3D world |
 
 No rule was switched off and no test was skipped to get there.
@@ -198,3 +198,4 @@ These are product choices, so the page only changes where an answer is noted.
 7. When should the shared copy of the page get these fixes? **Answered:** it got all of them on 2026-12-23. The changes from questions 1 to 4 have been added to it since. Saving a file there needs the page's `downloads` permission, which is on. The 3D world was added on 2026-12-26.
 8. If this goes to GitHub, should it be private or public? The commits carry the author's email address.
 9. Should the browser's Back button go up one level in the 3D world? Now it leaves the page, and Escape or the path at the top goes up. Back would feel natural on a phone, but it adds a step to the browser's history for every dive.
+10. Should the page follow a computer's dark mode? **Answered:** no. It looked too dark, so it now always starts in bright day colours. Night colours are a button at the top, and the page remembers the choice.

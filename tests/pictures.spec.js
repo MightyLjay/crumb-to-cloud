@@ -61,10 +61,10 @@ const inspect = page => page.evaluate(() => {
   return [...found].sort();
 });
 
-for (const colorScheme of ['light', 'dark']) {
-  test(`every label in every picture can be read (${colorScheme})`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
-    await open(page, { hooks: true, hash: 'html' });
+for (const scheme of ['day', 'night']) {
+  test(`every label in every picture can be read (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, { hooks: true, hash: 'html', night: scheme === 'night' });
     expect(await inspect(page)).toEqual([]);
   });
 }
