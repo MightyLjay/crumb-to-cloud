@@ -3,7 +3,7 @@
 Online since 26 December 2026: https://mightyljay.github.io/system-architecture-lab/. GitHub Pages serves the branch `main`, so every push updates the site within about a minute.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** the picture-first screen is ready on the branch `picture-first`, waiting for the owner’s OK to go online. Still untested: a real phone, Firefox and Safari. The owner decides about more objects in Blender, and about downloading Firefox and Safari’s engine for tests.
+**Next step:** try the picture-first screen on a real phone. It has been online since 26 December 2026. Still untested: a real phone, Firefox and Safari. The owner decides about more objects in Blender, and about downloading Firefox and Safari’s engine for tests.
 
 ## Checklist
 
@@ -53,7 +53,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - [x] All twelve lessons start with a story
 - [x] One menu with pictures instead of three lists; a simple view for Build and Explore
 - [x] Tests for all of it, every older test adapted
-- [ ] Shown to the owner, and online
+- [x] Shown to the owner, and online (commit 9bcf613)
 
 ## Decisions
 
