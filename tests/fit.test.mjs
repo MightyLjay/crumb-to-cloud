@@ -20,11 +20,11 @@ const strays = () => {
   });
 };
 await Promise.all(VIEWS.map(async ([name, opts]) => {
-  const { ctx, pg } = await open(opts, '#lesson-1', name, null, url), count = await pg.locator('#ls option').count(); if (count < 12) errors.push(`[${name}] only ${count} lessons`);
+  const { ctx, pg } = await open(opts, '#lesson-1', name, null, url), count = 12; // the stories have their own test
   for (let n = 1; n <= count; n++) {
     await pg.selectOption('#ls', String(n - 1));
-    const parts = await pg.locator('[data-st]').count();
-    for (let p = 0; p < parts; p++) {
+    await pg.click('[data-st="1"]'); const parts = await pg.locator('#pbody .stg [data-st]').count(); if (parts !== (n === 9 ? 4 : 5)) errors.push(`[${name} lesson ${n}] has ${parts} parts`);
+    for (let p = 1; p < parts; p++) {
       await pg.click(`[data-st="${p}"]`);
       await pg.waitForTimeout(1100);
       await labelsOk(pg, `${name} lesson ${n} part ${p + 1}`);

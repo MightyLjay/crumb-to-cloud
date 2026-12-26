@@ -2,6 +2,8 @@
 // A part gives a little hop when a letter arrives, and the visitors when they send one.
 const hop=n=>{if(!RM&&!n.down&&!(n.v.hop>0))n.v.hop=1};
 function stepHop(v,dt){if(!(v.hop>0))return;v.hop=Math.max(0,v.hop-dt/.36);const s=v.hop?Math.sin(v.hop*Math.PI*2)*v.hop*.09:0;v.body.g.scale.set(1-s*.5,1+s,1-s*.5)}
+// In the simple view an overloaded part shakes.
+const shake=(n,now)=>{n.v.body.g.rotation.z=calm()&&!RM&&G.play&&!n.down&&!asks(n)&&!walking()&&n.util>1?Math.sin(now/34)*.022:0};
 function spawn(e){
  const i=free.pop();if(i===undefined)return;
  const c=e.kind==='a'||e.kind==='w'?1:e.kind==='r'?2:0;const b=e.b;const err=(b.down&&!b.bypass&&!b.q)||Math.random()<b.pF||!!e.no&&!b.down&&Math.random()<e.no;

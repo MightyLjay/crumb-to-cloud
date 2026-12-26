@@ -8,7 +8,7 @@ const pauseI='<svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" r
 const pace=()=>testing()?4:ls||bd?1:G.speed; // the speed button is only there in Explore
 // With reduced motion the model starts paused. Anything you change starts it, or nothing would happen. If you pressed Pause yourself, it stays paused.
 const wake=()=>{if(!G.play&&!G.held)setPlay(true)};
-function setPlay(v){G.play=v;G.held=false;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play')}
+function setPlay(v){G.play=v;G.held=false;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play');$('calmer').textContent=v?'Pause the model':'Let the model go on'}
 setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. It starts when you press play or change something.');
 $('play').onclick=()=>{setPlay(!G.play);G.held=!G.play};
 const setSpeed=v=>{G.speed=v;$('spd').textContent=`Speed ${v}×`},setDaily=v=>{G.daily=v;$('daily').setAttribute('aria-pressed',v)};
@@ -29,7 +29,6 @@ $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.tg){const id=b.dataset.tg;cur.tog[id]=!cur.tog[id];b.setAttribute('aria-pressed',cur.tog[id]);const t=cur.def.toggles.find(x=>x.id===id);log(`${t.label}: ${cur.tog[id]?'on':'off'}`)}
  else if(b.dataset.ev!=null)fireEvent(+b.dataset.ev)});
 function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=()=>{zoomOut();if(history.state&&history.state.tap)history.back();else location.replace('#'+scId)};const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(canReturn()){const b=document.createElement('button');b.textContent=from.i!=null?`← Lesson ${from.i+1}`:'← Your system';b.onclick=comeBack;c.append(b)}}
-$('sc').addEventListener('change',e=>loadScenario(e.target.value));
 // What an address means: {i: a lesson, st: its part}, {b: your own system or a challenge}, or {sys: a big system, at: the part you are inside}.
 function placeOf(h){
  const m=/^lesson-(\d+)(?:-([a-z]+))?$/.exec(h||''),le=m&&LESSONS[m[1]-1];if(le)return {i:m[1]-1,st:Math.max(0,stepsOf(le).findIndex(x=>x[0]===m[2]))};

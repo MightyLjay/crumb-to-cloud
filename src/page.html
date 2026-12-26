@@ -26,19 +26,11 @@
 </head>
 <body class="loading">
 <header id="top">
+ <button id="menu" type="button" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg><span class="vh">Menu:</span> <span id="here"></span></button>
  <h1>System architecture lab</h1>
- <div id="mode" role="group" aria-label="Learn, build or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="build" aria-pressed="false">Build</button><button type="button" data-m="explore" aria-pressed="false">Explore</button></div>
- <select id="ls" aria-label="Choose a lesson"></select>
- <select id="bs" aria-label="Choose a challenge"></select>
- <select id="sc" aria-label="Choose a system">
-  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option><option value="tail">When the average lies</option></optgroup>
-  <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
-  <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
-  <optgroup label="Real system designs"><option value="streaming">Video streaming, Netflix-style</option><option value="chat">Chat app, WhatsApp-style</option><option value="rides">Ride hailing, Uber-style</option></optgroup>
-  <optgroup label="Cloud and microservices"><option value="k8s">Microservices on Kubernetes</option></optgroup>
- </select>
- <select id="lg" data-lang aria-label="Programming language"></select>
  <nav id="crumbs" aria-label="Way back"></nav>
+ <select id="lg" data-lang aria-label="Programming language"></select>
+ <button id="more" type="button" hidden>Details</button>
 </header>
 
 <p id="live" aria-live="polite"></p>
@@ -61,7 +53,7 @@
     <canvas id="spark" class="x" aria-hidden="true"></canvas>
     <p id="hsub"></p>
    </div>
-   <button id="sky" type="button" aria-pressed="false" aria-label="Dark colours" title="Dark colours"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" stroke="none" d="M20 14.2A8.3 8.3 0 0 1 9.8 4a.6.6 0 0 0-.8-.7 9.3 9.3 0 1 0 11.7 11.7.6.6 0 0 0-.7-.8z"/><g class="sun"><circle cx="12" cy="12" r="4.2" stroke="none"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
+   <div id="meter" role="img" hidden></div>
    <div id="tag" hidden></div>
    <svg id="rub" hidden aria-hidden="true"><path d=""/></svg>
    <button id="hd" type="button" hidden>Connect</button>
@@ -94,6 +86,12 @@
   <div id="pbody"><h2>Learn how big websites work</h2><p>Break them, fix them and build your own, in 3D.</p></div>
  </aside>
 </main>
+
+<dialog id="nav" aria-labelledby="nt">
+ <div id="nh"><h2 id="nt">System architecture lab</h2><button id="nx" type="button" class="btn rd" aria-label="Close the menu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
+ <div id="nb"></div>
+ <div id="nf"><button id="sky" type="button" class="btn" aria-pressed="false">Dark colours</button><button id="calmer" type="button" class="btn">Pause the model</button></div>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>

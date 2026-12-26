@@ -16,7 +16,8 @@ const look = () => {
     if (!on(x, y)) { const h = document.elementFromPoint(x, y); return h && panel.contains(h) && !panel.contains(e) ? null : h; } const go = (dx, dy) => { let n = 0; while (n < 40 && on(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
     return [go(-1, 0) + go(1, 0) + 1, go(0, -1) + go(0, 1) + 1];
   };
-  for (const e of document.querySelectorAll('button, a[href], input, select, summary')) if (getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length && !e.disabled) {
+  const dialog = document.querySelector('dialog[open]'); // with the menu open, nothing else can be pressed
+  for (const e of (dialog || document).querySelectorAll('button, a[href], input, select, summary')) if (getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length && !e.disabled) {
     if (e.classList.contains('nl')) continue; // the labels have their own test: reach.test.mjs
     e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const s = reach(e); // null: under the open sheet, which is fine
     if (s && !Array.isArray(s)) out.push(['covered ' + name(e).replace(/“.*/, ''), `${name(e)} lies under ${name(s)}`]);
@@ -49,12 +50,17 @@ async function screens([w, h], dark) {
   const tag = `${w}${dark ? ' dark' : ''}`, { ctx, pg } = await open({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 760, colorScheme: dark ? 'dark' : 'light' }, '#lesson-1', tag);
   const check = async where => { await pg.waitForTimeout(330); await unfold(pg); for (const [k, m] of await pg.evaluate(look)) tell(k, `${tag}, ${where}`, m); };
   for (let l = 0; l < 12; l++) {
-    await pg.selectOption('#ls', String(l)); const parts = await pg.locator('[data-st]').count();
-    for (let p = 0; p < parts; p++) { await pg.click(`[data-st="${p}"]`); await check(`lesson ${l + 1} part ${p + 1}`); if (p === 1 && parts > 3) { await pg.click('[data-nv="1"]'); await check(`lesson ${l + 1} code`); } }
+    await pg.selectOption('#ls', String(l)); const parts = l === 8 ? 4 : 5;
+    for (let p = 0; p < parts; p++) { await pg.click(`[data-st="${p}"]`); await check(`lesson ${l + 1} part ${p + 1}`); if (p === 1 && parts > 4) { await pg.click('[data-nv="1"]'); await check(`lesson ${l + 1} code`); } }
   }
+  // The whole story of the shortest lesson, and of the one with choices
+  for (const l of [4, 8]) { await pg.selectOption('#ls', String(l)); for (let i = 0; !await pg.locator('.ln.key').count(); i++) { const b = pg.locator('[data-ac],[data-pk]:enabled,[data-nv="1"]').first(); await b.click(); await check(`story of lesson ${l + 1}, click ${i + 1}`); } }
+  await pg.click('#menu'); await pg.waitForTimeout(500); await check('menu'); await pg.click('#nx');
   await pg.click('[data-m="build"]'); await check('build'); await pg.locator('.nl').nth(1).click(); await check('part'); await pg.click('[data-b="break"]'); await pg.waitForTimeout(600); await check('broken part');
   await pg.selectOption('#bs', '2'); await check('challenge'); await pg.click('[data-b="test"]'); await pg.waitForFunction(() => document.querySelector('[data-b="test"]')?.textContent === 'Test it', null, { timeout: 25000 }); await check('failed test');
-  await pg.click('[data-m="explore"]'); await check('explore'); await pg.click('#ctl'); await check('controls'); await pg.click('#h-w'); await check('waits'); if (w < 900) await pg.click('#pclose'); else await pg.click('[data-w=close]');
+  await pg.click('#more'); await check('simple build'); await pg.click('[data-b="tray"]'); await check('simple tray'); await pg.click('[data-b="tray"]'); await pg.locator('.nl').nth(1).click(); await check('simple part');
+  await pg.click('[data-m="explore"]'); await check('simple explore'); await pg.click('[data-ex="0"]'); await check('simple experiment'); await pg.click('#more');
+  await check('explore'); await pg.click('#ctl'); await check('controls'); await pg.click('#h-w'); await check('waits'); if (w < 900) await pg.click('#pclose'); else await pg.click('[data-w=close]');
   await pg.waitForTimeout(400); await pg.locator('.nl').nth(await pg.evaluate(() => [...document.querySelectorAll('.nl')].findIndex((e, i) => i > 1 && e.style.pointerEvents !== 'none'))).click(); await check('component'); // on a low screen, some names hide until there's room await pg.locator('#pbody button', { hasText: 'Look inside' }).click(); await pg.waitForTimeout(900); await check('inside');
   await ctx.close(); step(`${tag}: controls, text and width`);
 }
@@ -62,8 +68,8 @@ async function screens([w, h], dark) {
 // Tab through a screen. Whatever has the focus must show it, and must be on the screen.
 async function keyboard() {
   const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '#lesson-2', 'keyboard'); let count = 0;
-  const walk = async (where, least) => {
-    await pg.evaluate(() => { document.querySelector('#mode button').focus(); }); const all = new Set();
+  const walk = async (where, least, from = '#menu') => {
+    await pg.evaluate(from => { document.querySelector(from).focus(); }, from); const all = new Set();
     for (let i = 0; i < 70; i++) {
       await pg.keyboard.press('Tab');
       const r = await pg.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const c = getComputedStyle(e), b = e.getBoundingClientRect(); e.dataset.tabbed = e.dataset.tabbed || Math.random(); return { id: e.dataset.tabbed, what: e.id || e.innerText || e.dataset.f || e.className || e.tagName, shown: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2, there: b.bottom > 0 && b.top < innerHeight && b.width > 0, named: !!(e.getAttribute('aria-label') || document.getElementById(e.getAttribute('aria-labelledby'))?.innerText || e.innerText || e.labels?.length || e.placeholder) }; });
@@ -72,8 +78,8 @@ async function keyboard() {
     }
     count += all.size; if (all.size < least) errors.push(`[keyboard, ${where}] only ${all.size} controls can be reached`);
   };
-  for (const [p, least] of [[0, 14], [1, 12], [2, 14], [3, 12], [4, 12]]) { await pg.click(`[data-st="${p}"]`); await pg.waitForTimeout(300); await walk('part ' + (p + 1), least); }
-  await pg.click('[data-m="build"]'); await pg.waitForTimeout(500); await walk('build', 20); await pg.click('[data-m="explore"]'); await pg.waitForTimeout(700); await walk('explore', 20);
+  for (const [p, least] of [[0, 5], [1, 9], [2, 11], [3, 9], [4, 9]]) { await pg.click(`[data-st="${p}"]`); await pg.waitForTimeout(300); await walk('part ' + (p + 1), least); }
+  await pg.click('[data-m="build"]'); await pg.waitForTimeout(500); await walk('build', 17); await pg.click('[data-m="explore"]'); await pg.waitForTimeout(700); await walk('explore', 17); await pg.click('#more'); await walk('simple explore', 9); await pg.click('#menu'); await walk('menu', 26, '#nx'); await pg.click('#nx');
   await ctx.close(); step(`keyboard: ${count} stops, each with an outline and a name`);
 }
 
@@ -132,22 +138,23 @@ async function endings() {
 // Without the 3D engine (no connection), the page says so, and shows no button that does nothing.
 async function offline() {
   // The browser may drop the memory of the 3D picture, as phones do when you switch apps. Afterwards everything looks as before.
-  { const { ctx, pg } = await open({ viewport: { width: 1000, height: 700 } }, '#lesson-3', 'memory'); await pg.click('#play'); await pg.mouse.move(700, 600); await pg.waitForTimeout(500); const floor = async () => { const b = (await pg.screenshot({ clip: { x: 200, y: 430, width: 200, height: 60 } })).toString('base64'); return pg.evaluate(async b => { const i = await window.createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), c = new window.OffscreenCanvas(200, 60).getContext('2d'); c.drawImage(i, 0, 0); return [...c.getImageData(100, 30, 1, 1).data]; }, b); };
+  { const { ctx, pg } = await open({ viewport: { width: 1000, height: 700 } }, '#lesson-3-change', 'memory'); await pg.click('#play'); await pg.mouse.move(700, 600); await pg.waitForTimeout(500); const floor = async () => { const b = (await pg.screenshot({ clip: { x: 200, y: 430, width: 200, height: 60 } })).toString('base64'); return pg.evaluate(async b => { const i = await window.createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), c = new window.OffscreenCanvas(200, 60).getContext('2d'); c.drawImage(i, 0, 0); return [...c.getImageData(100, 30, 1, 1).data]; }, b); };
     const was = await floor(); await pg.evaluate(() => { const c = document.querySelector('#gl canvas'), x = (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); }); await pg.waitForTimeout(1500); const now = await floor(); if (was.some((v, i) => Math.abs(v - now[i]) > 6)) errors.push(`[memory] the floor was ${was}, and ${now} after the picture came back`); await ctx.close(); step('the picture comes back after the browser dropped its memory'); }
   const ctx = await browser.newContext({ viewport: { width: 390, height: 760 } }), pg = await ctx.newPage(); await pg.route(/^http/, r => r.abort()); await pg.goto(page);
-  if (!/couldn’t load/.test(await pg.innerText('#msg'))) errors.push('[offline] no message'); const dead = await pg.evaluate(() => [...document.querySelectorAll('#hud button, #dock button, #dock input, #top select, #mode button')].filter(e => getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length).map(e => e.id)); if (dead.length) errors.push('[offline] controls that do nothing: ' + dead);
+  if (!/couldn’t load/.test(await pg.innerText('#msg'))) errors.push('[offline] no message'); const dead = await pg.evaluate(() => [...document.querySelectorAll('#hud button, #dock button, #dock input, #top select, #top button, #meter')].filter(e => getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length).map(e => e.id)); if (dead.length) errors.push('[offline] controls that do nothing: ' + dead);
   await ctx.close(); step('offline: a message instead of dead controls');
 }
 
 // A high-contrast theme takes away every background and shadow. What is on, chosen or a button must still show.
 async function contrast(scheme) {
-  const { ctx, pg } = await open({ viewport: { width: 1200, height: 760 }, forcedColors: 'active', colorScheme: scheme }, '#lesson-9', 'contrast');
+  const { ctx, pg } = await open({ viewport: { width: 1200, height: 760 }, forcedColors: 'active', colorScheme: scheme }, '#lesson-9-change', 'contrast');
   // The average colour of an element on the screen, as red, green and blue.
   const look = async e => { const b = (await e.screenshot()).toString('base64'); return pg.evaluate(async b => { const i = await window.createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), c = new window.OffscreenCanvas(i.width, i.height).getContext('2d'); c.drawImage(i, 0, 0); const d = c.getImageData(0, 0, i.width, i.height).data, s = [0, 0, 0]; d.forEach((v, k) => { if (k % 4 < 3) s[k % 4] += v * 4 / d.length; }); return s; }, b); };
   const differ = async (what, a, b, least = 25) => { const [x, y] = [Array.isArray(a) ? a : await look(a), Array.isArray(b) ? b : await look(b)], d = Math.hypot(...x.map((v, i) => v - y[i])); if (d < least) errors.push(`[contrast ${scheme}] ${what} look the same (${Math.round(d)})`); };
   const edges = async where => { for (const x of await pg.evaluate(() => [...document.querySelectorAll('button')].filter(e => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return b.width > 1 && b.height > 1 && s.visibility !== 'hidden' && !e.matches('.stg *, .lb *, .exi, .sw, #hx, .nl, .cl') && (s.outlineStyle === 'none' || !parseFloat(s.outlineWidth)) && (s.borderTopStyle === 'none' || !parseFloat(s.borderTopWidth)); }).map(e => e.innerText || e.id))) errors.push(`[contrast ${scheme}] ${where}: “${x}” doesn’t look like a button`); };
   await edges('lesson 9'); const sw = pg.locator('.sw').first(), off = await look(sw); await differ('a switch and the panel', off, await look(pg.locator('.knob b, .knob').first()), 3); await sw.click(); await pg.mouse.move(5, 300); await pg.waitForTimeout(500); await differ('a switch that is on and one that is off', sw, off);
-  await differ('Learn and Build', pg.locator('[data-m="learn"]'), pg.locator('[data-m="build"]')); await differ('the open part and another one', pg.locator('.stg [aria-current]'), pg.locator('.stg button').last(), 8); await differ('the traffic bar before and after the button', await look(pg.locator('#traffic')), await look(pg.locator('#tv')), 5);
+  await pg.click('#menu'); await pg.waitForTimeout(400); await edges('menu'); const tile = async sel => { const b = await pg.locator(sel).boundingBox(); return look({ screenshot: () => pg.screenshot({ clip: { x: b.x, y: b.y, width: b.width, height: 6 } }) }); }; await differ('the lesson you’re in and another one', await tile('#nav [data-ls="8"]'), await tile('#nav [data-ls="7"]')); await pg.click('#nx'); await differ('the open part and another one', pg.locator('#pbody .stg [aria-current]'), pg.locator('#pbody .stg button').last(), 8); await differ('the traffic bar before and after the button', await look(pg.locator('#traffic')), await look(pg.locator('#tv')), 5);
+  await pg.evaluate(() => { location.hash = '#lesson-2'; }); await pg.waitForTimeout(3000); await edges('story'); await differ('a step you did and one to come', pg.locator('.seg i').first(), pg.locator('.seg i').last()); await differ('a happy face and a sad one', pg.locator('#faces svg').first(), pg.locator('#faces svg').last());
   await pg.evaluate(() => { location.hash = '#lesson-3-code'; }); await pg.waitForTimeout(700); await differ('the line of this step and another one', pg.locator('.cl.on').first(), pg.locator('.cl:not(.on)').first()); await edges('lesson 3');
   await pg.evaluate(() => { location.hash = '#web'; }); await pg.waitForTimeout(700); await pg.click('#ctl'); const auto = pg.locator('.chip', { hasText: 'Autoscaling' }); await auto.click(); await pg.mouse.move(300, 300); await pg.waitForTimeout(400); await differ('Autoscaling on and Daily cycle off', auto, pg.locator('.chip', { hasText: 'Daily' })); await edges('Explore');
   await pg.evaluate(() => { location.hash = '#build-3'; }); await pg.waitForTimeout(700); await edges('Build'); await ctx.close(); step(`high contrast, ${scheme}: switches, buttons and choices show`);

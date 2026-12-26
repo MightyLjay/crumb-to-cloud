@@ -14,12 +14,11 @@ function keepBuild(edit){
  catch(e){if(bdSafe)log('This browser can’t keep your work. It’s gone when you close the page.');bdSafe=false}
 }
 addEventListener('storage',e=>{
- if(e.key!=='sal-build'||!e.newValue)return;Object.assign(mine,readMine());if(!bd)return;listBuilds();const d=mine.d[bd.i];
+ if(e.key!=='sal-build'||!e.newValue)return;Object.assign(mine,readMine());if(nav.open)renderMenu();if(!bd)return;const d=mine.d[bd.i];
  if(d&&!alike(d,readDesign(bd.d))&&!(grab||pull)){bd.past.push(bd.d);bd.next=[];floors.set(d,floorOf(bd.d));bd.d=d;bd.res=null;bd.link=null;rebuild();log('This build was changed in another tab. Undo brings back what you had here.')}else renderPanel();
 });
 const chal=()=>CHALLENGES[bd.i-1]||FREE,part=id=>bd.d.parts.find(p=>p.id===id),fixed=p=>!chal().kit.includes(p.t),testing=()=>!!(bd&&cur.test&&!cur.test.over);
 const buildOf=h=>{const m=/^build(?:-(\d))?$/.exec(h||'');return m&&(!m[1]||CHALLENGES[m[1]-1])?+(m[1]||0):-1};
-function listBuilds(){$('bs').innerHTML=`<option value="0">Free build</option><optgroup label="Challenges">${CHALLENGES.map((c,i)=>`<option value="${i+1}">${mine.ok.has(i+1)?'✓ ':''}${i+1}. ${c.t}</option>`).join('')}</optgroup>`;if(bd)$('bs').value=bd.i}
 let aside=null; // the build you left for a lesson or an example, still running: {i, d, sim, res}
 const leaveBuild=()=>{if(bd)aside={i:bd.i,d:bd.d,sim:cur,res:bd.res}};
 // Which system a design belongs to. Opening a saved one or starting over puts another system on the floor: it starts whole, also where its parts have the same numbers.
@@ -31,7 +30,7 @@ function goBuild(i,tr){
  const d=mine.d[i]||copyOf(c.start),h=trail[i]&&alike(readDesign(trail[i].d),readDesign(d))?trail[i]:{past:mine.w[i]?[mine.w[i]]:[],next:[]};
  floors.set(d,trail[i]&&h===trail[i]?floorOf(h.d):0);if(cur)hush();
  bd={i,d,past:h.past,next:h.next,link:null,edge:null,res:null,sure:null,over:null};
- quiet();setMode();listBuilds();
+ quiet();setMode();
  if(aside&&aside.i===i&&alike(aside.d,d)&&tr==null){cur=aside.sim;bd.res=aside.res;buildScene(cur);syncSlider();fresh=true;renderPanel()}else{cur=null;rebuild(tr)}
  aside=null;resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
  const id='build'+(i?'-'+i:'');store('sal-at',id);if(location.hash.slice(1)!==id)location.hash=id;settle();
@@ -73,7 +72,7 @@ function addPart(t){
  const at=spotFor(d,K.x,K.z||0,null,5)||spotFor(d,K.x,K.z||0); // some room around it, if there is any
  if(!at){log('There’s no room left. Move or delete a part first.');return}
  const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;const got=cur.f.got||{};delete got[p.id];for(const k in got)delete got[k][p.id];for(const n of cur.nodes)if(n.per)delete n.per.of[p.id]; // a number may come back, but a new replica starts empty, and nobody has copies of a new database
- bd.edge=null;change(d);$('panel').scrollTop=0;
+ bd.edge=null;bd.tray=false;change(d);$('panel').scrollTop=0;
 }
 function removePart(id){
  const p=part(id);if(!p)return;if(fixed(p)){log(p.t==='users'?'Visitors stay. Without them there’s nothing to build for.':'This part belongs to the challenge, so it stays.');return}
@@ -108,7 +107,7 @@ const markOf=T=>`${T.at} ${T.res.length} ${T.over}`;
 // The result counts in the same moment the test ends, so a tap can’t come in between.
 function endTest(){
  const T=cur.test;if(!T||!T.over||!bd.res||bd.res.end||bd.res.old)return;
- bd.res.end=true;bd.res.ok=T.ok;shown=markOf(T);sayResult(T);if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}
+ bd.res.end=true;bd.res.ok=T.ok;shown=markOf(T);sayResult(T);if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)})}
  if(!waits)renderPanel();const q=x=>$('pbody').querySelector(x),e=q('.task.ok')||q('.goals .no')||q('.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
 }
 // A few times a second: how the test is going, and what is going wrong right now.
@@ -130,9 +129,10 @@ const okI='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10.5l4.5 4.5L
 /* The panel */
 const thumbs={};
 // A small picture of a part, drawn once per theme with the same 3D engine.
-function thumb(t){
- const key=t+isDark();if(thumbs[key])return thumbs[key];
- const L=LIB[t],S=352,md=compile(L.obj,L.k),sc=new THREE.Scene(),me=new THREE.Mesh(md.geo,M.solid),c=new THREE.PerspectiveCamera(26,1,1.5,40),rt=new THREE.WebGLRenderTarget(S,S,{samples:4});
+const thumb=t=>shoot(LIB[t].obj,LIB[t].k);
+function shoot(obj,k){
+ const key=obj+k+isDark();if(thumbs[key])return thumbs[key];
+ const S=352,md=compile(obj,k),sc=new THREE.Scene(),me=new THREE.Mesh(md.geo,M.solid),c=new THREE.PerspectiveCamera(26,1,1.5,40),rt=new THREE.WebGLRenderTarget(S,S,{samples:4});
  rt.texture.encoding=R.outputEncoding;sc.background=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--soft').trim());sc.add(me,hemi.clone(),sun.clone());if(isDark()){const l=new THREE.DirectionalLight(0xffffff,.32);l.position.set(-1,1.5,3);sc.add(l)} // dark parts on a dark button need it
  const h=md.top,w=Math.max(h,md.w*.86);c.position.set(-w*1.15,h/2+w*1.15,w*2.35);c.lookAt(0,h*.47,0);
  R.setRenderTarget(rt);R.render(sc,c);const px=new Uint8Array(S*S*4);R.readRenderTargetPixels(rt,0,0,S,S,px);R.setRenderTarget(null);rt.dispose();
@@ -148,7 +148,7 @@ function goals(){
 function renderBuild(){
  const b=$('pbody'),p=$('panel'),y=p.scrollTop,at=document.activeElement,c=chal(),pt=sel&&part(sel),old=b.querySelector('#bsave input'),typed=old&&[old.value,old===at,old.selectionStart,old.selectionEnd];
  bd.open=!!pt&&(mates(sel).some(q=>!linked(bd.d,sel,q.id)&&!linked(bd.d,q.id,sel))||bd.d.parts.length>1&&!bd.d.links.some(l=>l.includes(sel))); // is there still something to connect it to?
- b.innerHTML=bd.link?linkPanel():pt?partPanel(pt):bd.edge?edgePanel():homePanel(c);
+ b.innerHTML=calm()?buildCard(pt,c):bd.link?linkPanel():pt?partPanel(pt):bd.edge?edgePanel():homePanel(c);
  p.scrollTop=y;
  const name=typed&&b.querySelector('#bsave input');if(name){name.value=typed[0];if(typed[1]){name.focus({preventScroll:true});name.setSelectionRange(typed[2],typed[3])}}
  if(!testing())shown=cur.test?markOf(cur.test):'';
@@ -196,7 +196,7 @@ $('pbody').addEventListener('click',e=>{
  if(d.drop){const n=mine.saved[+d.drop].n;if(!sure('drop '+n)){renderPanel();return}keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
  if(!a)return;
  if(b.getAttribute('aria-disabled')==='true'){log(a==='undo'?'Nothing to undo.':'Nothing to redo.');return}
- ({undo,redo,test:runTest,home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
+ ({undo,redo,test:()=>{bd.hint=false;runTest()},tray:()=>{bd.tray=!bd.tray;renderPanel()},hint:()=>{bd.hint=true;renderPanel()},home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
   reset:()=>{if(alike(readDesign(bd.d),readDesign(chal().start))){const broken=cur.nodes.some(n=>n.down||n.hurt);if(broken||bd.res){floors.set(bd.d,++floorNo);bd.res=null;sel=null;rebuild()}log(broken?'Everything works again.':'This is the start already.');return}if(!bd.i)setAside();sel=null;change(copyOf(chal().start),'Back to the start. Undo brings back what you had.',true)},next:()=>goBuild(CHALLENGES[bd.i]?bd.i+1:0)})[a]();
 });
 $('pbody').addEventListener('submit',e=>{
@@ -216,7 +216,7 @@ function edgeAt(e){
  return best;
 }
 stage.addEventListener('pointerdown',e=>{
- if(!bd||grab||pull||two||e.button||e.target.closest('#hd,#hud,#sky,#log'))return;const id=partAt(e);if(!id||bd.link)return;
+ if(!bd||grab||pull||two||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
  aimAt(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
 },true);
 // A second finger means pinching: the part goes back to where it was. Gives the finger that held it.
@@ -271,4 +271,3 @@ addEventListener('keydown',e=>{
   for(let s=1;s<=8;s++){const nx=p.x+(big?Math.sign(x)*s:0),nz=p.z+(big?0:Math.sign(z)*s),at=spotFor(bd.d,nx,nz,p.id);if(at&&at.x===nx&&at.z===nz){moveTo(sel,nx,nz);break}} // jumps over a part in the way
  }
 });
-$('bs').addEventListener('change',e=>goBuild(+e.target.value));

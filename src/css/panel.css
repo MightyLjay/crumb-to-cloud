@@ -45,7 +45,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 /* On its side, a phone has room next to the model, not below it. */
 @media(max-width:899px) and (orientation:landscape){#app{position:relative;overflow:hidden;overflow:clip}body:not(.learn,.build) #panel{position:absolute;top:0;left:auto;width:48%;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;transform:translateX(105%);padding:12px 16px 20px}body:not(.learn,.build) #panel.open{transform:none}}
 @media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #h-r>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
-@media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.tracing,.writing) #pbody>.lt{display:none}body:is(.learn,.build) #panel h2{font-size:20px;margin:0 0 6px}body.learn #panel .key{font-size:19px;padding:15px 16px}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
+@media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.tracing,.writing) #pbody>.lt{display:none}body:is(.learn,.build) #panel h2{font-size:20px;margin:0 0 6px}body.learn:not(.calm) #panel .key{font-size:19px;padding:15px 16px}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
 .stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:18px}
 .stg button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid var(--line);background:transparent;color:var(--mute);font-weight:600;font-size:15px}
 .stg button.dn{border-color:var(--mute)}
@@ -57,8 +57,6 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .lb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px;background:var(--code);border-bottom:1px solid var(--edge)}
 .lb select,.lb button{min-height:44px;border:0;border-radius:8px;background:var(--code);color:#fff;font-weight:700;font-size:16px;padding:0 6px}
 .lb button{color:#8be8c1;font-size:14px}
-.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px;font-weight:600}
-.pick p{flex:1 0 100%}
 .cl{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + var(--in));text-indent:calc(-1*var(--in))}
 .tr .cl{cursor:pointer}.tr .cl:not(.on){opacity:.73}
 .cl.on,.cl.mk{background:#146046}

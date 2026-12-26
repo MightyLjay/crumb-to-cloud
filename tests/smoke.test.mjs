@@ -2,9 +2,8 @@
 // Three.js CDN requests are served from node_modules so it runs offline.
 // Usage: npm test   (runs every *.test.mjs; set CHROME_PATH to use an installed Chrome)
 import { join } from 'node:path';
-import { open, hudOk, labelsOk, errors, step, finish, out } from './helpers.mjs';
+import { open, hudOk, labelsOk, errors, step, finish, out, SYSTEMS } from './helpers.mjs';
 
-const SYSTEMS = ['web', 'tail', 'server', 'scale', 'streaming', 'chat', 'rides', 'k8s'];
 
 // 1. Every system and every experiment (desktop)
 {

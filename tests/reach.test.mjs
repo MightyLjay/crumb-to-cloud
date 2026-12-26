@@ -47,11 +47,11 @@ async function drags() {
 // Two fingers move the camera and never a part, wherever they come down. One finger that starts on a name turns the view. The line you draw between parts leaves with the finger.
 async function fingers() {
   const state = pg => pg.evaluate(() => { const L = window.lab, p = L.cam.position, t = L.ctl.target; return { far: p.distanceTo(t), turn: Math.atan2(p.x - t.x, p.z - t.z), spots: L.cur.nodes.map(n => [n.d.x, n.d.z, n.v.g.position.x, n.v.g.position.z].join()).join(' '), sel: L.sel }; });
-  for (const [w, h, hash, kind] of [[390, 844, '#build-4', 'bodies'], [390, 844, '#build-4', 'labels'], [390, 844, '#web', 'labels'], [740, 360, '#lesson-3', 'labels']]) {
-    const tag = `fingers ${w}×${h} ${hash} on ${kind}`, { ctx, pg } = await open(phone(w, h), hash, tag, null, url), cdp = await ctx.newCDPSession(pg); await pg.click('#play'); await still(pg, tag);
+  for (const [w, h, hash, kind, simple] of [[390, 844, '#build-4', 'bodies'], [390, 844, '#build-4', 'labels'], [390, 844, '#web', 'labels'], [740, 360, '#lesson-3-change', 'labels'], [390, 844, '#lesson-3', 'labels', true], [390, 844, '#web', 'labels', true]]) {
+    const tag = `fingers ${w}×${h} ${hash} on ${kind}${simple ? ', simple' : ''}`, { ctx, pg } = await open({ ...phone(w, h), simple }, hash, tag, null, url), cdp = await ctx.newCDPSession(pg); await pg.evaluate(() => { window.lab.G.play = false; }); await still(pg, tag);
     const send = (type, ...at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) });
     const box = await pg.locator('#gl').boundingBox(), all = (await pg.evaluate(inPage[kind])).filter(b => !b.hidden).map(b => ({ ...b, x: b.x + (b.w || 0) / 2, y: b.y + (b.h || 0) / 2 })).filter(b => b.id !== 'u' && b.y > box.y + 20 && b.y < box.y + box.height - 20);
-    let a, b, far = 0; for (const p of all) for (const q of all) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > far && d < 260) { far = d; a = p; b = q; } }
+    let a, b, far = 0; for (const p of all) for (const q of all) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > far && d < (simple ? 420 : 260)) { far = d; a = p; b = q; } }
     const was = await state(pg), mid = [(a.x + b.x) / 2, (a.y + b.y) / 2], at = (p, k) => [mid[0] + (p.x - mid[0]) * k, mid[1] + (p.y - mid[1]) * k];
     // The first finger already moved a bit, as real ones do.
     await send('touchStart', at(a, 1)); await pg.waitForTimeout(60); await send('touchMove', at(a, .8)); await pg.waitForTimeout(60); await send('touchStart', at(a, .8), at(b, 1)); for (let k = .75; k > .35; k -= .1) { await send('touchMove', at(a, k), at(b, k)); await pg.waitForTimeout(30); } await send('touchEnd'); await pg.waitForTimeout(700);
@@ -87,17 +87,19 @@ const focus = () => {
 async function keys() {
   let stops = 0, presses = 0;
   const check = async (pg, where, after) => { let f = await pg.evaluate(focus); if (!f.lost && !f.clear) { await pg.waitForTimeout(1000); f = await pg.evaluate(focus); } /* a sheet that’s still sliding away */ if (f.lost) no(where, `after ${after}, the focus is gone`); else if (!f.shown) no(where, `after ${after}, the focus is on “${f.what}”, out of sight`); else if (!f.clear) no(where, `after ${after}, something covers “${f.what}”, which has the focus`); else if (!f.outline) no(where, `after ${after}, “${f.what}” has the focus without an outline`); return f; };
-  const walk = async (pg, where) => { await pg.evaluate(() => document.querySelector('#mode button').focus()); let first = ''; for (let i = 0; i < 60; i++) { await pg.keyboard.press('Tab'); await pg.waitForTimeout(15); if (await pg.evaluate(() => document.activeElement === document.body)) break; const f = await check(pg, where, 'Tab'); if (i && f.what === first) break; first = first || f.what; stops++; } };
+  const walk = async (pg, where) => { await pg.evaluate(() => document.querySelector('#menu').focus()); let first = ''; for (let i = 0; i < 60; i++) { await pg.keyboard.press('Tab'); await pg.waitForTimeout(15); if (await pg.evaluate(() => document.activeElement === document.body)) break; const f = await check(pg, where, 'Tab'); if (i && f.what === first) break; first = first || f.what; stops++; } };
   const press = async (pg, where, sel) => { const e = pg.locator(sel).first(); if (!await e.count()) { no(where, `no ${sel}`); return; } await e.focus(); await pg.keyboard.press('Shift'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(450); presses++; await check(pg, where, `Enter on ${sel}`); };
   await Promise.all([[1280, 600], [390, 664]].map(async ([width, height]) => {
     const tag = `keys ${width}×${height}`, { ctx, pg } = await open({ viewport: { width, height } }, '#lesson-6', tag, null, url);
-    for (const p of [0, 1, 2, 3, 4]) { await press(pg, tag, `[data-st="${p}"]`); await walk(pg, `${tag} lesson part ${p + 1}`); }
+    const via = async sel => { await press(pg, tag, '#menu'); await press(pg, tag, '#nav ' + sel); };
+    await walk(pg, `${tag} story`); for (let i = 0; !await pg.locator('.ln.key').count(); i++) await press(pg, tag, '[data-ac],[data-nv="1"]');
+    for (const p of [1, 2, 3, 4]) { await press(pg, tag, `[data-st="${p}"]`); await walk(pg, `${tag} lesson part ${p + 1}`); }
     // A lesson from its first button to its last, then a part in the model and back
-    await pg.selectOption('#ls', '0'); await press(pg, tag, '.task [data-do]'); await pg.waitForSelector('.task.ok', { timeout: 15000 }); await check(pg, tag, 'finishing a task');
-    for (const s of ['.nl:not(:has-text("Visitors"))', '[data-act="fail"]', '[data-act="revive"]', '[data-act="ov"]', '[data-nv="1"]', '[data-nv="1"]', '[data-nv="-1"]', '[data-st="2"]', '[data-kb]', '[data-st="3"]', '[data-hint]', '[data-hint]', '[data-hint]', '#wr', '[data-st="4"]', '[data-run]', '#crumbs button', '[data-nv="1"]']) await press(pg, tag, s);
-    await press(pg, tag, '[data-m="build"]'); await walk(pg, `${tag} build`); for (const s of ['[data-add="cache"]', '[data-join]', '[data-cut]', '[data-b="break"]', '[data-b="break"]', '[data-b="del"]', '[data-b="undo"]', '[data-b="redo"]', '[data-b="reset"]']) await press(pg, tag, s);
+    await via('[data-ls="0"]'); await via('[data-p="change"]'); await press(pg, tag, '.task [data-do]'); await pg.waitForSelector('.task.ok', { timeout: 15000 }); await check(pg, tag, 'finishing a task');
+    for (const s of ['.nl:not(:has-text("Visitors"))', '[data-act="fail"]', '[data-act="revive"]', '[data-act="ov"]', '[data-st="1"]', '[data-nv="1"]', '[data-nv="1"]', '[data-nv="-1"]', '[data-st="2"]', '[data-kb]', '[data-st="3"]', '[data-hint]', '[data-hint]', '[data-hint]', '#wr', '[data-st="4"]', '[data-run]', '#crumbs button', '[data-nv="1"]']) await press(pg, tag, s);
+    await via('[data-sec="build"] .tile.last'); await walk(pg, `${tag} build`); for (const s of ['[data-add="cache"]', '[data-join]', '[data-cut]', '[data-b="break"]', '[data-b="break"]', '[data-b="del"]', '[data-b="undo"]', '[data-b="redo"]', '[data-b="reset"]']) await press(pg, tag, s);
     await pg.selectOption('#bs', '1'); await press(pg, tag, '[data-b="test"]'); await pg.waitForTimeout(600); await check(pg, tag, 'a moment of testing'); await press(pg, tag, '[data-b="test"]');
-    await pg.evaluate(() => localStorage.setItem('sal-sc', 'web')); await press(pg, tag, '[data-m="explore"]'); const small = width < 900; if (small) await press(pg, tag, '#guide'); await walk(pg, `${tag} explore`);
+    await pg.evaluate(() => localStorage.setItem('sal-sc', 'web')); await via('[data-sec="explore"] .tile.last'); const small = width < 900; if (small) await press(pg, tag, '#guide'); await walk(pg, `${tag} explore`);
     if (small) { if (!await pg.evaluate(() => document.getElementById('panel').classList.contains('open'))) await press(pg, tag, '#guide'); } await press(pg, tag, '[data-ex="1"]'); if (small) await press(pg, tag, '#guide'); await press(pg, tag, '[data-ex="0"]');
     await pg.keyboard.press('Escape'); await press(pg, tag, '.nl:has-text("App servers")'); for (const s of ['[data-act="plus"]', '[data-act="fail"]', '[data-act="revive"]', '[data-act="inside"]']) await press(pg, tag, s); await pg.waitForTimeout(900); await press(pg, tag, '#crumbs button'); await pg.waitForTimeout(700); await check(pg, tag, 'coming back out');
     if (small) { // Escape closes the sheet, and nothing in it can be reached while it's closed
@@ -111,7 +113,7 @@ async function keys() {
 
 // A screen reader hears what changes: a finished task, the next step of the code, the result of a test.
 async function spoken() {
-  const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '#lesson-1', 'spoken', null, url), heard = () => pg.innerText('#live');
+  const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '#lesson-1-change', 'spoken', null, url), heard = () => pg.innerText('#live');
   await pg.click('.task [data-do]'); await pg.waitForSelector('.task.ok', { timeout: 15000 }); await pg.waitForTimeout(100); if (!/^Done\. ./.test(await heard())) no('spoken', `a finished task says “${await heard()}”`);
   await pg.click('[data-st="1"]'); await pg.click('[data-nv="1"]'); await pg.waitForTimeout(100); const said = await heard(), shown = (await pg.innerText('.say p')).trim(); if (!said.startsWith(shown.slice(0, 40)) || /[`*]/.test(said)) no('spoken', `a code step says “${said}” instead of “${shown}”`);
   await pg.goto(url + '#build-2'); await pg.reload(); await pg.waitForTimeout(900); await pg.click('[data-b="test"]'); await pg.waitForFunction(() => /1,800/.test(document.getElementById('live').textContent), null, { timeout: 25000 }).catch(() => no('spoken', 'the result of a test isn’t read out')); if (!/Not solved/.test(await heard())) no('spoken', `a failed test says “${await heard()}”`);
@@ -131,8 +133,8 @@ async function late() {
   }
   // The second click of a double click doesn't press the button that has just come up under it.
   for (const l of [1, 5, 10]) {
-    await pg.selectOption('#ls', String(l)); await pg.click('[data-st="0"]'); await pg.waitForTimeout(400); await pg.locator('[data-nv="1"]').scrollIntoViewIfNeeded(); await pg.locator('[data-nv="1"]').dblclick(); await pg.waitForTimeout(150);
-    let at = await pg.evaluate(() => `${window.lab.ls.kind} ${window.lab.ls.step}`); if (at !== 'code 0') no('late', `lesson ${l + 1}: a double click on “Read the code” lands on ${at}`);
+    await pg.selectOption('#ls', String(l)); await pg.click('[data-st="1"]'); await pg.waitForTimeout(400); await pg.click('[data-nv="-1"]'); await pg.waitForTimeout(600); await pg.locator('.nv [data-st="1"]').dblclick(); await pg.waitForTimeout(150);
+    let at = await pg.evaluate(() => `${window.lab.ls.kind} ${window.lab.ls.step}`); if (at !== 'code 0') no('late', `lesson ${l + 1}: a double click on “See the code” lands on ${at}`);
     await pg.waitForTimeout(400); for (let k = 0; k < 3; k++) await pg.click('[data-nv="1"]'); at = await pg.evaluate(() => window.lab.ls.step); if (at !== 3) no('late', `lesson ${l + 1}: three quick clicks on “Next step” lead to step ${at + 1}`);
   }
   // A switch can take away the part that an undo button repairs. The button then leaves, or at least does no harm.
@@ -164,8 +166,8 @@ async function late() {
 // Every task can be finished with only its own buttons, also after undoing the one before. An undo button leaves once it’s used.
 async function unstuck() {
   let count = 0, undone = 0; const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'unstuck', null, url);
-  for (let l = 0; l < 12; l++) for (const kind of ['try', 'change']) {
-    await pg.selectOption('#ls', String(l)); const tab = pg.locator(`[data-p="${kind}"]`); if (!await tab.count()) continue; await tab.click();
+  for (let l = 0; l < 12; l++) for (const kind of ['change']) {
+    await pg.selectOption('#ls', String(l)); await pg.click(`[data-p="${kind}"]`);
     for (let i = 0; await pg.locator('.task:not(.ok)').count(); i++) {
       const done = n => pg.waitForFunction(n => window.lab.ls.done.size > n, i, { timeout: n }).then(() => true, () => false), name = (await pg.innerText('.task:not(.ok) p')).slice(0, 40);
       let ok = false; for (let k = 0; k < 2 && !ok; k++) { const b = pg.locator('.task:not(.ok) .btn:not([data-do="also"])'); if (!await b.count()) break; await b.click(); ok = await done(k || !await pg.locator('.task:not(.ok) [data-do="do"]').count() ? 25000 : 1500); }
@@ -173,7 +175,7 @@ async function unstuck() {
       const undo = pg.locator('.task [data-do="fix"]'); if (await undo.count()) { await undo.click(); undone++; await pg.waitForTimeout(400); /* the next button may be in the same place now, and that takes a person a moment too */ if (await undo.count()) no('unstuck', `lesson ${l + 1}: “${await undo.innerText()}” stays after it’s used`); }
     }
     // Your own shop keeps its goals and its visitors while you look at another part.
-    if (l === 8) { const at = () => pg.evaluate(() => `${window.lab.ls.done.size} goals, ${Math.round(window.lab.cur.traffic)} a second, ${window.lab.ls.k.srv} servers`), was = await at(); await pg.click('[data-st="1"]'); await pg.click('[data-st="2"]'); await pg.click('[data-st="0"]'); if (await at() !== was) no('unstuck', `lesson 9 forgets your shop: ${was}, then ${await at()}`); }
+    if (l === 8) { const at = () => pg.evaluate(() => `${window.lab.ls.done.size} goals, ${Math.round(window.lab.cur.traffic)} a second, ${window.lab.ls.k.srv} servers`), was = await at(); await pg.click('[data-st="0"]'); await pg.click('[data-st="2"]'); await pg.click('[data-st="3"]'); await pg.click('[data-st="1"]'); if (await at() !== was) no('unstuck', `lesson 9 forgets your shop: ${was}, then ${await at()}`); }
   }
   await ctx.close(); step(`${count} tasks can be finished with their own buttons, ${undone} can be undone`);
 }
@@ -181,8 +183,7 @@ async function unstuck() {
 // The buttons also work after you tried other things first: the least or the most traffic, other knobs, or a broken part.
 async function odd() {
   const { ctx, pg } = await open({ viewport: { width: 1440, height: 900 } }, '#lesson-1', 'odd', null, url); let count = 0;
-  for (let l = 0; l < 12; l++) for (const kind of ['try', 'change']) {
-    if (l === 8 && kind === 'try') continue;
+  for (let l = 0; l < 12; l++) for (const kind of ['change']) {
     const r = await pg.evaluate(([l, kind]) => {
       const L = window.lab, T = L.tasks, out = []; let n = 0; L.G.play = false;
       // Does task i with its own buttons: the first one, and “Do it for me” if that takes its place.
@@ -204,11 +205,11 @@ async function odd() {
   await ctx.close(); step(`${count} odd starts: the buttons of every task still work`);
 }
 
-// The model faces the same way in every part of a lesson, whatever the window.
+// The model faces the same way in every part of a lesson after its story, whatever the window.
 async function steady() {
   for (const [width, height] of [[1024, 768], [1100, 820], [940, 700], [390, 760]]) {
     const { ctx, pg } = await open({ viewport: { width, height } }, '#lesson-4', 'steady', null, url), ways = [];
-    for (const p of [0, 1, 2, 3, 4]) { await pg.click(`[data-st="${p}"]`); await pg.waitForTimeout(500); ways.push(await pg.evaluate(() => { const { cur, cam, THREE } = window.lab, at = n => new THREE.Vector3(n.d.x, 0, n.d.z).project(cam), a = at(cur.N.u), b = at(cur.N.ph); return Math.abs(b.x - a.x) * innerWidth > Math.abs(b.y - a.y) * innerHeight ? 'across' : 'down'; })); }
+    for (const p of [1, 2, 3, 4]) { await pg.click(`[data-st="${p}"]`); await pg.waitForTimeout(500); ways.push(await pg.evaluate(() => { const { cur, cam, THREE } = window.lab, at = n => new THREE.Vector3(n.d.x, 0, n.d.z).project(cam), a = at(cur.N.u), b = at(cur.N.ph); return Math.abs(b.x - a.x) * innerWidth > Math.abs(b.y - a.y) * innerHeight ? 'across' : 'down'; })); }
     if (new Set(ways).size > 1) no(`steady ${width}×${height}`, `the model turns between parts: ${ways}`); await ctx.close();
   }
   step('the model keeps facing the same way in a lesson');

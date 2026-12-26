@@ -14,16 +14,16 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
 // 1. The lessons, in every language
 {
   const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 } }, '#lesson-1', 'languages');
-  if (await pg.locator('#pk option').count() !== Object.keys(LANGS).length) errors.push('lesson 1 does not offer every language');
+  await pg.click('[data-p="code"]'); if (await pg.locator('[data-f="lang"] option').count() !== Object.keys(LANGS).length) errors.push('lesson 1 does not offer every language');
   const trips = {};
   for (const id in LANGS) {
-    await pg.selectOption('#ls', '0');
-    await pg.selectOption('#pk', id);
+    await pg.selectOption('#ls', '0'); await pg.click('[data-p="code"]');
+    await pg.selectOption('[data-f="lang"]', id);
     for (const n of WITH_CODE) {
-      await pg.selectOption('#ls', String(n - 1));
+      await pg.selectOption('#ls', String(n - 1)); await pg.click('[data-p="code"]');
       const r = await pg.evaluate(() => {
         const $ = q => document.querySelector(q), lines = () => [...document.querySelectorAll('.code .cl')].map(e => e.textContent), o = { seen: [], says: [], dark: [], vals: [] };
-        $('[data-p="code"]').click(); o.code = lines();
+        o.code = lines();
         for (let i = 1; ; i++) {
           const on = [...document.querySelectorAll('.cl.on')].map(e => +e.dataset.ln); o.seen.push(...on); if (!on.length) o.dark.push(i);
           o.says.push($('.say').innerText); const v = $('.say code[class=""],.say > code')?.textContent; if (v) o.vals.push(v);
@@ -50,7 +50,7 @@ const codes = {}; // 'py1' -> the code of lesson 1 in Python; 'py1*' -> after it
   }
 
   // The choice is kept, and lesson 9 doesn't ask for one
-  await pg.selectOption('#ls', '8');
+  await pg.selectOption('#ls', '8'); await pg.click('[data-p="change"]');
   if (await pg.locator('#pbody select').count()) errors.push('lesson 9 shows a language picker');
   await pg.evaluate(() => { location.hash = '#lesson-3'; });
   await pg.reload(); await pg.waitForTimeout(1200);

@@ -16,7 +16,7 @@ function giveBack(h){
 }
 // Another screen: with the keyboard you carry on from its title, not from a button that is gone or that sits below everything new.
 function settle(){
- const e=document.activeElement,b=$('pbody'),shut=mobile()&&!ls&&!bd&&!$('panel').classList.contains('open');if(!byKey||e&&e!==document.body&&!b.contains(e)&&e.getClientRects().length)return;
+ const e=document.activeElement,b=$('pbody'),shut=mobile()&&!calm()&&!ls&&!bd&&!$('panel').classList.contains('open');if(!byKey||e&&e!==document.body&&!b.contains(e)&&e.getClientRects().length)return;
  if(e)e.blur();if($('wl')){$('wl').focus();return}if(!shut)giveBack({f:''});
  if(!b.contains(document.activeElement))($('crumbs').querySelector('button')||$('guide')).focus({preventScroll:true}); // on a phone the panel can be closed
 }
@@ -39,6 +39,7 @@ function drawPanel(){
  if(!n&&ls){
   const p=$('panel'),y=p.scrollTop;b.innerHTML=renderLesson();p.scrollTop=y;keepLine();return;
  }
+ if(calm()){b.innerHTML=n?partCard(n):exploreCard();return}
  if(!n){
   const [lead,rest]=(d.sum.includes('||')?d.sum:d.sum.replace('. ','.||')).split('||');
   b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>${d.waits?waitChart()+waitList()+waitMore():''}
@@ -70,9 +71,9 @@ const skips=n=>n.ins.length>0&&n.ins.every(e=>e.a.d.bal&&!e.a.down)&&!(n.in>0); 
 const plainly=n=>'the '+n.name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
 const down=l=>`${l.map(plainly).join(' and ')} ${l.length>1||/[^s]s$/.test(l[0].name)?'are':'is'} down`;
 function updPanel(){
- const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
+ const n=sel&&cur.N[sel];if(!n)return;
  const act=$('pbody').querySelector('[data-f="a-break"]');if(act&&(act.dataset.act==='revive')!==n.down){renderPanel();return} // it broke, or came back, by itself
- $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
+ if(!$('st-l'))return;$('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
  $('st-c').textContent=n.q?'buffer':n.down?'0':(n.capT>1e8||!isFinite(n.capT))?'huge':fmt(n.capT)+'/s';
  $('st-t').textContent=n.down?'–':fms(n.E);
  $('st-u').textContent=n.q?(n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s':'none'):n.down?'down':pct(n);
@@ -122,7 +123,7 @@ const aboutExp=x=>cur.flipped?x.alt.d:x.d;
 // An experiment starts from the usual traffic, because its text describes what happens then. A switch it told you to flip stays that way, and so does autoscaling if you turned it on yourself.
 function runExp(i){
  const x=cur.def.exps[i],a=x.alt,on=a&&(a.id==='auto'?!!G.hand:!!cur.tog[a.id]);resetScene();setAuto(!!G.hand);if(a&&a.id!=='auto'){cur.tog[a.id]=on;renderChips()}
- cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d&&(!mobile()||$('panel').classList.contains('open')))d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
+ cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(calm()){select(null);const e=$('pbody').querySelector('.tray [aria-pressed=true]');if(e)e.scrollIntoView({inline:'center',block:'nearest'})}if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d&&(!mobile()||$('panel').classList.contains('open')))d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
 // While an experiment runs, the button that opens the guide says what's behind it: the explanation.
 function renderGuide(){const b=$('guide'),on=cur.exp!=null,t=on?'What’s happening?':'Guide';if(b.textContent!==t){b.textContent=t;b.classList.toggle('tell',on)}}
 function resetScene(){const def=cur.def,par=cur.parent;setDaily(false);cur=buildSim(def,cur.base);cur.parent=par;sel=null;buildScene(cur);afterSwap()}

@@ -1,5 +1,5 @@
 /* ---------- Selection, picking ---------- */
-function placeSel(){const id=sel||(tracing()?ls.at:null),n=id&&cur.N[id];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.005,n.d.z);selRing.scale.setScalar(n.v.rad+.7)}
+function placeSel(){const id=sel||(tracing()||showing()?ls.at:null),n=id&&cur.N[id];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.005,n.d.z);selRing.scale.setScalar(n.v.rad+.7)}
 const mobile=()=>innerWidth<900;
 // Focus: the part you're learning about keeps its colour and the rest fades back. Anything in trouble never fades.
 const trouble=n=>n.down||n.flag||n.util>.75||n.pF>.01;
@@ -14,7 +14,7 @@ function setFades(dt){
   e.off=f>.7;e.fade+=(f-e.fade)*ease;e.mat.opacity=(e.open?.9:.3)*(1-e.fade);if(bd)e.mat.color.set(pick?'#00a86b':PC.tube);if(e.kind==='cb')e.mat.color.set(e.open?'#e5484d':PC.tube);
  }
 }
-select=id=>{if(waits)showWaits(false);sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){sheet(true);peek()}};
+select=id=>{if(waits)showWaits(false);sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!calm()&&!ls&&!bd){sheet(true);peek()}};
 const sheet=on=>{$('panel').classList.toggle('open',on);document.body.classList.toggle('sheet',on);$('guide').setAttribute('aria-expanded',on)};
 let peeked=false,fresh=false; // fresh: redraw the labels on the next frame instead of waiting
 // Moves closer and aims until the part sits in the strip above the sheet, or beside it when the phone lies on its side.
@@ -34,7 +34,7 @@ function closeSheet(){
  if(peeked){peeked=false;fit(350)}}
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(waits||!ls&&!bd&&$('panel').classList.contains('open'))closeSheet();else if(sel&&!bd){const n=cur.N[sel];select(null);n.v.el.focus({preventScroll:true})}});
 let lastTap={id:null,t:0};
-function tapNode(id){if(bd){tapBuild(id);return}const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
+function tapNode(id){if(bd){tapBuild(id);return}if(showing()&&tapStory(id))return;const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;
 const aimAt=e=>{const r=R.domElement.getBoundingClientRect(),x=clamp(e.clientX,r.left,r.right),y=clamp(e.clientY,r.top,r.bottom);mv.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(mv,cam);return {x:x-r.left,y:y-r.top}};
 // Phones move a tap to the button closest to it, and send a click after it, when the labels may have moved. So a label asks which part was under the finger as it came down.
@@ -52,7 +52,7 @@ function partAt(e){
 const fingers=new Map();let two=false;
 const passOn=(id,f)=>{f.on=true;ctl.enabled=true;R.domElement.setPointerCapture(id);R.domElement.dispatchEvent(new PointerEvent('pointerdown',{pointerId:id,pointerType:f.kind,clientX:f.x,clientY:f.y,button:0,buttons:1}));pd=null};
 stage.addEventListener('pointerdown',e=>{
- if(e.button||e.target.closest('#hd,#hud,#sky,#log'))return;fingers.set(e.pointerId,{kind:e.pointerType,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,on:e.target===R.domElement});
+ if(e.button||e.target.closest('#hd,#hud,#log'))return;fingers.set(e.pointerId,{kind:e.pointerType,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,on:e.target===R.domElement});
  if(fingers.size<2)return;two=true;const held=dropPart();for(const [id,f] of fingers)if(!f.on||id===held)passOn(id,f);
 },true);
 addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;if(!f.on&&!holding()&&Math.hypot(f.x-f.sx,f.y-f.sy)>8)passOn(e.pointerId,f)});

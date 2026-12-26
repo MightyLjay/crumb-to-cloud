@@ -64,13 +64,13 @@ function applyTheme(){
 applyTheme();
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 $('sky').setAttribute('aria-pressed',isDark());
-$('sky').onclick=()=>{const d=!isDark();document.documentElement.dataset.theme=d?'dark':'light';$('sky').setAttribute('aria-pressed',d);store('sal-theme',d?'dark':'light')};
+$('sky').onclick=()=>{const d=!isDark();document.documentElement.dataset.theme=d?'dark':'light';$('sky').setAttribute('aria-pressed',d);store('sal-theme',d?'dark':'light');if(nav.open)renderMenu()};
 
 function refreshNode(n){
  const v=n.v,key=`${n.down}|${port}`;
  if(v.n!==n.n){if(v.n!=null&&!RM)v.pop=.4;v.n=n.n}
  if(v.key===key)return;v.key=key;
- if(v.body){v.g.remove(v.body.g);}
+ if(v.body)v.g.remove(v.body.g);if(v.crowd){v.g.remove(v.crowd);v.crowd=null}
  v.body=makeBody(n);v.g.add(v.body.g);v.top=v.body.top;v.rad=v.body.rad;v.cubesN=-1;
  v.ring.scale.setScalar(v.rad);v.pick.scale.set(v.rad,v.top+.6,v.rad);v.pick.position.y=(v.top+.6)/2;
  if(sel===n.id)placeSel();
@@ -104,6 +104,7 @@ function dots(){
 }
 let pickables=[];
 function buildScene(s,had){
+ document.body.classList.toggle('many',s.nodes.length>9);
  scene.remove(world);tmpGeos.forEach(g=>g.dispose());tmpGeos=[];world=new THREE.Group();scene.add(world);labelsBox.textContent='';pickables=[];
  for(let i=0;i<MAXP;i++)if(P[i].on){P[i].on=false;free.push(i);IM.setMatrixAt(i,Z)}IM.instanceMatrix.needsUpdate=true;
  s.zl=[];moved=false;
@@ -118,11 +119,11 @@ function buildScene(s,had){
   const ring=new THREE.Mesh(SG.ring,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);
   const pick=new THREE.Mesh(SG.pick,new THREE.MeshBasicMaterial({visible:false}));pick.userData.id=n.id;g.add(pick);pickables.push(pick);
   const el=document.createElement('button');el.className='nl';el.type='button';
-  const nm=document.createElement('span');nm.textContent=n.name;const xn=document.createElement('b'),mt=document.createElement('i');el.append(nm,xn,mt);
+  const nm=document.createElement('span');nm.textContent=n.name;const xn=document.createElement('b'),mt=document.createElement('i'),load=document.createElement('s');el.append(nm,xn,mt,load);
   el.addEventListener('click',e=>tapLabel(e,n));
   labelsBox.appendChild(el);
   const mat=skin();tmpGeos.push(mat);
-  n.v={g,ring,pick,el,xn,mt,mat,fade:0,key:'',top:1,rad:1.7,cubesN:-1,w:el.offsetWidth,h:el.offsetHeight,pop:had&&!had.has(n.id)&&!RM?0:1};refreshNode(n);
+  n.v={g,ring,pick,el,xn,mt,load,mat,fade:0,key:'',top:1,rad:1.7,cubesN:-1,w:el.offsetWidth,h:el.offsetHeight,pop:had&&!had.has(n.id)&&!RM?0:1};refreshNode(n);
  }
  placeSel();
 }

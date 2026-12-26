@@ -1,0 +1,154 @@
+// The stories, the menu and the simple view: what a beginner sees. Every beat of every lesson does what its sentence says, the picture gets four fifths of the screen,
+// Back and a reload bring you to the same picture, and Explore and Build work without the details.
+import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { open, inside, labelsOk, errors, step, finish, SYSTEMS } from './helpers.mjs';
+
+const no = (tag, m) => errors.push(`[${tag}] ${m}`);
+const url = inside('story' + (process.env.ONLY || '')), file = fileURLToPath(url);
+writeFileSync(file, readFileSync(file, 'utf8').replace('window.lab={', 'window.lab={data:{STORIES,EXPS,SHORT,GOALS,PLACES,TILES,LESSONS,CHALLENGES,SC,IN},get fly(){return fly},'));
+const VIEWS = {
+  phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, small: { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }, side: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+  desk: { viewport: { width: 1440, height: 900 } }, laptop: { viewport: { width: 1180, height: 700 } }, tablet: { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true },
+};
+
+// What must be true after each sentence: 'lesson.beat', with + after the button was pressed, or +0 and +1 for a choice. ok: the share that gets an answer, u: how full a part is, avg: the wait in ms.
+const WANT = {
+  '1.4': 'ok>.99', '1.4+': 'ok<.8&&u.app>1&&u.db<1', '1.5+': 'ok<.8&&u.app>1&&u.db<.5',
+  '2.1': 'ok<.9&&u.app>1', '2.1+': 'ok>.99', '2.2+': 'ok<.01&&down("app")', '2.3': 'ok>.99&&u.a<1', '2.4+': 'ok>.99&&down("b")', '2.5': 'ok<.95&&u.a>1&&u.b>1&&u.c>1', '2.5+': 'ok>.99&&!!N.d',
+  '3.2': 'ok>.99', '3.2+': 'ok<.9&&u.db>1&&u.app<1', '3.3+': 'ok>.99&&u.db<.5', '3.5+': '/old/.test(N.cache.note)', '3.6': 'ok>.99',
+  '4.2': 'avg>150', '4.2+': 'avg>150', '4.3+': 'avg<60', '4.5+': 'avg>150', '4.6': 'ok>.99',
+  '5.1': 'ok<.9&&u.db>1', '5.1+': 'ok>.99&&u.db<1&&u.rep<1', '5.2': 'ok<.95&&u.rep>1&&u.db<1', '5.2+': 'ok>.99', '5.3': 'ok>.99', '5.3+': 'ok<.95&&u.db>1&&u.rep<1', '5.4': 'ok>.99',
+  '6.2': 'avg>700', '6.2+': 'ok<.01&&down("mail")', '6.3': 'avg>700&&ok>.99', '6.3+': 'avg<150&&ok>.99', '6.5+': 'ok>.99&&down("wk")&&N.q.outs[0].bl>20', '6.6': 'ok>.99&&!down("wk")',
+  '7.2': 'ok>.99', '7.2+': 'ok<.5&&u.app>1', '7.3+': 'ok<.6&&u.app>1', '7.4+': 'ok>.99', '7.5': 'ok>.99',
+  '8.1': 'ok<.9&&u.db>1', '8.1+': 'ok<.9&&u.db>1', '8.2+': 'ok>.99', '8.4': 'ok>.99', '8.4+': 'ok<.95&&u.a>1&&u.b<.6&&u.c<.6', '8.5': 'ok>.99',
+  '9.1': 'ok>.99', '9.2': 'ok<.9&&u.app>1&&u.db<1', '9.2+0': 'ok>.99', '9.2+1': 'ok<.9&&u.app>1', '9.3': 'ok<.9&&u.db>1&&u.app<1', '9.3+0': 'ok<.9&&u.db>1', '9.3+1': 'ok>.99', '9.4': 'buy>.45', '9.4+0': 'buy>.45', '9.4+1': 'buy<.15&&ok>.99', '9.5': 'ok>.99', '9.5+': 'ok>.99', '9.6': 'ok>.99&&avg<200',
+  '10.2': 'ok>.99', '10.2+': 'ok<.8', '10.3': 'ok<.8', '10.3+': 'ok>.99&&!!N.store', '10.5+': 'ok>.99&&down("a")', '10.6': 'ok>.99&&!down("a")',
+  '11.2': 'ok>.99', '11.2+': 'ok<.5&&u.tbl>1', '11.3+': 'ok<.5&&u.tbl>1', '11.4+': 'ok>.99&&!!N.idx', '11.6': 'ok>.99',
+  '12.1': 'ok>.99', '12.1+': 'ok<.5&&u.app>1', '12.2+': 'ok<.9&&u.app>1', '12.3+': 'ok>.99&&u.app<1', '12.4+': 'ok<.9', '12.5': 'ok>.99',
+};
+// The one-line texts of the experiments, checked 9 seconds after Run. was: before it.
+const SEEN = {
+  web: ['u.rep>1&&u.db<1', 'ok<.9&&u.app>1&&u.rep<1&&u.db<1', 'was.ok>ok-.001', 'u.db>1&&N.app.n>3'], tail: ['Math.abs(p99-was.p99)<200', 'p99<500&&was.p99>1000', 'avg>was.avg*1.5'],
+  scale: ['u.sa>1&&u.sb<.6&&u.sc<.6', 'ok>.99&&N.q.outs.some(e=>e.bl>20)', 'down("sb")&&u.sa<1&&u.sc<1&&ok<.95', 'u.sa>1&&u.sb>1&&u.sc>1&&N.app.n>4'],
+  streaming: ['u.org>1&&ok<.9', 'down("cdn")&&u.org>1&&ok<.5', 'u.cas>1', 'ok>.99&&N.tq.outs.some(e=>e.bl>5)'], chat: ['ok<.6&&u.ws>1', 'ok<.01', 'ok>.99&&down("push")', 'ok>.99&&u.ws>.75'],
+  rides: ['ok<.995&&u.match>1', 'ok<.6&&u.loc>1', 'ok>.99&&u.geo>.5'], k8s: ['u.ord>1&&u.pay>1&&ok<.9', 'ok>.99', 'ok<.9&&u.pay>1', 'ok>.99'],
+};
+const FACTS = 's=>{const N=s.N,ok=1-s.err,avg=s.avg,u=Object.fromEntries(s.nodes.map(n=>[n.id,n.util])),down=id=>N[id].down,buy=parseFloat(document.querySelector("#clock output").textContent);';
+// What a picture is made of: the parts, what is broken, the traffic, the switches. The cabinet of lesson 11 fills up over a few seconds, so how fast it is doesn’t count.
+const picture = () => { const { cur, ls } = window.lab; return JSON.stringify([cur.nodes.map(n => [n.id, n.n, n.down, +n.cap, n.id === 'tbl' ? 0 : n.capMul]), Math.round(cur.traffic), ls.k, ls.step, ls.did]); };
+const pass = (pg, secs) => pg.evaluate(secs => { const { tick } = window.lab; for (let i = 0; i < secs * 10; i++) tick(window.lab.cur, .1); }, secs);
+
+// What is true on every screen: nothing scrolls or sticks out, the picture has its room, the sentence is short and fully in view, and all parts are in the picture.
+const LOOK = least => {
+  const o = [], W = innerWidth, H = innerHeight, q = s => document.querySelector(s), card = q('#panel').getBoundingClientRect(), t = q('#pbody h2'), r = t && t.getBoundingClientRect();
+  if (document.documentElement.scrollWidth > W || q('#panel').scrollHeight > q('#panel').clientHeight + 1) o.push('something scrolls');
+  const share = 1 - card.width * card.height / (W * H); if (share < least) o.push(`the picture gets ${Math.round(share * 100)}% of the screen`);
+  if (card.bottom > H + 1 || card.right > W + 1) o.push('the card sticks out');
+  if (!t) o.push('no sentence'); else { const c = document.createRange(); c.selectNodeContents(t); const b = c.getBoundingClientRect(); if (b.top < r.top - 3 || b.bottom > r.bottom + 3 || b.right > r.right + 1) o.push(`“${t.innerText}” doesn’t fit`); if (/\*\*|undefined|NaN|`/.test(t.innerText)) o.push(`“${t.innerText}”`); if (t.innerText.split(/\s+/).length > 18) o.push(`“${t.innerText}” is too long`); }
+  for (const b of document.querySelectorAll('#pbody .nv button')) { const c = b.getBoundingClientRect(); if (c.left < -1 || c.right > W + 1 || c.bottom > H + 1 || b.scrollWidth > b.clientWidth + 1) o.push(`the button “${b.innerText}” sticks out`); if (c.height < 44) o.push(`the button “${b.innerText}” is only ${Math.round(c.height)} px high`); }
+  const { cur, cam, THREE } = window.lab, s = q('#stage').getBoundingClientRect(), tops = ['menu', 'more', 'meter'].map(i => document.getElementById(i).getBoundingClientRect()).filter(b => b.width);
+  for (const n of cur.nodes) { const at = y => { const v = new THREE.Vector3(n.d.x, y, n.d.z).project(cam); return [s.left + (v.x + 1) / 2 * s.width, s.top + (1 - v.y) / 2 * s.height]; }, [x, y0] = at(n.v.top), [, y1] = at(0); if (x < 8 || x > W - 8 || y0 < 0 || y1 > s.bottom + 2) o.push(`${n.name} is out of the picture`); else if (tops.some(b => x > b.left && x < b.right && (y0 + y1) / 2 > b.top && (y0 + y1) / 2 < b.bottom)) o.push(`${n.name} is behind a button`); }
+  return o;
+};
+const LEAST = { phone: .8, small: .74, side: .79, desk: .84, laptop: .8, tablet: .83 };
+
+let beats = 0, said = 0;
+// Plays a whole story, and looks at every picture. deep: checks what the model does instead, then goes all the way back, and reloads. It presses faster than a person can, so not with the mouse: the page takes that for a double click.
+async function tell(pg, name, n, deep) {
+  await pg.selectOption('#ls', String(n - 1)); const hit = sel => deep ? pg.evaluate(sel => { const e = document.querySelector(sel); if (!e || e.disabled) throw new Error('no ' + sel); e.click(); }, sel) : pg.click(sel), total = await pg.evaluate(n => window.lab.data.STORIES[n - 1].length, n), kept = [], seen = async (key) => {
+    beats++; await pg.waitForTimeout(deep ? 60 : 500);
+    if (!deep) { const tag = `${name} ${key}`; await labelsOk(pg, tag); for (const m of await pg.evaluate(LOOK, LEAST[name])) no(tag, m); return; }
+    const want = WANT[key]; if (!want) return; said++; await pass(pg, 14); await pg.waitForTimeout(150); const r = await pg.evaluate(`(${FACTS}return [!!(${want}),'answered '+ok.toFixed(2)+', wait '+Math.round(avg)+' ms, full: '+s.nodes.filter(n=>n.util>1).map(n=>n.id)]})(window.lab.cur)`);
+    if (!r[0]) no(`story ${key}`, `“${await pg.innerText('#pbody h2')}” But: ${r[1]}`);
+  };
+  for (let b = 1; b <= total; b++) {
+    const key = `${n}.${b}`, at = await pg.evaluate(() => window.lab.ls.step + 1); if (at !== b) { no(name, `lesson ${n}: at beat ${at}, not ${b}`); return; }
+    if (deep) kept.push(await pg.evaluate(picture)); await seen(key);
+    if (await pg.locator('[data-ac]').count()) { await hit('[data-ac]'); await seen(key + '+'); }
+    else if (await pg.locator('[data-pk]').count()) { const ok = await pg.evaluate(([n, b]) => window.lab.data.STORIES[n - 1][b - 1].pick.findIndex(p => p.ok), [n, b]); await hit(`[data-pk="${1 - ok}"]`); await seen(`${key}+${1 - ok}`); if (!await pg.locator(`[data-pk="${ok}"]:enabled`).count()) { no(name, `lesson ${n}: no second try`); return; } await pg.waitForTimeout(400); await hit(`[data-pk="${ok}"]`); await seen(`${key}+${ok}`); }
+    if (b < total) { await pg.waitForTimeout(40); await hit('[data-nv="1"]'); }
+  }
+  const end = await pg.evaluate(n => [document.querySelector('.ln.key')?.innerText, window.lab.data.LESSONS[n - 1].recap.key, (localStorage.getItem('sal-done') || '').split(',').includes(String(n - 1))], n);
+  if (end[0] !== end[1] || !end[2]) no(name, `lesson ${n} ends with ${end}`);
+  if (!deep) return;
+  // Back, all the way: every picture is the one from before, first with what you did in it and then without.
+  for (let b = total - 1; b > 0; b--) {
+    await hit('[data-nv="-1"]'); await pg.waitForTimeout(30); let now = await pg.evaluate(picture);
+    if (JSON.parse(now)[4] != null) { if (JSON.parse(now)[3] !== b - 1) no('back', `lesson ${n}: not at beat ${b}`); if (b === Math.ceil(total / 2)) { const was = now, line = await pg.innerText('#pbody h2'); await pg.reload(); await pg.waitForTimeout(900); if (await pg.evaluate(picture) !== was || await pg.innerText('#pbody h2') !== line) no('reload', `lesson ${n}, beat ${b}: was ${was}\n   now ${await pg.evaluate(picture)}`); } await hit('[data-nv="-1"]'); await pg.waitForTimeout(30); now = await pg.evaluate(picture); }
+    if (now !== kept[b - 1]) no('back', `lesson ${n}, beat ${b}: was ${kept[b - 1]}\n   now ${now}`);
+  }
+}
+
+const deep = async list => { const { ctx, pg } = await open({ ...VIEWS.desk, simple: true }, '#lesson-1', 'story', null, url); for (const n of list) await tell(pg, 'story', n, true); await ctx.close(); };
+const looks = async (name, list) => { const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#lesson-1', name, null, url); for (const n of list) await tell(pg, name, n); await ctx.close(); step(`${name}: the stories of lessons ${list.join(', ')} fit`); };
+
+// The menu leads everywhere, shows where you are, and brings you back to where you were.
+async function menu() {
+  const { ctx, pg } = await open({ ...VIEWS.phone, simple: true }, '', 'menu', null, url), here = () => pg.innerText('#here'), go = async sel => { await pg.tap('#menu'); await pg.waitForTimeout(150); await pg.tap('#nav ' + sel); await pg.waitForTimeout(400); };
+  if (await here() !== 'Lesson 1' || !/^These people/.test(await pg.innerText('#pbody h2'))) no('menu', 'a first visit doesn’t start with the story of lesson 1');
+  // The pictures are drawn one after another, which takes longer on a busy computer.
+  await pg.tap('#menu'); await pg.waitForFunction(() => [...document.querySelectorAll('#nav .tile img')].every(e => e.src.length > 2000), null, { timeout: 10000 }).catch(() => {});
+  const tiles = await pg.evaluate(() => { const d = window.lab.data; return [[...document.querySelectorAll('#nav .tile')].map(e => [e.innerText.trim(), e.querySelector('img').src.length > 2000, e.offsetHeight >= 44]), d.LESSONS.length + d.CHALLENGES.length + 1 + Object.keys(d.PLACES).length, [d.TILES.lessons.length, d.TILES.builds.length, d.GOALS.length].join() === [d.LESSONS.length, d.CHALLENGES.length + 1, d.CHALLENGES.length + 1].join()]; });
+  if (tiles[0].length !== tiles[1] || !tiles[2]) no('menu', `${tiles[0].length} places instead of ${tiles[1]}`); for (const [t, img, big] of tiles[0]) if (!t || !img || !big) no('menu', `“${t}” has no picture, no name, or is too small`);
+  await pg.keyboard.press('Escape'); if (await pg.evaluate(() => document.getElementById('nav').open || document.activeElement.id !== 'menu')) no('menu', 'Escape doesn’t close it, or loses the focus');
+  await go('[data-ls="4"]'); if (await here() !== 'Lesson 5') no('menu', 'lesson 5 doesn’t open'); await pg.tap('[data-ac]'); await pg.waitForTimeout(300); const was = await pg.evaluate(picture);
+  await go('[data-sc="chat"]'); if (!/Chat/.test(await here())) no('menu', 'the chat system doesn’t open'); await go('[data-bs="2"]'); if (await here() !== 'Challenge 2') no('menu', 'challenge 2 doesn’t open');
+  await go('[data-ls="4"]'); if (await pg.evaluate(picture) !== was) no('menu', `lesson 5 was ${was}\n   now ${await pg.evaluate(picture)}`);
+  await go('[data-p="code"]'); if (!await pg.locator('.cl.on').count()) no('menu', 'the code of the lesson doesn’t open'); await go('[data-st="0"]'); if (!await pg.evaluate(() => document.body.classList.contains('calm'))) no('menu', 'no way back to the story');
+  await pg.tap('#menu'); await pg.tap('#sky'); await pg.waitForTimeout(500); if (await pg.evaluate(() => document.documentElement.dataset.theme) !== 'dark' || !await pg.locator('#nav .tile img').count()) no('menu', 'no dark colours'); await pg.tap('#sky');
+  const run = () => pg.evaluate(() => window.lab.G.play), on = await run(); await pg.tap('#calmer'); if (await run() === on || !/go on/.test(await pg.innerText('#calmer'))) no('menu', 'Pause doesn’t pause'); await pg.tap('#calmer'); await pg.tap('#nx');
+  await ctx.close(); step('the menu leads everywhere and back');
+}
+
+// Explore without the details: every experiment has its own sentence, and the model does what it says. A part you tap has a card.
+async function explore(name) {
+  const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#web', name, null, url); let n = 0;
+  const gaps = await pg.evaluate(() => { const { SC, IN, EXPS, SHORT, PLACES } = window.lab.data, o = []; for (const [k, d] of [...Object.entries(SC), ...Object.entries(IN).map(([k, d]) => ['in:' + k, d])]) { if (!SHORT[k] || SHORT[k].split(' ').length > 18) o.push(k + ' has no short sentence'); if (k !== 'server' && (EXPS[k] || []).length !== d.exps.length) o.push(k + ' has no sentence for every experiment'); (EXPS[k] || []).forEach(t => { if (t.split(' ').length > 18) o.push('too long: ' + t); }); if (SC[k] && !PLACES[k]) o.push(k + ' isn’t in the menu'); } return o; }); gaps.forEach(m => no('explore', m));
+  for (const id of SYSTEMS) {
+    await pg.selectOption('#sc', id); await pg.waitForTimeout(500); const tag = `${name} ${id}`, look = async w => { n++; if (id !== 'k8s' || name !== 'side') for (const m of await pg.evaluate(LOOK, LEAST[name] - .02)) no(`${tag}, ${w}`, m); };
+    await look('at first'); const all = await pg.locator('[data-ex]').count(); if (all < 3) no(tag, `only ${all} experiments`);
+    for (let i = 0; i < all; i++) {
+      if (name === 'desk' && SEEN[id]) await pg.evaluate(() => { const L = window.lab, { SC } = L.data; void SC; L.G.play = false; }); const was = await pg.evaluate(() => { const L = window.lab; if (L.cur.t < 4) for (let k = 0; k < 60; k++) L.tick(L.cur, .1); const a = L.cur.waits.slice(0, Math.min(L.cur.asked, L.cur.waits.length)).sort(); return { ok: 1 - L.cur.err, avg: L.cur.avg, p99: a[Math.floor(a.length * .99)] }; });
+      const chip = pg.locator(`[data-ex="${i}"]`); await chip.scrollIntoViewIfNeeded(); await chip.click(); await pg.waitForTimeout(350); const txt = await pg.innerText('#pbody h2');
+      if (id !== 'server' && txt !== await pg.evaluate(([id, i]) => window.lab.data.EXPS[id][i], [id, i])) no(tag, `experiment ${i + 1} says “${txt}”`); if (await chip.getAttribute('aria-pressed') !== 'true') no(tag, `experiment ${i + 1} doesn’t show as on`);
+      await look(`experiment ${i + 1}`);
+      if (name === 'desk' && SEEN[id]) { await pass(pg, 13); const r = await pg.evaluate(`(${FACTS}const was=${JSON.stringify(was)},a=s.waits.slice(0,Math.min(s.asked,s.waits.length)).sort(),p99=a[Math.floor(a.length*.99)];return [!!(${SEEN[id][i]}),'answered '+ok.toFixed(2)+', wait '+Math.round(avg)+' ms, p99 '+Math.round(p99)+', was '+JSON.stringify(was)+', full: '+s.nodes.filter(n=>n.util>1).map(n=>n.id)]})(window.lab.cur)`); if (!r[0]) no(tag, `“${txt}” But: ${r[1]}`); }
+      await pg.click('[data-heal]'); await pg.waitForTimeout(350); if (await pg.locator('[data-heal]').count() || await pg.evaluate(() => window.lab.cur.nodes.some(n => n.down))) no(tag, 'Repair everything doesn’t repair everything');
+    }
+    const part = pg.locator('.nl:not([style*="opacity: 0"])').nth(2); await part.click(); await pg.waitForTimeout(400); if (!await pg.locator('.who').count()) no(tag, 'a tapped part has no card'); else { await look('a part'); if (await pg.locator('[data-act="fail"]').count()) { await pg.click('[data-act="fail"]'); await pg.waitForTimeout(400); if (!await pg.locator('[data-act="revive"]').count()) no(tag, 'a part can’t be repaired'); else await pg.click('[data-act="revive"]'); } await pg.waitForTimeout(400); await pg.click('[data-act="ov"]'); if (await pg.locator('.who').count()) no(tag, 'no way back from a part'); }
+  }
+  for (const k of ['web/cache', 'web/db', 'k8s/ord']) { await pg.evaluate(h => { location.hash = '#' + h; }, k); await pg.waitForTimeout(900); for (const m of await pg.evaluate(LOOK, LEAST[name] - .02)) no(`${name} ${k}`, m); await pg.click('[data-ex="0"]'); await pg.waitForTimeout(400); for (const m of await pg.evaluate(LOOK, LEAST[name] - .02)) no(`${name} ${k}, experiment`, m); await pg.click('#crumbs button'); await pg.waitForTimeout(700); }
+  // The other view has everything, and stays until you leave it.
+  await pg.click('#more'); await pg.waitForTimeout(400); const full = () => pg.evaluate(() => !document.body.classList.contains('calm') && !!document.getElementById('dock').offsetHeight); if (!await full()) no(name, 'Details shows no details'); await pg.reload(); await pg.waitForTimeout(1200); if (!await full()) no(name, 'a reload forgets the details'); await pg.click('#more'); await pg.waitForTimeout(400); if (await full()) no(name, 'no way back to the simple view');
+  await ctx.close(); step(`${name}: ${n} pictures of Explore in the simple view`);
+}
+
+// The first challenge without the details: hint, tray, connecting, a test and Next. Then a wrong answer.
+async function build(name) {
+  const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#build-1', name, null, url), ok = async w => { await pg.waitForTimeout(400); for (const m of await pg.evaluate(LOOK, name === 'desk' || name === 'phone' ? .72 : .5)) if (m !== 'no sentence') no(`${name} build, ${w}`, m); }, line = () => pg.innerText('#pbody h2'), press = async s => { await pg.locator(s).first().click(); await ok(s); };
+  await ok('at first'); const goal = await line(); await press('[data-b="hint"]'); if (await line() === goal) no(name, 'the hint is the goal');
+  await press('[data-b="tray"]'); await press('[data-add="app"]'); if (await line() !== 'Server') no(name, 'the new part has no card'); await press('[data-join]'); await press('[data-b="home"]'); await press('[data-b="tray"]'); await press('[data-add="db"]'); await press('[data-join]'); await press('[data-b="home"]');
+  await press('[data-b="test"]'); await pg.waitForSelector('.ln.yes', { timeout: 25000 }).catch(() => no(name, 'the challenge isn’t solved')); await ok('solved'); await press('.nv .btn.go'); if (await pg.innerText('#here') !== 'Challenge 2') no(name, 'Next doesn’t lead to challenge 2');
+  await press('[data-b="test"]'); await pg.waitForSelector('.ln.no', { timeout: 25000 }).catch(() => no(name, 'a wrong answer looks right')); await ok('not solved'); await press('[data-b="undo"], [data-b="tray"]');
+  await ctx.close(); step(`${name}: a challenge solved, and one not, in the simple view`);
+}
+
+// With the keyboard, with reduced motion, and by tapping the part the button is about.
+async function ways() {
+  { const { ctx, pg } = await open({ ...VIEWS.desk, simple: true }, '#lesson-2', 'arrows', null, url); for (let i = 0; i < 10; i++) { await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(120); } if (await pg.innerText('#here') !== 'Lesson 3') no('arrows', `after 10 presses: ${await pg.innerText('#here')}, ${await pg.innerText('#pbody h2')}`); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(200); if (!await pg.locator('.ln.key').count()) no('arrows', 'back doesn’t lead to the end of lesson 2'); await ctx.close(); }
+  { const { ctx, pg } = await open({ ...VIEWS.phone, simple: true }, '#lesson-2', 'tap', null, url); await pg.locator('.nl', { hasText: 'Server' }).tap(); await pg.waitForTimeout(300); if (await pg.evaluate(() => window.lab.ls.did) !== 0) no('tap', 'a tap on the green part doesn’t do what the button does'); await pg.waitForTimeout(400); await pg.locator('.nl', { hasText: 'Server' }).tap(); await pg.waitForTimeout(300); if (!await pg.locator('.who').count()) no('tap', 'a second tap doesn’t show the part'); await pg.tap('.nv .go'); await pg.waitForTimeout(200); if (await pg.locator('.who').count() || await pg.evaluate(() => window.lab.ls.did) !== 0) no('tap', 'the way back to the story leads somewhere else'); await ctx.close(); }
+  { const { ctx, pg } = await open({ ...VIEWS.desk, simple: true, reducedMotion: 'reduce' }, '#lesson-1', 'reduced motion', null, url); for (let i = 0; i < 3; i++) { await pg.click('[data-nv="1"]'); await pg.waitForTimeout(150); if (await pg.evaluate(() => document.getAnimations().filter(a => a.effect.getComputedTiming().duration > 50).length)) no('reduced motion', 'something moves'); } await pg.waitForTimeout(400); await pg.click('[data-ac]'); await pg.waitForTimeout(2500); if (await pg.locator('#faces .no').count() < 2) no('reduced motion', 'the button changes nothing'); const at = () => pg.evaluate(() => window.lab.fly && window.lab.fly.t); await pg.evaluate(() => { location.hash = '#lesson-3'; }); await pg.waitForTimeout(500); const a = await at(); await pg.waitForTimeout(500); if (a == null || a !== await at()) no('reduced motion', 'the letter flies'); await ctx.close(); }
+  { const { ctx, pg } = await open({ ...VIEWS.desk, simple: true }, '#lesson-3', 'letter', null, url), words = new Set(); for (let i = 0; i < 80; i++) { words.add(await pg.innerText('#tag')); await pg.waitForTimeout(90); } if (!words.has('The mug?') || !words.has('9 coins')) no('letter', `the letter only says ${[...words]}`); await ctx.close(); }
+  step('arrow keys, tapping the green part, reduced motion, and the words on the letter');
+}
+
+// ONLY=deep,looks,rest,explore picks parts of it.
+const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
+// Three at a time: every page draws a model.
+await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
+await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
+await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side')]))]);
+if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
+step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
+await finish();

@@ -1,0 +1,89 @@
+/* The simple view: the picture fills the screen, with one card under it. Stories always look like this, and Explore and Build until you ask for the details. */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#menu,#more{display:flex;align-items:center;gap:9px;flex:none;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700;font-size:16px;white-space:nowrap}
+#menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#more{margin-left:auto}#more[hidden]{display:none}
+#here{overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.ic{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.btn.rd{flex:none;width:48px;padding:0;display:grid;place-items:center;border-radius:50%}
+.nl s{display:none}
+#meter[hidden],#meter [hidden],body:not(.calm) #meter{display:none!important}
+
+body.calm{grid-template-rows:minmax(0,1fr)}
+body.calm #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:var(--bg)}
+body.calm :is(#hud,#dock,#top h1,#lg){display:none!important}
+body.calm #top{position:absolute;z-index:5;inset:0 0 auto;display:block;height:0;padding:0;border:0;background:none}
+body.calm #top>*{position:absolute;top:max(10px,env(safe-area-inset-top,0px))}
+body.calm #menu{left:max(10px,env(safe-area-inset-left,0px))}
+body.calm #more{right:max(10px,env(safe-area-inset-right,0px))}
+body.calm :is(#menu,#more){background:var(--panel);box-shadow:var(--lift)}
+body.calm #crumbs{top:62px;left:10px}body.calm #crumbs button{background:var(--panel);box-shadow:var(--lift)}
+body.calm #crumbs span{display:none}
+
+/* Ten faces, or a clock. */
+#meter{position:absolute;top:max(10px,env(safe-area-inset-top,0px));left:0;right:0;width:max-content;margin:0 auto;display:flex;align-items:center;height:44px;padding:0 12px;border-radius:999px;background:var(--panel);box-shadow:var(--lift)}
+#faces,#clock{display:flex;align-items:center;gap:3px}
+#faces svg{width:22px;height:22px;fill:#4fd6a0;stroke:#0b4d36;stroke-width:1.7;stroke-linecap:round;transition:fill .2s}#faces circle{stroke:none}#faces path{fill:none}#faces .dn{display:none}
+#faces svg.no{fill:#d9363e;stroke:#fff}#faces .no .dn{display:inline}#faces .no .up{display:none}
+#clock{gap:10px}#clock i{width:130px;height:12px;border-radius:99px;background:var(--soft);overflow:hidden}#clock b{display:block;height:100%;border-radius:99px;background:var(--em);transition:width .3s,background-color .3s}#clock b.warm{background:var(--amber)}#clock b.hot{background:var(--red)}
+#clock small{font-size:15px;font-weight:600;margin:0 -2px}#clock output{min-width:52px;font-weight:800;text-align:right}
+
+/* Names are bigger here, and a bar shows how busy a part is. */
+body.calm .nl{padding:5px 12px;font-size:15px}
+body.calm .nl[data-load] s{display:block;position:absolute;left:12px;right:12px;bottom:3px;height:4px;border-radius:9px;background:linear-gradient(to right,var(--em) var(--u,0%),#7a93a33d var(--u,0%))}
+body.calm .nl[data-load]{padding-bottom:10px}
+body.calm .nl[data-load]:is(.warm,.hot,.sel) s{background:linear-gradient(to right,currentColor var(--u,0%),#fff6 var(--u,0%))}
+#tag.q{background:var(--ink);color:var(--panel)}
+body.calm #tag{padding:6px 13px;border-radius:14px;font-size:17px}
+
+/* The card. */
+body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{position:static;visibility:visible;transform:none;transition:none;width:auto;max-height:none;overflow:visible;padding:14px max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 22px #0b3a581f}
+body.calm #pclose{display:none}
+body.calm #pbody{display:block!important;min-height:0!important}
+body.calm #pbody>*{margin:0}
+body.calm #panel .ln{min-height:2.6em;margin:0;display:flex;align-items:center;font-size:19px;line-height:1.3;font-weight:600;letter-spacing:0;text-wrap:balance}
+.ln:focus:not(:focus-visible){outline:0}.ln:focus-visible{border-radius:8px}
+.ln b{font-weight:800}
+body.calm #panel .ln :is(b,em){white-space:nowrap}
+body.calm #panel .ln.key{margin:0;padding:3px 12px;border-radius:12px;background:var(--pink);color:var(--dk);font-size:17px;line-height:1.25;font-weight:700;text-wrap:pretty}
+body.calm #panel .ln.yes{padding:0 14px;border-radius:12px;background:var(--done)}
+.seg{display:flex;gap:5px;margin-bottom:9px!important}.seg i{flex:1;height:5px;border-radius:9px;background:var(--line);transition:background-color .3s}.seg i.on{background:var(--em)}
+body.calm .nv{gap:8px;margin-top:10px!important}
+body.calm .nv>span:empty{flex:0 1 auto;width:0;margin-right:-8px}
+body.calm .btn{min-height:48px;font-size:17px}
+body.calm .nv .btn.go{flex:1}
+body.calm .nv .btn:has(.ic):not(.rd){padding:0 12px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:9px}
+.btn.pk{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 0 4px}.btn.pk{line-height:1.1}.btn.pk img{width:44px;height:44px;margin:0}.btn.pk:hover{box-shadow:inset 0 0 0 2px var(--em)}.btn.pk:disabled{opacity:.45;cursor:default;box-shadow:none}
+.who{display:flex;align-items:center;gap:12px}.who img{flex:none;width:56px;height:56px;border-radius:12px;background:var(--soft)}.who>div:not(.stepper){flex:1}
+body.calm #panel .who h2{margin:0;font-size:19px;line-height:1.2}body.calm #panel .who p{font-size:16px;line-height:1.3}
+.tray{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:8px -16px 0!important;padding:3px 16px}.tray::-webkit-scrollbar{display:none}
+.tray>*{flex:none}.tray>span{align-self:center;font-size:15px;color:var(--mute);font-weight:600}
+.nv .tray{flex:1;margin:0 -16px 0 0!important;padding-left:3px}
+body.calm .tray .cn{flex-wrap:nowrap;margin:0}
+.tray.kit{margin-top:0!important}.tray.kit button{width:86px;padding-bottom:7px}.tray.kit img{width:62px;margin-top:-2px}.tray.kit b{font-size:13px;padding:0 3px}
+body.calm .nv .note{margin:0!important;min-height:0;font-size:16px!important}
+body.calm #log{bottom:10px;left:50%;width:max-content;max-width:calc(100% - 20px);transform:translateX(-50%);justify-items:center}body.calm:not(.build) #log{display:none}
+
+@media(max-width:600px){#meter{left:auto;right:10px;padding:0 9px}#faces{gap:1px}#faces svg{width:18px;height:18px}#clock i{width:86px}
+body.calm #menu{padding:0 13px 0 11px;gap:7px;font-size:15px}#here{max-width:32vw}
+body.calm:not(.learn) #meter{top:62px;right:10px}body.calm:not(.learn) #here{max-width:48vw}
+body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{padding-bottom:8px}}
+@media(max-width:374px){#faces svg{width:16px;height:16px}body.calm.build .nv .go .ic{display:none}body.calm .nv .btn:not(.rd,.pk){padding:0 10px}}
+/* With more room the card floats under the model, and the words get bigger. */
+@media(min-width:700px) and (min-height:481px){
+ body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{justify-self:center;width:min(720px,calc(100% - 32px));margin:0 0 20px;padding:18px 22px 20px;border-radius:24px;box-shadow:0 6px 30px #0b3a5829}
+ body.calm:not(.learn,.build) #panel{width:max-content;min-width:min(720px,calc(100% - 32px));max-width:min(1080px,calc(100% - 32px))}body.calm:not(.learn,.build) .tray{flex-wrap:wrap}
+ /* The floor fades out beside the card. */
+ body.calm #gl::after{content:'';position:absolute;inset:auto 0 0;height:34px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+ body.calm #panel .ln{min-height:0;height:2.6em;font-size:22px}body.calm #panel .ln.key{padding:0 16px;font-size:20px;height:2.86em}
+ body.calm .nv>span:empty{flex:1;width:auto;margin:0}body.calm .nv .btn.go{flex:none;min-width:200px;padding:0 24px}.btn.pk{flex:none;min-width:180px}
+ .tray{margin:10px -22px 0!important;padding:3px 22px}body.calm .nl{font-size:16px}body.calm #tag{font-size:19px}
+}
+/* A phone on its side: the card is one low row. */
+@media(max-height:480px){
+ body.calm #pbody:has(>.seg),body.calm #pbody:has(>.nv:last-child):not(:has(.tray)){display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px}
+ body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
+ .seg{grid-column:1/-1;margin-bottom:4px!important}body.calm #panel .ln{min-height:0;font-size:17px}body.calm #panel .ln.key{font-size:16px;line-height:1.2}body.calm .nv{margin-top:0!important}body.calm .btn{min-height:44px;font-size:16px}.btn.rd{width:44px}
+ .who img{width:44px;height:44px}.btn.pk{white-space:nowrap}
+ #meter{left:0;right:0;top:8px!important}
+}

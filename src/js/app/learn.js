@@ -27,19 +27,21 @@ function comeBack(){if(from.own!=null)goBuild(from.own);else resume()}
 // Back to the lesson you were in. Everything is as you left it: the part, the step, the finished tasks, your changes and the model.
 function resume(){
  if(!rest){const i=+store('sal-ls'),p=savedPlace();if(p)goLesson(p.i,p.st,p.step,p);else goLesson(LESSONS[i]?i:0);return}
- const {ls:was,sim}=rest;goLesson(was.i,was.st,was.step,{...was,tr:sim.traffic});if(was.kind==='code'||was.kind==='write')return;
+ const {ls:was,sim}=rest;goLesson(was.i,was.st,was.step,{...was,tr:sim.traffic});if(was.kind!=='change'&&was.kind!=='recap')return;
  ls=was;ls.hold=0;cur=sim;sel=null;buildScene(cur);fit(0);renderChips();syncSlider();renderPanel();acc=0;
 }
 // The same after a reload, as far as it was stored. The model itself starts again, so there is nothing left to undo in it.
 const upTo=n=>new Set(Array.from({length:n},(_,i)=>i));
-function keepPlace(){if(ls)store('sal-part',JSON.stringify({i:ls.i,st:ls.st,step:ls.step,k:ls.k,done:ls.done.size,tr:cur.traffic,goals:ls.goals&&{done:ls.goals.done.size,tr:ls.goals.tr}}))}
+function keepPlace(){if(ls)store('sal-part',JSON.stringify({i:ls.i,p:ls.kind,step:ls.step,did:ls.did,k:ls.k,done:ls.done.size,tr:cur.traffic,goals:ls.goals&&{done:ls.goals.done.size,tr:ls.goals.tr,k:ls.goals.k}}))}
 function savedPlace(){
  let p;try{p=JSON.parse(store('sal-part'))}catch(e){return null}
- const le=p&&Number.isInteger(p.i)&&LESSONS[p.i],part=le&&Number.isInteger(p.st)&&stepsOf(le)[p.st];if(!part)return null;
- const k={...le.k,...(part[0]==='change'||part[0]==='recap'?le.k2:null)},n=(x,list)=>clamp(Math.floor(+x)||0,0,list?list.length:0),tr=x=>+x>0?+x:0;
- for(const id in p.k){const v=p.k[id],kb=le.knobs.find(x=>x.id===id);if(kb&&kb.vals?kb.vals.includes(v):typeof v==='boolean')k[id]=v}
- if(le.parts&&!k.lb)k.srv=1;
- return {i:p.i,st:p.st,step:n(p.step,le.steps&&le.steps.slice(1)),k,done:upTo(n(p.done,{try:le.try,change:le.tasks}[part[0]])),tr:tr(p.tr),goals:le.parts&&p.goals?{done:upTo(n(p.goals.done,le.tasks)),tr:tr(p.goals.tr)||300}:null};
+ const le=p&&Number.isInteger(p.i)&&LESSONS[p.i];if(!le)return null;
+ // Until the lessons began with a story, a place was the number of the part.
+ const st=p.p?stepsOf(le).findIndex(x=>x[0]===p.p):Number.isInteger(p.st)?p.st+(le.parts?1:0):-1,part=stepsOf(le)[st];if(!part)return null;
+ const n=(x,list)=>clamp(Math.floor(+x)||0,0,list?list.length:0),tr=x=>+x>0?+x:0;
+ const knobs=from=>{const k={...le.k,...(part[0]==='change'||part[0]==='recap'?le.k2:null)};for(const id in from){const v=from[id],kb=le.knobs.find(x=>x.id===id);if(kb&&kb.vals?kb.vals.includes(v):typeof v==='boolean')k[id]=v}if(le.parts&&!k.lb)k.srv=1;return k};
+ const show=part[0]==='show',step=n(p.step,(show?STORIES[p.i]:le.steps||[]).slice(1)),b=show&&STORIES[p.i][step],could=b?b.pick?b.pick.length:b.act?1:0:0;
+ return {i:p.i,st,step,did:Number.isInteger(p.did)&&p.did>=0&&p.did<could?p.did:null,k:knobs(p.k),done:upTo(n(p.done,part[0]==='change'?le.tasks:null)),tr:tr(p.tr),goals:le.parts&&p.goals?{done:upTo(n(p.goals.done,le.tasks)),tr:tr(p.goals.tr)||300,k:knobs(p.goals.k||p.k)}:null};
 }
 addEventListener('pagehide',keepPlace);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepPlace()});
 function setLang(id){
@@ -50,31 +52,30 @@ function setLang(id){
 document.addEventListener('change',e=>{if(e.target.matches('select[data-lang]'))setLang(e.target.value)});
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const doneLessons=new Set(),readDone=()=>{for(const x of (store('sal-done')||'').split(','))if(x&&LESSONS[+x])doneLessons.add(+x)};readDone();
-addEventListener('storage',e=>{if(e.key==='sal-done'){readDone();listLessons()}}); // a lesson finished in another tab
-const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&({try:LESSONS[ls.i].try,change:LESSONS[ls.i].tasks})[ls.kind];
-function listLessons(){$('ls').innerHTML=GROUPS.map(([a,name],g)=>`<optgroup label="${name}">${LESSONS.slice(a,(GROUPS[g+1]||[])[0]).map((l,j)=>`<option value="${a+j}">${doneLessons.has(a+j)?'✓ ':''}${a+j+1}. ${l.t}</option>`).join('')}</optgroup>`).join('');if(ls)$('ls').value=ls.i}
+addEventListener('storage',e=>{if(e.key==='sal-done'&&nav.open)renderMenu()}); // a lesson finished in another tab
+const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&ls.kind==='change'?LESSONS[ls.i].tasks:null;
 function setMode(){
  waits=false;$('h-w').setAttribute('aria-expanded',false);
- const c=document.body.classList;c.remove('loading');c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');sheet(false);
- $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(ls?'learn':bd?'build':'explore')));
+ const c=document.body.classList;c.remove('loading');c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');c.toggle('calm',calm());sheet(false);nameHere();
 }
 // was: what you had already done here, when you come back to it.
 function goLesson(i,st=0,step=0,was=null){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
- const k=was?was.k:same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
- const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
+ const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic,k:ls.k}:ls.goals:null;
+ const k=was?was.k:live?ls.k:goals?goals.k:{...le.k,...(kind==='change'?le.k2:null)}; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- if(cur&&!(same&&ls.kind===kind))hush();leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ if(cur&&!(same&&ls.kind===kind))hush();leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,did:was&&was.did!=null?was.did:null,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){readDone();doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
- listLessons();setMode();stack=[];
- if(!live){quiet();buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr)setTraffic(tr);renderChips()}
+ stack=[];setMode();
+ if(!live){quiet();if(kind==='show'){resize();playBeat(same?'again':'first')}else buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr&&kind!=='show')setTraffic(tr);renderChips()}
  sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
- $('panel').scrollTop=0;renderPanel();
+ $('panel').scrollTop=0;renderPanel();if(kind==='show'&&same)announce(lineOf());
  const id='lesson-'+(i+1)+(st?'-'+kind:'');store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
-// keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
-function buildLesson(keep){
- const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
+// keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in. S: what a story wants to see.
+function buildLesson(keep,S){
+ const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,S?S.as:ls.kind),there=id=>S.only.includes(id);if(ex)d.hook=asWritten(d.hook);resize();
+ if(S&&S.only){d.nodes=d.nodes.filter(n=>there(n.id)).map(n=>({...n,o:n.o.filter(e=>there(e[0]))}));d.hook=null}
  cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;const fresh=keep==='live'?cur.nodes.filter(n=>!old.N[n.id]&&!(old.f.away||{})[n.id]):[];
  if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);carry(old)}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
@@ -117,13 +118,16 @@ function playStep(){
  fly=st.say?{to:ls.at,p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
 }
 function stepTrace(dt){
- const tag=$('tag');if(fly&&fly.left!=null&&fly.t>=1&&(fly.left-=dt)<=0)fly=null;
+ const tag=$('tag'),off=fly&&fly.says&&(RM||!G.play);if(fly&&fly.left!=null&&fly.t>=1&&(fly.left-=dt)<=0)fly=null;
+ if(fly&&fly.says&&fly.t>=1&&!off&&(fly.rest-=dt)<=0)fly=fly.next();
  TL.visible=!!fly;tag.hidden=!fly;if(!fly)return;
- if(!tw&&fly.t<1){fly.t=Math.min(1,fly.t+dt/fly.dur);if(fly.t===1&&!fly.bad&&cur.N[fly.to])hop(cur.N[fly.to])}
+ if(!tw&&fly.t<1&&!off){fly.t=Math.min(1,fly.t+dt/fly.dur);if(fly.t===1&&!fly.bad&&cur.N[fly.to])hop(cur.N[fly.to])}
  const k=fly.p.length-1,i=Math.min(k-1,Math.floor(fly.t*k)),a=fly.p[Math.max(0,i)],b=fly.p[k?i+1:0],u0=k?fly.t*k-i:1,u=u0<.5?2*u0*u0:1-((-2*u0+2)**2)/2;
+ if(fly.says&&i!==fly.at){fly.at=i;const n=cur.N[fly.ids[i]];if(n)hop(n)}
+ const [word,kind]=fly.says?fly.says[i]:[fly.say,fly.bad?2:0];
  TL.position.lerpVectors(a,b,u);TL.position.y+=Math.sin(Math.PI*u)*(.6+a.distanceTo(b)*.1);TL.quaternion.copy(cam.quaternion);
- TL.children[0].material.color.set(fly.bad?PC.pk[3]:PC.pk[0]);TL.children[1].material.color.set(PC.flap);
- if(tag.textContent!==fly.say)tag.textContent=fly.say;tag.classList.toggle('bad',!!fly.bad);
+ TL.children[0].material.color.set(PC.pk[kind===2?3:kind||0]);TL.children[1].material.color.set(PC.flap);
+ if(tag.textContent!==word)tag.textContent=word;tag.classList.toggle('bad',kind===2);tag.classList.toggle('q',!!fly.says&&!kind);
  v3.copy(TL.position).project(cam);const w=tag.offsetWidth/2+6,px=H/(2*cam.position.distanceTo(TL.position)*Math.tan(cam.fov*Math.PI/360));
  tag.style.transform=`translate(${clamp((v3.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.min((1-v3.y)/2*H+px*.55+4,H-tag.offsetHeight-4).toFixed(1)}px) translateX(-50%)`;
 }
@@ -144,10 +148,11 @@ const taskBox=list=>list.map((t,i)=>{
  const undo=ok&&t.fix&&!ls.undone.has(i)&&(!t.fix[2]||t.fix[2](cur,ls.k))?bt('fix',t.fix[0]):'';
  if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>${undo?`<div class="acts late">${undo}</div>`:''}`;
  return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${undo}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
+const partTabs=()=>stepsOf(LESSONS[ls.i]).map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('');
 function renderLesson(){
+ if(showing())return storyCard();
  const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
  const body={
-  try:()=>brief(le.intro,ls.i+'intro',taskBox(le.try)+(le.fold?fold('l'+ls.i,le.fold[0],`<p>${md(le.fold[1])}</p>`):'')+(ls.i?'':`<div class="pick"><label for="pk">Show the code in</label><select id="pk" data-lang data-f="lang">${langList()}</select><p class="note">Pick any language. The ideas are the same in all of them, and you can switch later.</p></div>`)),
   code:()=>codeBox(le,ls.step+1),
   change:()=>{
    const cost=le.extra?`<p class="note">${md(le.extra(ls.k))}</p>`:'',knobs=le.knobs.map(knobBox).join('');
@@ -158,19 +163,19 @@ function renderLesson(){
   recap:()=>{const [cost,why]=le.recap.cost.split('||');return `<p class="key">${le.recap.key}</p><h3>What it costs</h3><p>${md(cost)}</p><h3>New words</h3>${wordList(le.recap.words)}${le.parts?'<button class="btn" data-keep>Keep building on this shop</button>':''}${ls.i?'':`<button class="btn" data-run>See inside a ${LANGS[lang].name} server</button>`}
   ${fold('recap','Tell me more',`${why?`<p>${md(why)}</p>`:''}<h3>In real projects</h3><p>${md([LANGS[lang].real[ls.i+1],le.recap.real].filter(Boolean).join(' '))}</p><button class="btn" data-full="${le.full[0]}">See it in a bigger system</button>`)}`}
  }[kd]();
- const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{code:'Read the code',change:'Now change it',write:'Now write a line',recap:'Recap'}[sts[ls.st+1][0]];
+ const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{change:'Now change it',write:'Now write a line',recap:'Recap'}[sts[ls.st+1][0]];
  return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2 class="lt">${le.t}</h2>
- <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
+ <div class="stg" role="group" aria-label="Parts of this lesson">${partTabs()}</div>
  ${body}
  <div class="lnav">${st?`<div class="say"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st))}</code>`:''}</div>`:''}
- <div class="nv">${ls.i||ls.st||ls.step?'<button class="btn" data-nv="-1" data-f="prev">Back</button>':'<span></span>'}<span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
+ <div class="nv"><button class="btn" data-nv="-1" data-f="prev">Back</button><span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
 }
 function turn(d){
+ if(showing()){turnStory(d);return}
  const le=LESSONS[ls.i],sts=stepsOf(le);
  if(ls.kind==='code'&&le.steps[ls.step+d]){ls.step+=d;playStep();renderPanel();return}
- if(sts[ls.st+d]){const st=ls.st+d;goLesson(ls.i,st,d<0&&sts[st][0]==='code'?le.steps.length-1:0);return}
- if(d>0&&!LESSONS[ls.i+1]){loadScenario('web');return}
- goLesson(ls.i+d,d<0?stepsOf(LESSONS[ls.i-1]).length-1:0);
+ if(sts[ls.st+d]){const st=ls.st+d;goLesson(ls.i,st,d>0?0:sts[st][0]==='code'?le.steps.length-1:sts[st][0]==='show'?STORIES[ls.i].length-1:0);return}
+ if(LESSONS[ls.i+1])goLesson(ls.i+1);else loadScenario('web');
 }
 // The first click of a double click may have put another button under the mouse. The second one isn't meant for that.
 // what: something that tells the buttons apart, because a redrawn panel has new ones.
@@ -184,13 +189,12 @@ $('pbody').addEventListener('click',e=>{
  if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
  if(!b)return;const d=b.dataset;
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
- else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
+ else if(d.nv)turn(+d.nv);else if(d.ac!=null)doBeat();else if(d.pk)doBeat(+d.pk);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
  else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);if(d.do==='do'||d.do==='run'&&!le.parts)lineUp(le.parts);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
 addEventListener('resize',()=>{if(tracing())keepLine()});
-addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
-$('ls').addEventListener('change',e=>goLesson(+e.target.value));
-$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls)resume();if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});
+addEventListener('keydown',e=>{if((tracing()||showing()&&!sel)&&!nav.open&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();if(e.key==='ArrowLeft')turn(-1);else if(!showing()||!waiting())turn(1);else if(beat().act)doBeat()}});
+

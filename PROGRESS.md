@@ -3,7 +3,7 @@
 Online since 26 December 2026: https://mightyljay.github.io/system-architecture-lab/. GitHub Pages serves the branch `main`, so every push updates the site within about a minute.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** nothing is open in this list. Still untested: a real phone, Firefox and Safari. The owner decides about more objects in Blender, and about downloading Firefox and Safari’s engine for tests.
+**Next step:** the picture-first screen is ready on the branch `picture-first`, waiting for the owner’s OK to go online. Still untested: a real phone, Firefox and Safari. The owner decides about more objects in Blender, and about downloading Firefox and Safari’s engine for tests.
 
 ## Checklist
 
@@ -47,6 +47,13 @@ Read this file first after a break: it says what is done, why, and what comes ne
 
 ### Final pass
 - [x] From the first lesson to the last until a full pass finds nothing significant (13 rounds; evidence below)
+
+### Picture first
+- [x] The model gets about 80% of the screen, with one sentence and one button under it
+- [x] All twelve lessons start with a story
+- [x] One menu with pictures instead of three lists; a simple view for Build and Explore
+- [x] Tests for all of it, every older test adapted
+- [ ] Shown to the owner, and online
 
 ## Decisions
 
@@ -155,6 +162,15 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Livelier | Sky-blue floor, a strong colour of its own for each kind of part, yellow tasks, mint when they’re done | More life without anything extra to read. Amber and red stay free for trouble |
 | Livelier | A part hops when a letter reaches it | Movement with a meaning: you see where the work arrives. Off with reduced motion |
 | Livelier | The dark version is night blue instead of near-black | It’s still there for people who like it, but the objects stand out better |
+| Picture first | The model gets about 80% of the screen, and one card with one sentence and one button the rest | The owner found the screen too much and confusing, and wants somebody without any idea to get it by looking |
+| Picture first | The first part of a lesson is a story of 4 to 6 pictures, in place of the Problem part. What it did is still possible: you press the button that breaks the shop | Reading a text, finding a task and working a slider were three things to learn before the first idea |
+| Picture first | In a story, one big letter shows the way and says what it carries | You see a question go in and an answer come back, without a word like “request” |
+| Picture first | Ten faces show how many visitors get an answer; a clock where the wait is the point | A sad face needs no explanation, and “74% answered” does |
+| Picture first | A crowd gets bigger when the traffic does, and a bar on each name fills up | More traffic was only a number on a slider |
+| Picture first | One menu with a picture for every place, instead of a switch and three lists | Three lists were the first thing you saw, and all of it was words |
+| Picture first | Code, Change, Write and Recap look as before, and the end of a story leads there | They need the room for text, and nobody has to go there to get the idea |
+| Picture first | Build and Explore open in the simple view. “Details” gives everything there was before, and stays on | People who know their way lose nothing |
+| Picture first | In lesson 9, the clock shows how long buying a mug takes, not the average of all visitors | One in seven visitors buys, so the average hid the wait for the email that the step is about |
 
 ## Known issues
 
@@ -216,3 +232,6 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - New test `rules`: Build’s rules written a second time, in another way, compared with the app in random systems whose parts break and get repaired for minutes. The version before fails at least 5 of the first 40 systems (the test stops at five). It found one more: a CDN that filled itself from a load balancer without servers. After that, 3,450 states without a difference.
 - Full suite after round 13: build, lint and all 18 test files pass.
 - Last pass, after the last fix: every part of all twelve lessons on a desktop and on a phone, tasks done with their own buttons, no page errors, and all 116 pictures looked at. Nothing significant. This last pass was done with scripts and by eye, not by another fresh tester.
+- Picture first: `story` compares all 74 sentences of the stories with the model, goes back and reloads in the middle of each, and looks at 361 pictures on six screens. The model gets 79 to 84% of the screen, and 74% on the smallest phone (360 × 640). It found names under the faces, an end card that was too tall, and a number of servers that was wrong after going back; all fixed.
+- Picture first, saved work: progress saved by the version that was online opens in the right place in the new one (nine cases: lesson, code step, finished task, typed line, own system).
+- Full suite for the picture-first screen: 16 of 19 files passed at once. `reach`, `story` and `waits-screen` failed on the tests themselves (two looked for controls that a story doesn’t have, one didn’t wait for the last pictures of the menu). After correcting those tests they pass on the same page.

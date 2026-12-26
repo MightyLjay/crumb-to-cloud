@@ -33,18 +33,14 @@ button{cursor:pointer}
 h2,h3,p,ol{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Until the script runs, nothing shows that wouldn’t work yet. */
-body.loading :is(#hud,#dock,#pclose,#mode,#top select){visibility:hidden}
+body.loading :is(#hud,#dock,#pclose,#menu,#more,#top select){visibility:hidden}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* only for screen readers */
 #top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line)}
 #top h1{margin:0;font-size:18px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
-#sc,#ls,#bs,#lg,.pick select{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%;text-overflow:ellipsis}
+#lg{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%;text-overflow:ellipsis}
 #crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px;color:var(--mute)}
-#mode{display:flex;flex:none;border-radius:10px;background:var(--soft)}
-#mode button{min-height:44px;padding:0 14px;border:3px solid transparent;border-radius:11px;background:transparent padding-box;color:var(--mute);font-weight:700}
-#mode button[aria-pressed=true]{background-color:var(--em);color:var(--dk)}
-body:is(.learn,.build) :is(#sc,#crumbs),body:not(.learn) #ls,body:not(.build) #bs,body:not(.srv) #lg,#crumbs:empty{display:none}
-@media(max-width:600px){#top{gap:6px 8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}#mode button{padding:0 7px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#ls,#sc,#bs{flex:1 1 120px}}
-@media(min-width:601px) and (max-width:899px){#sc,#ls,#bs{flex:0 1 auto;min-width:0;width:240px}}
+body:is(.learn,.build) #crumbs,body:not(.srv) #lg,#crumbs:empty{display:none}
+@media(max-width:600px){#top{gap:6px 8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:899px) and (max-height:480px){#top{flex-wrap:nowrap;padding-top:4px;padding-bottom:4px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* a phone on its side */
 #crumbs button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}
 #app{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
@@ -62,7 +58,7 @@ body:is(.learn,.build) :is(#sc,#crumbs),body:not(.learn) #ls,body:not(.build) #b
 .nl::after{content:'';position:absolute;left:calc(50% + var(--dx,0px));top:100%;width:1.5px;height:var(--s,0);background:var(--ink);opacity:.25}
 .nl.sel:not(.hot,.down,.warm){background:var(--ink);color:var(--panel)}.nl.sel:not(.hot,.down,.warm) :is(b,i){color:var(--panel)}.nl.sel{z-index:2}
 .zl{position:absolute;left:0;top:0;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap;pointer-events:none}
-#hud{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:7px 14px;background:var(--panel);border-radius:12px;box-shadow:var(--lift);max-width:calc(100% - 76px)}
+#hud{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:7px 14px;background:var(--panel);border-radius:12px;box-shadow:var(--lift);max-width:calc(100% - 24px)}
 #hud[data-all="0"] .x,body:is(.learn,.build) #hud .x{display:none}
 #hud span{display:block;font-size:13px;color:var(--mute);line-height:1.25}
 #hud b{display:block;font-size:18px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
@@ -77,13 +73,8 @@ body:is(.learn,.build) :is(#sc,#crumbs),body:not(.learn) #ls,body:not(.build) #b
 #log div{background:var(--code);color:#fff;border-radius:10px;padding:7px 12px;font-size:14px;line-height:1.35}
 #tag{position:absolute;left:0;top:0;z-index:3;pointer-events:none;max-width:calc(100% - 12px);padding:4px 10px;border-radius:8px;background:var(--em);color:var(--dk);font-size:14px;line-height:1.3;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tag.bad{background:var(--red);color:#fff}
-#sky{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--panel);box-shadow:var(--lift);display:grid;place-items:center}
-#sky svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round}#sky[aria-pressed=false] .sun,#sky[aria-pressed=true] .moon{display:none}
 #msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-weight:600;color:var(--mute);margin:0}
-@media(max-width:600px),(max-width:899px) and (max-height:480px){#hud{gap:2px 12px;padding:5px 12px;top:8px;left:8px;max-width:calc(100% - 68px)}#hud b{font-size:16px}#hsub{display:none}.nl{padding:3px 9px}}
-/* Where the numbers need the whole width, the button for dark colours goes to the bottom corner. */
-@media(max-width:600px){body.build #sky{top:auto;bottom:8px}body.build #hud{max-width:calc(100% - 16px)}body.build #log{max-width:calc(100% - 72px)}}
-@media(max-width:899px) and (max-height:480px){body:is(.learn,.build) #sky{top:auto;bottom:8px}body:is(.learn,.build) #hud{max-width:calc(100% - 16px)}body:is(.learn,.build) #log{max-width:calc(100% - 72px)}}
+@media(max-width:600px),(max-width:899px) and (max-height:480px){#hud{gap:2px 12px;padding:5px 12px;top:8px;left:8px;max-width:calc(100% - 16px)}#hud b{font-size:16px}#hsub{display:none}.nl{padding:3px 9px}}
 #dock{background:var(--panel);padding:6px max(12px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));border-top:1px solid var(--line)}
 .r1{display:flex;align-items:center;gap:6px 12px}
 .r1 label{font-weight:700;font-size:15px}
@@ -155,7 +146,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 /* On its side, a phone has room next to the model, not below it. */
 @media(max-width:899px) and (orientation:landscape){#app{position:relative;overflow:hidden;overflow:clip}body:not(.learn,.build) #panel{position:absolute;top:0;left:auto;width:48%;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;transform:translateX(105%);padding:12px 16px 20px}body:not(.learn,.build) #panel.open{transform:none}}
 @media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #h-r>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
-@media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.tracing,.writing) #pbody>.lt{display:none}body:is(.learn,.build) #panel h2{font-size:20px;margin:0 0 6px}body.learn #panel .key{font-size:19px;padding:15px 16px}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
+@media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.tracing,.writing) #pbody>.lt{display:none}body:is(.learn,.build) #panel h2{font-size:20px;margin:0 0 6px}body.learn:not(.calm) #panel .key{font-size:19px;padding:15px 16px}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
 .stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:18px}
 .stg button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid var(--line);background:transparent;color:var(--mute);font-weight:600;font-size:15px}
 .stg button.dn{border-color:var(--mute)}
@@ -167,8 +158,6 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .lb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px;background:var(--code);border-bottom:1px solid var(--edge)}
 .lb select,.lb button{min-height:44px;border:0;border-radius:8px;background:var(--code);color:#fff;font-weight:700;font-size:16px;padding:0 6px}
 .lb button{color:#8be8c1;font-size:14px}
-.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px;font-weight:600}
-.pick p{flex:1 0 100%}
 .cl{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + var(--in));text-indent:calc(-1*var(--in))}
 .tr .cl{cursor:pointer}.tr .cl:not(.on){opacity:.73}
 .cl.on,.cl.mk{background:#146046}
@@ -282,12 +271,115 @@ body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build 
 #pbody .wd dt{display:block}#pbody .wd dt::after{content:none}#pbody .wd dd{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;align-items:baseline}
 .wd b{font-weight:800;white-space:nowrap}.wd b.bad{color:var(--bad)}.wd span{font-size:15px;color:var(--mute)}
 #pbody [data-w]{justify-self:start;align-self:flex-start}[data-w=tail]{margin-top:14px}
+/* The simple view: the picture fills the screen, with one card under it. Stories always look like this, and Explore and Build until you ask for the details. */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#menu,#more{display:flex;align-items:center;gap:9px;flex:none;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700;font-size:16px;white-space:nowrap}
+#menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#more{margin-left:auto}#more[hidden]{display:none}
+#here{overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.ic{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.btn.rd{flex:none;width:48px;padding:0;display:grid;place-items:center;border-radius:50%}
+.nl s{display:none}
+#meter[hidden],#meter [hidden],body:not(.calm) #meter{display:none!important}
+
+body.calm{grid-template-rows:minmax(0,1fr)}
+body.calm #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:var(--bg)}
+body.calm :is(#hud,#dock,#top h1,#lg){display:none!important}
+body.calm #top{position:absolute;z-index:5;inset:0 0 auto;display:block;height:0;padding:0;border:0;background:none}
+body.calm #top>*{position:absolute;top:max(10px,env(safe-area-inset-top,0px))}
+body.calm #menu{left:max(10px,env(safe-area-inset-left,0px))}
+body.calm #more{right:max(10px,env(safe-area-inset-right,0px))}
+body.calm :is(#menu,#more){background:var(--panel);box-shadow:var(--lift)}
+body.calm #crumbs{top:62px;left:10px}body.calm #crumbs button{background:var(--panel);box-shadow:var(--lift)}
+body.calm #crumbs span{display:none}
+
+/* Ten faces, or a clock. */
+#meter{position:absolute;top:max(10px,env(safe-area-inset-top,0px));left:0;right:0;width:max-content;margin:0 auto;display:flex;align-items:center;height:44px;padding:0 12px;border-radius:999px;background:var(--panel);box-shadow:var(--lift)}
+#faces,#clock{display:flex;align-items:center;gap:3px}
+#faces svg{width:22px;height:22px;fill:#4fd6a0;stroke:#0b4d36;stroke-width:1.7;stroke-linecap:round;transition:fill .2s}#faces circle{stroke:none}#faces path{fill:none}#faces .dn{display:none}
+#faces svg.no{fill:#d9363e;stroke:#fff}#faces .no .dn{display:inline}#faces .no .up{display:none}
+#clock{gap:10px}#clock i{width:130px;height:12px;border-radius:99px;background:var(--soft);overflow:hidden}#clock b{display:block;height:100%;border-radius:99px;background:var(--em);transition:width .3s,background-color .3s}#clock b.warm{background:var(--amber)}#clock b.hot{background:var(--red)}
+#clock small{font-size:15px;font-weight:600;margin:0 -2px}#clock output{min-width:52px;font-weight:800;text-align:right}
+
+/* Names are bigger here, and a bar shows how busy a part is. */
+body.calm .nl{padding:5px 12px;font-size:15px}
+body.calm .nl[data-load] s{display:block;position:absolute;left:12px;right:12px;bottom:3px;height:4px;border-radius:9px;background:linear-gradient(to right,var(--em) var(--u,0%),#7a93a33d var(--u,0%))}
+body.calm .nl[data-load]{padding-bottom:10px}
+body.calm .nl[data-load]:is(.warm,.hot,.sel) s{background:linear-gradient(to right,currentColor var(--u,0%),#fff6 var(--u,0%))}
+#tag.q{background:var(--ink);color:var(--panel)}
+body.calm #tag{padding:6px 13px;border-radius:14px;font-size:17px}
+
+/* The card. */
+body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{position:static;visibility:visible;transform:none;transition:none;width:auto;max-height:none;overflow:visible;padding:14px max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 22px #0b3a581f}
+body.calm #pclose{display:none}
+body.calm #pbody{display:block!important;min-height:0!important}
+body.calm #pbody>*{margin:0}
+body.calm #panel .ln{min-height:2.6em;margin:0;display:flex;align-items:center;font-size:19px;line-height:1.3;font-weight:600;letter-spacing:0;text-wrap:balance}
+.ln:focus:not(:focus-visible){outline:0}.ln:focus-visible{border-radius:8px}
+.ln b{font-weight:800}
+body.calm #panel .ln :is(b,em){white-space:nowrap}
+body.calm #panel .ln.key{margin:0;padding:3px 12px;border-radius:12px;background:var(--pink);color:var(--dk);font-size:17px;line-height:1.25;font-weight:700;text-wrap:pretty}
+body.calm #panel .ln.yes{padding:0 14px;border-radius:12px;background:var(--done)}
+.seg{display:flex;gap:5px;margin-bottom:9px!important}.seg i{flex:1;height:5px;border-radius:9px;background:var(--line);transition:background-color .3s}.seg i.on{background:var(--em)}
+body.calm .nv{gap:8px;margin-top:10px!important}
+body.calm .nv>span:empty{flex:0 1 auto;width:0;margin-right:-8px}
+body.calm .btn{min-height:48px;font-size:17px}
+body.calm .nv .btn.go{flex:1}
+body.calm .nv .btn:has(.ic):not(.rd){padding:0 12px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:9px}
+.btn.pk{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 0 4px}.btn.pk{line-height:1.1}.btn.pk img{width:44px;height:44px;margin:0}.btn.pk:hover{box-shadow:inset 0 0 0 2px var(--em)}.btn.pk:disabled{opacity:.45;cursor:default;box-shadow:none}
+.who{display:flex;align-items:center;gap:12px}.who img{flex:none;width:56px;height:56px;border-radius:12px;background:var(--soft)}.who>div:not(.stepper){flex:1}
+body.calm #panel .who h2{margin:0;font-size:19px;line-height:1.2}body.calm #panel .who p{font-size:16px;line-height:1.3}
+.tray{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:8px -16px 0!important;padding:3px 16px}.tray::-webkit-scrollbar{display:none}
+.tray>*{flex:none}.tray>span{align-self:center;font-size:15px;color:var(--mute);font-weight:600}
+.nv .tray{flex:1;margin:0 -16px 0 0!important;padding-left:3px}
+body.calm .tray .cn{flex-wrap:nowrap;margin:0}
+.tray.kit{margin-top:0!important}.tray.kit button{width:86px;padding-bottom:7px}.tray.kit img{width:62px;margin-top:-2px}.tray.kit b{font-size:13px;padding:0 3px}
+body.calm .nv .note{margin:0!important;min-height:0;font-size:16px!important}
+body.calm #log{bottom:10px;left:50%;width:max-content;max-width:calc(100% - 20px);transform:translateX(-50%);justify-items:center}body.calm:not(.build) #log{display:none}
+
+@media(max-width:600px){#meter{left:auto;right:10px;padding:0 9px}#faces{gap:1px}#faces svg{width:18px;height:18px}#clock i{width:86px}
+body.calm #menu{padding:0 13px 0 11px;gap:7px;font-size:15px}#here{max-width:32vw}
+body.calm:not(.learn) #meter{top:62px;right:10px}body.calm:not(.learn) #here{max-width:48vw}
+body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{padding-bottom:8px}}
+@media(max-width:374px){#faces svg{width:16px;height:16px}body.calm.build .nv .go .ic{display:none}body.calm .nv .btn:not(.rd,.pk){padding:0 10px}}
+/* With more room the card floats under the model, and the words get bigger. */
+@media(min-width:700px) and (min-height:481px){
+ body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{justify-self:center;width:min(720px,calc(100% - 32px));margin:0 0 20px;padding:18px 22px 20px;border-radius:24px;box-shadow:0 6px 30px #0b3a5829}
+ body.calm:not(.learn,.build) #panel{width:max-content;min-width:min(720px,calc(100% - 32px));max-width:min(1080px,calc(100% - 32px))}body.calm:not(.learn,.build) .tray{flex-wrap:wrap}
+ /* The floor fades out beside the card. */
+ body.calm #gl::after{content:'';position:absolute;inset:auto 0 0;height:34px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+ body.calm #panel .ln{min-height:0;height:2.6em;font-size:22px}body.calm #panel .ln.key{padding:0 16px;font-size:20px;height:2.86em}
+ body.calm .nv>span:empty{flex:1;width:auto;margin:0}body.calm .nv .btn.go{flex:none;min-width:200px;padding:0 24px}.btn.pk{flex:none;min-width:180px}
+ .tray{margin:10px -22px 0!important;padding:3px 22px}body.calm .nl{font-size:16px}body.calm #tag{font-size:19px}
+}
+/* A phone on its side: the card is one low row. */
+@media(max-height:480px){
+ body.calm #pbody:has(>.seg),body.calm #pbody:has(>.nv:last-child):not(:has(.tray)){display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px}
+ body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
+ .seg{grid-column:1/-1;margin-bottom:4px!important}body.calm #panel .ln{min-height:0;font-size:17px}body.calm #panel .ln.key{font-size:16px;line-height:1.2}body.calm .nv{margin-top:0!important}body.calm .btn{min-height:44px;font-size:16px}.btn.rd{width:44px}
+ .who img{width:44px;height:44px}.btn.pk{white-space:nowrap}
+ #meter{left:0;right:0;top:8px!important}
+}
+#nav{width:min(960px,calc(100% - 32px));max-width:none;max-height:min(860px,calc(100% - 32px));padding:0;border:0;border-radius:24px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0b3a5855;overscroll-behavior:contain}
+#nav::backdrop{background:#0b2d4680}
+#nh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 10px 22px;background:var(--panel)}
+#nh h2{font-size:20px;font-weight:800;letter-spacing:-.01em}
+#nb{padding:0 22px}#nb h3{margin:14px 0 8px;font-size:17px;font-weight:800}#nb .nowl h3{margin-top:0}#nb .stg{margin:0}
+#nb button{scroll-margin:90px 0 20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.tile{position:relative;display:grid;justify-items:center;align-content:start;padding:4px 6px 10px;border:0;border-radius:16px;background:var(--soft);line-height:1.25}
+.tile img{width:88px;height:88px}.tile b{font-size:14px;font-weight:700;text-align:center}
+.tile:hover,.tile.on{box-shadow:inset 0 0 0 3px var(--em)}
+.tile i{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--em);display:grid;place-items:center}.tile i svg{width:15px;height:15px;fill:none;stroke:var(--dk);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+#nf{display:flex;flex-wrap:wrap;gap:8px;padding:20px 22px 22px}#nf [aria-pressed=true]{background:var(--em);color:var(--dk)}
+@media(max-width:600px){#nav{width:100%;height:100%;max-height:none;margin:0;border-radius:0}#nh{padding-left:16px}#nb{padding:0 16px}#nf{padding:18px 16px max(20px,env(safe-area-inset-bottom,0px))}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tile{padding:2px 4px 8px}.tile img{width:72px;height:72px}.tile b{font-size:13px}}
 /* A high-contrast theme replaces every colour by a few of its own, and leaves out backgrounds and shadows. So what only a colour says gets the theme’s own highlight here, and every button gets an edge. */
 @media (forced-colors:active){
 button:not(.cl,:focus-visible){outline:1px solid;outline-offset:-1px}
 :is(.stg,.lb) button:not(:focus-visible),:is(.exi,.sw,#hx):not(:focus-visible){outline:0}
+#faces svg{forced-color-adjust:none}.seg i{border:1px solid}.seg i.on,#clock b,.nl[data-load] s{forced-color-adjust:none;background:Highlight!important}.tile.on{outline:4px solid Highlight!important;outline-offset:-4px!important}#panel,#menu,#more,#meter{border:1px solid!important}
 button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
-#mode button[aria-pressed=true],.chip:is([aria-pressed=true],[aria-expanded=true],.on),.btn.go,#hd,.nl.sel,#tag{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+.chip:is([aria-pressed=true],[aria-expanded=true],.on),.btn.go,#hd,.nl.sel,#tag{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
 .nl.sel *{color:inherit!important}
 .nl:is(.hot,.warm,.down):not(.sel):not(:focus-visible){outline:3px solid;outline-offset:-1px}
 .nl.far{outline:0!important}
@@ -305,19 +397,11 @@ button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
 </head>
 <body class="loading">
 <header id="top">
+ <button id="menu" type="button" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg><span class="vh">Menu:</span> <span id="here"></span></button>
  <h1>System architecture lab</h1>
- <div id="mode" role="group" aria-label="Learn, build or explore"><button type="button" data-m="learn" aria-pressed="false">Learn</button><button type="button" data-m="build" aria-pressed="false">Build</button><button type="button" data-m="explore" aria-pressed="false">Explore</button></div>
- <select id="ls" aria-label="Choose a lesson"></select>
- <select id="bs" aria-label="Choose a challenge"></select>
- <select id="sc" aria-label="Choose a system">
-  <optgroup label="Core building blocks"><option value="web">Web app fundamentals</option><option value="tail">When the average lies</option></optgroup>
-  <optgroup label="Programming languages"><option value="server">A server in your language</option></optgroup>
-  <optgroup label="Scaling and distributed systems"><option value="scale">Shards, queues and hot keys</option></optgroup>
-  <optgroup label="Real system designs"><option value="streaming">Video streaming, Netflix-style</option><option value="chat">Chat app, WhatsApp-style</option><option value="rides">Ride hailing, Uber-style</option></optgroup>
-  <optgroup label="Cloud and microservices"><option value="k8s">Microservices on Kubernetes</option></optgroup>
- </select>
- <select id="lg" data-lang aria-label="Programming language"></select>
  <nav id="crumbs" aria-label="Way back"></nav>
+ <select id="lg" data-lang aria-label="Programming language"></select>
+ <button id="more" type="button" hidden>Details</button>
 </header>
 
 <p id="live" aria-live="polite"></p>
@@ -340,7 +424,7 @@ button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
     <canvas id="spark" class="x" aria-hidden="true"></canvas>
     <p id="hsub"></p>
    </div>
-   <button id="sky" type="button" aria-pressed="false" aria-label="Dark colours" title="Dark colours"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" stroke="none" d="M20 14.2A8.3 8.3 0 0 1 9.8 4a.6.6 0 0 0-.8-.7 9.3 9.3 0 1 0 11.7 11.7.6.6 0 0 0-.7-.8z"/><g class="sun"><circle cx="12" cy="12" r="4.2" stroke="none"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
+   <div id="meter" role="img" hidden></div>
    <div id="tag" hidden></div>
    <svg id="rub" hidden aria-hidden="true"><path d=""/></svg>
    <button id="hd" type="button" hidden>Connect</button>
@@ -373,6 +457,12 @@ button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
   <div id="pbody"><h2>Learn how big websites work</h2><p>Break them, fix them and build your own, in 3D.</p></div>
  </aside>
 </main>
+
+<dialog id="nav" aria-labelledby="nt">
+ <div id="nh"><h2 id="nt">System architecture lab</h2><button id="nx" type="button" class="btn rd" aria-label="Close the menu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
+ <div id="nb"></div>
+ <div id="nf"><button id="sky" type="button" class="btn" aria-pressed="false">Dark colours</button><button id="calmer" type="button" class="btn">Pause the model</button></div>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -844,18 +934,18 @@ cdn:{title:'Inside the CDN',
 };
 /* ---------- Lessons (the Learn path) ---------- */
 // One shop that grows. Every lesson has the same five steps:
-//   try    feel the problem in the model            (intro, try: tasks)
+//   show   see the problem and the fix, in pictures  (see stories.js)
 //   code   follow one request through the fix       (steps; the code itself is in LANGS)
 //   change edit the code and watch the model react  (say, knobs, tasks)
 //   write  type the missing line, which really runs (see write.js)
 //   recap  what to remember                         (recap)
-// scene(k, step) returns the model for the knob values k. Hooks read k live; a knob with re:1 rebuilds the model.
+// scene(k, step) returns the model for the knob values k. The step 'try' is the shop before the fix: the story starts there. Hooks read k live; a knob with re:1 rebuilds the model.
 // A task: t text, b button, run(a) what the button does, ok(s,k) when it counts as done, then what it means, fix [label, run].
 // do(a) solves it for you. It takes the place of the button, once that has done its part.
 // A code step: go 'from>to' (or at 'node'), say the words on the letter, t the explanation, v values. LANGS says which lines it points at.
 // Text marks: **new word**, *stress*, `code`, and || (what follows is folded behind “Tell me more”).
 // stat: the number the lesson is about (ok, lat or both; default ok). star: the new part, which stays in colour while the rest fades.
-const STEPS=[['try','Problem'],['code','Code'],['change','Change'],['write','Write'],['recap','Recap']];
+const STEPS=[['show','Story'],['code','Code'],['change','Change'],['write','Write'],['recap','Recap']];
 const EASY={
 users:{label:'Visitors',lat:0,what:'People using your shop in a browser or an app. Every tap sends a request: a message that asks for something.'},
 app:{label:'Server',cap:500,what:'A computer that runs your code. It reads each request, collects what it needs and sends an answer back.'},
@@ -881,7 +971,6 @@ const noQueue=s=>{const q=s.N.q;if(q)q.say=q.down?`Down: the server can’t hand
 const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
 const ROWS=n=>n>=1e6?`${Math.round(n/1e6)} million`:n>=1e4?Math.round(n/1e3)+',000':Math.round(n).toLocaleString('en-US');
 const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
-const GROUPS=[[0,'Grow a shop'],[9,'Go further']]; // the headings in the lesson picker, and the lesson each one starts at
 const isDown=id=>s=>!!s.N[id]&&s.N[id].down;
 const calm=s=>s.err<.005&&s.nodes.every(n=>n.q||n.util<=1);
 
@@ -889,9 +978,6 @@ const LESSONS=[
 {t:'One server',full:['web','Web app fundamentals'],k:{all:false},
  scene:k=>({traffic:100,entry:[['u',1]],hook:s=>{const d=s.N.db;d.capMul=k.all?.05:1;d.latMul=k.all?12:1},
   nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]]),nd('db','db',7.5,0)]}),
- intro:'This is your online shop. A visitor’s browser sends a **request**, a message that asks for something. Your **server**, a computer that runs your code, answers it.||The server looks the product up in the **database**, where the data is kept. The letters in the model are requests: the more traffic, the more letters. When a part gets busy, a percentage appears next to its name.',
- try:[{t:'Drag **Traffic**, under the model, to the right until the server turns red.',b:'Do it for me',run:a=>a.tr(700),ok:s=>s.N.app.util>1.02,
-  then:'The server is full, so some visitors get no answer: the red letters. The part that fills up first is the **bottleneck**.||This server can answer about 500 requests a second. The database still has room.'}],
  steps:[
   {at:'app'},
   {at:'app',t:'The server waits for requests on port 3000. A **port** is like a numbered door into the computer.'},
@@ -915,11 +1001,6 @@ const LESSONS=[
   const ids=['a','b','c','d'].slice(0,k.n),gap=k.n>3?4.6:5.4;
   return {traffic:900,entry:[['u',1]],hook:s=>{s.N.lb.d.bal=k.health},nodes:[nd('u','users',-11.5,0,[['lb',1]]),nd('lb','lb',-5.5,0,ids.map(i=>[i,1/k.n]),{bal:true}),
    ...ids.map((i,j)=>nd(i,'app',1.5,(j-(k.n-1)/2)*gap,[['db',1]],{label:'Server '+i.toUpperCase()})),nd('db','db',8.5,0,[],{cap:5000})]}},
- intro:'The shop got popular: 900 requests a second, and one server can answer about 500.',
- try:[{t:'Try the obvious fix: buy a bigger server.',b:'Make it 2× bigger',run:a=>{a.s.N.app.capMul=2},ok:s=>s.N.app.capMul>1&&s.N.app.util<1,
-   then:'That’s **vertical scaling**: the same server with more power. It works until there’s no bigger machine to buy.'},
-  {t:'Now break that one server.',b:'Break the server',run:a=>a.down('app'),ok:s=>s.N.app.down&&s.err>.9,
-   then:'No server, no shop. One part that takes everything down is a **single point of failure**.||Several servers would solve both problems. But then who decides which server gets each request? That’s the code in the next part.',fix:['Repair it',a=>a.down('app',false),isDown('app')]}],
  steps:[
   {at:'lb',t:'Meet the **load balancer**. It shares the requests out between your servers, so first it needs a list of them.'},
   {at:'lb',t:'`turn` counts requests, so it knows whose turn it is.',v:'turn = 0'},
@@ -946,9 +1027,6 @@ const LESSONS=[
  scene:(k,st)=>st==='try'?{traffic:1100,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:8}),nd('db','db',7.5,0)]}
   :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];c.life=k.ttl;c.src=['db'];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note='';c.say=c.down?'Down, so every request goes to the database again. For that, real code catches the error, which this short example leaves out.':''},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['cache',1],['db',.08]],{label:'Servers',n:8}),nd('cache','cache',6,-4.6),nd('db','db',6,4.2)]},
- intro:'You have enough servers now. But every page asks the database, and most visitors look at the same few products.',
- try:[{t:'Push Traffic up until something turns red. Guess first: what will it be?',b:'Do it for me',run:a=>a.tr(2300),ok:s=>s.N.db.util>1.02,
-  then:'The database is the new bottleneck. It answers “what is product 42?” thousands of times, and the answer is always the same.'}],
  steps:[
   {go:'u>app',say:'product 42?',t:'A visitor opens product 42.',v:'id = "42"'},
   {go:'app>cache',say:'got 42?',t:'First, look in the **cache**: a small, very fast store that keeps answers in memory.'},
@@ -978,10 +1056,6 @@ const LESSONS=[
    app=x=>nd('app','app',x,3,[['ph',1]],{label:'Servers',n:3}),ph=(x,z)=>nd('ph','objstore',x,z);
   return tr?{traffic:400,entry:[['u',1]],nodes:[nd('u','users',-8,0,[['road',1]]),road,app(4.5),ph(10.5,1.5)]}
    :{traffic:400,entry:[['u',1]],hook:s=>{s.N.cdn.hit=AGE[k.age];s.N.cdn.life=k.age},nodes:[nd('u','users',-11.5,1,[['cdn',1]]),nd('cdn','cdn',-6,1,[['road',0,'m']],{hit:.93}),road,app(5.5),ph(11.5,1.5)]}},
- intro:'A visitor on the other side of the world opens your shop, and every photo has to cross an ocean. Look at **Avg latency** at the top: that’s how long they wait.',
- fold:['What are p50, p95 and p99?','They show how long the slowest visitors wait: 99 of 100 wait less than **p99**. Tap those numbers to see a picture.'],
- try:[{t:'Try to fix it by making your servers twice as fast.',b:'Make them 2× faster',run:a=>{const n=a.s.N.app;n.capMul=2;n.latMul=.5},ok:s=>s.N.app.latMul<1,
-  then:'It hardly changed. Almost all of the wait is the trip, so the files have to move closer.||Even light needs time to cross an ocean. When distance is the problem, faster servers don’t help.'}],
  steps:[
   {go:'u>cdn',say:'GET /photos/mug.jpg',t:'The request first goes to a computer near the visitor. It belongs to a **CDN** (content delivery network), which keeps copies of your files all over the world.'},
   {at:'cdn',say:'no copy yet',t:'This is the first visitor in this city, so there’s no copy yet.'},
@@ -1005,9 +1079,6 @@ const LESSONS=[
  scene:(k,st)=>st==='try'?{traffic:1900,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:9}),nd('db','db',7.5,0)]}
   :{traffic:2800,entry:[['u',1]],hook:s=>{const w=s.f.w||.1,r=s.N.rep;s.N.app.split=r.down?{db:1,rep:0}:{db:w,rep:1-w};r.say=r.down?'Broken, so all reads go to the primary again.':'';s.N.rep.n=st==='recap'?Math.max(3,k.r):k.r},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['rep',.9],['db',.1]],{label:'Servers',n:9}),nd('rep','replica',6,-4.6,[],{cap:1500}),nd('db','db',6,4.2,[['rep',1,'r']],{label:'Primary database'})]},
- intro:'Visitors can now see their own orders. Everyone’s list is different, so a cache hardly helps, and the database is full again.',
- try:[{t:'Make the database twice as big, then push Traffic until it’s red again.',also:['Make it 2× bigger',a=>{a.s.N.db.capMul=2}],b:'Do both for me',run:a=>{a.s.N.db.capMul=2;a.tr(3700)},ok:s=>s.N.db.capMul>1&&s.N.db.util>1.02,
-  then:'Bigger works, until there’s no bigger one. But 9 of 10 requests only **read** (“show my orders”), and reading is easy to share.||Just 1 in 10 **writes** something new (“buy this mug”).'}],
  steps:[
   {go:'u>app',say:'show my orders',t:'A visitor opens “My orders”. The server asks in **SQL**, the language most databases speak.',v:'sql = "SELECT * FROM orders …"'},
   {at:'app',say:'show my orders',t:'SELECT means “read this”. Nothing changes, so any copy can answer.'},
@@ -1032,9 +1103,6 @@ const LESSONS=[
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
   return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;noQueue(s);if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'w']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2,serial:1}),nd('db','db',4,-5.5),
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
- intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
- try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
-  then:'Nobody can buy a mug, because an *email* can’t be sent. The order is urgent. The email isn’t.',fix:['Repair it',a=>a.down('mail',false),isDown('mail')]}],
  steps:[
   {go:'u>app',say:'POST /orders: 1 mug',t:'Someone buys a mug. POST means “here is something new”, and the order travels inside the request.'},
   {go:'app>db>app',say:'save: 1 mug',t:'Save the order. This has to happen now, so the code waits until it’s done.',v:'order = { id: 981, item: "Mug" }'},
@@ -1054,9 +1122,6 @@ const LESSONS=[
 {t:'When a helper gets slow',star:['rev'],full:['k8s','Microservices on Kubernetes'],k:{t:300},k2:{t:0},
  scene:(k,st)=>({traffic:700,entry:[['u',1]],hook:s=>{const r=s.N.rev,slow=st==='change'||st==='recap'||s.f.slow,lim=st==='try'?0:k.t;r.latMul=Math.min(slow?4000:80,lim||1e9)/80;r.flag=slow;r.note=!slow?'':lim?`cut off at ${lim<1000?lim+' ms':lim/1000+' s'}`:'takes 4 s';r.say=r.down?'Down, so the page opens without reviews. It fails at once, so nobody has to wait.':''},
   nodes:[nd('u','users',-8,0,[['app',1]]),nd('app','app',0,0,[['db',1],['rev',1]],{label:'Servers',n:4,pool:1}),nd('db','db',7.5,-4.6),nd('rev','ext',7.5,4.2,[],{bypass:true})]}),
- intro:'Your product page also shows reviews, which come from another company. Usually that takes 80 ms. Today it’s having a bad day.',
- try:[{t:'The reviews don’t break, they just get slow: 4 seconds. Guess first: what happens to your shop?',b:'Make reviews slow',run:a=>{a.s.f.slow=1},ok:s=>s.f.slow&&s.N.app.util>1.3,
-  then:'The shop goes down for almost everybody. One slow helper took everything with it: a **cascading failure**.||Every request waits 4 seconds for reviews and keeps its place in the server, until all places are taken.'}],
  steps:[
   {go:'u>app',say:'product 42?',t:'Someone opens the page of the mug, so the server needs its reviews.',v:'id = "42"'},
   {at:'app',say:'product 42?',t:'`try` means: do this, and if anything goes wrong, jump to `catch` instead of crashing.'},
@@ -1081,9 +1146,6 @@ const LESSONS=[
   const ids=['a','b','c','d'].slice(0,k.n),gap=k.n>3?4.6:5.4;
   return {traffic:2600,entry:[['u',1]],hook:s=>{s.N.app.split=s.f.hot?Object.fromEntries(ids.map((i,j)=>[i,j?.2/(k.n-1):.8])):null},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-2,0,ids.map(i=>[i,1/k.n]),{label:'Servers',n:9}),...ids.map((i,j)=>nd(i,'shard',5.5,(j-(k.n-1)/2)*gap,[],{label:'Shard '+i.toUpperCase()}))]}},
- intro:'It’s the biggest sale of the year: 2,600 orders a second. Every order is a write, so the cache can’t help.',
- try:[{t:'Try what worked in lesson 5. Guess first: will it help this time?',b:'Add 3 replicas',run:a=>a.set('rep',1),ok:(s,k)=>k.rep&&s.N.db.util>1,hold:2,
-  then:'No. Copies only answer reads, and every order is a write. So don’t copy the data, **split** it.||Some customers go in one database, the rest in others.'}],
  steps:[
   {at:'app',t:'Three databases instead of one. Each holds a part of the customers and is called a **shard**.'},
   {go:'u>app',say:'order from ana',t:'Ana buys something. In which shard do her orders live?',v:'customer = "ana"'},
@@ -1103,7 +1165,7 @@ const LESSONS=[
   words:[['Shard','a database that holds a part of the data'],['Hash','a rule that turns text into a number, always the same one'],['Hot key','one customer or item that gets most of the traffic'],['Consistent hashing','a rule that moves little data when you add a shard']],
   real:'MongoDB, Cassandra and Vitess (for MySQL) shard for you. Our `hash` is about the simplest one that works; real ones mix the letters better.'}},
 
-{t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
+{t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['show','Story'],['change','Build'],['write','Write'],['recap','Recap']],
  scene:(k,st)=>{if(st==='write')return {traffic:2900,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['lb',1]]),nd('lb','lb',-3,0,[['app',1]]),nd('app','app',3,0,[['db',1]],{label:'Servers'}),nd('db','db',9,0,[],{cap:5000})]};
   const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
   return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;noQueue(s);const p=s.N.rep;s.f.got=!!p&&(s.f.got||!s.N.db.down);const full=!!p&&!p.down&&s.f.got;if(c){c.life=60;c.src=[full?'rep':'db']}a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(p){p.n=k.rep;p.flag=!p.down&&!full;p.note=p.flag?'no data':'';p.say=p.down?'Broken, so its reads go to the database again.':p.flag?'It’s empty: the database broke before it could copy anything.':''}a.split=full?{db:w,rep:r}:{db:w+r,rep:0};const db=s.N.db;a.split[k.q?'q':'mail']=w*(db.down?0:1-(db.pF||0))},
@@ -1135,16 +1197,11 @@ const LESSONS=[
  scene:(k,st)=>{const own=st==='try'||!k.shared,ids=['a','b','c','d'].slice(0,st==='try'?(k.more?3:1):k.n),gap=ids.length>3?4.6:5.4;
   return {traffic:350,entry:[['u',1]],hook:(s,dt)=>{
     const f=s.f,up=ids.filter(i=>!s.N[i].down).length;f.gone=Math.max(0,(f.gone||0)-dt);
-    for(const i of ids){const n=s.N[i];n.fail=Math.max(own&&up?1-1/up:0,Math.min(1,f.gone/10));n.note=n.fail>.01?'“who are you?”':''}},
+    for(const i of ids){const n=s.N[i];n.fail=Math.max(own&&up?1-1/up:0,Math.min(1,f.gone/10));n.note=n.fail>.01?'“who?”':''}},
    nodes:[nd('u','users',-11.5,0,[['lb',1]]),nd('lb','lb',-5.5,0,ids.map(i=>[i,1/ids.length]),{bal:true}),
     ...ids.map((i,j)=>nd(i,'app',1,(j-(ids.length-1)/2)*gap,[...(own?[]:[['store',1]]),['db',1]],{label:'Server '+i.toUpperCase(),serial:1})),
     ...(own?[]:[nd('store','cache',8.5,-4.6,[],{label:'Session store',obj:'keys',like:['the key board behind a hotel desk','You show the number on your key card, and the desk knows who you are.'],hit:null,bypass:false,cap:5000,
       what:'A small, fast database that remembers who is logged in. All servers share it.'})]),nd('db','db',8.5,own?0:3.4,[],{cap:5000})]}},
- intro:'Customers can log in now. But a server treats every request as if it came from a stranger, so something has to remember Ana between two clicks.||Browsers and servers talk in **HTTP**, and HTTP is stateless: a request says nothing about the one before it.',
- try:[{t:'This server keeps a list of who is logged in, in its own memory. Add two more servers, like in lesson 2.',b:'Add 2 servers',run:a=>a.set('more',1),hold:1.5,ok:(s,k)=>k.more&&s.err>.5,
-   then:'Ana logged in at server A. Her next click goes to server B, which has never heard of her: “Please log in.”||Every server has its own list. With three servers, two out of three clicks land on one that doesn’t know you.'},
-  {t:'Go back to one server, and restart it.',b:'Restart it',run:a=>{a.set('more',0);a.s.f.gone=14},ok:(s,k)=>!k.more&&s.f.gone>0&&s.err>.5,
-   then:'Memory is wiped by a restart, so everyone has to log in again. The list needs a place of its own, which all servers share.'}],
  steps:[
   {at:'store',t:'One shared place that remembers who is logged in: the **session store**. Every server can reach it.'},
   {go:'u>lb>a',say:'ana + her password',t:'Ana logs in. The load balancer sends her to server A.'},
@@ -1166,7 +1223,7 @@ const LESSONS=[
    then:'Nobody: the list isn’t in server A, so another server carries on. Servers like these are **stateless**, and you can add, restart or lose one at any time.',fix:['Repair it',a=>a.down('a',false),isDown('a')]},
   {t:'Now break the session store.',b:'Break it',run:a=>{if(!a.k.shared)a.set('shared',true);a.down('a',false);a.down('store')},hold:1,ok:s=>!!s.N.store&&s.N.store.down&&s.err>.9,
    then:'Everyone is logged out at once. You moved the list to one place, so that place needs a spare copy in real life.',fix:['Repair it',a=>a.down('store',false),isDown('store')]}],
- recap:{key:'Let the servers forget. Keep what they must remember in one place they all share.',cost:'Every request now asks the session store first, and nobody can use their account when it’s down.||Another way is a signed token (often a **JWT**): the browser carries who you are, and the server only checks the signature. That needs no store, but logging someone out early gets harder.',
+ recap:{key:'Let the servers forget. Keep what matters in one place they all share.',cost:'Every request now asks the session store first, and nobody can use their account when it’s down.||Another way is a signed token (often a **JWT**): the browser carries who you are, and the server only checks the signature. That needs no store, but logging someone out early gets harder.',
   words:[['Session','one visitor’s time on your site, from logging in to logging out'],['Session id','the long random number that stands for it'],['Cookie','a small note the browser keeps and sends with every request'],['Stateless','keeps nothing between two requests'],['401','the answer for “I don’t know who you are”']],
   real:'Redis is a common session store. In the cookie, `httpOnly` hides the number from scripts on the page, and `secure` sends it only over an encrypted connection. For the passwords, use a hash made for that, such as Argon2id.'}},
 
@@ -1179,11 +1236,6 @@ const LESSONS=[
    nodes:[nd('u','users',tr?-8.5:-10.5,0,[['app',1]]),nd('app','app',tr?-1.5:-4,0,[...(tr?[]:[['idx',.95]]),['tbl',1]],{label:'Servers',n:8}),
     ...(tr?[]:[nd('idx','int',3,-4,[['tbl',1]],{label:'Index',obj:'lens',like:['the index at the back of a book','Look up one word and it gives you the pages, so you don’t read the whole book.'],k:'data',cap:1e6,lat:.5,what:'A sorted list of all customer numbers. Next to each one it says where that customer’s orders are.'})]),
     nd('tbl','db',tr?6.5:8.5,tr?0:1.5,[],{label:'Orders table',obj:'cabinet',like:['a filing cabinet','Every order is one sheet of paper. Without an index, you leaf through all of them.'],cap:8000,lat:1,what:'All orders, one row each, in the order they came in. It’s part of the database, like the index.'})]}},
- intro:'Customers want to see their old orders. The shop is a week old, so the table has only 1,000 **rows**: one for each order.',
- try:[{t:'Three years go by. Watch the number of orders grow.',b:'Fast forward 3 years',run:a=>a.set('old',1),hold:1.5,ok:(s,k)=>k.old&&s.f.rows>=1e7&&s.N.tbl.util>1,
-   then:'The code is still the same. But to find Ana’s 3 orders, the database now reads all 10 million, for every single visitor: a **full scan**.'},
-  {t:'Try the expensive fix: a database with 8 times the power. Guess first: is that enough?',b:'Buy it',run:a=>{a.s.f.big=1;a.tr(400)},hold:1.5,ok:s=>s.f.big&&s.N.tbl.util>1,
-   then:'Not even close. The problem isn’t how fast the computer is, but how it searches.'}],
  steps:[
   {go:'app>idx',say:'make an index',t:'This runs once, when you set up the shop. It asks the database for an **index** on the customer number.'},
   {at:'idx',t:'The index is a second, sorted list. Next to each customer number it says where that customer’s orders are.',v:'7: rows 812, 5204 and 9377'},
@@ -1218,11 +1270,6 @@ const LESSONS=[
     ...(tr?[]:[nd('gate','int',-3.5,-.3,[['cnt',1],['app',1]],{label:'Rate limiter',serial:1,obj:'gate',like:['a gate with a guard','Everyone may come in, but not a hundred times a minute.'],k:'edge',cap:1e5,lat:1,first:'cnt',what:'Counts how often each visitor comes, and turns away anyone who comes too often.'}),
      nd('cnt','cache',1.5,5.6,[],{label:'Counters',obj:'clip',like:['a guard’s tally sheet','One line per visitor, wiped clean every minute.'],hit:null,bypass:false,cap:1e5,what:'A cache with one counter per visitor. All servers share it, so they count together.'})]),
     nd('app','app',tr?0:3.5,tr?0:-.3,[['db',1]],{label:'Servers',n:2}),nd('db','db',tr?7.5:10,tr?0:-.3,[],{cap:5000})]}},
- intro:'It’s a quiet day: 300 requests a second. Someone has written a script that checks your prices, and there’s a mistake in it.',
- try:[{t:'Start the script. It asks for the same page 4,000 times a second.',b:'Start the script',run:a=>{a.s.f.bot=1},hold:1.5,ok:s=>s.f.bot&&s.err>.5,
-   then:'Your servers can’t tell a script from a customer. They try to serve everyone, and most real visitors get nothing.'},
-  {t:'You know a fix from lesson 2: more servers. Try three times as many.',b:'Add 4 servers',run:a=>{a.s.N.app.n=6},hold:1.5,ok:s=>s.N.app.n>=6&&s.f.bot,
-   then:'Still not enough, and you’d be paying for servers that work for a script. It’s cheaper to say no.'}],
  steps:[
   {go:'u>gate',say:'the mug, please',t:'Every request now passes through this function first. Code that stands in front of the rest is called **middleware**.'},
   {at:'gate',say:'the mug, please',t:'Who is asking? We go by the **IP address**, the number of someone’s internet connection.',v:'key = "hits:203.0.113.7"'},
@@ -2058,6 +2105,134 @@ const fromLesson=k=>{const P=[p0('u','users',-11,0),p0('p1','app',1.5,0,k.srv),p
  if(k.q){add('p8','queue',1.5,5);add('p9','worker',7.5,5,2);L.push(['p1','p8'],['p8','p9'],['p9','p3'])}else L.push(['p1','p3']);return {parts:P,links:L}};
 const FREE={t:'Free build',say:'No goal and no budget. Build what you like, send traffic, and break things.',kit:['cdn','lb','app','cache','db','replica','queue','worker','notify'],traffic:300,
  start:{parts:[p0('u','users',-11,0),p0('p1','app',1.5,0),p0('p2','db',7.5,0)],links:[['u','p1'],['p1','p2']]}};
+/* ---------- Stories: the first part of every lesson ---------- */
+// One short sentence and one button at a time. The model shows the rest.
+// A beat: say (the sentence), and what the model looks like from here on. What an earlier beat or button did stays, until `as` puts another scene on the floor.
+//   as    which scene of the lesson: 'try' is the shop before the fix, 'change' the one after it
+//   only  the parts that are there already; k, tr, f, n: knobs, traffic, flags, and values of a part; down and up: what breaks, what is repaired
+//   walk  one big letter that shows the way, again and again: ['from>to', the words on it, 1 when it's an answer, 2 when it's bad news]. The traffic stands still meanwhile.
+//   act   a button that changes something: t its text, ic its picture, on the part it's about (you can tap that part too), then the sentence for what happens
+//   clock shows how long it takes to buy a mug, instead of the faces
+//   pick  a few of those to choose from; ok marks the one that solves it, and no is what the others say
+// The last beat has no sentence of its own: it shows the key of the recap.
+const STORIES=[
+[ // 1 One server
+ {only:['u'],say:'These people want to buy something in your online shop.'},
+ {only:['u','app'],say:'This cook is your **server**: a computer that answers everyone.',walk:[['u>app','A mug, please!'],['app>u','Here you go',1]]},
+ {say:'This safe is the **database**. It remembers everything in your shop.',walk:[['u>app','What’s the price?'],['app>db','Price of the mug?'],['db>app','9 coins',1],['app>u','9 coins',1]]},
+ {say:'Every letter is someone asking for something. Everyone gets an answer.',act:{t:'Send a crowd',ic:'crowd',on:'u',tr:900,then:'Too many! The server can’t keep up, and people get no answer.'}},
+ {say:'Would a bigger database help?',act:{t:'Make it bigger',ic:'plus',on:'db',n:{db:{cap:6000}},then:'No. The server is still full. The busiest part is the **bottleneck**.'}},
+ {}],
+[ // 2 More servers
+ {tr:900,say:'Your shop is popular now. One server can’t answer everyone.',act:{t:'Buy a bigger one',ic:'plus',on:'app',n:{app:{capMul:2.2}},then:'That works! But one day there’s no bigger one to buy.'}},
+ {say:'And what if this one breaks?',act:{t:'Break it',ic:'bolt',on:'app',down:['app'],then:'No server, no shop. Everybody leaves.'}},
+ {as:'change',k:{n:3},say:'Better: three servers. The toll booth shares the work: a **load balancer**.'},
+ {say:'Now one of them breaks.',act:{t:'Break server B',ic:'bolt',on:'b',down:['b'],then:'Nobody noticed. The other two do its work.'}},
+ {up:['b'],tr:1800,say:'An even bigger crowd! Everything is full again.',act:{t:'Add a server',ic:'plus',on:'lb',k:{n:4},then:'More people? Just add one more server.'}},
+ {}],
+[ // 3 Stop asking twice
+ {say:'Everyone asks about the same mug. The server walks to the database every time.',walk:[['u>app','The mug?'],['app>db','The mug?'],['db>app','9 coins',1],['app>u','9 coins',1]]},
+ {say:'That’s fine, until more people come.',act:{t:'Send a crowd',ic:'crowd',on:'u',tr:2300,then:'Now the database is full. It answers the same question all day.'}},
+ {say:'What if the server kept a copy of the answer close by?',act:{t:'Add a fridge',ic:'plus',on:'app',as:'change',then:'This fridge is a **cache**. Most answers come from here now.'}},
+ {say:'Look in the fridge first. That’s much faster than the database.',walk:[['u>app','The mug?'],['app>cache','The mug?'],['cache>app','9 coins',1],['app>u','9 coins',1]]},
+ {say:'Now you change the price of the mug from 9 to 12 coins.',act:{t:'Change the price',ic:'swap',on:'db',f:{old:60},walk:[['u>app','The mug?'],['app>cache','The mug?'],['cache>app','Still 9 coins',2],['app>u','9 coins',2]],then:'The fridge still says 9! A copy can be out of date.'}},
+ {}],
+[ // 4 Closer to the visitor
+ {say:'This visitor lives far away. Every photo comes by truck, across an ocean.',walk:[['u>road>app','A photo, please'],['app>ph','The photo?'],['ph>app','Here',1],['app>road>u','The photo',1]]},
+ {say:'The clock at the top shows how long they wait. Let’s speed up the servers.',act:{t:'Make them 2× faster',ic:'plus',on:'app',n:{app:{capMul:2,latMul:.5}},then:'Still slow. It’s the long road that takes the time.'}},
+ {say:'So bring the photos closer to them.',act:{t:'Put a machine in their city',ic:'plus',on:'u',as:'change',then:'This machine is a **CDN**. It keeps copies of your photos nearby.'}},
+ {say:'Now the photo is just around the corner.',walk:[['u>cdn','A photo, please'],['cdn>u','Here you go',1]]},
+ {say:'What if the machine kept no copies?',act:{t:'Empty the machine',ic:'minus',on:'cdn',k:{age:0},then:'Every photo takes the long road again.'}},
+ {k:{age:3600}}],
+[ // 5 Copies of the database
+ {tr:1900,say:'Everyone wants to see their own orders. The database can’t keep up.',act:{t:'Copy the database',ic:'plus',on:'db',as:'change',k:{r:2},then:'These shelves are copies: **replicas**. Now many people can read at once.'}},
+ {tr:4000,say:'Even more people come to read.',act:{t:'Add two copies',ic:'plus',on:'rep',k:{r:4},then:'More readers? Add more copies.'}},
+ {say:'Now a big sale starts. People don’t read, they buy.',act:{t:'Start the sale',ic:'crowd',on:'u',f:{w:.6},walk:[['u>app','I’ll buy a mug!'],['app>db','A new order']],then:'Copies don’t help here. New orders all go to the one original.'}},
+ {f:{w:.1}}],
+[ // 6 Do it later
+ {say:'Someone buys a mug. The server saves the order and sends a thank-you email.',walk:[['u>app','I’ll buy a mug!'],['app>db','Save the order'],['db>app','Saved',1],['app>mail','Send the email'],['mail>app','…sent, finally',1],['app>u','Thank you!',1]]},
+ {say:'That email takes almost a second, and every customer has to wait for it.',act:{t:'Break the email',ic:'bolt',on:'mail',down:['mail'],then:'Now nobody can buy a mug, just because of an email!'}},
+ {up:['mail'],say:'The order is urgent. The email isn’t.',act:{t:'Do the email later',ic:'plus',on:'app',as:'change',k:{later:true,w:2},then:'This belt is a **queue**. The email waits there, and the customer doesn’t.'}},
+ {say:'A **worker** takes the emails off the belt, one by one.',walk:[['u>app','I’ll buy a mug!'],['app>q','An email to send'],['app>u','Thank you!',1],['q>wk>mail','An email to send']]},
+ {say:'What if the workers go home?',act:{t:'Stop the workers',ic:'bolt',on:'wk',k:{w:0},down:['wk'],then:'Emails pile up on the belt, but customers still get their mug.'}},
+ {k:{w:3},up:['wk']}],
+[ // 7 When a helper gets slow
+ {say:'Your page also shows reviews. Those come from another company.',walk:[['u>app','Show me the mug'],['app>rev','Any reviews?'],['rev>app','4 stars',1],['app>u','The mug, 4 stars',1]]},
+ {say:'Today, that company is having a bad day.',act:{t:'Make it slow',ic:'clock',on:'rev',f:{slow:1},then:'Everyone waits for the reviews, and your whole shop gets stuck.'}},
+ {say:'Don’t wait so long! How about 3 seconds at most?',act:{t:'Wait 3 seconds',ic:'clock',on:'app',as:'change',k:{t:3000},then:'Still stuck. For a computer, 3 seconds is very long.'}},
+ {say:'Then much shorter.',act:{t:'Wait 0.3 seconds',ic:'clock',on:'app',k:{t:300},then:'It works! No reviews today, but the shop is open. That’s a **timeout**.'}},
+ {}],
+[ // 8 Split the data
+ {say:'The biggest sale of the year! Every letter is a new order.',act:{t:'Copy the database',ic:'plus',on:'db',k:{rep:1},then:'Copies don’t help. Every new order still goes to the original.'}},
+ {say:'So don’t copy it. Split it.',act:{t:'Split it in three',ic:'cut',on:'db',as:'change',k:{n:3},then:'Each database gets a part of the customers. That’s called a **shard**.'}},
+ {say:'A simple rule says who belongs where. Ana is always in B, Ben always in A.',walk:[['u>app','An order from Ana'],['app>b','Ana? That’s B'],['u>app','An order from Ben'],['app>a','Ben? That’s A']]},
+ {say:'Now a superstar opens a fan shop.',act:{t:'Let the fans in',ic:'crowd',on:'u',f:{hot:1},then:'All the fans land in shard A. It’s full, and the others are bored.'}},
+ {f:{hot:0}}],
+[ // 9 Grow your own shop
+ {as:'change',say:'Your turn. This is your shop, on its first day.'},
+ {tr:1200,say:'It’s getting busy! What do you add?',pick:[{t:'Servers',pic:'app',k:{srv:4,lb:1},ok:1,then:'Yes! The server was the busiest part, so it needed help.'},{t:'A cache',pic:'cache',k:{cache:1},then:'The database wasn’t the problem. Look what’s still red.'}]},
+ {tr:5000,k:{srv:15},say:'You’re in the news! What’s red now, and what helps?',pick:[{t:'More servers',pic:'app',k:{srv:16},then:'The servers are fine. It’s the database that’s red.'},{t:'A cache',pic:'cache',k:{cache:1},ok:1,then:'Yes! The cache takes work away from the database.'}]},
+ {clock:1,say:'Customers still have to wait for the email. What helps?',pick:[{t:'A CDN',pic:'cdn',k:{cdn:1},then:'That’s for photos. The emails still take their time.'},{t:'A queue',pic:'queue',k:{q:1},ok:1,then:'Yes! The emails wait on the belt, and nobody else does.'}]},
+ {say:'Will your shop survive a crash?',act:{t:'Crash a server',ic:'bolt',on:'app',f:{crash:1},then:'Nobody noticed. You had servers to spare!'}},
+ {f:{crash:0}}],
+[ // 10 Stay logged in
+ {say:'Ana logs in. The server writes her name on its own list.',walk:[['u>lb>a','I’m Ana!'],['a>db','Is that right?'],['db>a','Yes',1],['a>lb>u','Hello, Ana!',1]]},
+ {say:'More people come, so you add servers, as you did before.',act:{t:'Add 2 servers',ic:'plus',on:'lb',k:{more:1},walk:[['u>lb>b','It’s me, Ana!'],['b>lb>u','Who are you?',2]],then:'Oh no. Server B has never heard of Ana, so she has to log in again.'}},
+ {say:'The servers should share one list.',act:{t:'Add a shared list',ic:'plus',on:'lb',as:'change',k:{shared:true,n:3},then:'This board knows everyone who is logged in: the **session store**.'}},
+ {say:'Now every server knows Ana.',walk:[['u>lb>b','It’s me, Ana!'],['b>store','Who is this?'],['store>b','It’s Ana',1],['b>lb>u','Hello, Ana!',1]]},
+ {say:'What if a server breaks? Is Ana logged out?',act:{t:'Break server A',ic:'bolt',on:'a',down:['a'],then:'No. The board still knows her, so another server helps.'}},
+ {up:['a']}],
+[ // 11 Find it fast
+ {say:'Every order is a sheet of paper in this cabinet. There are only a few.',walk:[['u>app','My orders?'],['app>tbl','Ana’s orders?'],['tbl>app','3 orders',1],['app>u','3 orders',1]]},
+ {say:'Three years go by, with new orders every day.',act:{t:'Skip 3 years',ic:'clock',on:'tbl',k:{old:1},then:'10 million sheets! To find Ana’s, it reads them all, every time.'}},
+ {say:'Would a faster computer help?',act:{t:'Buy one, 8× faster',ic:'plus',on:'tbl',f:{big:1},then:'Not even close. It still reads every sheet.'}},
+ {say:'What does a book have, to find a word fast?',act:{t:'Add an index',ic:'plus',on:'tbl',as:'change',k:{ix:true,rows:1e7},then:'An **index**: a sorted list that says where everything is.'}},
+ {say:'Look her up, then go straight to the right sheets.',walk:[['u>app','My orders?'],['app>idx','Where is Ana?'],['idx>tbl','Sheets 812 and 5204'],['tbl>app','Here',1],['app>u','Your orders',1]]},
+ {}],
+[ // 12 Too many requests
+ {say:'A quiet day in the shop. But who’s that robot?',act:{t:'Wake it up',ic:'bolt',on:'bot',f:{bot:1},then:'It asks 4,000 times a second. Real people get no answer any more.'}},
+ {say:'Would more servers help?',act:{t:'Add 4 servers',ic:'plus',on:'app',n:{app:{n:6}},then:'Not enough, and you’d be paying for a robot.'}},
+ {say:'Then someone has to guard the door.',act:{t:'Hire a guard',ic:'plus',on:'app',as:'change',k:{max:100},then:'The guard counts. Ask too often, and you can’t come in. That’s a **rate limit**.'}},
+ {say:'How strict should the guard be?',act:{t:'Very strict',ic:'minus',on:'gate',k:{max:10},then:'Too strict! Now your best customers have to stay outside as well.'}},
+ {k:{max:100}}]
+];
+// What the menu and the small screens call things.
+const PLACES={web:['Web app','cook'],tail:['The few who wait','cabinet'],server:['Inside one server','keys'],scale:['Shards and queues','sorter'],streaming:['Video, Netflix-style','vending'],chat:['Chat, WhatsApp-style','booth'],rides:['Rides, Uber-style','pin'],k8s:['Kubernetes','container']};
+const TILES={lessons:['cook','toll','fridge','vending','shelf','conveyor','office','cabinet','warehouse','keys','lens','gate'],builds:['forklift','cook','toll','vending','conveyor','safe']};
+// 'in:…' is the inside of a part.
+const SHORT={
+ web:'A shop like the one from the lessons, only bigger. Break something!',
+ tail:'Most people wait a moment. A few wait very long. Can you fix it?',
+ server:'This is one server from the inside. What happens when it gets busy?',
+ scale:'Too much work for one database, so three share it.',
+ streaming:'Videos come from machines close to you. What if those are gone?',
+ chat:'Everyone who is online keeps a line open, so messages arrive at once.',
+ rides:'Every driver’s phone says where it is, every few seconds.',
+ k8s:'One shop made of many small services. What if one gets slow?',
+ 'in:lb':'It sends everyone to a server that works. The inspector keeps checking.',
+ 'in:cache':'Three fridges share the work, and each one has a spare behind it.',
+ 'in:db':'It answers from the papers on the desk. The archive takes much longer.',
+ 'in:queue':'Three belts, and one driver for each belt.',
+ 'in:pod':'Your program has a guard at both doors.',
+ 'in:app':'The cook needs a key to open the safe, and there are only 20 keys.',
+ 'in:cdn':'First a machine close to you, then a depot, and only then the kitchen.'};
+const GOALS=['Build what you like, then send people in.','Visitors are waiting! They need a server and a database.','A sale is coming, and one server is not enough.','You’re on TV! Answer everyone, for 120 coins a day.','Everyone waits for the thank-you email. Can that be done later?','Something always breaks. Keep the shop open anyway, for 170 coins.'];
+// What an experiment shows, in one plain sentence, in the order of each system's exps. The details are in the other view.
+const EXPS={
+ web:['No fridge, so every question goes to the copies of the database. They turn red.','Five times as many people! The servers fill up first.','Nobody can buy anything, until a copy takes over after ten seconds.','More servers start by themselves. But all orders go into one database.'],
+ tail:['Nothing changes. The servers weren’t the slow part.','Now everyone gets 20 orders at a time, and nobody waits long.','More people with long lists, so more people who wait.'],
+ scale:['A star’s fans all land in shard A. It’s red, and B and C are bored.','Jobs pile up on the belt, but people still get their answer.','If your data is in shard B, you’re out of luck. The others notice nothing.','New servers start by themselves. The shards can’t, so they fill up.'],
+ streaming:['Everyone wants the new episode, and the machines nearby don’t have it yet.','Every video now comes from one store far away. It’s too much.','Everyone asks the slow store for tips on what to watch.','New films wait in line to be prepared. Viewers notice nothing.'],
+ chat:['Happy New Year! Everyone sends a message at the same time.','Nobody knows who is online, so messages can’t be delivered.','No more pop-ups on phones, but the messages still go out.','Everyone moves to the two that are left. They’re almost full.'],
+ rides:['It’s raining, and everyone wants a ride at once.','Every phone says where it is four times as often. That’s too much.','Half of the map is gone, so the other half does all the work.'],
+ k8s:['The payment company is slow, and two other services get stuck with it.','Now the shop stops asking for a while, and settles the bill later.','Everyone who gets no answer tries again. That makes it worse.','One breaks. A new one starts by itself, six seconds later.'],
+ 'in:lb':['One breaks. The inspector sees it, and the other two do its work.','Two break, and that’s too much for the last one.'],
+ 'in:cache':['Everyone wants the same thing, so one fridge is full and two are bored.','One fridge breaks. After five seconds its spare takes over.'],
+ 'in:db':['Not everything fits on the desk any more, so it walks to the archive more often.','Every walk to the archive takes much longer now.'],
+ 'in:queue':['Almost everything lands on one belt. Its driver can’t keep up.','One driver is gone, so parcels pile up on that belt.'],
+ 'in:pod':['The other company is slow, and your program gets stuck waiting for it.','The guard is gone, so nobody gets in.'],
+ 'in:app':['Everyone holds on to a key for longer. Now there are no keys left.','No fridge, so everyone needs a key. There are just enough.'],
+ 'in:cdn':['Everything has to come from the kitchen again, all at once.','No depot, so the kitchen gets three times the work.']};
 /* ---------- Languages ---------- */
 // The same programs in ten languages. The model and the letter's trip never change; only the code and a few explanations do.
 // code[lesson](k): the listing. A line can end with ' ¤' and the numbers of the steps that point at it; '*' marks a line the knobs change.
@@ -3993,13 +4168,13 @@ function applyTheme(){
 applyTheme();
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 $('sky').setAttribute('aria-pressed',isDark());
-$('sky').onclick=()=>{const d=!isDark();document.documentElement.dataset.theme=d?'dark':'light';$('sky').setAttribute('aria-pressed',d);store('sal-theme',d?'dark':'light')};
+$('sky').onclick=()=>{const d=!isDark();document.documentElement.dataset.theme=d?'dark':'light';$('sky').setAttribute('aria-pressed',d);store('sal-theme',d?'dark':'light');if(nav.open)renderMenu()};
 
 function refreshNode(n){
  const v=n.v,key=`${n.down}|${port}`;
  if(v.n!==n.n){if(v.n!=null&&!RM)v.pop=.4;v.n=n.n}
  if(v.key===key)return;v.key=key;
- if(v.body){v.g.remove(v.body.g);}
+ if(v.body)v.g.remove(v.body.g);if(v.crowd){v.g.remove(v.crowd);v.crowd=null}
  v.body=makeBody(n);v.g.add(v.body.g);v.top=v.body.top;v.rad=v.body.rad;v.cubesN=-1;
  v.ring.scale.setScalar(v.rad);v.pick.scale.set(v.rad,v.top+.6,v.rad);v.pick.position.y=(v.top+.6)/2;
  if(sel===n.id)placeSel();
@@ -4033,6 +4208,7 @@ function dots(){
 }
 let pickables=[];
 function buildScene(s,had){
+ document.body.classList.toggle('many',s.nodes.length>9);
  scene.remove(world);tmpGeos.forEach(g=>g.dispose());tmpGeos=[];world=new THREE.Group();scene.add(world);labelsBox.textContent='';pickables=[];
  for(let i=0;i<MAXP;i++)if(P[i].on){P[i].on=false;free.push(i);IM.setMatrixAt(i,Z)}IM.instanceMatrix.needsUpdate=true;
  s.zl=[];moved=false;
@@ -4047,11 +4223,11 @@ function buildScene(s,had){
   const ring=new THREE.Mesh(SG.ring,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);
   const pick=new THREE.Mesh(SG.pick,new THREE.MeshBasicMaterial({visible:false}));pick.userData.id=n.id;g.add(pick);pickables.push(pick);
   const el=document.createElement('button');el.className='nl';el.type='button';
-  const nm=document.createElement('span');nm.textContent=n.name;const xn=document.createElement('b'),mt=document.createElement('i');el.append(nm,xn,mt);
+  const nm=document.createElement('span');nm.textContent=n.name;const xn=document.createElement('b'),mt=document.createElement('i'),load=document.createElement('s');el.append(nm,xn,mt,load);
   el.addEventListener('click',e=>tapLabel(e,n));
   labelsBox.appendChild(el);
   const mat=skin();tmpGeos.push(mat);
-  n.v={g,ring,pick,el,xn,mt,mat,fade:0,key:'',top:1,rad:1.7,cubesN:-1,w:el.offsetWidth,h:el.offsetHeight,pop:had&&!had.has(n.id)&&!RM?0:1};refreshNode(n);
+  n.v={g,ring,pick,el,xn,mt,load,mat,fade:0,key:'',top:1,rad:1.7,cubesN:-1,w:el.offsetWidth,h:el.offsetHeight,pop:had&&!had.has(n.id)&&!RM?0:1};refreshNode(n);
  }
  placeSel();
 }
@@ -4060,26 +4236,27 @@ let tw=null,moved=false;ctl.addEventListener('start',()=>{moved=true});
 const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 // In a tall stage the flow runs from top to bottom. The builder does that on every small screen: its labels need the sides.
 // Some parts of a lesson hide the traffic bar. The model must not turn because of that, so a lesson always counts it as there.
-const tall=(w,h)=>w/(ls?Math.max(1,$('left').clientHeight-57):h)<.85||!!bd&&innerWidth<600;
+const tall=(w,h)=>w/(ls&&!calm()?Math.max(1,$('left').clientHeight-57):h)<.85||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
  statBox();
- port=tall(W,H);const el=port?.84:.7,az=port?HP-.2:-.4,hud=$('hud'),hb=hud.offsetTop+hud.offsetHeight,hr=hud.offsetLeft+hud.offsetWidth;
+ port=tall(W,H);const el=port?.84:calm()?.62:.7,az=port?HP-.2:calm()?-.3:-.4,easy=calm(),[hx,hy,hw,hh]=covers()[0],hb=hy+hh,hr=hx+hw;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
  const px=port||(ls||bd)&&W<500?26:44,solve=(top,left)=>{
-  const L=left||px,Rr=W-px,T=top,B=H-(tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
+  const L=left||px,Rr=W-px,T=top,B=H-(easy?12:tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
   for(let i=0;i<24;i++){
    fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
-   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls||bd?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
+   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls||bd||easy?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]]),...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
    const g=cur.def.yard;if(g)for(const [x,z] of [[g.x0,g.z0],[g.x1,g.z0],[g.x0,g.z1],[g.x1,g.z1]]){fv.set(x,0,z).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
    const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
-   tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u/Math.sin(el));dist*=1+(k-1)*.8;
+   tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u/Math.sin(el));dist=Math.max(easy?13:0,dist*(1+(k-1)*.8));
   }
   return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit,dist};
  };
+ if(easy)return solve(H<360?74:port?64:88);
  let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
  return v;
 }
@@ -4089,13 +4266,13 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||(w==
 const ro=new ResizeObserver(resize);ro.observe(stage);
 /* ---------- Scenes, zoom ---------- */
 function loadScenario(id,tr){
- if(cur)hush();if(ls)rest={ls,sim:cur};leaveBuild();if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=bd=null;fly=null;quiet();setMode();
+ if(cur)hush();if(ls)rest={ls,sim:cur};leaveBuild();if(!SC[id])id='web';scId=id;stack=[];sel=null;ls=bd=null;fly=null;quiet();setMode();
  cur=buildSim(SC[id],SC[id].traffic);if(tr)cur.traffic=tr;
  buildScene(cur);resize();fit(0);afterSwap();
  store('sal-sc',id);store('sal-at',id);
  if(location.hash.slice(1).split('/')[0]!==id)location.hash=id;settle();
 }
-function afterSwap(){waits=false;$('h-w').setAttribute('aria-expanded',false);renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
+function afterSwap(){waits=false;nameHere();$('h-w').setAttribute('aria-expanded',false);renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
 function zoomIn(n,instant){
  if(!n||!n.inside||!IN[n.inside]||stack.length)return;const key=byKey;if(!cur.t)for(let i=0;i<5;i++)tick(cur,.1); // opened by its address: let the traffic reach it first
  const go=()=>{
@@ -4114,7 +4291,7 @@ function zoomOut(){
  cam.position.copy(p.clone().add(dir.multiplyScalar(7)));ctl.target.copy(p);flyTo(v.pos,v.tgt,650);afterSwap();if(byKey)n.v.el.focus({preventScroll:true});
 }
 /* ---------- Selection, picking ---------- */
-function placeSel(){const id=sel||(tracing()?ls.at:null),n=id&&cur.N[id];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.005,n.d.z);selRing.scale.setScalar(n.v.rad+.7)}
+function placeSel(){const id=sel||(tracing()||showing()?ls.at:null),n=id&&cur.N[id];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.005,n.d.z);selRing.scale.setScalar(n.v.rad+.7)}
 const mobile=()=>innerWidth<900;
 // Focus: the part you're learning about keeps its colour and the rest fades back. Anything in trouble never fades.
 const trouble=n=>n.down||n.flag||n.util>.75||n.pF>.01;
@@ -4129,7 +4306,7 @@ function setFades(dt){
   e.off=f>.7;e.fade+=(f-e.fade)*ease;e.mat.opacity=(e.open?.9:.3)*(1-e.fade);if(bd)e.mat.color.set(pick?'#00a86b':PC.tube);if(e.kind==='cb')e.mat.color.set(e.open?'#e5484d':PC.tube);
  }
 }
-select=id=>{if(waits)showWaits(false);sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!ls&&!bd){sheet(true);peek()}};
+select=id=>{if(waits)showWaits(false);sel=id&&cur.N[id]?id:null;fresh=true;placeSel();renderPanel();$('panel').scrollTop=0;if(mobile()&&sel&&!calm()&&!ls&&!bd){sheet(true);peek()}};
 const sheet=on=>{$('panel').classList.toggle('open',on);document.body.classList.toggle('sheet',on);$('guide').setAttribute('aria-expanded',on)};
 let peeked=false,fresh=false; // fresh: redraw the labels on the next frame instead of waiting
 // Moves closer and aims until the part sits in the strip above the sheet, or beside it when the phone lies on its side.
@@ -4149,7 +4326,7 @@ function closeSheet(){
  if(peeked){peeked=false;fit(350)}}
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(waits||!ls&&!bd&&$('panel').classList.contains('open'))closeSheet();else if(sel&&!bd){const n=cur.N[sel];select(null);n.v.el.focus({preventScroll:true})}});
 let lastTap={id:null,t:0};
-function tapNode(id){if(bd){tapBuild(id);return}const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
+function tapNode(id){if(bd){tapBuild(id);return}if(showing()&&tapStory(id))return;const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;
 const aimAt=e=>{const r=R.domElement.getBoundingClientRect(),x=clamp(e.clientX,r.left,r.right),y=clamp(e.clientY,r.top,r.bottom);mv.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(mv,cam);return {x:x-r.left,y:y-r.top}};
 // Phones move a tap to the button closest to it, and send a click after it, when the labels may have moved. So a label asks which part was under the finger as it came down.
@@ -4167,7 +4344,7 @@ function partAt(e){
 const fingers=new Map();let two=false;
 const passOn=(id,f)=>{f.on=true;ctl.enabled=true;R.domElement.setPointerCapture(id);R.domElement.dispatchEvent(new PointerEvent('pointerdown',{pointerId:id,pointerType:f.kind,clientX:f.x,clientY:f.y,button:0,buttons:1}));pd=null};
 stage.addEventListener('pointerdown',e=>{
- if(e.button||e.target.closest('#hd,#hud,#sky,#log'))return;fingers.set(e.pointerId,{kind:e.pointerType,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,on:e.target===R.domElement});
+ if(e.button||e.target.closest('#hd,#hud,#log'))return;fingers.set(e.pointerId,{kind:e.pointerType,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,on:e.target===R.domElement});
  if(fingers.size<2)return;two=true;const held=dropPart();for(const [id,f] of fingers)if(!f.on||id===held)passOn(id,f);
 },true);
 addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;if(!f.on&&!holding()&&Math.hypot(f.x-f.sx,f.y-f.sy)>8)passOn(e.pointerId,f)});
@@ -4197,7 +4374,7 @@ function giveBack(h){
 }
 // Another screen: with the keyboard you carry on from its title, not from a button that is gone or that sits below everything new.
 function settle(){
- const e=document.activeElement,b=$('pbody'),shut=mobile()&&!ls&&!bd&&!$('panel').classList.contains('open');if(!byKey||e&&e!==document.body&&!b.contains(e)&&e.getClientRects().length)return;
+ const e=document.activeElement,b=$('pbody'),shut=mobile()&&!calm()&&!ls&&!bd&&!$('panel').classList.contains('open');if(!byKey||e&&e!==document.body&&!b.contains(e)&&e.getClientRects().length)return;
  if(e)e.blur();if($('wl')){$('wl').focus();return}if(!shut)giveBack({f:''});
  if(!b.contains(document.activeElement))($('crumbs').querySelector('button')||$('guide')).focus({preventScroll:true}); // on a phone the panel can be closed
 }
@@ -4220,6 +4397,7 @@ function drawPanel(){
  if(!n&&ls){
   const p=$('panel'),y=p.scrollTop;b.innerHTML=renderLesson();p.scrollTop=y;keepLine();return;
  }
+ if(calm()){b.innerHTML=n?partCard(n):exploreCard();return}
  if(!n){
   const [lead,rest]=(d.sum.includes('||')?d.sum:d.sum.replace('. ','.||')).split('||');
   b.innerHTML=`<h2>${d.title}</h2><p>${lead}</p>${d.waits?waitChart()+waitList()+waitMore():''}
@@ -4251,9 +4429,9 @@ const skips=n=>n.ins.length>0&&n.ins.every(e=>e.a.d.bal&&!e.a.down)&&!(n.in>0); 
 const plainly=n=>'the '+n.name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
 const down=l=>`${l.map(plainly).join(' and ')} ${l.length>1||/[^s]s$/.test(l[0].name)?'are':'is'} down`;
 function updPanel(){
- const n=sel&&cur.N[sel];if(!n||!$('st-l'))return;
+ const n=sel&&cur.N[sel];if(!n)return;
  const act=$('pbody').querySelector('[data-f="a-break"]');if(act&&(act.dataset.act==='revive')!==n.down){renderPanel();return} // it broke, or came back, by itself
- $('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
+ if(!$('st-l'))return;$('st-l').textContent=fmt(n.in)+'/s';if(!$('st-bar'))return;
  $('st-c').textContent=n.q?'buffer':n.down?'0':(n.capT>1e8||!isFinite(n.capT))?'huge':fmt(n.capT)+'/s';
  $('st-t').textContent=n.down?'–':fms(n.E);
  $('st-u').textContent=n.q?(n.stall?'stalled':n.secs>=1?Math.round(n.secs)+' s':'none'):n.down?'down':pct(n);
@@ -4303,7 +4481,7 @@ const aboutExp=x=>cur.flipped?x.alt.d:x.d;
 // An experiment starts from the usual traffic, because its text describes what happens then. A switch it told you to flip stays that way, and so does autoscaling if you turned it on yourself.
 function runExp(i){
  const x=cur.def.exps[i],a=x.alt,on=a&&(a.id==='auto'?!!G.hand:!!cur.tog[a.id]);resetScene();setAuto(!!G.hand);if(a&&a.id!=='auto'){cur.tog[a.id]=on;renderChips()}
- cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d&&(!mobile()||$('panel').classList.contains('open')))d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
+ cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(calm()){select(null);const e=$('pbody').querySelector('.tray [aria-pressed=true]');if(e)e.scrollIntoView({inline:'center',block:'nearest'})}if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d&&(!mobile()||$('panel').classList.contains('open')))d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
 // While an experiment runs, the button that opens the guide says what's behind it: the explanation.
 function renderGuide(){const b=$('guide'),on=cur.exp!=null,t=on?'What’s happening?':'Guide';if(b.textContent!==t){b.textContent=t;b.classList.toggle('tell',on)}}
 function resetScene(){const def=cur.def,par=cur.parent;setDaily(false);cur=buildSim(def,cur.base);cur.parent=par;sel=null;buildScene(cur);afterSwap()}
@@ -4369,7 +4547,7 @@ const pauseI='<svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" r
 const pace=()=>testing()?4:ls||bd?1:G.speed; // the speed button is only there in Explore
 // With reduced motion the model starts paused. Anything you change starts it, or nothing would happen. If you pressed Pause yourself, it stays paused.
 const wake=()=>{if(!G.play&&!G.held)setPlay(true)};
-function setPlay(v){G.play=v;G.held=false;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play')}
+function setPlay(v){G.play=v;G.held=false;$('play').innerHTML=v?pauseI:playI;$('play').setAttribute('aria-label',v?'Pause':'Play');$('calmer').textContent=v?'Pause the model':'Let the model go on'}
 setPlay(G.play);if(!G.play)log('Paused because reduced motion is on. It starts when you press play or change something.');
 $('play').onclick=()=>{setPlay(!G.play);G.held=!G.play};
 const setSpeed=v=>{G.speed=v;$('spd').textContent=`Speed ${v}×`},setDaily=v=>{G.daily=v;$('daily').setAttribute('aria-pressed',v)};
@@ -4390,7 +4568,6 @@ $('evs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.tg){const id=b.dataset.tg;cur.tog[id]=!cur.tog[id];b.setAttribute('aria-pressed',cur.tog[id]);const t=cur.def.toggles.find(x=>x.id===id);log(`${t.label}: ${cur.tog[id]?'on':'off'}`)}
  else if(b.dataset.ev!=null)fireEvent(+b.dataset.ev)});
 function renderCrumbs(){const c=$('crumbs');c.textContent='';if(stack.length){const b=document.createElement('button');b.textContent='← Whole system';b.onclick=()=>{zoomOut();if(history.state&&history.state.tap)history.back();else location.replace('#'+scId)};const s=document.createElement('span');s.textContent='Inside '+cur.parent;c.append(b,s)}else if(canReturn()){const b=document.createElement('button');b.textContent=from.i!=null?`← Lesson ${from.i+1}`:'← Your system';b.onclick=comeBack;c.append(b)}}
-$('sc').addEventListener('change',e=>loadScenario(e.target.value));
 // What an address means: {i: a lesson, st: its part}, {b: your own system or a challenge}, or {sys: a big system, at: the part you are inside}.
 function placeOf(h){
  const m=/^lesson-(\d+)(?:-([a-z]+))?$/.exec(h||''),le=m&&LESSONS[m[1]-1];if(le)return {i:m[1]-1,st:Math.max(0,stepsOf(le).findIndex(x=>x[0]===m[2]))};
@@ -4432,19 +4609,21 @@ function comeBack(){if(from.own!=null)goBuild(from.own);else resume()}
 // Back to the lesson you were in. Everything is as you left it: the part, the step, the finished tasks, your changes and the model.
 function resume(){
  if(!rest){const i=+store('sal-ls'),p=savedPlace();if(p)goLesson(p.i,p.st,p.step,p);else goLesson(LESSONS[i]?i:0);return}
- const {ls:was,sim}=rest;goLesson(was.i,was.st,was.step,{...was,tr:sim.traffic});if(was.kind==='code'||was.kind==='write')return;
+ const {ls:was,sim}=rest;goLesson(was.i,was.st,was.step,{...was,tr:sim.traffic});if(was.kind!=='change'&&was.kind!=='recap')return;
  ls=was;ls.hold=0;cur=sim;sel=null;buildScene(cur);fit(0);renderChips();syncSlider();renderPanel();acc=0;
 }
 // The same after a reload, as far as it was stored. The model itself starts again, so there is nothing left to undo in it.
 const upTo=n=>new Set(Array.from({length:n},(_,i)=>i));
-function keepPlace(){if(ls)store('sal-part',JSON.stringify({i:ls.i,st:ls.st,step:ls.step,k:ls.k,done:ls.done.size,tr:cur.traffic,goals:ls.goals&&{done:ls.goals.done.size,tr:ls.goals.tr}}))}
+function keepPlace(){if(ls)store('sal-part',JSON.stringify({i:ls.i,p:ls.kind,step:ls.step,did:ls.did,k:ls.k,done:ls.done.size,tr:cur.traffic,goals:ls.goals&&{done:ls.goals.done.size,tr:ls.goals.tr,k:ls.goals.k}}))}
 function savedPlace(){
  let p;try{p=JSON.parse(store('sal-part'))}catch(e){return null}
- const le=p&&Number.isInteger(p.i)&&LESSONS[p.i],part=le&&Number.isInteger(p.st)&&stepsOf(le)[p.st];if(!part)return null;
- const k={...le.k,...(part[0]==='change'||part[0]==='recap'?le.k2:null)},n=(x,list)=>clamp(Math.floor(+x)||0,0,list?list.length:0),tr=x=>+x>0?+x:0;
- for(const id in p.k){const v=p.k[id],kb=le.knobs.find(x=>x.id===id);if(kb&&kb.vals?kb.vals.includes(v):typeof v==='boolean')k[id]=v}
- if(le.parts&&!k.lb)k.srv=1;
- return {i:p.i,st:p.st,step:n(p.step,le.steps&&le.steps.slice(1)),k,done:upTo(n(p.done,{try:le.try,change:le.tasks}[part[0]])),tr:tr(p.tr),goals:le.parts&&p.goals?{done:upTo(n(p.goals.done,le.tasks)),tr:tr(p.goals.tr)||300}:null};
+ const le=p&&Number.isInteger(p.i)&&LESSONS[p.i];if(!le)return null;
+ // Until the lessons began with a story, a place was the number of the part.
+ const st=p.p?stepsOf(le).findIndex(x=>x[0]===p.p):Number.isInteger(p.st)?p.st+(le.parts?1:0):-1,part=stepsOf(le)[st];if(!part)return null;
+ const n=(x,list)=>clamp(Math.floor(+x)||0,0,list?list.length:0),tr=x=>+x>0?+x:0;
+ const knobs=from=>{const k={...le.k,...(part[0]==='change'||part[0]==='recap'?le.k2:null)};for(const id in from){const v=from[id],kb=le.knobs.find(x=>x.id===id);if(kb&&kb.vals?kb.vals.includes(v):typeof v==='boolean')k[id]=v}if(le.parts&&!k.lb)k.srv=1;return k};
+ const show=part[0]==='show',step=n(p.step,(show?STORIES[p.i]:le.steps||[]).slice(1)),b=show&&STORIES[p.i][step],could=b?b.pick?b.pick.length:b.act?1:0:0;
+ return {i:p.i,st,step,did:Number.isInteger(p.did)&&p.did>=0&&p.did<could?p.did:null,k:knobs(p.k),done:upTo(n(p.done,part[0]==='change'?le.tasks:null)),tr:tr(p.tr),goals:le.parts&&p.goals?{done:upTo(n(p.goals.done,le.tasks)),tr:tr(p.goals.tr)||300,k:knobs(p.goals.k||p.k)}:null};
 }
 addEventListener('pagehide',keepPlace);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepPlace()});
 function setLang(id){
@@ -4455,31 +4634,30 @@ function setLang(id){
 document.addEventListener('change',e=>{if(e.target.matches('select[data-lang]'))setLang(e.target.value)});
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const doneLessons=new Set(),readDone=()=>{for(const x of (store('sal-done')||'').split(','))if(x&&LESSONS[+x])doneLessons.add(+x)};readDone();
-addEventListener('storage',e=>{if(e.key==='sal-done'){readDone();listLessons()}}); // a lesson finished in another tab
-const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&({try:LESSONS[ls.i].try,change:LESSONS[ls.i].tasks})[ls.kind];
-function listLessons(){$('ls').innerHTML=GROUPS.map(([a,name],g)=>`<optgroup label="${name}">${LESSONS.slice(a,(GROUPS[g+1]||[])[0]).map((l,j)=>`<option value="${a+j}">${doneLessons.has(a+j)?'✓ ':''}${a+j+1}. ${l.t}</option>`).join('')}</optgroup>`).join('');if(ls)$('ls').value=ls.i}
+addEventListener('storage',e=>{if(e.key==='sal-done'&&nav.open)renderMenu()}); // a lesson finished in another tab
+const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&ls.kind==='change'?LESSONS[ls.i].tasks:null;
 function setMode(){
  waits=false;$('h-w').setAttribute('aria-expanded',false);
- const c=document.body.classList;c.remove('loading');c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');sheet(false);
- $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(ls?'learn':bd?'build':'explore')));
+ const c=document.body.classList;c.remove('loading');c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');c.toggle('calm',calm());sheet(false);nameHere();
 }
 // was: what you had already done here, when you come back to it.
 function goLesson(i,st=0,step=0,was=null){
  i=clamp(i,0,LESSONS.length-1);const le=LESSONS[i],kind=stepsOf(le)[st][0],same=!!ls&&ls.i===i,live=same&&ls.kind==='change'&&kind==='recap';
- const k=was?was.k:same&&(live||le.parts)?ls.k:{...le.k,...(kind==='change'?le.k2:null)};
- const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic}:ls.goals:null; // your own shop keeps its goals and visitors while you look at another part
+ const goals=was?was.goals:same&&le.parts?ls.kind==='change'?{done:ls.done,tr:cur.traffic,k:ls.k}:ls.goals:null;
+ const k=was?was.k:live?ls.k:goals?goals.k:{...le.k,...(kind==='change'?le.k2:null)}; // your own shop keeps its goals and visitors while you look at another part
  if(runner)runner.stop();
- if(cur&&!(same&&ls.kind===kind))hush();leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
+ if(cur&&!(same&&ls.kind===kind))hush();leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,did:was&&was.did!=null?was.did:null,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){readDone();doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
- listLessons();setMode();stack=[];
- if(!live){quiet();buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr)setTraffic(tr);renderChips()}
+ stack=[];setMode();
+ if(!live){quiet();if(kind==='show'){resize();playBeat(same?'again':'first')}else buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr&&kind!=='show')setTraffic(tr);renderChips()}
  sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
- $('panel').scrollTop=0;renderPanel();
+ $('panel').scrollTop=0;renderPanel();if(kind==='show'&&same)announce(lineOf());
  const id='lesson-'+(i+1)+(st?'-'+kind:'');store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
-// keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in.
-function buildLesson(keep){
- const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,ls.kind);if(ex)d.hook=asWritten(d.hook);resize();
+// keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in. S: what a story wants to see.
+function buildLesson(keep,S){
+ const old=cur,ex=ls.w&&WRITE[ls.i],k=ex&&ex.k?{...ls.k,...ex.k(ls.w.x&&ls.w.x.r)}:ls.k,d=LESSONS[ls.i].scene(k,S?S.as:ls.kind),there=id=>S.only.includes(id);if(ex)d.hook=asWritten(d.hook);resize();
+ if(S&&S.only){d.nodes=d.nodes.filter(n=>there(n.id)).map(n=>({...n,o:n.o.filter(e=>there(e[0]))}));d.hook=null}
  cur=buildSim(d,d.traffic);for(const n of cur.nodes)n.inside=null;const fresh=keep==='live'?cur.nodes.filter(n=>!old.N[n.id]&&!(old.f.away||{})[n.id]):[];
  if(keep==='live'){Object.assign(cur,{traffic:old.traffic,hist:old.hist,f:old.f});keepWaits(cur,old);carry(old)}
  sel=null;fly=null;buildScene(cur,keep&&old?new Set(old.nodes.map(n=>n.id)):null);fit(keep?450:0);syncSlider();acc=0;
@@ -4522,13 +4700,16 @@ function playStep(){
  fly=st.say?{to:ls.at,p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
 }
 function stepTrace(dt){
- const tag=$('tag');if(fly&&fly.left!=null&&fly.t>=1&&(fly.left-=dt)<=0)fly=null;
+ const tag=$('tag'),off=fly&&fly.says&&(RM||!G.play);if(fly&&fly.left!=null&&fly.t>=1&&(fly.left-=dt)<=0)fly=null;
+ if(fly&&fly.says&&fly.t>=1&&!off&&(fly.rest-=dt)<=0)fly=fly.next();
  TL.visible=!!fly;tag.hidden=!fly;if(!fly)return;
- if(!tw&&fly.t<1){fly.t=Math.min(1,fly.t+dt/fly.dur);if(fly.t===1&&!fly.bad&&cur.N[fly.to])hop(cur.N[fly.to])}
+ if(!tw&&fly.t<1&&!off){fly.t=Math.min(1,fly.t+dt/fly.dur);if(fly.t===1&&!fly.bad&&cur.N[fly.to])hop(cur.N[fly.to])}
  const k=fly.p.length-1,i=Math.min(k-1,Math.floor(fly.t*k)),a=fly.p[Math.max(0,i)],b=fly.p[k?i+1:0],u0=k?fly.t*k-i:1,u=u0<.5?2*u0*u0:1-((-2*u0+2)**2)/2;
+ if(fly.says&&i!==fly.at){fly.at=i;const n=cur.N[fly.ids[i]];if(n)hop(n)}
+ const [word,kind]=fly.says?fly.says[i]:[fly.say,fly.bad?2:0];
  TL.position.lerpVectors(a,b,u);TL.position.y+=Math.sin(Math.PI*u)*(.6+a.distanceTo(b)*.1);TL.quaternion.copy(cam.quaternion);
- TL.children[0].material.color.set(fly.bad?PC.pk[3]:PC.pk[0]);TL.children[1].material.color.set(PC.flap);
- if(tag.textContent!==fly.say)tag.textContent=fly.say;tag.classList.toggle('bad',!!fly.bad);
+ TL.children[0].material.color.set(PC.pk[kind===2?3:kind||0]);TL.children[1].material.color.set(PC.flap);
+ if(tag.textContent!==word)tag.textContent=word;tag.classList.toggle('bad',kind===2);tag.classList.toggle('q',!!fly.says&&!kind);
  v3.copy(TL.position).project(cam);const w=tag.offsetWidth/2+6,px=H/(2*cam.position.distanceTo(TL.position)*Math.tan(cam.fov*Math.PI/360));
  tag.style.transform=`translate(${clamp((v3.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.min((1-v3.y)/2*H+px*.55+4,H-tag.offsetHeight-4).toFixed(1)}px) translateX(-50%)`;
 }
@@ -4549,10 +4730,11 @@ const taskBox=list=>list.map((t,i)=>{
  const undo=ok&&t.fix&&!ls.undone.has(i)&&(!t.fix[2]||t.fix[2](cur,ls.k))?bt('fix',t.fix[0]):'';
  if(i<ls.done.size-1)return `<details class="was"><summary>${tick}${md(t.t)}</summary>${brief(t.then,key)}</details>${undo?`<div class="acts late">${undo}</div>`:''}`;
  return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${undo}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
+const partTabs=()=>stepsOf(LESSONS[ls.i]).map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('');
 function renderLesson(){
+ if(showing())return storyCard();
  const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
  const body={
-  try:()=>brief(le.intro,ls.i+'intro',taskBox(le.try)+(le.fold?fold('l'+ls.i,le.fold[0],`<p>${md(le.fold[1])}</p>`):'')+(ls.i?'':`<div class="pick"><label for="pk">Show the code in</label><select id="pk" data-lang data-f="lang">${langList()}</select><p class="note">Pick any language. The ideas are the same in all of them, and you can switch later.</p></div>`)),
   code:()=>codeBox(le,ls.step+1),
   change:()=>{
    const cost=le.extra?`<p class="note">${md(le.extra(ls.k))}</p>`:'',knobs=le.knobs.map(knobBox).join('');
@@ -4563,19 +4745,19 @@ function renderLesson(){
   recap:()=>{const [cost,why]=le.recap.cost.split('||');return `<p class="key">${le.recap.key}</p><h3>What it costs</h3><p>${md(cost)}</p><h3>New words</h3>${wordList(le.recap.words)}${le.parts?'<button class="btn" data-keep>Keep building on this shop</button>':''}${ls.i?'':`<button class="btn" data-run>See inside a ${LANGS[lang].name} server</button>`}
   ${fold('recap','Tell me more',`${why?`<p>${md(why)}</p>`:''}<h3>In real projects</h3><p>${md([LANGS[lang].real[ls.i+1],le.recap.real].filter(Boolean).join(' '))}</p><button class="btn" data-full="${le.full[0]}">See it in a bigger system</button>`)}`}
  }[kd]();
- const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{code:'Read the code',change:'Now change it',write:'Now write a line',recap:'Recap'}[sts[ls.st+1][0]];
+ const last=ls.st===sts.length-1,nx=kd==='code'&&ls.step<le.steps.length-1?'Next step':last?(LESSONS[ls.i+1]?'Next lesson':'Explore bigger systems'):{change:'Now change it',write:'Now write a line',recap:'Recap'}[sts[ls.st+1][0]];
  return `<p class="lvl">Lesson ${ls.i+1} of ${LESSONS.length}</p><h2 class="lt">${le.t}</h2>
- <div class="stg" role="group" aria-label="Parts of this lesson">${sts.map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('')}</div>
+ <div class="stg" role="group" aria-label="Parts of this lesson">${partTabs()}</div>
  ${body}
  <div class="lnav">${st?`<div class="say"><p>${md(sayOf(ls.i,ls.step))}</p>${st.v?`<code>${esc(valOf(st))}</code>`:''}</div>`:''}
- <div class="nv">${ls.i||ls.st||ls.step?'<button class="btn" data-nv="-1" data-f="prev">Back</button>':'<span></span>'}<span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
+ <div class="nv"><button class="btn" data-nv="-1" data-f="prev">Back</button><span>${st?`Step ${ls.step+1} of ${le.steps.length}`:''}</span><button class="btn ${fin?'go':''}" data-nv="1" data-f="next">${nx}</button></div></div>`;
 }
 function turn(d){
+ if(showing()){turnStory(d);return}
  const le=LESSONS[ls.i],sts=stepsOf(le);
  if(ls.kind==='code'&&le.steps[ls.step+d]){ls.step+=d;playStep();renderPanel();return}
- if(sts[ls.st+d]){const st=ls.st+d;goLesson(ls.i,st,d<0&&sts[st][0]==='code'?le.steps.length-1:0);return}
- if(d>0&&!LESSONS[ls.i+1]){loadScenario('web');return}
- goLesson(ls.i+d,d<0?stepsOf(LESSONS[ls.i-1]).length-1:0);
+ if(sts[ls.st+d]){const st=ls.st+d;goLesson(ls.i,st,d>0?0:sts[st][0]==='code'?le.steps.length-1:sts[st][0]==='show'?STORIES[ls.i].length-1:0);return}
+ if(LESSONS[ls.i+1])goLesson(ls.i+1);else loadScenario('web');
 }
 // The first click of a double click may have put another button under the mouse. The second one isn't meant for that.
 // what: something that tells the buttons apart, because a redrawn panel has new ones.
@@ -4589,16 +4771,82 @@ $('pbody').addEventListener('click',e=>{
  if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
  if(!b)return;const d=b.dataset;
  if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
- else if(d.nv)turn(+d.nv);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
+ else if(d.nv)turn(+d.nv);else if(d.ac!=null)doBeat();else if(d.pk)doBeat(+d.pk);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
  else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);if(d.do==='do'||d.do==='run'&&!le.parts)lineUp(le.parts);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
 $('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
 addEventListener('resize',()=>{if(tracing())keepLine()});
-addEventListener('keydown',e=>{if(tracing()&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}});
-$('ls').addEventListener('change',e=>goLesson(+e.target.value));
-$('mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==='learn'&&!ls)resume();if(m==='build'&&!bd)goBuild(mine.at);if(m==='explore'&&(ls||bd))loadScenario(store('sal-sc')||'web')});
+addEventListener('keydown',e=>{if((tracing()||showing()&&!sel)&&!nav.open&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();if(e.key==='ArrowLeft')turn(-1);else if(!showing()||!waiting())turn(1);else if(beat().act)doBeat()}});
+/* ---------- Story: the first part of a lesson ---------- */
+// ls.step is the beat, ls.did what the learner did in it (null: nothing yet, 0: the button, or the number of what they picked), ls.on what is on the floor now.
+const showing=()=>!!ls&&ls.kind==='show',calm=()=>ls?showing():!G.full; // calm: the picture fills the screen, with one card under it
+const beat=()=>STORIES[ls.i][ls.step],lastBeat=()=>ls.step===STORIES[ls.i].length-1,walking=()=>showing()&&!!beat().walk;
+const deed=(b,d)=>d==null?null:b.pick?b.pick[d]:b.act||null,did=()=>deed(beat(),ls.did);
+const waiting=()=>{const b=beat(),a=did();return b.act&&!a||b.pick&&!(a&&a.ok)}; // the learner still has to do something
+// What the floor looks like in a beat: everything that happened until then, one thing after another. So Back and a reload end up in the same place.
+function stateAt(i,j,d){
+ const S={as:'try',k:{...LESSONS[i].k},tr:0,f:{},n:{},down:[],only:null};
+ const add=x=>{
+  if(!x)return;if(x.as&&x.as!==S.as)Object.assign(S,{as:x.as,f:{},n:{},down:[]});
+  Object.assign(S.k,x.k);Object.assign(S.f,x.f);if(x.tr)S.tr=x.tr;for(const id in x.n)S.n[id]={...S.n[id],...x.n[id]};
+  S.down=[...S.down.filter(id=>!(x.up||[]).includes(id)),...(x.down||[])];
+ };
+ STORIES[i].slice(0,j+1).forEach((b,q)=>{S.only=b.only||null;add(b);add(q<j?b.act||(b.pick||[]).find(p=>p.ok):deed(b,d))});
+ return S;
+}
+// anew: start the model again instead of going on with it.
+function playBeat(anew){
+ const S=stateAt(ls.i,ls.step,ls.did),b=beat(),a=did(),was=ls.on,walks=walking(),key=JSON.stringify([S.as,S.k,S.n,S.only]);
+ if(anew||!was||was.key!==key||walks||was.walks){
+  ls.k={...S.k};buildLesson(!anew&&was&&was.as===S.as&&!walks&&!was.walks?'live':anew==='first'?'':'pop',S);
+  for(const id in S.n)Object.assign(cur.N[id],S.n[id]);
+ }
+ setTraffic(S.tr||cur.def.traffic);if(!ls.crowd)ls.crowd=cur.traffic;Object.assign(cur.f,S.f);
+ for(const n of cur.nodes){const d=S.down.includes(n.id);if(n.down!==d){n.down=d;if(!d)n.warm=1}}
+ tick(cur,.001); // the scene sets how many there are of each part
+ if(walks)for(const n of cur.nodes)n.util=n.pF=0;else if(!G.play)for(let i=0;i<40;i++)tick(cur,.1); // paused: go straight to how it ends up
+ const w=b.walk||a&&a.walk;fly=w?walkOn(w):null;ls.on={key,as:S.as,walks};ls.at=waiting()&&b.act?b.act.on:null;
+ fresh=true;placeSel();
+ if(lastBeat()){readDone();doneLessons.add(ls.i);store('sal-done',[...doneLessons].join(','));if(!RM)for(const n of cur.nodes)hop(n)}
+}
+// One letter goes from part to part and says what it brings. After a short rest it starts again.
+function walkOn(list,from=0){
+ const T=[];for(const [path,word,kind] of list){const ids=path.split('>');let t=T[T.length-1];if(!t||t.ids[t.ids.length-1]!==ids[0])T.push(t={ids:[ids[0]],says:[]});for(const id of ids.slice(1)){t.ids.push(id);t.says.push([word,kind])}}
+ const {ids,says}=T[from%T.length];return {ids,says,p:ids.map(restOf),to:ids[ids.length-1],t:0,dur:1.5*says.length,at:0,rest:.8,next:()=>walkOn(list,from+1)};
+}
+// d: the button was pressed, or one of the choices.
+function doBeat(d=0){
+ ls.did=d;if(!G.play&&!G.held)setPlay(true);playBeat();sel=null;renderPanel();announce(did().then);
+}
+// Back first takes away what you did in this beat, then goes to the one before.
+function turnStory(d){
+ const n=STORIES[ls.i].length;
+ if(d<0&&ls.did!=null){ls.did=null;playBeat(true)}
+ else if(ls.step+d>=0&&ls.step+d<n){ls.step+=d;ls.did=d<0&&!!(beat().act||beat().pick)?beat().pick?beat().pick.findIndex(p=>p.ok):0:null;playBeat(d<0)}
+ else if(ls.step+d<0){if(ls.i)goLesson(ls.i-1,0,STORIES[ls.i-1].length-1);return}
+ else{if(LESSONS[ls.i+1])goLesson(ls.i+1);else goBuild(0);return}
+ sel=null;renderPanel();announce(lineOf());
+}
+const lineOf=()=>lastBeat()?LESSONS[ls.i].recap.key:did()?did().then:beat().say;
+// A tap on the part that the button is about does the same as the button.
+const tapStory=id=>{const b=beat();if(ls.did==null&&b.act&&b.act.on===id&&!sel){doBeat();return true}return false};
+
+/* A crowd you can see: more groups of visitors behind the first one. */
+const SPOTS=[[-2.7,1.6],[-2.7,-1.6],[-.3,-3.2],[-.3,3.2],[-5.1,0],[-3,-4.6]];
+function gather(){
+ let more=false;
+ for(const n of cur.nodes){
+  if(n.obj!=='people')continue;const r=calm()&&!walking()?cur.traffic/(showing()?ls.crowd:cur.base):0,want=n.k!=='client'?0:r>=8?6:r>=3?4:r>=1.6?3:0,v=n.v;if(v.crowd&&v.crowd.children.length===want||!v.crowd&&!want)continue;
+  if(!v.crowd){v.crowd=new THREE.Group();v.g.add(v.crowd)}
+  while(v.crowd.children.length>want)v.crowd.remove(v.crowd.children[v.crowd.children.length-1]);
+  for(let i=v.crowd.children.length;i<want;i++){const me=new THREE.Mesh(compile(n.obj,n.k).geo,v.mat);me.castShadow=true;me.position.set(SPOTS[i][0],0,SPOTS[i][1]);me.rotation.y=(port?HP:0)+[.3,-.25,.2,-.3,.1,.35][i];me.scale.setScalar(RM?.8:.01);v.crowd.add(me)}
+  more=true;shadowDirty=true;
+ }
+ if(more&&!moved)fit(450);
+}
+function stepCrowd(v,dt){if(v.crowd)for(const m of v.crowd.children)if(m.scale.x<.8){m.scale.setScalar(Math.min(.8,m.scale.x+dt*2.4));shadowDirty=true}}
 /* ---------- Write a line ---------- */
 // ls.w: line (what's typed), hints (how many are open), busy, quiet (the learner didn't ask for this run), ran (the line that ran last),
 // x (what that gave back), v (the verdict on it), blank (nothing was typed), shown (the verdict is on screen).
@@ -4675,12 +4923,11 @@ function keepBuild(edit){
  catch(e){if(bdSafe)log('This browser can’t keep your work. It’s gone when you close the page.');bdSafe=false}
 }
 addEventListener('storage',e=>{
- if(e.key!=='sal-build'||!e.newValue)return;Object.assign(mine,readMine());if(!bd)return;listBuilds();const d=mine.d[bd.i];
+ if(e.key!=='sal-build'||!e.newValue)return;Object.assign(mine,readMine());if(nav.open)renderMenu();if(!bd)return;const d=mine.d[bd.i];
  if(d&&!alike(d,readDesign(bd.d))&&!(grab||pull)){bd.past.push(bd.d);bd.next=[];floors.set(d,floorOf(bd.d));bd.d=d;bd.res=null;bd.link=null;rebuild();log('This build was changed in another tab. Undo brings back what you had here.')}else renderPanel();
 });
 const chal=()=>CHALLENGES[bd.i-1]||FREE,part=id=>bd.d.parts.find(p=>p.id===id),fixed=p=>!chal().kit.includes(p.t),testing=()=>!!(bd&&cur.test&&!cur.test.over);
 const buildOf=h=>{const m=/^build(?:-(\d))?$/.exec(h||'');return m&&(!m[1]||CHALLENGES[m[1]-1])?+(m[1]||0):-1};
-function listBuilds(){$('bs').innerHTML=`<option value="0">Free build</option><optgroup label="Challenges">${CHALLENGES.map((c,i)=>`<option value="${i+1}">${mine.ok.has(i+1)?'✓ ':''}${i+1}. ${c.t}</option>`).join('')}</optgroup>`;if(bd)$('bs').value=bd.i}
 let aside=null; // the build you left for a lesson or an example, still running: {i, d, sim, res}
 const leaveBuild=()=>{if(bd)aside={i:bd.i,d:bd.d,sim:cur,res:bd.res}};
 // Which system a design belongs to. Opening a saved one or starting over puts another system on the floor: it starts whole, also where its parts have the same numbers.
@@ -4692,7 +4939,7 @@ function goBuild(i,tr){
  const d=mine.d[i]||copyOf(c.start),h=trail[i]&&alike(readDesign(trail[i].d),readDesign(d))?trail[i]:{past:mine.w[i]?[mine.w[i]]:[],next:[]};
  floors.set(d,trail[i]&&h===trail[i]?floorOf(h.d):0);if(cur)hush();
  bd={i,d,past:h.past,next:h.next,link:null,edge:null,res:null,sure:null,over:null};
- quiet();setMode();listBuilds();
+ quiet();setMode();
  if(aside&&aside.i===i&&alike(aside.d,d)&&tr==null){cur=aside.sim;bd.res=aside.res;buildScene(cur);syncSlider();fresh=true;renderPanel()}else{cur=null;rebuild(tr)}
  aside=null;resize();fit(0);renderChips();renderCrumbs();$('panel').scrollTop=0;
  const id='build'+(i?'-'+i:'');store('sal-at',id);if(location.hash.slice(1)!==id)location.hash=id;settle();
@@ -4734,7 +4981,7 @@ function addPart(t){
  const at=spotFor(d,K.x,K.z||0,null,5)||spotFor(d,K.x,K.z||0); // some room around it, if there is any
  if(!at){log('There’s no room left. Move or delete a part first.');return}
  const p={id:'p'+(Math.max(0,...d.parts.map(p=>+p.id.slice(1)||0))+1),t,...at};d.parts.push(p);sel=p.id;const got=cur.f.got||{};delete got[p.id];for(const k in got)delete got[k][p.id];for(const n of cur.nodes)if(n.per)delete n.per.of[p.id]; // a number may come back, but a new replica starts empty, and nobody has copies of a new database
- bd.edge=null;change(d);$('panel').scrollTop=0;
+ bd.edge=null;bd.tray=false;change(d);$('panel').scrollTop=0;
 }
 function removePart(id){
  const p=part(id);if(!p)return;if(fixed(p)){log(p.t==='users'?'Visitors stay. Without them there’s nothing to build for.':'This part belongs to the challenge, so it stays.');return}
@@ -4769,7 +5016,7 @@ const markOf=T=>`${T.at} ${T.res.length} ${T.over}`;
 // The result counts in the same moment the test ends, so a tap can’t come in between.
 function endTest(){
  const T=cur.test;if(!T||!T.over||!bd.res||bd.res.end||bd.res.old)return;
- bd.res.end=true;bd.res.ok=T.ok;shown=markOf(T);sayResult(T);if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)});listBuilds()}
+ bd.res.end=true;bd.res.ok=T.ok;shown=markOf(T);sayResult(T);if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)})}
  if(!waits)renderPanel();const q=x=>$('pbody').querySelector(x),e=q('.task.ok')||q('.goals .no')||q('.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
 }
 // A few times a second: how the test is going, and what is going wrong right now.
@@ -4791,9 +5038,10 @@ const okI='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10.5l4.5 4.5L
 /* The panel */
 const thumbs={};
 // A small picture of a part, drawn once per theme with the same 3D engine.
-function thumb(t){
- const key=t+isDark();if(thumbs[key])return thumbs[key];
- const L=LIB[t],S=352,md=compile(L.obj,L.k),sc=new THREE.Scene(),me=new THREE.Mesh(md.geo,M.solid),c=new THREE.PerspectiveCamera(26,1,1.5,40),rt=new THREE.WebGLRenderTarget(S,S,{samples:4});
+const thumb=t=>shoot(LIB[t].obj,LIB[t].k);
+function shoot(obj,k){
+ const key=obj+k+isDark();if(thumbs[key])return thumbs[key];
+ const S=352,md=compile(obj,k),sc=new THREE.Scene(),me=new THREE.Mesh(md.geo,M.solid),c=new THREE.PerspectiveCamera(26,1,1.5,40),rt=new THREE.WebGLRenderTarget(S,S,{samples:4});
  rt.texture.encoding=R.outputEncoding;sc.background=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--soft').trim());sc.add(me,hemi.clone(),sun.clone());if(isDark()){const l=new THREE.DirectionalLight(0xffffff,.32);l.position.set(-1,1.5,3);sc.add(l)} // dark parts on a dark button need it
  const h=md.top,w=Math.max(h,md.w*.86);c.position.set(-w*1.15,h/2+w*1.15,w*2.35);c.lookAt(0,h*.47,0);
  R.setRenderTarget(rt);R.render(sc,c);const px=new Uint8Array(S*S*4);R.readRenderTargetPixels(rt,0,0,S,S,px);R.setRenderTarget(null);rt.dispose();
@@ -4809,7 +5057,7 @@ function goals(){
 function renderBuild(){
  const b=$('pbody'),p=$('panel'),y=p.scrollTop,at=document.activeElement,c=chal(),pt=sel&&part(sel),old=b.querySelector('#bsave input'),typed=old&&[old.value,old===at,old.selectionStart,old.selectionEnd];
  bd.open=!!pt&&(mates(sel).some(q=>!linked(bd.d,sel,q.id)&&!linked(bd.d,q.id,sel))||bd.d.parts.length>1&&!bd.d.links.some(l=>l.includes(sel))); // is there still something to connect it to?
- b.innerHTML=bd.link?linkPanel():pt?partPanel(pt):bd.edge?edgePanel():homePanel(c);
+ b.innerHTML=calm()?buildCard(pt,c):bd.link?linkPanel():pt?partPanel(pt):bd.edge?edgePanel():homePanel(c);
  p.scrollTop=y;
  const name=typed&&b.querySelector('#bsave input');if(name){name.value=typed[0];if(typed[1]){name.focus({preventScroll:true});name.setSelectionRange(typed[2],typed[3])}}
  if(!testing())shown=cur.test?markOf(cur.test):'';
@@ -4857,7 +5105,7 @@ $('pbody').addEventListener('click',e=>{
  if(d.drop){const n=mine.saved[+d.drop].n;if(!sure('drop '+n)){renderPanel();return}keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
  if(!a)return;
  if(b.getAttribute('aria-disabled')==='true'){log(a==='undo'?'Nothing to undo.':'Nothing to redo.');return}
- ({undo,redo,test:runTest,home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
+ ({undo,redo,test:()=>{bd.hint=false;runTest()},tray:()=>{bd.tray=!bd.tray;renderPanel()},hint:()=>{bd.hint=true;renderPanel()},home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
   reset:()=>{if(alike(readDesign(bd.d),readDesign(chal().start))){const broken=cur.nodes.some(n=>n.down||n.hurt);if(broken||bd.res){floors.set(bd.d,++floorNo);bd.res=null;sel=null;rebuild()}log(broken?'Everything works again.':'This is the start already.');return}if(!bd.i)setAside();sel=null;change(copyOf(chal().start),'Back to the start. Undo brings back what you had.',true)},next:()=>goBuild(CHALLENGES[bd.i]?bd.i+1:0)})[a]();
 });
 $('pbody').addEventListener('submit',e=>{
@@ -4877,7 +5125,7 @@ function edgeAt(e){
  return best;
 }
 stage.addEventListener('pointerdown',e=>{
- if(!bd||grab||pull||two||e.button||e.target.closest('#hd,#hud,#sky,#log'))return;const id=partAt(e);if(!id||bd.link)return;
+ if(!bd||grab||pull||two||e.button||e.target.closest('#hd,#hud,#log'))return;const id=partAt(e);if(!id||bd.link)return;
  aimAt(e);const n=cur.N[id];if(!ray.ray.intersectPlane(flat,dp))return;ctl.enabled=false;grab={id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ox:n.d.x-dp.x,oz:n.d.z-dp.z,on:false};
 },true);
 // A second finger means pinching: the part goes back to where it was. Gives the finger that held it.
@@ -4932,7 +5180,103 @@ addEventListener('keydown',e=>{
   for(let s=1;s<=8;s++){const nx=p.x+(big?Math.sign(x)*s:0),nz=p.z+(big?0:Math.sign(z)*s),at=spotFor(bd.d,nx,nz,p.id);if(at&&at.x===nx&&at.z===nz){moveTo(sel,nx,nz);break}} // jumps over a part in the way
  }
 });
-$('bs').addEventListener('change',e=>goBuild(+e.target.value));
+/* ---------- Card: one sentence and one button under the picture ---------- */
+const ICONS={
+ crowd:'<circle cx="7" cy="7" r="2.6"/><path d="M2.5 16c.3-3 2-4.6 4.5-4.6s4.2 1.6 4.5 4.6M12.8 4.7a2.6 2.6 0 1 1 0 4.7M14 11.7c2 .3 3.3 1.8 3.5 4.3"/>',
+ plus:'<path d="M10 4v12M4 10h12"/>',minus:'<path d="M4 10h12"/>',bolt:'<path d="M11 2.5 5 11h4.5L8.5 17.5 15 8.5h-4.5z"/>',
+ clock:'<circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.3l2.8 1.7"/>',cut:'<path d="M10 3v14M6.5 6.5 3 10l3.5 3.5M13.5 6.5 17 10l-3.5 3.5"/>',
+ swap:'<path d="M4 7h11l-3-3M16 13H5l3 3"/>',back:'<path d="M12.5 4 6.5 10l6 6"/>',close:'<path d="M5 5l10 10M15 5 5 15"/>'};
+const icon=k=>`<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">${ICONS[k]}</svg>`;
+const backBtn=(at,w='Back')=>`<button class="btn rd" ${at} aria-label="${w}">${icon('back')}</button>`;
+const line=(t,c='')=>`<h2 class="ln ${c}"><span>${md(t)}</span></h2>`,pic=(obj,k)=>`<img src="${shot(obj,k)}" alt="" width="88" height="88">`;
+function storyCard(){
+ const B=STORIES[ls.i],b=beat(),le=LESSONS[ls.i],end=lastBeat(),a=did(),open=waiting();
+ const go=(at,t,ic)=>`<button class="btn go" ${at} data-f="next">${ic?icon(ic):''}${t}</button>`;
+ const main=end?`<button class="btn" data-st="1" data-f="code">${le.parts?'Try it yourself':'See the code'}</button>${go('data-nv="1"',LESSONS[ls.i+1]?'Next lesson':'Build your own')}`
+  :open&&b.pick?b.pick.map((p,i)=>`<button class="btn pk" data-pk="${i}" data-f="pk${i}" ${ls.did===i?'disabled':''}>${pic(LIB[p.pic].obj,LIB[p.pic].k)}${p.t}</button>`).join('')
+  :open?go('data-ac',b.act.t,b.act.ic):go('data-nv="1"','Next');
+ return `<div class="seg" role="img" aria-label="Step ${ls.step+1} of ${B.length}">${B.map((_,i)=>`<i class="${i<=ls.step?'on':''}"></i>`).join('')}</div>${line(lineOf(),end?'key':a&&open?'no':'')}
+ <div class="nv">${ls.i||ls.step||ls.did!=null?backBtn('data-nv="-1" data-f="prev"'):''}<span></span>${main}</div>`;
+}
+// The part you tapped, in a few words.
+function partCard(n){
+ const inside=!ls&&n.inside&&!stack.length,no=ls||n.d.whole||asks(n);
+ return `<div class="who">${pic(n.obj,n.k)}<div><h2>${n.name}</h2><p>${n.like?`Works like ${n.like[0]}.`:first(n.d.what||n.L.what||'')}</p></div></div>
+ <div class="nv">${backBtn('data-act="ov" data-f="a-ov"',ls?'Back to the story':'Back')}<span></span>${ls?'<button class="btn go" data-act="ov" data-f="a-go">Back to the story</button>':''}${inside?'<button class="btn" data-act="inside" data-f="a-inside">Look inside</button>':''}${no?'':`<button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>`}</div>`;
+}
+const first=t=>md(t.split('||')[0]).replace(/^(.{12,}?[.!?])\s.*$/s,'$1');
+function exploreCard(){
+ const d=cur.def,x=cur.exp!=null&&d.exps[cur.exp],id=stack.length?'in:'+Object.keys(IN).find(k=>IN[k]===d):scId,own=EXPS[id];
+ return `<h2 class="ln"><span>${x?own&&own[cur.exp]||first(aboutExp(x)):SHORT[id]||first(d.sum)}</span></h2>
+ <div class="tray" role="group" aria-label="Break something">${x?`<button class="chip" data-heal data-f="heal">Repair everything</button>`:''}${(d.exps||[]).map((x,i)=>`<button class="chip" data-ex="${i}" data-f="ex${i}" aria-pressed="${cur.exp===i}">${x.t}</button>`).join('')}</div>`;
+}
+// Build: the goal, then the parts to choose from, or the part you tapped.
+function buildCard(p,c){
+ const T=bd.res,over=T&&T.end&&!T.old,won=over&&T.ok,on=testing(),bad=over&&!won?T.res.find(x=>x&&!x.ok):null,wrong=!on&&!won&&(bad?bad.trouble:troubles(cur)[0]),act=(b,t,cl='',f=b)=>`<button class="btn ${cl}" data-b="${b}" data-f="${f}">${t}</button>`;
+ if(bd.link)return `${line(`Connect ${esc(cur.N[bd.link].name)} to…`)}<div class="nv">${backBtn('data-b="nolink" data-f="home"','Cancel')}<div class="tray cn can">${chips(mates(bd.link).filter(q=>!linked(bd.d,bd.link,q.id)&&!linked(bd.d,q.id,bd.link)),'join','+','Connect to')}</div></div>`;
+ if(bd.edge)return `${line(`${esc(cur.N[bd.edge[0]].name)} to ${esc(cur.N[bd.edge[1]].name)}`)}<div class="nv">${backBtn('data-b="home" data-f="home"')}<span></span>${act('cut','Remove this connection','warn')}</div>`;
+ if(p){
+  const n=cur.N[p.id],all=mates(p.id),has=all.filter(q=>linked(bd.d,p.id,q.id)||linked(bd.d,q.id,p.id)),can=all.filter(q=>!has.includes(q)),K=KIT[p.t];
+  return `<div class="who">${pic(n.obj,n.k)}<div><h2>${n.name}</h2><p>${!has.length?`Not connected yet, so it does nothing.`:`Works like ${n.like[0]}.`}</p></div>${K.many?`<div class="stepper" role="group" aria-label="How many"><button data-b="minus" data-f="minus" aria-label="One fewer" ${(p.n||1)<2?'disabled':''}>−</button><output id="st-n">${p.n||1}</output><button data-b="plus" data-f="plus" aria-label="One more" ${(p.n||1)>=K.many?'disabled':''}>+</button></div>`:''}</div>
+  <div class="tray cn">${can.length?`<span>Connect to</span><div class="cn can">${chips(can,'join','+','Connect to')}</div>`:''}${has.length?`<span>Connected to</span>${chips(has,'cut','×','Disconnect')}`:can.length?'':`<span>Add ${nextTo(p.t)} first.</span>`}</div>
+  <div class="nv">${backBtn('data-b="home" data-f="home"')}<span></span>${fixed(p)?'':act('del','Delete','warn')}${p.t==='users'?'':act('break',n.down||n.hurt?'Repair it':'Break it',n.down||n.hurt?'go':'')}</div>`;
+ }
+ if(bd.tray)return `<div class="tray kit">${c.kit.map(t=>`<button data-add="${t}" data-f="add-${t}"><img src="${thumb(t)}" alt="" width="88" height="88"><b>${(KIT[t].more||{}).label||EASY[t].label}</b></button>`).join('')}</div><div class="nv">${backBtn('data-b="tray" data-f="tray"')}<span class="note">Tap a part to add it.</span></div>`;
+ const text=on?`${esc(T.list[Math.min(cur.test.at,T.list.length-1)].t)}…`:won?first(typeof c.win==='function'?c.win(bd.d):c.win):bd.hint&&wrong?esc(wrong.fix||wrong.t):bad?esc(bad.trouble?bad.trouble.t:bad.say):GOALS[bd.i];
+ return `${line(text,won?'yes':bad&&!bd.hint?'no':'')}<div class="nv">${bd.past.length&&!on?`<button class="btn rd" data-b="undo" data-f="undo" aria-label="Undo"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h8a4 4 0 0 1 0 8H8M4 8l3.5-3.5M4 8l3.5 3.5"/></svg></button>`:''}<span></span>${on?'':act('tray',`${icon('plus')}Add a part`,c.stages&&bd.d.parts.length>2||won?'':'go')}${wrong&&wrong.fix&&!bd.hint?act('hint','Hint'):''}${won?act('next',CHALLENGES[bd.i]?'Next':'Free build','go'):c.stages?act('test',on?'Stop the test':'Test it',bd.d.parts.length>2||on?'go':''):''}</div>`;
+}
+
+/* Ten faces: how many of ten visitors get an answer. Or a clock, where the wait is what matters. In “The few who wait” it shows the one in a hundred who waits longest. */
+const FACE='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M7 7.3v1.2M13 7.3v1.2"/><path class="up" d="M6.3 11.8q3.7 4 7.4 0"/><path class="dn" d="M6.3 14q3.7-4 7.4 0"/></svg>';
+$('meter').innerHTML=`<div id="faces">${FACE.repeat(10)}</div><div id="clock">${icon('clock')}<small></small><i><b></b></i><output></output></div>`;
+// How long it takes to place an order: the server, the database, and the email, unless that waits in a queue.
+const buyTime=({cdn,lb,app,db,q,mail})=>{const own=n=>n?n.E-n.DE:0;return own(cdn)+own(lb)+own(app)+db.E+(q?own(q):mail.E)};
+function updMeter(){
+ const m=$('meter'),s=cur,few=calm()&&!!s.def.waits&&!ls&&!bd,w=few&&waitsOf(s),off=!calm()||walking()||showing()&&!!beat().only||few&&!w;m.hidden=off;if(off)return;
+ const buys=showing()&&!!beat().clock,lat=(few||ls&&LESSONS[ls.i].stat==='lat'||buys)&&s.err<.02,ms=few?w.p99:buys?buyTime(s.N):s.avg,good=s.err<.005?10:s.err>.995?0:clamp(Math.round((1-s.err)*10),1,9),say=lat?few?`One in 100 people waits ${fms(ms)} or longer`:buys?`Buying a mug takes ${fms(ms)}`:`People wait ${fms(ms)}`:`${good} of 10 people get an answer`;
+ $('faces').hidden=lat;$('clock').hidden=!lat;if(m.getAttribute('aria-label')!==say)m.setAttribute('aria-label',say);
+ if(lat){const b=m.querySelector('b');const t=m.querySelector('small');t.hidden=!few&&!buys;t.textContent=buys?'Buying':'1 in 100 waits';b.style.width=clamp(ms/(few?20:6),5,100)+'%';b.className=ms>(few?1000:450)?'hot':ms>(few?300:130)?'warm':'';m.querySelector('output').textContent=(ms/1000).toFixed(2)+' s'}
+ else [...$('faces').children].forEach((f,i)=>f.classList.toggle('no',i>=good));
+}
+// What lies over the picture at the top: the buttons and the faces, or else the box with numbers. Names and parts stay clear of it.
+const boxOf=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight],covers=()=>calm()?[...$('top').children,$('meter')].filter(e=>e.offsetWidth>1&&e.id!=='h1').map(boxOf):[boxOf($('hud'))];
+// Explore and Build have a second view with everything in it. It stays the way you left it.
+function setFull(on){G.full=on;store('sal-more',on?'1':'0');if(bd)bd.tray=bd.hint=false;waits=false;setMode();resize();fit(0);renderPanel();$('panel').scrollTop=0}
+$('more').onclick=()=>{setFull(!G.full);if(byKey)$('more').focus()};
+$('pbody').addEventListener('click',e=>{const b=e.target.closest('[data-heal]');if(b){quiet();resetScene()}});
+/* ---------- Menu: every place you can go, with a picture ---------- */
+const nav=$('nav');
+// A picture of an object, with its own colours.
+const shot=(obj,k)=>shoot(obj,k||KINDS[obj]||'compute');
+const KINDS={toll:'edge',vending:'edge',gate:'edge',booth:'edge',pin:'edge',fridge:'data',shelf:'data',cabinet:'data',keys:'data',lens:'data',safe:'data',warehouse:'data',conveyor:'async',office:'ext',people:'client'};
+function openMenu(){renderMenu();nav.showModal();$('menu').setAttribute('aria-expanded',true);const on=nav.querySelector('.tile.on');if(on){on.scrollIntoView({block:'nearest'});on.focus({preventScroll:true})}}
+const closeMenu=()=>{if(nav.open){nav.close();$('nb').textContent=''}};
+nav.addEventListener('close',()=>{$('nb').textContent='';$('menu').setAttribute('aria-expanded',false)});
+// at: which tile you were at last in each part, so the menu brings you back there.
+const lastAt=()=>{const l=+store('sal-ls'),c=store('sal-sc');return {ls:ls?ls.i:rest?rest.ls.i:LESSONS[l]?l:0,bs:bd?bd.i:mine.at,sc:Object.keys(PLACES).includes(c)?c:'web'}};
+function renderMenu(){
+ const at=lastAt(),here=ls?'ls':bd?'bs':'sc';
+ const tile=(k,id,t,obj,done)=>`<button type="button" class="tile${here===k&&at[k]===id?' on':''}${at[k]===id?' last':''}" data-${k}="${id}" ${here===k&&at[k]===id?'aria-current="true"':''}><img data-pic="${obj}" alt="" width="88" height="88"><b>${t}</b>${done?`<i>${okI.replace('aria-hidden="true"','role="img" aria-label="Done"')}</i>`:''}</button>`;
+ readDone();
+ $('nb').innerHTML=`${ls?`<section class="nowl"><h3>This lesson: ${LESSONS[ls.i].t}</h3><div class="stg">${partTabs()}</div></section>`:''}
+ <section data-sec="learn"><h3>Lessons</h3><div class="tiles">${LESSONS.map((l,i)=>tile('ls',i,`${i+1}. ${l.t}`,TILES.lessons[i],doneLessons.has(i))).join('')}</div></section>
+ <section data-sec="build"><h3>Build your own</h3><div class="tiles">${[FREE,...CHALLENGES].map((c,i)=>tile('bs',i,c.t,TILES.builds[i],i&&mine.ok.has(i))).join('')}</div></section>
+ <section data-sec="explore"><h3>Look inside big systems</h3><div class="tiles">${Object.keys(PLACES).map(id=>tile('sc',id,...PLACES[id])).join('')}</div></section>`;
+ // The pictures are drawn one after another, so the menu opens at once.
+ const todo=[...nav.querySelectorAll('[data-pic]')],next=()=>{const end=performance.now()+12;while(todo.length&&performance.now()<end){const e=todo.shift();e.src=shot(e.dataset.pic)}if(todo.length&&nav.open)requestAnimationFrame(next)};requestAnimationFrame(next);
+}
+$('menu').onclick=openMenu;$('nx').onclick=closeMenu;
+nav.addEventListener('click',e=>{
+ if(e.target===nav){closeMenu();return} // beside the menu
+ const b=e.target.closest('#nb button');if(!b)return;const d=b.dataset;closeMenu();
+ if(d.st!=null)goLesson(ls.i,+d.st);
+ else if(d.ls!=null){const i=+d.ls;if(ls&&ls.i===i)return;const was=!ls&&(rest?rest.ls.i===i:(savedPlace()||{}).i===i);if(was)resume();else goLesson(i)}
+ else if(d.bs!=null){if(!bd||bd.i!==+d.bs)goBuild(+d.bs)}
+ else if(d.sc!=null&&(ls||bd||scId!==d.sc||stack.length))loadScenario(d.sc);
+});
+$('calmer').onclick=()=>$('play').click();
+// The name of the place you are in, on the menu button.
+function nameHere(){const t=ls?`Lesson ${ls.i+1}`:bd?bd.i?`Challenge ${bd.i}`:'Build':stack.length?cur.parent:PLACES[scId][0];$('here').textContent=t;$('more').hidden=!!ls;$('more').textContent=G.full?'Simple view':'Details';$('more').setAttribute('aria-pressed',!!G.full)}
 /* ---------- HUD ---------- */
 $('hx').onclick=()=>{const on=$('hud').dataset.all==='0';$('hud').dataset.all=on?'1':'0';$('hx').setAttribute('aria-expanded',on);updHud();if(!moved)fit(350)};
 function drawSpark(){
@@ -4944,7 +5288,8 @@ function drawSpark(){
  x.strokeStyle=ink;x.lineWidth=1.6;x.beginPath();Hs.forEach((v,i)=>{const y=h-2-(v[0]/mx)*(h-4);i?x.lineTo((off+i)*st,y):x.moveTo((off+i)*st,y)});x.stroke();
 }
 // Which numbers show. The camera needs to know before it frames the model, because the box must not cover any of it.
-function statBox(){const st=ls?LESSONS[ls.i].stat||'ok':'both';$('h-a').hidden=st==='lat'&&cur.err<.005;$('h-b').hidden=$('h-w').hidden=st==='ok';$('h-d').hidden=!bd}
+function statBox(){
+ updMeter();const st=ls?LESSONS[ls.i].stat||'ok':'both';$('h-a').hidden=st==='lat'&&cur.err<.005;$('h-b').hidden=$('h-w').hidden=st==='ok';$('h-d').hidden=!bd}
 function updHud(){
  const s=cur,lean=ls||bd;statBox();$('h-rps').textContent=fmt(s.rate)+'/s';
  const ok=(1-s.err)*100;$('h-ok').textContent=(s.err<.0005?'100':lean?Math.min(99,Math.round(ok)):ok.toFixed(1))+'%';$('h-ok').classList.toggle('bad',s.err>.01);
@@ -4963,6 +5308,7 @@ function updHud(){
   if(el.className!==cls)el.className=cls;
   // A number shows up only when it matters: the part is busy, broken, or the one you tapped.
   let m='';if(n.down)m=n.bypass&&n.hit0!=null?'down, bypassed':'down';else if(n.note)m=n.note;else if(asks(n))m=sel===n.id?fmt(n.in)+'/s':'';else if(n.q)m=n.stall||n.secs>=1||sel===n.id?qTxt(n):'';else if(hot||warm||sel===n.id)m=pct(n);
+  const load=calm()&&!asks(n)&&!n.q&&!n.down&&!walking()?Math.min(1,n.util):0;el.toggleAttribute('data-load',load>.12);n.v.load.style.setProperty('--u',Math.round(load*20)*5+'%');if(calm())m=n.down?'broken':n.note||'';
   if(n.pending.length)m+=` +${n.pending.length} starting`;if(n.respawn.length)m+=' restarting';
   if(n.v.mt.textContent!==m)n.v.mt.textContent=m;
   const c=many(n)&&n.n>1?'×'+n.n:'';if(n.v.xn.textContent!==c)n.v.xn.textContent=c;
@@ -4974,6 +5320,8 @@ function updHud(){
 // A part gives a little hop when a letter arrives, and the visitors when they send one.
 const hop=n=>{if(!RM&&!n.down&&!(n.v.hop>0))n.v.hop=1};
 function stepHop(v,dt){if(!(v.hop>0))return;v.hop=Math.max(0,v.hop-dt/.36);const s=v.hop?Math.sin(v.hop*Math.PI*2)*v.hop*.09:0;v.body.g.scale.set(1-s*.5,1+s,1-s*.5)}
+// In the simple view an overloaded part shakes.
+const shake=(n,now)=>{n.v.body.g.rotation.z=calm()&&!RM&&G.play&&!n.down&&!asks(n)&&!walking()&&n.util>1?Math.sin(now/34)*.022:0};
 function spawn(e){
  const i=free.pop();if(i===undefined)return;
  const c=e.kind==='a'||e.kind==='w'?1:e.kind==='r'?2:0;const b=e.b;const err=(b.down&&!b.bypass&&!b.q)||Math.random()<b.pF||!!e.no&&!b.down&&Math.random()<e.no;
@@ -4999,10 +5347,10 @@ function stepPackets(dt){
 // While the picture moves, every name keeps its spot beside its object (v.hold). They're arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
 let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],hud=$('hud'),sky=$('sky'),hr=hud.offsetLeft+hud.offsetWidth+4,hb=hud.offsetTop+hud.offsetHeight+4;
+ const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],top=covers(),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
- // Whether something lies under the stats box, or under the button in the other corner.
- const corner=(x,y,w,h)=>over(x,y,w,h,0,0,hr,hb)+over(x,y,w,h,W-56,sky.offsetTop-8,56,60);
+ // How much lies under the stats box, or under the buttons and faces at the top.
+ const corner=(x,y,w,h)=>top.reduce((a,[bx,by,bw,bh])=>a+over(x,y,w,h,bx-4,by-4,bw+8,bh+8),0);
  for(const n of cur.nodes){
   v3.set(n.d.x,n.v.top+.3,n.d.z).project(cam);const v=n.v;if(v3.z>1||v3.z<-1){v.el.style.visibility='hidden';continue}
   const l={v,x:(v3.x+1)/2*W,y:(1-v3.y)/2*H,w:v.w||100,h:v.h||25};v.el.style.visibility='';L.push(l);
@@ -5066,7 +5414,7 @@ function placeLabels(){
 // The names on the floor. One that a part’s name covers goes to another spot on its own piece of floor: along the front first, then further back. Without a free spot it stays away.
 function placeZones(){
  if(!cur.zl||!cur.zl.length)return;
- const now=performance.now(),still=now-movedAt>250,hud=$('hud'),names=[[0,0,hud.offsetLeft+hud.offsetWidth,hud.offsetTop+hud.offsetHeight],[W-56,$('sky').offsetTop-8,56,60]],bodies=[];
+ const now=performance.now(),still=now-movedAt>250,names=covers(),bodies=[];
  for(const {v} of cur.nodes)if(v.el.style.visibility!=='hidden'){if(v.box&&!v.hid)names.push(v.box);if(v.rect)bodies.push(v.rect)}
  const hit=(b,list)=>list.some(o=>b[0]<o[0]+o[2]+4&&o[0]<b[0]+b[2]+4&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]);
  for(const z of cur.zl){
@@ -5085,28 +5433,28 @@ function placeZones(){
 const v3=new THREE.Vector3();let acc=0,last=performance.now(),uiT=0;
 function frame(now){
  requestAnimationFrame(frame);
- const dt=Math.min(.1,(now-last)/1000);last=now;
- if(G.play&&!tw&&!tracing()&&!(ls&&ls.w&&!ls.w.x)){acc+=dt*pace();let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}if(bd)endTest()}
+ const dt=clamp((now-last)/1000,0,.1);last=now;
+ if(G.play&&!tw&&!tracing()&&!walking()&&!(ls&&ls.w&&!ls.w.x)){acc+=dt*pace();let k=0;while(acc>=.1&&k<40){tick(cur,.1);acc-=.1;k++}if(bd)endTest()}
  if(tw){tw.t+=dt*1000;const k=Math.min(1,tw.t/tw.ms),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(k>=1){const cb=tw.cb;tw=null;if(cb)cb()}}
  ctl.update();
  for(const n of cur.nodes){
   refreshNode(n);if(n.q)queueCubes(n);
   if(n.v.pop<1){n.v.pop=Math.min(1,n.v.pop+dt/.45);n.v.g.scale.setScalar(1-.8*(1-n.v.pop)**3);shadowDirty=true}
-  stepHop(n.v,dt);
+  stepHop(n.v,dt);shake(n,now);stepCrowd(n.v,dt);
   const r=n.v.ring.material,hot=!n.down&&(n.util>1||n.pF>.01);
   n.v.ring.visible=n.down||hot||n.util>.75;r.color.set(n.down||hot?'#e5484d':'#f5a524')
  }
  setFades(dt);
- if(!tracing())stepPackets(dt);stepTrace(dt);
+ if(!tracing()&&!walking())stepPackets(dt);stepTrace(dt);
  if(shadowDirty){R.shadowMap.needsUpdate=true;shadowDirty=false}
  R.render(scene,cam);
- uiT+=dt;if(uiT>.25||fresh){fresh=false;updHud();if(ls)checkTasks(uiT);if(bd)watchBuild();uiT=0}
+ uiT+=dt;if(uiT>.25||fresh){fresh=false;gather();updHud();if(ls)checkTasks(uiT);if(bd)watchBuild();uiT=0}
  placeLabels();placeHandle();
  placeZones();
 }
 /* ---------- Boot ---------- */
 function boot(){
- lang=[store('sal-lang')].find(x=>x&&Object.prototype.hasOwnProperty.call(LANGS,x))||'js';$('lg').innerHTML=langList();listLessons();const p=[location.hash.slice(1),store('sal-at'),'lesson-1'].map(placeOf).find(Boolean),was=savedPlace();
+ lang=[store('sal-lang')].find(x=>x&&Object.prototype.hasOwnProperty.call(LANGS,x))||'js';$('lg').innerHTML=langList();G.full=store('sal-more')==='1';const p=[location.hash.slice(1),store('sal-at'),'lesson-1'].map(placeOf).find(Boolean),was=savedPlace();
  if(p.sys)loadScenario(p.sys);else if(p.i==null)goBuild(p.b);else if(was&&was.i===p.i&&was.st===p.st)resume();else goLesson(p.i,p.st);
  const inside=cur.N[p.at];if(p.sys&&inside)zoomIn(inside,true);
  requestAnimationFrame(frame);

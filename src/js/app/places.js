@@ -1,12 +1,12 @@
 /* ---------- Scenes, zoom ---------- */
 function loadScenario(id,tr){
- if(cur)hush();if(ls)rest={ls,sim:cur};leaveBuild();if(!SC[id])id='web';scId=id;$('sc').value=id;stack=[];sel=null;ls=bd=null;fly=null;quiet();setMode();
+ if(cur)hush();if(ls)rest={ls,sim:cur};leaveBuild();if(!SC[id])id='web';scId=id;stack=[];sel=null;ls=bd=null;fly=null;quiet();setMode();
  cur=buildSim(SC[id],SC[id].traffic);if(tr)cur.traffic=tr;
  buildScene(cur);resize();fit(0);afterSwap();
  store('sal-sc',id);store('sal-at',id);
  if(location.hash.slice(1).split('/')[0]!==id)location.hash=id;settle();
 }
-function afterSwap(){waits=false;$('h-w').setAttribute('aria-expanded',false);renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
+function afterSwap(){waits=false;nameHere();$('h-w').setAttribute('aria-expanded',false);renderChips();renderCrumbs();syncSlider();renderPanel();$('panel').scrollTop=0;acc=0}
 function zoomIn(n,instant){
  if(!n||!n.inside||!IN[n.inside]||stack.length)return;const key=byKey;if(!cur.t)for(let i=0;i<5;i++)tick(cur,.1); // opened by its address: let the traffic reach it first
  const go=()=>{

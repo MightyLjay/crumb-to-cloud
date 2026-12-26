@@ -29,7 +29,7 @@ async function lesson(pg, n, tag) {
 const size = { viewport: { width: 1280, height: 800 } };
 await Promise.all([[1, 2, 3], [4, 5, 6], [7, 8, 9]].map(async list => {
   const { ctx, pg } = await open(size, '#lesson-' + list[0], 'write ' + list);
-  const n0 = await pg.locator('#ls option').count();
+  const n0 = 12;
   for (const n of list.concat(Array.from({ length: n0 }, (x, i) => i + 1).filter(n => n > 9 && (n - 1) % 3 === (list[0] - 1) / 3))) await lesson(pg, n, `write ${n}`);
   if (list[0] === 1) {
     // Clicking like mad while an endless loop runs, and leaving in the middle of it

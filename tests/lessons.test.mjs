@@ -22,20 +22,13 @@ async function tasks(pg, tag) {
   }
 }
 
-// 1. Desktop: every lesson but the ninth, all parts except Write, which has its own tests
+// 1. Desktop: every lesson but the ninth, all parts except Story and Write, which have their own tests
 const fast = pg => pg.evaluate(() => { const b = document.getElementById('spd'); b.click(); b.click(); }); // 4x; the button itself is only shown in Explore
 async function play(pg, list) {
   for (const n of list) {
     const tag = `lesson ${n}`;
     await pg.selectOption('#ls', String(n - 1));
-    await pg.waitForTimeout(900);
-    await labelsOk(pg, `${tag} problem`);
-    const now = +(/Answered\D*(\d+)/.exec(await hudOk(pg, tag)) || [])[1]; // the model must start as the text describes it
-    if ([1, 3, 7, 10, 11, 12].includes(n) && now !== 100) errors.push(`[${tag}] starts with ${now}% answered, but all should be well`);
-    if ([2, 5, 8].includes(n) && !(now < 90)) errors.push(`[${tag}] starts with ${now}% answered, but it should be in trouble`);
-    const a = await tasks(pg, `${tag} problem`);
-
-    await pg.click('[data-nv="1"]');
+    await pg.click('[data-p="code"]');
     await pg.waitForTimeout(700);
     codes[n] = await codeOf(pg);
     const lines = codes[n].split('\n'), seen = new Set();
@@ -65,14 +58,14 @@ async function play(pg, list) {
 
     await pg.click('[data-p="recap"]');
     await pg.waitForTimeout(300);
-    if (!(await pg.innerText('#ls option:checked')).startsWith('✓')) errors.push(`[${tag}] is not marked as done`);
-    step(`${tag}: ${a} + ${b} tasks, ${steps} code steps`);
+    await pg.click('#menu'); if (!await pg.locator('#nav .tile.on[data-ls] i').count()) errors.push(`[${tag}] is not marked as done`); await pg.click('#nx');
+    step(`${tag}: ${b} tasks, ${steps} code steps`);
   }
 }
 {
   const size = { viewport: { width: 1280, height: 800 } };
   const [{ ctx, pg }, two, three] = await Promise.all([1, 2, 3].map(() => open(size, '', 'lessons')));
-  if (!(await pg.innerText('#panel')).includes('Lesson 1 of 12')) errors.push('a first visit does not start at lesson 1');
+  if (!/^These people/.test(await pg.innerText('#pbody h2'))) errors.push('a first visit does not start at lesson 1');
   await fast(pg); await fast(two.pg); await fast(three.pg);
   await Promise.all([play(pg, [12, 7, 8]), play(two.pg, [1, 2, 3, 4]), play(three.pg, [5, 6, 10, 11])]); // three pages at once, to save time
   await two.ctx.close(); await three.ctx.close();
@@ -95,7 +88,7 @@ async function play(pg, list) {
   if (!await pg.locator('.task.ok .more[open]').count()) errors.push('"Tell me more" closes by itself');
 
   // 2. Lesson 9: play it through
-  await pg.selectOption('#ls', '8');
+  await pg.selectOption('#ls', '8'); await pg.click('[data-p="change"]');
   await pg.waitForTimeout(900);
   const up = async (id, times) => { for (let i = 0; i < times; i++) await pg.click(`[data-kb="${id}"][data-d="1"]`); };
   const flip = async id => { await pg.click(`button[role="switch"][data-kb="${id}"]`); await pg.waitForTimeout(700); await labelsOk(pg, `lesson 9 ${id}`); };

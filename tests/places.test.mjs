@@ -34,7 +34,7 @@ await Promise.all([
     step('the step and the line are kept');
   })(),
   (async () => { // your own shop
-    const { pg } = await open(DESK, '#lesson-9', 'shop', null, url);
+    const { pg } = await open(DESK, '#lesson-9-change', 'shop', null, url);
     for (const n of [1, 2]) { await pg.click('[data-do="run"]'); await pg.waitForTimeout(400); /* the next button comes up in the same place */ await pg.click('[data-do="do"]'); await pg.waitForFunction(n => window.lab.ls.done.size >= n, n, { timeout: 20000 }); }
     await awayAndBack(pg, 'the shop');
     const was = await now(pg);
@@ -68,21 +68,21 @@ await Promise.all([
   (async () => { // “Server B failed” is gone once it's repaired, and when you go to another lesson
     const { pg } = await open(DESK, '#lesson-2-change', 'messages', null, url), said = () => pg.evaluate(() => document.getElementById('log').textContent), tap = () => pg.click('[data-do="run"]:not([disabled])');
     const breakB = async () => { await pg.evaluate(() => window.lab.pick('b')); await pg.click('[data-act="fail"]'); if (!/Server B failed/.test(await said())) no('messages', `after breaking server B: “${await said()}”`); };
-    await breakB(); await pg.evaluate(() => window.lab.tasks.go(2, 'try')); if (await said()) no('messages', `the next lesson opens with “${await said()}”`);
+    await breakB(); await pg.evaluate(() => window.lab.tasks.go(2, 'show')); if (await said()) no('messages', `the next lesson opens with “${await said()}”`);
     await pg.evaluate(() => window.lab.tasks.go(1, 'change')); await breakB(); await pg.evaluate(() => window.lab.pick(null)); await tap(); await pg.waitForTimeout(200); if (await said()) no('messages', `everything is repaired first, and it still says “${await said()}”`); step('messages about what’s over');
   })(),
   (async () => { // Two tabs add to each other's work
-    const { ctx, pg: a } = await open(DESK, '#lesson-3-write', 'tab A', null, url), { pg: b } = await open(DESK, '#lesson-8-write', 'tab B', ctx, url), kept = () => a.evaluate(() => [localStorage.getItem('sal-write'), localStorage.getItem('sal-done')].join(' '));
-    await a.fill('#wl', 'await cache.set(id, product, { ttl: 60 });'); await a.click('[data-p="recap"]'); await a.waitForTimeout(300); if (!/✓ 3\./.test(await b.textContent('#ls'))) no('tabs', 'the other tab doesn’t show a finished lesson');
+    const { ctx, pg: a } = await open(DESK, '#lesson-3-write', 'tab A', null, url), { pg: b } = await open(DESK, '#lesson-8-write', 'tab B', ctx, url), ticks = async p => { await p.click('#menu'); const t = await p.$$eval('#nav [data-ls]', l => l.filter(e => e.querySelector('i')).map(e => +e.dataset.ls + 1).join()); await p.click('#nx'); return t; }, kept = () => a.evaluate(() => [localStorage.getItem('sal-write'), localStorage.getItem('sal-done')].join(' '));
+    await b.click('#menu'); await a.fill('#wl', 'await cache.set(id, product, { ttl: 60 });'); await a.click('[data-p="recap"]'); await a.waitForTimeout(300); if (!await b.locator('#nav [data-ls="2"] i').count()) no('tabs', 'the open menu of the other tab doesn’t show a finished lesson'); await b.click('#nx');
     await b.fill('#wl', 'r'); await b.click('[data-p="recap"]'); await b.waitForTimeout(300); const s = await kept(); if (!/"2":"await/.test(s) || !/"7":"r"/.test(s) || !/ 2,7$/.test(s)) no('tabs', `one tab erases the work of the other: ${s}`);
-    if (!/✓ 3\..*✓ 8\./.test(await a.textContent('#ls'))) no('tabs', 'the first tab doesn’t show the lesson of the second'); await ctx.close(); step('two tabs in Learn');
+    if (await ticks(a) !== '3,8') no('tabs', 'the first tab doesn’t show the lesson of the second'); await ctx.close(); step('two tabs in Learn');
   })(),
   (async () => { // damaged storage
     const { ctx, pg } = await open(DESK, '#web', 'rubbish', null, url), P = x => ({ 'sal-part': JSON.stringify(x) }), errs = errors.length;
     for (const junk of [{ 'sal-ls': 'abc' }, { 'sal-lang': 'constructor' }, { 'sal-done': '3,x,99,constructor', 'sal-write': '[1]' }, { 'sal-ls': '2.5' }, { 'sal-ls': '-1' }, { 'sal-part': '{' }, P(null), P([]), P({}), P({ i: 2, st: 99 }), P({ i: 'constructor', st: 0 }), P({ i: 8, st: 0, k: { srv: 'x', lb: 0, cache: 1e9, rep: -3 }, done: 999, tr: -5, goals: { done: 'a' } }), P({ i: 8, st: 2, k: 7, done: {}, goals: 3 }), P({ i: 1, st: 2, k: { n: 1e6, health: 'yes' }, done: 1.5, tr: '1e99' }), P({ i: 4, st: 1, step: 77 }), P({ i: 0, st: 3, step: -4, k: { all: 'x' } })]) {
       await pg.evaluate(j => { localStorage.clear(); for (const k in j) localStorage.setItem(k, j[k]); location.hash = '#web'; }, junk); await pg.evaluate(() => { window.addEventListener('pagehide', e => e.stopImmediatePropagation(), true); }); await pg.reload(); await pg.waitForTimeout(400); await mode(pg, 'learn');
       const r = await pg.evaluate(() => ({ learn: document.body.classList.contains('learn'), n: window.lab.cur.nodes.length, text: document.getElementById('pbody').textContent, hud: document.getElementById('hud').textContent }));
-      if (!r.learn || r.n < 2 || r.n > 20 || /undefined|NaN/.test(r.text + r.hud) || errors.length > errs) { no('rubbish', `${JSON.stringify(junk)} breaks Learn: ${JSON.stringify(r).slice(0, 160)}`); break; }
+      if (!r.learn || r.n < 1 || r.n > 20 || /undefined|NaN/.test(r.text + r.hud) || errors.length > errs) { no('rubbish', `${JSON.stringify(junk)} breaks Learn: ${JSON.stringify(r).slice(0, 160)}`); break; }
     }
     await ctx.close(); step('rubbish in the storage');
   })(),

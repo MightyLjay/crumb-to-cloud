@@ -84,7 +84,7 @@ const INSIDE = [['web', 'Load balancer'], ['web', 'Cache (Redis)'], ['web', 'Pri
 {
   const url = inside('hop');
   for (const reducedMotion of ['no-preference', 'reduce']) {
-    const { ctx, pg } = await open({ viewport: { width: 1100, height: 760 }, reducedMotion }, '#lesson-1', 'hop', null, url);
+    const { ctx, pg } = await open({ viewport: { width: 1100, height: 760 }, reducedMotion }, '#lesson-1-change', 'hop', null, url);
     const watch = () => pg.evaluate(() => new Promise(r => { const n = window.lab.cur.nodes, low = n.map(() => 1), high = n.map(() => 1), end = performance.now() + 3500; (function f() { n.forEach((x, i) => { const y = x.v.body.g.scale.y; low[i] = Math.min(low[i], y); high[i] = Math.max(high[i], y); }); if (performance.now() < end) requestAnimationFrame(f); else r({ low, high, now: n.map(x => x.v.body.g.scale.y) }); })(); }));
     if (reducedMotion === 'reduce') await pg.click('#play'); // it starts paused there
     const a = await watch(), calm = reducedMotion === 'reduce';

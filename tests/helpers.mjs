@@ -11,7 +11,7 @@ mkdirSync(out, { recursive: true });
 const three = join(root, 'node_modules', 'three');
 if (!existsSync(three)) { console.error('Run "npm install" first (needs node_modules/three).'); process.exit(1); }
 
-export const errors = [];
+export const errors = [], SYSTEMS = ['web', 'tail', 'server', 'scale', 'streaming', 'chat', 'rides', 'k8s'];
 export const step = m => console.log('  ' + m);
 // Windows draws with the graphics card: three times as fast, and closer to what people use. LAB_GPU=0 draws in software, as elsewhere.
 const gpu = process.platform === 'win32' && process.env.LAB_GPU !== '0';
@@ -28,12 +28,35 @@ export function inside(name) {
   return pathToFileURL(file).href;
 }
 
+// The ways to a place all lead through the menu. A test only says where it wants to go: selectOption('#ls', '3') for a lesson, '#bs' for a challenge, '#sc' for a system,
+// a click on [data-m="learn"] (or build, explore) for where you were last in there, on [data-st] or [data-p] for a part of the lesson, and on #sky for the dark colours.
+function byMenu(pg) {
+  const click = pg.click.bind(pg), select = pg.selectOption.bind(pg), menu = async sel => { await click('#menu'); await click('#nav ' + sel); };
+  const has = sel => pg.evaluate(s => !!document.querySelector(s), sel);
+  pg.selectOption = async (sel, v, o) => {
+    const k = { '#ls': 'ls', '#bs': 'bs', '#sc': 'sc' }[sel]; if (!k) return select(sel, v, o);
+    await click('#menu'); if (k === 'ls' && await has(`#nav .tile.on[data-ls="${v}"]`)) return click('#nav [data-st="0"]');
+    if (k !== 'ls' && await has(`#nav .tile.on[data-${k}="${v}"]`)) return click('#nx');
+    await click(`#nav [data-${k}="${v}"]`); if (k === 'ls' && !await has('body.learn.calm')) await menu('[data-st="0"]');
+  };
+  pg.click = async (sel, o) => {
+    const m = /^(?:#mode )?\[data-m="(learn|build|explore)"\]$/.exec(sel);
+    if (m) { if (!await has({ learn: 'body.learn', build: 'body.build', explore: 'body:not(.learn,.build)' }[m[1]])) await menu(`[data-sec="${m[1]}"] .tile.last`); return; }
+    if (/^\[data-(st|p)="\w+"\]$/.test(sel) && await has('body.learn.calm')) return menu(sel);
+    if (sel === '#sky') { await menu('#sky'); return click('#nx'); }
+    return click(sel, o);
+  };
+  return pg;
+}
+
 // The app is bright whatever the computer is set to, so colorScheme: 'dark' here also presses its dark button.
 // same: open a second tab in that context instead of a fresh browser. url: another page than the normal one.
-export async function open(ctxOpts, hash, tag, same, url = page) {
+// Explore and Build open in the view with all the details, unless ctxOpts says simple: true. Lessons always start with their story.
+export async function open({ simple, ...ctxOpts } = {}, hash, tag, same, url = page) {
   const ctx = same || await browser.newContext(ctxOpts);
+  if (!same && !simple) await ctx.addInitScript(() => { try { localStorage.getItem('sal-more') || localStorage.setItem('sal-more', '1'); } catch { /* no storage */ } });
   if (!same && ctxOpts?.colorScheme === 'dark') await ctx.addInitScript(() => { try { localStorage.getItem('sal-theme') || localStorage.setItem('sal-theme', 'dark'); } catch { /* no storage */ } });
-  const pg = await ctx.newPage();
+  const pg = byMenu(await ctx.newPage());
   pg.on('pageerror', e => errors.push(`[${tag}] ${e.message}${(/\.html:\d+/.exec(e.stack) || [''])[0].replace(/.*:/, ' at line ')}`));
   await pg.route('**/*', r => {
     const u = r.request().url();
@@ -70,17 +93,17 @@ export async function still(pg, tag, limit = 12000) {
 // Labels must not cover each other or run off the sides of the stage.
 export async function labelsOk(pg, tag) {
   await still(pg, tag);
-  const bad = await pg.evaluate(() => {
-    const stage = document.getElementById('stage').getBoundingClientRect(), hud = document.getElementById('hud').getBoundingClientRect(), sky = document.getElementById('sky').getBoundingClientRect(), out = [];
+  const look = () => pg.evaluate(() => {
+    const stage = document.getElementById('stage').getBoundingClientRect(), tops = ['hud', 'menu', 'more', 'meter', 'crumbs'].map(id => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width > 0), out = [];
     const L = [...document.querySelectorAll('.nl')].map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));
     L.forEach((a, i) => {
       if (a.r.left < stage.left - 1 || a.r.right > stage.right + 1) out.push(`"${a.t}" is cut off`);
-      if (a.r.left < hud.right - 2 && a.r.right > hud.left && a.r.top < hud.bottom - 2 && a.r.bottom > hud.top) out.push(`"${a.t}" is under the stats box`);
-      if (a.r.left < sky.right - 2 && a.r.right > sky.left && a.r.top < sky.bottom - 2 && a.r.bottom > sky.top) out.push(`"${a.t}" is under the button for dark colours`);
+      for (const [id, t] of tops) if (a.r.left < t.right - 2 && a.r.right > t.left + 2 && a.r.top < t.bottom - 2 && a.r.bottom > t.top + 2) out.push(`"${a.t}" is under #${id}`);
       for (const b of L.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 2 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 2) out.push(`"${a.t}" overlaps "${b.t}"`);
     });
     return out;
   });
+  let bad = await look(); if (bad.length) { await pg.waitForTimeout(450); bad = await look(); } // names are arranged again a moment after the picture stops
   bad.forEach(m => errors.push(`[${tag}] label ${m}`));
 }
 

@@ -1,17 +1,17 @@
 /* ---------- Lessons (the Learn path) ---------- */
 // One shop that grows. Every lesson has the same five steps:
-//   try    feel the problem in the model            (intro, try: tasks)
+//   show   see the problem and the fix, in pictures  (see stories.js)
 //   code   follow one request through the fix       (steps; the code itself is in LANGS)
 //   change edit the code and watch the model react  (say, knobs, tasks)
 //   write  type the missing line, which really runs (see write.js)
 //   recap  what to remember                         (recap)
-// scene(k, step) returns the model for the knob values k. Hooks read k live; a knob with re:1 rebuilds the model.
+// scene(k, step) returns the model for the knob values k. The step 'try' is the shop before the fix: the story starts there. Hooks read k live; a knob with re:1 rebuilds the model.
 // A task: t text, b button, run(a) what the button does, ok(s,k) when it counts as done, then what it means, fix [label, run].
 // do(a) solves it for you. It takes the place of the button, once that has done its part.
 // A code step: go 'from>to' (or at 'node'), say the words on the letter, t the explanation, v values. LANGS says which lines it points at.
 // Text marks: **new word**, *stress*, `code`, and || (what follows is folded behind “Tell me more”).
 // stat: the number the lesson is about (ok, lat or both; default ok). star: the new part, which stays in colour while the rest fades.
-const STEPS=[['try','Problem'],['code','Code'],['change','Change'],['write','Write'],['recap','Recap']];
+const STEPS=[['show','Story'],['code','Code'],['change','Change'],['write','Write'],['recap','Recap']];
 const EASY={
 users:{label:'Visitors',lat:0,what:'People using your shop in a browser or an app. Every tap sends a request: a message that asks for something.'},
 app:{label:'Server',cap:500,what:'A computer that runs your code. It reads each request, collects what it needs and sends an answer back.'},
@@ -37,7 +37,6 @@ const noQueue=s=>{const q=s.N.q;if(q)q.say=q.down?`Down: the server can’t hand
 const hashOf=t=>{let sum=0;for(const c of t)sum+=c.charCodeAt(0);return sum};
 const ROWS=n=>n>=1e6?`${Math.round(n/1e6)} million`:n>=1e4?Math.round(n/1e3)+',000':Math.round(n).toLocaleString('en-US');
 const coins=k=>k.srv*10+k.lb*5+k.cdn*5+k.cache*8+20+k.rep*20+k.q*8;
-const GROUPS=[[0,'Grow a shop'],[9,'Go further']]; // the headings in the lesson picker, and the lesson each one starts at
 const isDown=id=>s=>!!s.N[id]&&s.N[id].down;
 const calm=s=>s.err<.005&&s.nodes.every(n=>n.q||n.util<=1);
 
@@ -45,9 +44,6 @@ const LESSONS=[
 {t:'One server',full:['web','Web app fundamentals'],k:{all:false},
  scene:k=>({traffic:100,entry:[['u',1]],hook:s=>{const d=s.N.db;d.capMul=k.all?.05:1;d.latMul=k.all?12:1},
   nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]]),nd('db','db',7.5,0)]}),
- intro:'This is your online shop. A visitor’s browser sends a **request**, a message that asks for something. Your **server**, a computer that runs your code, answers it.||The server looks the product up in the **database**, where the data is kept. The letters in the model are requests: the more traffic, the more letters. When a part gets busy, a percentage appears next to its name.',
- try:[{t:'Drag **Traffic**, under the model, to the right until the server turns red.',b:'Do it for me',run:a=>a.tr(700),ok:s=>s.N.app.util>1.02,
-  then:'The server is full, so some visitors get no answer: the red letters. The part that fills up first is the **bottleneck**.||This server can answer about 500 requests a second. The database still has room.'}],
  steps:[
   {at:'app'},
   {at:'app',t:'The server waits for requests on port 3000. A **port** is like a numbered door into the computer.'},
@@ -71,11 +67,6 @@ const LESSONS=[
   const ids=['a','b','c','d'].slice(0,k.n),gap=k.n>3?4.6:5.4;
   return {traffic:900,entry:[['u',1]],hook:s=>{s.N.lb.d.bal=k.health},nodes:[nd('u','users',-11.5,0,[['lb',1]]),nd('lb','lb',-5.5,0,ids.map(i=>[i,1/k.n]),{bal:true}),
    ...ids.map((i,j)=>nd(i,'app',1.5,(j-(k.n-1)/2)*gap,[['db',1]],{label:'Server '+i.toUpperCase()})),nd('db','db',8.5,0,[],{cap:5000})]}},
- intro:'The shop got popular: 900 requests a second, and one server can answer about 500.',
- try:[{t:'Try the obvious fix: buy a bigger server.',b:'Make it 2× bigger',run:a=>{a.s.N.app.capMul=2},ok:s=>s.N.app.capMul>1&&s.N.app.util<1,
-   then:'That’s **vertical scaling**: the same server with more power. It works until there’s no bigger machine to buy.'},
-  {t:'Now break that one server.',b:'Break the server',run:a=>a.down('app'),ok:s=>s.N.app.down&&s.err>.9,
-   then:'No server, no shop. One part that takes everything down is a **single point of failure**.||Several servers would solve both problems. But then who decides which server gets each request? That’s the code in the next part.',fix:['Repair it',a=>a.down('app',false),isDown('app')]}],
  steps:[
   {at:'lb',t:'Meet the **load balancer**. It shares the requests out between your servers, so first it needs a list of them.'},
   {at:'lb',t:'`turn` counts requests, so it knows whose turn it is.',v:'turn = 0'},
@@ -102,9 +93,6 @@ const LESSONS=[
  scene:(k,st)=>st==='try'?{traffic:1100,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:8}),nd('db','db',7.5,0)]}
   :{traffic:2300,entry:[['u',1]],hook:(s,dt)=>{const c=s.N.cache,f=s.f;c.hit=HIT[k.ttl];c.life=k.ttl;c.src=['db'];s.N.app.split={db:c.down?1:1-c.hit*c.warm};if(f.old>0){f.old=c.down?0:f.old-dt;c.note=f.old>0?`old price, ${Math.ceil(f.old)} s left`:''}else c.note='';c.say=c.down?'Down, so every request goes to the database again. For that, real code catches the error, which this short example leaves out.':''},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['cache',1],['db',.08]],{label:'Servers',n:8}),nd('cache','cache',6,-4.6),nd('db','db',6,4.2)]},
- intro:'You have enough servers now. But every page asks the database, and most visitors look at the same few products.',
- try:[{t:'Push Traffic up until something turns red. Guess first: what will it be?',b:'Do it for me',run:a=>a.tr(2300),ok:s=>s.N.db.util>1.02,
-  then:'The database is the new bottleneck. It answers “what is product 42?” thousands of times, and the answer is always the same.'}],
  steps:[
   {go:'u>app',say:'product 42?',t:'A visitor opens product 42.',v:'id = "42"'},
   {go:'app>cache',say:'got 42?',t:'First, look in the **cache**: a small, very fast store that keeps answers in memory.'},
@@ -134,10 +122,6 @@ const LESSONS=[
    app=x=>nd('app','app',x,3,[['ph',1]],{label:'Servers',n:3}),ph=(x,z)=>nd('ph','objstore',x,z);
   return tr?{traffic:400,entry:[['u',1]],nodes:[nd('u','users',-8,0,[['road',1]]),road,app(4.5),ph(10.5,1.5)]}
    :{traffic:400,entry:[['u',1]],hook:s=>{s.N.cdn.hit=AGE[k.age];s.N.cdn.life=k.age},nodes:[nd('u','users',-11.5,1,[['cdn',1]]),nd('cdn','cdn',-6,1,[['road',0,'m']],{hit:.93}),road,app(5.5),ph(11.5,1.5)]}},
- intro:'A visitor on the other side of the world opens your shop, and every photo has to cross an ocean. Look at **Avg latency** at the top: that’s how long they wait.',
- fold:['What are p50, p95 and p99?','They show how long the slowest visitors wait: 99 of 100 wait less than **p99**. Tap those numbers to see a picture.'],
- try:[{t:'Try to fix it by making your servers twice as fast.',b:'Make them 2× faster',run:a=>{const n=a.s.N.app;n.capMul=2;n.latMul=.5},ok:s=>s.N.app.latMul<1,
-  then:'It hardly changed. Almost all of the wait is the trip, so the files have to move closer.||Even light needs time to cross an ocean. When distance is the problem, faster servers don’t help.'}],
  steps:[
   {go:'u>cdn',say:'GET /photos/mug.jpg',t:'The request first goes to a computer near the visitor. It belongs to a **CDN** (content delivery network), which keeps copies of your files all over the world.'},
   {at:'cdn',say:'no copy yet',t:'This is the first visitor in this city, so there’s no copy yet.'},
@@ -161,9 +145,6 @@ const LESSONS=[
  scene:(k,st)=>st==='try'?{traffic:1900,entry:[['u',1]],nodes:[nd('u','users',-7.5,0,[['app',1]]),nd('app','app',0,0,[['db',1]],{label:'Servers',n:9}),nd('db','db',7.5,0)]}
   :{traffic:2800,entry:[['u',1]],hook:s=>{const w=s.f.w||.1,r=s.N.rep;s.N.app.split=r.down?{db:1,rep:0}:{db:w,rep:1-w};r.say=r.down?'Broken, so all reads go to the primary again.':'';s.N.rep.n=st==='recap'?Math.max(3,k.r):k.r},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-1.5,0,[['rep',.9],['db',.1]],{label:'Servers',n:9}),nd('rep','replica',6,-4.6,[],{cap:1500}),nd('db','db',6,4.2,[['rep',1,'r']],{label:'Primary database'})]},
- intro:'Visitors can now see their own orders. Everyone’s list is different, so a cache hardly helps, and the database is full again.',
- try:[{t:'Make the database twice as big, then push Traffic until it’s red again.',also:['Make it 2× bigger',a=>{a.s.N.db.capMul=2}],b:'Do both for me',run:a=>{a.s.N.db.capMul=2;a.tr(3700)},ok:s=>s.N.db.capMul>1&&s.N.db.util>1.02,
-  then:'Bigger works, until there’s no bigger one. But 9 of 10 requests only **read** (“show my orders”), and reading is easy to share.||Just 1 in 10 **writes** something new (“buy this mug”).'}],
  steps:[
   {go:'u>app',say:'show my orders',t:'A visitor opens “My orders”. The server asks in **SQL**, the language most databases speak.',v:'sql = "SELECT * FROM orders …"'},
   {at:'app',say:'show my orders',t:'SELECT means “read this”. Nothing changes, so any copy can answer.'},
@@ -188,9 +169,6 @@ const LESSONS=[
  scene:(k,st)=>{const q=st==='code'||(st!=='try'&&k.later);
   return {traffic:200,entry:[['u',1]],hook:s=>{const w=s.N.wk;if(!w)return;noQueue(s);if(!k.w&&s.f.none&&!w.down)k.w=1;s.f.none=!k.w;if(!k.w)w.down=true;else if(s.f.w===0)w.down=false;s.f.w=k.w;w.n=Math.max(1,k.w)},nodes:[nd('u','users',-9.5,-1.5,[['app',1]]),nd('app','app',-3,-1.5,[['db',1],q?['q',1,'w']:['mail',1],...(q&&k.direct?[['mail',0,k.direct]]:[])],{label:'Servers',n:2,serial:1}),nd('db','db',4,-5.5),
    ...(q?[nd('q','queue',-.5,5,[['wk',1]]),nd('wk','worker',5.8,4.6,[['mail',1]],{n:2})]:[]),nd('mail','notify',11.5,2.4)]}},
- intro:'When someone buys a mug, your server saves the order, then sends a “thank you” email. Look at **Avg latency**: every customer waits for that email.||The email service belongs to another company and takes almost a second. You can’t make it faster.',
- try:[{t:'It gets worse. Break the email service.',b:'Break the email service',run:a=>a.down('mail'),ok:s=>s.N.mail.down&&s.err>.5,
-  then:'Nobody can buy a mug, because an *email* can’t be sent. The order is urgent. The email isn’t.',fix:['Repair it',a=>a.down('mail',false),isDown('mail')]}],
  steps:[
   {go:'u>app',say:'POST /orders: 1 mug',t:'Someone buys a mug. POST means “here is something new”, and the order travels inside the request.'},
   {go:'app>db>app',say:'save: 1 mug',t:'Save the order. This has to happen now, so the code waits until it’s done.',v:'order = { id: 981, item: "Mug" }'},
@@ -210,9 +188,6 @@ const LESSONS=[
 {t:'When a helper gets slow',star:['rev'],full:['k8s','Microservices on Kubernetes'],k:{t:300},k2:{t:0},
  scene:(k,st)=>({traffic:700,entry:[['u',1]],hook:s=>{const r=s.N.rev,slow=st==='change'||st==='recap'||s.f.slow,lim=st==='try'?0:k.t;r.latMul=Math.min(slow?4000:80,lim||1e9)/80;r.flag=slow;r.note=!slow?'':lim?`cut off at ${lim<1000?lim+' ms':lim/1000+' s'}`:'takes 4 s';r.say=r.down?'Down, so the page opens without reviews. It fails at once, so nobody has to wait.':''},
   nodes:[nd('u','users',-8,0,[['app',1]]),nd('app','app',0,0,[['db',1],['rev',1]],{label:'Servers',n:4,pool:1}),nd('db','db',7.5,-4.6),nd('rev','ext',7.5,4.2,[],{bypass:true})]}),
- intro:'Your product page also shows reviews, which come from another company. Usually that takes 80 ms. Today it’s having a bad day.',
- try:[{t:'The reviews don’t break, they just get slow: 4 seconds. Guess first: what happens to your shop?',b:'Make reviews slow',run:a=>{a.s.f.slow=1},ok:s=>s.f.slow&&s.N.app.util>1.3,
-  then:'The shop goes down for almost everybody. One slow helper took everything with it: a **cascading failure**.||Every request waits 4 seconds for reviews and keeps its place in the server, until all places are taken.'}],
  steps:[
   {go:'u>app',say:'product 42?',t:'Someone opens the page of the mug, so the server needs its reviews.',v:'id = "42"'},
   {at:'app',say:'product 42?',t:'`try` means: do this, and if anything goes wrong, jump to `catch` instead of crashing.'},
@@ -237,9 +212,6 @@ const LESSONS=[
   const ids=['a','b','c','d'].slice(0,k.n),gap=k.n>3?4.6:5.4;
   return {traffic:2600,entry:[['u',1]],hook:s=>{s.N.app.split=s.f.hot?Object.fromEntries(ids.map((i,j)=>[i,j?.2/(k.n-1):.8])):null},
    nodes:[nd('u','users',-9,0,[['app',1]]),nd('app','app',-2,0,ids.map(i=>[i,1/k.n]),{label:'Servers',n:9}),...ids.map((i,j)=>nd(i,'shard',5.5,(j-(k.n-1)/2)*gap,[],{label:'Shard '+i.toUpperCase()}))]}},
- intro:'It’s the biggest sale of the year: 2,600 orders a second. Every order is a write, so the cache can’t help.',
- try:[{t:'Try what worked in lesson 5. Guess first: will it help this time?',b:'Add 3 replicas',run:a=>a.set('rep',1),ok:(s,k)=>k.rep&&s.N.db.util>1,hold:2,
-  then:'No. Copies only answer reads, and every order is a write. So don’t copy the data, **split** it.||Some customers go in one database, the rest in others.'}],
  steps:[
   {at:'app',t:'Three databases instead of one. Each holds a part of the customers and is called a **shard**.'},
   {go:'u>app',say:'order from ana',t:'Ana buys something. In which shard do her orders live?',v:'customer = "ana"'},
@@ -259,7 +231,7 @@ const LESSONS=[
   words:[['Shard','a database that holds a part of the data'],['Hash','a rule that turns text into a number, always the same one'],['Hot key','one customer or item that gets most of the traffic'],['Consistent hashing','a rule that moves little data when you add a shard']],
   real:'MongoDB, Cassandra and Vitess (for MySQL) shard for you. Our `hash` is about the simplest one that works; real ones mix the letters better.'}},
 
-{t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['change','Build'],['write','Write'],['recap','Recap']],
+{t:'Grow your own shop',stat:'both',full:['web','Web app fundamentals'],k:{srv:1,lb:0,cdn:0,cache:0,rep:0,q:0},parts:1,stages:[['show','Story'],['change','Build'],['write','Write'],['recap','Recap']],
  scene:(k,st)=>{if(st==='write')return {traffic:2900,entry:[['u',1]],nodes:[nd('u','users',-9,0,[['lb',1]]),nd('lb','lb',-3,0,[['app',1]]),nd('app','app',3,0,[['db',1]],{label:'Servers'}),nd('db','db',9,0,[],{cap:5000})]};
   const w=k.cdn?.3:.15,next=k.lb?'lb':'app',first=k.cdn?'cdn':next;
   return {traffic:300,entry:[['u',1]],hook:s=>{const a=s.N.app,c=s.N.cache,r=(1-w)*(c&&!c.down?1-.9*c.warm:1);const hurt=!!s.f.crash&&k.srv>1;noQueue(s);const p=s.N.rep;s.f.got=!!p&&(s.f.got||!s.N.db.down);const full=!!p&&!p.down&&s.f.got;if(c){c.life=60;c.src=[full?'rep':'db']}a.n=hurt?k.srv-1:k.srv;a.flag=hurt;a.note=hurt?'1 broken':'';a.say=hurt?`1 of ${k.srv} is broken.`:'';if(p){p.n=k.rep;p.flag=!p.down&&!full;p.note=p.flag?'no data':'';p.say=p.down?'Broken, so its reads go to the database again.':p.flag?'It’s empty: the database broke before it could copy anything.':''}a.split=full?{db:w,rep:r}:{db:w+r,rep:0};const db=s.N.db;a.split[k.q?'q':'mail']=w*(db.down?0:1-(db.pF||0))},
@@ -291,16 +263,11 @@ const LESSONS=[
  scene:(k,st)=>{const own=st==='try'||!k.shared,ids=['a','b','c','d'].slice(0,st==='try'?(k.more?3:1):k.n),gap=ids.length>3?4.6:5.4;
   return {traffic:350,entry:[['u',1]],hook:(s,dt)=>{
     const f=s.f,up=ids.filter(i=>!s.N[i].down).length;f.gone=Math.max(0,(f.gone||0)-dt);
-    for(const i of ids){const n=s.N[i];n.fail=Math.max(own&&up?1-1/up:0,Math.min(1,f.gone/10));n.note=n.fail>.01?'“who are you?”':''}},
+    for(const i of ids){const n=s.N[i];n.fail=Math.max(own&&up?1-1/up:0,Math.min(1,f.gone/10));n.note=n.fail>.01?'“who?”':''}},
    nodes:[nd('u','users',-11.5,0,[['lb',1]]),nd('lb','lb',-5.5,0,ids.map(i=>[i,1/ids.length]),{bal:true}),
     ...ids.map((i,j)=>nd(i,'app',1,(j-(ids.length-1)/2)*gap,[...(own?[]:[['store',1]]),['db',1]],{label:'Server '+i.toUpperCase(),serial:1})),
     ...(own?[]:[nd('store','cache',8.5,-4.6,[],{label:'Session store',obj:'keys',like:['the key board behind a hotel desk','You show the number on your key card, and the desk knows who you are.'],hit:null,bypass:false,cap:5000,
       what:'A small, fast database that remembers who is logged in. All servers share it.'})]),nd('db','db',8.5,own?0:3.4,[],{cap:5000})]}},
- intro:'Customers can log in now. But a server treats every request as if it came from a stranger, so something has to remember Ana between two clicks.||Browsers and servers talk in **HTTP**, and HTTP is stateless: a request says nothing about the one before it.',
- try:[{t:'This server keeps a list of who is logged in, in its own memory. Add two more servers, like in lesson 2.',b:'Add 2 servers',run:a=>a.set('more',1),hold:1.5,ok:(s,k)=>k.more&&s.err>.5,
-   then:'Ana logged in at server A. Her next click goes to server B, which has never heard of her: “Please log in.”||Every server has its own list. With three servers, two out of three clicks land on one that doesn’t know you.'},
-  {t:'Go back to one server, and restart it.',b:'Restart it',run:a=>{a.set('more',0);a.s.f.gone=14},ok:(s,k)=>!k.more&&s.f.gone>0&&s.err>.5,
-   then:'Memory is wiped by a restart, so everyone has to log in again. The list needs a place of its own, which all servers share.'}],
  steps:[
   {at:'store',t:'One shared place that remembers who is logged in: the **session store**. Every server can reach it.'},
   {go:'u>lb>a',say:'ana + her password',t:'Ana logs in. The load balancer sends her to server A.'},
@@ -322,7 +289,7 @@ const LESSONS=[
    then:'Nobody: the list isn’t in server A, so another server carries on. Servers like these are **stateless**, and you can add, restart or lose one at any time.',fix:['Repair it',a=>a.down('a',false),isDown('a')]},
   {t:'Now break the session store.',b:'Break it',run:a=>{if(!a.k.shared)a.set('shared',true);a.down('a',false);a.down('store')},hold:1,ok:s=>!!s.N.store&&s.N.store.down&&s.err>.9,
    then:'Everyone is logged out at once. You moved the list to one place, so that place needs a spare copy in real life.',fix:['Repair it',a=>a.down('store',false),isDown('store')]}],
- recap:{key:'Let the servers forget. Keep what they must remember in one place they all share.',cost:'Every request now asks the session store first, and nobody can use their account when it’s down.||Another way is a signed token (often a **JWT**): the browser carries who you are, and the server only checks the signature. That needs no store, but logging someone out early gets harder.',
+ recap:{key:'Let the servers forget. Keep what matters in one place they all share.',cost:'Every request now asks the session store first, and nobody can use their account when it’s down.||Another way is a signed token (often a **JWT**): the browser carries who you are, and the server only checks the signature. That needs no store, but logging someone out early gets harder.',
   words:[['Session','one visitor’s time on your site, from logging in to logging out'],['Session id','the long random number that stands for it'],['Cookie','a small note the browser keeps and sends with every request'],['Stateless','keeps nothing between two requests'],['401','the answer for “I don’t know who you are”']],
   real:'Redis is a common session store. In the cookie, `httpOnly` hides the number from scripts on the page, and `secure` sends it only over an encrypted connection. For the passwords, use a hash made for that, such as Argon2id.'}},
 
@@ -335,11 +302,6 @@ const LESSONS=[
    nodes:[nd('u','users',tr?-8.5:-10.5,0,[['app',1]]),nd('app','app',tr?-1.5:-4,0,[...(tr?[]:[['idx',.95]]),['tbl',1]],{label:'Servers',n:8}),
     ...(tr?[]:[nd('idx','int',3,-4,[['tbl',1]],{label:'Index',obj:'lens',like:['the index at the back of a book','Look up one word and it gives you the pages, so you don’t read the whole book.'],k:'data',cap:1e6,lat:.5,what:'A sorted list of all customer numbers. Next to each one it says where that customer’s orders are.'})]),
     nd('tbl','db',tr?6.5:8.5,tr?0:1.5,[],{label:'Orders table',obj:'cabinet',like:['a filing cabinet','Every order is one sheet of paper. Without an index, you leaf through all of them.'],cap:8000,lat:1,what:'All orders, one row each, in the order they came in. It’s part of the database, like the index.'})]}},
- intro:'Customers want to see their old orders. The shop is a week old, so the table has only 1,000 **rows**: one for each order.',
- try:[{t:'Three years go by. Watch the number of orders grow.',b:'Fast forward 3 years',run:a=>a.set('old',1),hold:1.5,ok:(s,k)=>k.old&&s.f.rows>=1e7&&s.N.tbl.util>1,
-   then:'The code is still the same. But to find Ana’s 3 orders, the database now reads all 10 million, for every single visitor: a **full scan**.'},
-  {t:'Try the expensive fix: a database with 8 times the power. Guess first: is that enough?',b:'Buy it',run:a=>{a.s.f.big=1;a.tr(400)},hold:1.5,ok:s=>s.f.big&&s.N.tbl.util>1,
-   then:'Not even close. The problem isn’t how fast the computer is, but how it searches.'}],
  steps:[
   {go:'app>idx',say:'make an index',t:'This runs once, when you set up the shop. It asks the database for an **index** on the customer number.'},
   {at:'idx',t:'The index is a second, sorted list. Next to each customer number it says where that customer’s orders are.',v:'7: rows 812, 5204 and 9377'},
@@ -374,11 +336,6 @@ const LESSONS=[
     ...(tr?[]:[nd('gate','int',-3.5,-.3,[['cnt',1],['app',1]],{label:'Rate limiter',serial:1,obj:'gate',like:['a gate with a guard','Everyone may come in, but not a hundred times a minute.'],k:'edge',cap:1e5,lat:1,first:'cnt',what:'Counts how often each visitor comes, and turns away anyone who comes too often.'}),
      nd('cnt','cache',1.5,5.6,[],{label:'Counters',obj:'clip',like:['a guard’s tally sheet','One line per visitor, wiped clean every minute.'],hit:null,bypass:false,cap:1e5,what:'A cache with one counter per visitor. All servers share it, so they count together.'})]),
     nd('app','app',tr?0:3.5,tr?0:-.3,[['db',1]],{label:'Servers',n:2}),nd('db','db',tr?7.5:10,tr?0:-.3,[],{cap:5000})]}},
- intro:'It’s a quiet day: 300 requests a second. Someone has written a script that checks your prices, and there’s a mistake in it.',
- try:[{t:'Start the script. It asks for the same page 4,000 times a second.',b:'Start the script',run:a=>{a.s.f.bot=1},hold:1.5,ok:s=>s.f.bot&&s.err>.5,
-   then:'Your servers can’t tell a script from a customer. They try to serve everyone, and most real visitors get nothing.'},
-  {t:'You know a fix from lesson 2: more servers. Try three times as many.',b:'Add 4 servers',run:a=>{a.s.N.app.n=6},hold:1.5,ok:s=>s.N.app.n>=6&&s.f.bot,
-   then:'Still not enough, and you’d be paying for servers that work for a script. It’s cheaper to say no.'}],
  steps:[
   {go:'u>gate',say:'the mug, please',t:'Every request now passes through this function first. Code that stands in front of the rest is called **middleware**.'},
   {at:'gate',say:'the mug, please',t:'Who is asking? We go by the **IP address**, the number of someone’s internet connection.',v:'key = "hits:203.0.113.7"'},

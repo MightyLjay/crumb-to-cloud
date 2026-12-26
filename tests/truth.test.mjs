@@ -1,5 +1,5 @@
 // What the app says is what the model does: the line about a part you tap, the texts after you solve something, the letters, and the words it explains.
-import { open, inside, errors, step, finish } from './helpers.mjs';
+import { open, inside, errors, step, finish, SYSTEMS } from './helpers.mjs';
 
 const url = inside('truth'), no = (where, what) => errors.push(`[${where}] ${what}`);
 const DESK = { viewport: { width: 1200, height: 800 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -24,7 +24,7 @@ const build = async (i, d, opts = DESK) => { // opens challenge i with this desi
 
 await Promise.all([
   (async () => {
-    const { pg } = await open(DESK, '#web', 'explore', null, url), ids = await pg.$$eval('#sc option', o => o.map(x => x.value)); let n = 0;
+    const { pg } = await open(DESK, '#web', 'explore', null, url), ids = SYSTEMS; let n = 0;
     for (const id of ids) {
       await pg.selectOption('#sc', id); await pg.waitForTimeout(250); const exps = await pg.locator('[data-ex]').count();
       for (let i = -1; i < exps; i++) { if (i >= 0) await pg.evaluate(i => window.lab.run(i), i); (await lies(pg, 7)).forEach(x => no(`${id}, experiment ${i + 1}`, x)); n++; }
@@ -37,8 +37,8 @@ await Promise.all([
   })(),
   (async () => {
     const { pg } = await open(DESK, '#lesson-1', 'lessons', null, url); let n = 0;
-    for (let i = 0; i < 12; i++) for (const part of ['try', 'change']) {
-      await pg.selectOption('#ls', String(i)); const b = pg.locator(`[data-p="${part}"]`); if (!await b.count()) continue; await b.click(); await pg.waitForTimeout(150);
+    for (let i = 0; i < 12; i++) for (const part of ['change']) {
+      await pg.selectOption('#ls', String(i)); await pg.click(`[data-p="${part}"]`); await pg.waitForTimeout(150);
       for (let t = 0; t < 6; t++) {
         (await lies(pg, 5)).forEach(x => no(`lesson ${i + 1}, ${part}, task ${t}`, x)); n++;
         const more = pg.locator('[data-do="run"],[data-do="do"]').last(); if (!await more.count()) break; try { await more.click({ timeout: 8000 }); } catch (e) { if (await more.count()) throw e; } await pg.waitForTimeout(900); // the task may be done by itself just before the click
@@ -52,14 +52,14 @@ await Promise.all([
     await pg.evaluate(() => { location.hash = '#lesson-5-change'; }); await pg.waitForTimeout(500); await line(pg, 'Read replicas'); await pg.click('[data-act="fail"]'); await pg.waitForTimeout(1500);
     if (!await pg.evaluate(() => { const N = window.lab.cur.N; return N.rep.in < N.db.in && N.db.util > 1; })) no('lesson 5', 'with broken replicas, the reads don’t go to the primary');
     // More traffic, more letters.
-    await pg.evaluate(() => { location.hash = '#lesson-1'; }); await pg.waitForTimeout(500); const letters = [];
+    await pg.evaluate(() => { location.hash = '#lesson-1-change'; }); await pg.waitForTimeout(500); const letters = [];
     for (const v of [0, 1000]) { await pg.evaluate(v => { const t = document.getElementById('traffic'); t.value = v; t.dispatchEvent(new Event('input')); }, v); await pg.waitForTimeout(3500); let sum = 0; for (let k = 0; k < 8; k++) { sum += await pg.evaluate(() => window.lab.letters); await pg.waitForTimeout(150); } letters.push(sum / 8); }
     if (!(letters[1] > letters[0] * 2)) no('lesson 1', `letters at the lowest and highest traffic: ${letters}`);
     step(`broken parts, and letters: ${letters.map(x => x.toFixed(1)).join(' → ')}`);
   })(),
   (async () => { // “Answered” is what single requests go through, whatever breaks
     const { pg } = await open(DESK, '#web', 'answered', null, url); let n = 0;
-    for (const id of await pg.$$eval('#sc option', o => o.map(x => x.value))) {
+    for (const id of SYSTEMS) {
       await pg.selectOption('#sc', id); await pg.waitForTimeout(200);
       const all = await pg.evaluate(() => {
         const L = window.lab, out = [], measure = what => { let e = 0; L.G.play = false; for (let i = 0; i < 150; i++) L.tick(L.cur, .1); for (let i = 0; i < 30; i++) { L.tick(L.cur, .1); e += (1 - L.cur.err) / 30; } out.push([what, e, L.cur.wN / Math.min(L.cur.asked, L.cur.waits.length)]); };
@@ -221,7 +221,7 @@ await Promise.all([
     for (const [at, ids, least, most, says] of [
       ['#lesson-2-change', 'b', 100, 100, 'skips it'], ['#lesson-10-change', 'a', 100, 100, 'skips it'], ['#lesson-3-change', 'cache', 40, 90, 'real code catches the error'],
       ['#lesson-6-change', 'q', 0, 0, 'can’t hand over the job'], ['#lesson-6-change', 'wk', 100, 100, 'waits in the queue'], ['#lesson-6-recap', 'mail', 100, 100, 'waits in the queue'],
-      ['#lesson-7', 'rev', 100, 100, 'without reviews'], ['#lesson-7-change', 'rev', 100, 100, 'without reviews'], ['#lesson-7-write', 'rev', 100, 100, 'without reviews'], ['#lesson-7-recap', 'rev', 100, 100, 'without reviews'],
+      ['#lesson-7-change', 'rev', 100, 100, 'without reviews'], ['#lesson-7-write', 'rev', 100, 100, 'without reviews'], ['#lesson-7-recap', 'rev', 100, 100, 'without reviews'],
       ['#lesson-12-change', 'cnt', 0, 0, 'requests sent to it fail'], ['#web/lb', 'b1', 100, 100, 'took it out of the pool'], ['#web/lb', 'b1 b2 b3', 0, 0, 'took it out of the pool'], ['#web/lb', 'b1 b2 b3 hc', 0, 0, 'nobody checks'], ['#web/lb', 'b1 b2 b3 hc +b1', 0, 0, 'nobody is sent here'], ['#web/lb', 'b1 b2 b3 hc +b1 +hc', 20, 90, 'busy'],
       ['#streaming', 'cdn', 5, 60, 'bypasses'], ['#streaming', 'cdn org gw', 0, 0, 'fail']]) {
       if (await pg.evaluate(() => location.hash) !== at) await go(at);

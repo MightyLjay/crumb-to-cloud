@@ -2,19 +2,21 @@
 
 **[Try it in your browser](https://mightyljay.github.io/system-architecture-lab/)**, on a computer or a phone. No sign-in.
 
-![Lesson 3: a letter waits at the cache, drawn as a fridge, while the matching line of Python is highlighted](docs/screenshots/lesson-code.png)
+![Lesson 1: a crowd sends more letters than the server, drawn as a cook, can answer. At the top, four of ten faces are sad](docs/screenshots/story-desktop.png)
 
-Learn system architecture by playing with a 3D model instead of watching videos. Every component is drawn as an everyday object that works the same way: the load balancer is a toll plaza, the cache is a fridge, the queue is a conveyor belt that fills up with parcels.
+Learn system architecture by playing with a 3D model instead of watching videos. The model fills the screen, with one short sentence and one button under it. Every component is drawn as an everyday object that works the same way: the load balancer is a toll plaza, the cache is a fridge, the queue is a conveyor belt that fills up with parcels.
 
 ## Learn
 
 Twelve lessons for beginners. The first nine grow one online shop from a single server into a system that survives a rush. Each lesson has five short parts:
 
-1. **Problem:** push the model until something breaks.
+1. **Story:** see the idea happen in the model, one sentence at a time. You press the button that breaks the shop, and the one that saves it.
 2. **Code:** follow one request through a few lines of code, one line at a time.
 3. **Change it:** edit the code and watch the model react.
 4. **Write:** type the one line that is missing. It really runs, in a sandbox, and any line that does the job is right. The model shows what your line does to the shop.
 5. **Recap:** the idea, what it costs, and the new words.
+
+![Lesson 3: a letter waits at the cache, drawn as a fridge, while the matching line of Python is highlighted](docs/screenshots/lesson-code.png)
 
 The lessons cover one server, load balancing, caching, CDNs, read replicas, queues, timeouts and sharding, and then you put the whole shop together. Three more go further: logins and sessions, database indexes, and rate limiting.
 
@@ -38,11 +40,8 @@ Bigger systems: a web app, a sharded backend, Netflix-style streaming, WhatsApp-
 
 - Tap a component to see what it works like and what it does. The rest of the model fades back while you read.
 - Look inside a component: tap it and press “Look inside”, or double-click it.
-- Run an experiment that breaks something, and watch latency, errors and queues react over time.
-- Look up the hard words: every screen lists the ones it uses, each in one plain sentence.
-- Open Controls to spike the traffic, run a daily cycle or turn on autoscaling.
-
-The screen stays quiet until something happens: a number appears next to a component only when it gets busy or breaks.
+- Run an experiment that breaks something. Ten faces show how many visitors still get an answer.
+- Press “Details” for everything else: the numbers over time, how it works, the hard words in plain sentences, and controls for a traffic spike, a daily cycle and autoscaling.
 
 ### The slowest visitors
 

@@ -9,7 +9,8 @@ const seeds = (process.env.SEEDS || '1,2,8,9').split(',').map(Number), secs = +p
 
 // What can be pressed right now? Marks one of them.
 const choose = k => {
-  const shown = e => { const b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || e.disabled || getComputedStyle(e).visibility === 'hidden') return false; if (e.closest('#panel')) return true; const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!h && (h === e || e.contains(h)); };
+  const dialog = document.querySelector('dialog[open]');
+  const shown = e => { const b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || e.disabled || getComputedStyle(e).visibility === 'hidden' || dialog && !dialog.contains(e)) return false; if (e.closest('#panel')) return true; const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!h && (h === e || e.contains(h)); };
   const all = [...document.querySelectorAll('button, summary, select, input[type=range], input[type=text], textarea')].filter(shown); document.querySelectorAll('[data-rnd]').forEach(x => x.removeAttribute('data-rnd')); if (!all.length) return null;
   const e = all[k % all.length]; e.setAttribute('data-rnd', ''); return { tag: e.tagName, name: e.id || (e.getAttribute('aria-label') || e.innerText || '').slice(0, 30).replace(/\n/g, ' ') };
 };
@@ -26,7 +27,7 @@ const wrong = () => {
 async function run(seed) {
   const phone = seed % 2 === 0, name = 'random' + seed, url = inside(name), at = START[seed % START.length]; let r = seed * 7919, presses = 0;
   const rnd = n => { r = (r * 1103515245 + 12345) & 0x7fffffff; return Math.floor(r / 65536) % n; };
-  const { ctx, pg } = await open(phone ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } }, at, name, null, url);
+  const { ctx, pg } = await open({ simple: seed % 3 !== 1, ...(phone ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } }) }, at, name, null, url);
   const last = [], seen = new Set(), end = Date.now() + secs * 1000, ready = () => pg.evaluate(() => !!window.lab).catch(() => false);
   pg.on('pageerror', e => need(false, `[${name}] an error after ${last.slice(-6).join(' > ')}: ${e.message}`));
   while (Date.now() < end) {
@@ -44,7 +45,7 @@ async function run(seed) {
     await pg.waitForTimeout([0, 60, 400][rnd(3)]);
     for (const x of await pg.evaluate(wrong)) if (!seen.has(x)) { seen.add(x); need(false, `[${name}] ${x}, after ${last.slice(-6).join(' > ')}`); }
   }
-  need(presses > secs / 2, `[${name}] only ${presses} presses in ${secs} s`); await ctx.close(); step(`seed ${seed}, from ${at}${phone ? ' on a phone' : ''}: ${presses} presses`);
+  need(presses > secs / 2, `[${name}] only ${presses} presses in ${secs} s`); await ctx.close(); step(`seed ${seed}, from ${at}${phone ? ' on a phone' : ''}${seed % 3 !== 1 ? ', in the simple view' : ''}: ${presses} presses`);
 }
 
 await Promise.all([0, 1].map(async i => { for (const s of seeds.filter((_, k) => k % 2 === i)) await run(s); }));

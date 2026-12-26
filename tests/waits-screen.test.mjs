@@ -31,7 +31,7 @@ async function example() {
 }
 
 async function modes() {
-  const { ctx, pg } = await open(DESK, '#lesson-6', 'modes'), title = () => pg.innerText('#pbody h2'), isOpen = async () => /How long do visitors wait/.test(await title());
+  const { ctx, pg } = await open(DESK, '#lesson-6-change', 'modes'), title = () => pg.innerText('#pbody h2'), isOpen = async () => /How long do visitors wait/.test(await title());
   const before = await pg.innerText('#pbody');
   await pg.click('#h-w'); need(await isOpen(), '[modes] the box doesn’t open the explanation'); need(await pg.evaluate(() => document.activeElement.dataset.w === 'close'), '[modes] the focus isn’t on Back');
   const v = await pg.evaluate(() => [50, 95, 99].map(p => [document.getElementById('h-' + p).textContent, document.getElementById('w-' + p).textContent])); need(v.every(([a, b]) => a === b), '[modes] two different numbers: ' + JSON.stringify(v));
@@ -40,9 +40,9 @@ async function modes() {
   await pg.keyboard.press('Enter'); need(await pg.innerText('#pbody') === before, '[modes] Back leads somewhere else'); need(await pg.evaluate(() => document.activeElement.id === 'h-w'), '[modes] the focus is lost');
   // A part, another lesson or another mode replaces the explanation.
   await pg.click('#h-w'); await pg.locator('.nl', { hasText: 'Database' }).click(); need(/Database/.test(await title()), '[modes] a part doesn’t open'); await pg.click('[data-act="ov"]'); need(await pg.innerText('#pbody') === before, '[modes] the lesson doesn’t come back');
-  await pg.click('#h-w'); await pg.selectOption('#ls', '2'); await pg.waitForTimeout(500); need(!await isOpen(), '[modes] it stays open in the next lesson'); need(await pg.locator('#h-w').isHidden(), '[modes] waiting times in a lesson about something else');
+  await pg.click('#h-w'); await pg.selectOption('#ls', '2'); await pg.click('[data-p="change"]'); await pg.waitForTimeout(500); need(!await isOpen(), '[modes] it stays open in the next lesson'); need(await pg.locator('#h-w').isHidden(), '[modes] waiting times in a lesson about something else');
   await pg.click('[data-m="build"]'); await pg.waitForTimeout(500); await pg.click('#h-w'); need(await isOpen(), '[modes] not in the builder'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(500); need(/average lies/.test(await title()) && /#tail$/.test(pg.url()), '[modes] the example doesn’t open');
-  await pg.goBack(); await pg.waitForTimeout(500); need(await pg.locator('#bs').isVisible(), '[modes] back doesn’t lead to the builder');
+  await pg.goBack(); await pg.waitForTimeout(500); need(await pg.innerText('#here') === 'Build', '[modes] back doesn’t lead to the builder');
   // During a test in the builder, and with nobody answered.
   await pg.selectOption('#bs', '4'); await pg.waitForTimeout(600); await pg.click('[data-b="test"]'); await pg.click('#h-w'); await pg.waitForTimeout(300); need(await isOpen(), '[modes] not during a test'); await pg.waitForFunction(() => true); await pg.click('[data-w="close"]'); need(await pg.locator('.goals').count() === 1, '[modes] the test is gone');
   await pg.selectOption('#bs', '1'); await pg.waitForTimeout(1500); await pg.click('#h-w'); await pg.waitForTimeout(400); need((await pg.innerText('#h-99')) === '–' && (await pg.innerText('#w-avg')) === '–' && !(await bars(pg)).length, '[modes] waiting times without an answer');
@@ -63,11 +63,11 @@ async function there() {
     await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(400); need(await pg.innerText('#crumbs') === '← Lesson 6', '[there] no way back to the lesson'); need(await pg.evaluate(() => document.activeElement.tagName === 'H2'), '[there] the focus isn’t on the title');
     await back(); await pg.waitForTimeout(500); need(JSON.stringify(await state()) === JSON.stringify(was), `[there] the lesson was ${was}, and now ${await state()}`);
   }
-  await pg.click('[data-st="0"]'); await pg.click('.task [data-do], [data-do]').catch(() => {}); await pg.click('#h-w'); await pg.click('#pbody summary'); await pg.waitForTimeout(3000);
+  await pg.evaluate(() => { location.hash = '#lesson-4-change'; }); await pg.waitForTimeout(500); await pg.click('.task [data-do]').catch(() => {}); await pg.click('#h-w'); await pg.click('#pbody summary'); await pg.waitForTimeout(3000);
   need(await pg.evaluate(() => document.activeElement.tagName === 'SUMMARY' && document.querySelector('#pbody details').open), '[there] the panel changed by itself'); await pg.click('[data-w="close"]'); need((await state())[1] > 0, '[there] the task didn’t finish behind the panel');
   await pg.selectOption('#ls', '4'); await pg.waitForTimeout(300); await pg.click('[data-m="explore"]'); await pg.waitForTimeout(400); need(!await pg.innerText('#crumbs'), '[there] a way back that nobody needs');
   // The same from your own system.
-  await pg.click('[data-m="build"]'); await pg.click('[data-add="app"]'); const parts = await pg.locator('.nl').count(); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(400); await pg.click('#crumbs button'); await pg.waitForTimeout(400); need(await pg.locator('.nl').count() === parts && await pg.locator('#bs').isVisible(), '[there] your system isn’t back');
+  await pg.click('[data-m="build"]'); await pg.click('[data-add="app"]'); const parts = await pg.locator('.nl').count(); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(400); await pg.click('#crumbs button'); await pg.waitForTimeout(400); need(await pg.locator('.nl').count() === parts && await pg.innerText('#here') === 'Build', '[there] your system isn’t back');
   // And from one of the big systems, from the inside of a part, and when a lesson sent you there.
   for (const at of ['web', 'web/cache']) { await pg.evaluate(h => { location.hash = '#' + h; }, at); await pg.waitForTimeout(900); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(600); need(/average lies/.test(await title()) && /#tail$/.test(pg.url()), `[there] the example doesn’t open from ${at}`); need(!await pg.innerText('#crumbs'), `[there] a way back to a lesson nobody came from (${at})`); }
   await pg.goto(pg.url().replace(/#.*/, '#lesson-1-recap')); await pg.reload(); await pg.waitForTimeout(700); await pg.evaluate(() => { document.querySelector('[data-full]').closest('details').open = true; }); await pg.click('[data-full]'); await pg.waitForTimeout(600); await pg.click('#h-w'); await pg.click('[data-w="tail"]'); await pg.waitForTimeout(600); need(/average lies/.test(await title()) && await pg.innerText('#crumbs') === '← Lesson 1', '[there] the way back to the lesson got lost on the way');
@@ -93,7 +93,7 @@ async function calm() { const { ctx, pg } = await open({ ...DESK, reducedMotion:
 
 const go = f => f().catch(e => errors.push(e.message.split('\n').slice(0, 3).join(' ')));
 // Three at a time.
-const jobs = [example, modes, there, sums, calm, () => small('phone', PHONE, '#web'), () => small('360-dark', { ...PHONE, viewport: { width: 360, height: 640 }, colorScheme: 'dark' }, '#lesson-6'), () => small('build', PHONE, '#build-5')];
+const jobs = [example, modes, there, sums, calm, () => small('phone', PHONE, '#web'), () => small('360-dark', { ...PHONE, viewport: { width: 360, height: 640 }, colorScheme: 'dark' }, '#lesson-6-change'), () => small('build', PHONE, '#build-5')];
 const hand = async () => { while (jobs.length) await go(jobs.shift()); };
 await Promise.all([hand(), hand(), hand()]);
 step('phones');
