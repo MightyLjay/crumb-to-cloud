@@ -9,6 +9,8 @@ const url = inside('story' + (process.env.ONLY || '')), file = fileURLToPath(url
 writeFileSync(file, readFileSync(file, 'utf8').replace('window.lab={', 'window.lab={data:{STORIES,EXPS,SHORT,GOALS,PLACES,TILES,LESSONS,CHALLENGES,SC,IN},get fly(){return fly},'));
 const VIEWS = {
   phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, small: { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }, side: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+  // What is left of an iPhone 15 and an iPhone SE between the bars of the browser.
+  bars: { viewport: { width: 393, height: 659 }, hasTouch: true, isMobile: true }, mini: { viewport: { width: 375, height: 553 }, hasTouch: true, isMobile: true },
   desk: { viewport: { width: 1440, height: 900 } }, laptop: { viewport: { width: 1180, height: 700 } }, tablet: { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true },
 };
 
@@ -48,17 +50,19 @@ const LOOK = least => {
   if (!t) o.push('no sentence'); else { const c = document.createRange(); c.selectNodeContents(t); const b = c.getBoundingClientRect(); if (b.top < r.top - 3 || b.bottom > r.bottom + 3 || b.right > r.right + 1) o.push(`“${t.innerText}” doesn’t fit`); if (/\*\*|undefined|NaN|`/.test(t.innerText)) o.push(`“${t.innerText}”`); if (t.innerText.split(/\s+/).length > 18) o.push(`“${t.innerText}” is too long`); }
   for (const b of document.querySelectorAll('#pbody .nv button')) { const c = b.getBoundingClientRect(); if (c.left < -1 || c.right > W + 1 || c.bottom > H + 1 || b.scrollWidth > b.clientWidth + 1) o.push(`the button “${b.innerText}” sticks out`); if (c.height < 44) o.push(`the button “${b.innerText}” is only ${Math.round(c.height)} px high`); }
   const { cur, cam, THREE } = window.lab, s = q('#stage').getBoundingClientRect(), tops = ['menu', 'more', 'meter'].map(i => document.getElementById(i).getBoundingClientRect()).filter(b => b.width);
-  for (const n of cur.nodes) { const at = y => { const v = new THREE.Vector3(n.d.x, y, n.d.z).project(cam); return [s.left + (v.x + 1) / 2 * s.width, s.top + (1 - v.y) / 2 * s.height]; }, [x, y0] = at(n.v.top), [, y1] = at(0); if (x < 8 || x > W - 8 || y0 < 0 || y1 > s.bottom + 2) o.push(`${n.name} is out of the picture`); else if (tops.some(b => x > b.left && x < b.right && (y0 + y1) / 2 > b.top && (y0 + y1) / 2 < b.bottom)) o.push(`${n.name} is behind a button`); }
+  for (const n of cur.nodes) { const at = y => { const v = new THREE.Vector3(n.d.x, y, n.d.z).project(cam); return [s.left + (v.x + 1) / 2 * s.width, s.top + (1 - v.y) / 2 * s.height]; }, [x, y0] = at(n.v.top), [, y1] = at(0); if (x < 8 || x > W - 8 || y0 < 0 || y1 > s.bottom + 2) o.push(`${n.name} is out of the picture`); else if (tops.some(b => x > b.left && x < b.right && [.15, .5, .85].some(k => y0 + (y1 - y0) * k > b.top && y0 + (y1 - y0) * k < b.bottom))) o.push(`${n.name} is behind a button`); }
   return o;
 };
-const LEAST = { phone: .8, small: .74, side: .79, desk: .84, laptop: .8, tablet: .83 };
+// The camera has arrived.
+const still = pg => pg.evaluate(() => new Promise(done => { let was = '', n = 0; const end = performance.now() + 4000, f = () => { const now = window.lab.cam.position.toArray().join(); n = now === was ? n + 1 : 0; was = now; n > 6 || performance.now() > end ? done() : requestAnimationFrame(f); }; f(); }));
+const LEAST = { phone: .82, bars: .8, mini: .78, small: .79, side: .79, desk: .84, laptop: .8, tablet: .83 };
 
 let beats = 0, said = 0;
 // Plays a whole story, and looks at every picture. deep: checks what the model does instead, then goes all the way back, and reloads. It presses faster than a person can, so not with the mouse: the page takes that for a double click.
 async function tell(pg, name, n, deep) {
   await pg.selectOption('#ls', String(n - 1)); const hit = sel => deep ? pg.evaluate(sel => { const e = document.querySelector(sel); if (!e || e.disabled) throw new Error('no ' + sel); e.click(); }, sel) : pg.click(sel), total = await pg.evaluate(n => window.lab.data.STORIES[n - 1].length, n), kept = [], seen = async (key) => {
     beats++; await pg.waitForTimeout(deep ? 60 : 500);
-    if (!deep) { const tag = `${name} ${key}`; await labelsOk(pg, tag); for (const m of await pg.evaluate(LOOK, LEAST[name])) no(tag, m); return; }
+    if (!deep) { await still(pg); const tag = `${name} ${key}`; await labelsOk(pg, tag); for (const m of await pg.evaluate(LOOK, LEAST[name])) no(tag, m); return; }
     const want = WANT[key]; if (!want) return; said++; await pass(pg, 14); await pg.waitForTimeout(150); const r = await pg.evaluate(`(${FACTS}return [!!(${want}),'answered '+ok.toFixed(2)+', wait '+Math.round(avg)+' ms, full: '+s.nodes.filter(n=>n.util>1).map(n=>n.id)]})(window.lab.cur)`);
     if (!r[0]) no(`story ${key}`, `“${await pg.innerText('#pbody h2')}” But: ${r[1]}`);
   };
@@ -143,12 +147,12 @@ async function ways() {
   step('arrow keys, tapping the green part, reduced motion, and the words on the letter');
 }
 
-// ONLY=deep,looks,rest,explore picks parts of it.
+// ONLY=deep,looks,rest,explore,phones picks parts of it.
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 // Three at a time: every page draws a model.
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
-await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
-await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side')]))]);
+await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
+await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
 step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
 await finish();

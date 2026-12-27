@@ -28,8 +28,8 @@ const LOOP={title:'one worker that never stands still',
  flow:['The loop runs your code until it has to wait for something.','It notes down who is waiting, and takes the next request.','When an answer comes in, it carries on where that visitor left off.'],
  slow:'Reviews take 4 seconds, but nobody is turned away. About 400 visitors wait, and the loop keeps taking new ones. This is what Node.js is good at.',
  heavy:['The only worker is busy calculating, so everybody waits until it’s done. Real projects move such work to a queue (lesson 6) or to a “worker thread”.',s=>hog(s.N.run,.04,'calculating')],
- crash:['In Node.js, an error that nobody catches stops the whole program, and there’s only one. Everybody is cut off until it starts again, here after 5 seconds. So real shops run several copies.',s=>{s.N.run.down=true}],
- own:['Start four copies','One per processor core, which is what tools like PM2 do. Now 1,500 requests a second fit, and one crash takes out only a quarter.',s=>{s.N.run.n=4;setTraffic(1500)}]};
+ crash:['The program stops, and there’s only one, so nobody gets an answer. In Node.js, one error that nobody catches is enough for that. It starts again, here after 5 seconds. So real shops run several copies.',s=>{s.N.run.down=true}],
+ own:['Start four copies','Four copies share the work, so a crash takes out only a quarter. That’s one per processor core, which is what tools like PM2 do. Now 1,500 requests a second fit.',s=>{s.N.run.n=4;setTraffic(1500)}]};
 const TASKFLOW=['Every request becomes a small task.','A thread runs it until it has to wait, then puts it aside.','When the answer is in, any free thread picks the task up again.'];
 const fourSeats=s=>{s.N.run.seats=4};
 const RUN={

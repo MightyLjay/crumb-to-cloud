@@ -280,6 +280,7 @@ body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build 
 .ic{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .btn.rd{flex:none;width:48px;padding:0;display:grid;place-items:center;border-radius:50%}
 .nl s{display:none}
+#meter.soon{visibility:hidden}
 #meter[hidden],#meter [hidden],body:not(.calm) #meter{display:none!important}
 
 body.calm{grid-template-rows:minmax(0,1fr)}
@@ -337,11 +338,19 @@ body.calm .tray .cn{flex-wrap:nowrap;margin:0}
 body.calm .nv .note{margin:0!important;min-height:0;font-size:16px!important}
 body.calm #log{bottom:10px;left:50%;width:max-content;max-width:calc(100% - 20px);transform:translateX(-50%);justify-items:center}body.calm:not(.build) #log{display:none}
 
-@media(max-width:600px){#meter{left:auto;right:10px;padding:0 9px}#faces{gap:1px}#faces svg{width:18px;height:18px}#clock i{width:86px}
+@media(max-width:600px){body.calm #panel #pbody>:nth-last-child(2){margin-bottom:0}#meter{left:auto;right:10px;padding:0 9px}#faces{gap:1px}#faces svg{width:18px;height:18px}#clock i{width:86px}
 body.calm #menu{padding:0 13px 0 11px;gap:7px;font-size:15px}#here{max-width:32vw}
 body.calm:not(.learn) #meter{top:62px;right:10px}body.calm:not(.learn) #here{max-width:48vw}
 body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{padding-bottom:8px}}
 @media(max-width:374px){#faces svg{width:16px;height:16px}body.calm.build .nv .go .ic{display:none}body.calm .nv .btn:not(.rd,.pk){padding:0 10px}}
+/* A phone held upright, with the bars of its browser taking room: a tighter card, so the model keeps its share. */
+@media(max-width:600px) and (min-height:481px) and (max-height:770px){
+ body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0}
+ .seg{margin-bottom:6px!important}body.calm #panel .ln{min-height:2.5em;font-size:18px;line-height:1.25}body.calm #panel .ln.key{padding:2px 10px;font-size:16px;line-height:1.2}
+ body.calm .nv{margin-top:6px!important}body.calm .btn{min-height:46px}.btn.rd{width:46px}}
+@media(max-width:600px) and (min-height:481px) and (max-height:600px){
+ body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+ .seg{margin-bottom:4px!important}.seg i{height:4px}body.calm #panel .ln{font-size:17px}body.calm .nv{margin-top:4px!important}body.calm .btn{min-height:44px}.btn.rd{width:44px}}
 /* With more room the card floats under the model, and the words get bigger. */
 @media(min-width:700px) and (min-height:481px){
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{justify-self:center;width:min(720px,calc(100% - 32px));margin:0 0 20px;padding:18px 22px 20px;border-radius:24px;box-shadow:0 6px 30px #0b3a5829}
@@ -3590,8 +3599,8 @@ const LOOP={title:'one worker that never stands still',
  flow:['The loop runs your code until it has to wait for something.','It notes down who is waiting, and takes the next request.','When an answer comes in, it carries on where that visitor left off.'],
  slow:'Reviews take 4 seconds, but nobody is turned away. About 400 visitors wait, and the loop keeps taking new ones. This is what Node.js is good at.',
  heavy:['The only worker is busy calculating, so everybody waits until it’s done. Real projects move such work to a queue (lesson 6) or to a “worker thread”.',s=>hog(s.N.run,.04,'calculating')],
- crash:['In Node.js, an error that nobody catches stops the whole program, and there’s only one. Everybody is cut off until it starts again, here after 5 seconds. So real shops run several copies.',s=>{s.N.run.down=true}],
- own:['Start four copies','One per processor core, which is what tools like PM2 do. Now 1,500 requests a second fit, and one crash takes out only a quarter.',s=>{s.N.run.n=4;setTraffic(1500)}]};
+ crash:['The program stops, and there’s only one, so nobody gets an answer. In Node.js, one error that nobody catches is enough for that. It starts again, here after 5 seconds. So real shops run several copies.',s=>{s.N.run.down=true}],
+ own:['Start four copies','Four copies share the work, so a crash takes out only a quarter. That’s one per processor core, which is what tools like PM2 do. Now 1,500 requests a second fit.',s=>{s.N.run.n=4;setTraffic(1500)}]};
 const TASKFLOW=['Every request becomes a small task.','A thread runs it until it has to wait, then puts it aside.','When the answer is in, any free thread picks the task up again.'];
 const fourSeats=s=>{s.N.run.seats=4};
 const RUN={
@@ -4236,7 +4245,7 @@ let tw=null,moved=false;ctl.addEventListener('start',()=>{moved=true});
 const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 // In a tall stage the flow runs from top to bottom. The builder does that on every small screen: its labels need the sides.
 // Some parts of a lesson hide the traffic bar. The model must not turn because of that, so a lesson always counts it as there.
-const tall=(w,h)=>w/(ls&&!calm()?Math.max(1,$('left').clientHeight-57):h)<.85||!!bd&&innerWidth<600;
+const tall=(w,h)=>w/(ls&&!calm()?Math.max(1,$('left').clientHeight-57):h)<(calm()&&innerWidth<600?1.05:.85)||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
  statBox();
@@ -4256,7 +4265,15 @@ function fitView(){
   }
   return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit,dist};
  };
- if(easy)return solve(H<360?74:port?64:88);
+ if(easy){
+  updMeter();
+  // On a phone the faces hang lower. If a part ends up behind them, everything moves down.
+  const v=solve(H<360?74:port?64:88),over=port&&covers();if(!over)return v;
+  fc.position.copy(v.pos);fc.lookAt(v.tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
+  const behind=cur.nodes.some(n=>{const p=[];for(const y of [0,n.v?n.v.top:2.5])for(const d of [-1.2,1.2]){fv.set(n.d.x,y,n.d.z+d).project(fc);p.push([(fv.x+1)/2*W,(1-fv.y)/2*H])}
+   const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return over.some(([x,y,w,h])=>Math.max(...xs)>x&&Math.min(...xs)<x+w&&Math.max(...ys)>y&&Math.min(...ys)<y+h)});
+  return behind?solve(Math.max(...over.map(([,y,,h])=>y+h))+8):v;
+ }
  let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
  return v;
 }
@@ -5232,8 +5249,8 @@ $('meter').innerHTML=`<div id="faces">${FACE.repeat(10)}</div><div id="clock">${
 // How long it takes to place an order: the server, the database, and the email, unless that waits in a queue.
 const buyTime=({cdn,lb,app,db,q,mail})=>{const own=n=>n?n.E-n.DE:0;return own(cdn)+own(lb)+own(app)+db.E+(q?own(q):mail.E)};
 function updMeter(){
- const m=$('meter'),s=cur,few=calm()&&!!s.def.waits&&!ls&&!bd,w=few&&waitsOf(s),off=!calm()||walking()||showing()&&!!beat().only||few&&!w;m.hidden=off;if(off)return;
- const buys=showing()&&!!beat().clock,lat=(few||ls&&LESSONS[ls.i].stat==='lat'||buys)&&s.err<.02,ms=few?w.p99:buys?buyTime(s.N):s.avg,good=s.err<.005?10:s.err>.995?0:clamp(Math.round((1-s.err)*10),1,9),say=lat?few?`One in 100 people waits ${fms(ms)} or longer`:buys?`Buying a mug takes ${fms(ms)}`:`People wait ${fms(ms)}`:`${good} of 10 people get an answer`;
+ const m=$('meter'),s=cur,few=calm()&&!!s.def.waits&&!ls&&!bd,w=few&&waitsOf(s),off=!calm()||walking()||showing()&&!!beat().only;m.hidden=off;if(off)return;m.classList.toggle('soon',few&&!w); // keeps its place until there is something to show
+ const buys=showing()&&!!beat().clock,lat=(few||ls&&LESSONS[ls.i].stat==='lat'||buys)&&s.err<.02,ms=few?w?w.p99:0:buys?buyTime(s.N):s.avg,good=s.err<.005?10:s.err>.995?0:clamp(Math.round((1-s.err)*10),1,9),say=lat?few?`One in 100 people waits ${fms(ms)} or longer`:buys?`Buying a mug takes ${fms(ms)}`:`People wait ${fms(ms)}`:`${good} of 10 people get an answer`;
  $('faces').hidden=lat;$('clock').hidden=!lat;if(m.getAttribute('aria-label')!==say)m.setAttribute('aria-label',say);
  if(lat){const b=m.querySelector('b');const t=m.querySelector('small');t.hidden=!few&&!buys;t.textContent=buys?'Buying':'1 in 100 waits';b.style.width=clamp(ms/(few?20:6),5,100)+'%';b.className=ms>(few?1000:450)?'hot':ms>(few?300:130)?'warm':'';m.querySelector('output').textContent=(ms/1000).toFixed(2)+' s'}
  else [...$('faces').children].forEach((f,i)=>f.classList.toggle('no',i>=good));

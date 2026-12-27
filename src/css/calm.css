@@ -7,6 +7,7 @@
 .ic{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .btn.rd{flex:none;width:48px;padding:0;display:grid;place-items:center;border-radius:50%}
 .nl s{display:none}
+#meter.soon{visibility:hidden}
 #meter[hidden],#meter [hidden],body:not(.calm) #meter{display:none!important}
 
 body.calm{grid-template-rows:minmax(0,1fr)}
@@ -64,11 +65,19 @@ body.calm .tray .cn{flex-wrap:nowrap;margin:0}
 body.calm .nv .note{margin:0!important;min-height:0;font-size:16px!important}
 body.calm #log{bottom:10px;left:50%;width:max-content;max-width:calc(100% - 20px);transform:translateX(-50%);justify-items:center}body.calm:not(.build) #log{display:none}
 
-@media(max-width:600px){#meter{left:auto;right:10px;padding:0 9px}#faces{gap:1px}#faces svg{width:18px;height:18px}#clock i{width:86px}
+@media(max-width:600px){body.calm #panel #pbody>:nth-last-child(2){margin-bottom:0}#meter{left:auto;right:10px;padding:0 9px}#faces{gap:1px}#faces svg{width:18px;height:18px}#clock i{width:86px}
 body.calm #menu{padding:0 13px 0 11px;gap:7px;font-size:15px}#here{max-width:32vw}
 body.calm:not(.learn) #meter{top:62px;right:10px}body.calm:not(.learn) #here{max-width:48vw}
 body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{padding-bottom:8px}}
 @media(max-width:374px){#faces svg{width:16px;height:16px}body.calm.build .nv .go .ic{display:none}body.calm .nv .btn:not(.rd,.pk){padding:0 10px}}
+/* A phone held upright, with the bars of its browser taking room: a tighter card, so the model keeps its share. */
+@media(max-width:600px) and (min-height:481px) and (max-height:770px){
+ body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0}
+ .seg{margin-bottom:6px!important}body.calm #panel .ln{min-height:2.5em;font-size:18px;line-height:1.25}body.calm #panel .ln.key{padding:2px 10px;font-size:16px;line-height:1.2}
+ body.calm .nv{margin-top:6px!important}body.calm .btn{min-height:46px}.btn.rd{width:46px}}
+@media(max-width:600px) and (min-height:481px) and (max-height:600px){
+ body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+ .seg{margin-bottom:4px!important}.seg i{height:4px}body.calm #panel .ln{font-size:17px}body.calm .nv{margin-top:4px!important}body.calm .btn{min-height:44px}.btn.rd{width:44px}}
 /* With more room the card floats under the model, and the words get bigger. */
 @media(min-width:700px) and (min-height:481px){
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{justify-self:center;width:min(720px,calc(100% - 32px));margin:0 0 20px;padding:18px 22px 20px;border-radius:24px;box-shadow:0 6px 30px #0b3a5829}

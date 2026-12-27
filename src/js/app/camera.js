@@ -3,7 +3,7 @@ let tw=null,moved=false;ctl.addEventListener('start',()=>{moved=true});
 const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 // In a tall stage the flow runs from top to bottom. The builder does that on every small screen: its labels need the sides.
 // Some parts of a lesson hide the traffic bar. The model must not turn because of that, so a lesson always counts it as there.
-const tall=(w,h)=>w/(ls&&!calm()?Math.max(1,$('left').clientHeight-57):h)<.85||!!bd&&innerWidth<600;
+const tall=(w,h)=>w/(ls&&!calm()?Math.max(1,$('left').clientHeight-57):h)<(calm()&&innerWidth<600?1.05:.85)||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
  statBox();
@@ -23,7 +23,15 @@ function fitView(){
   }
   return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit,dist};
  };
- if(easy)return solve(H<360?74:port?64:88);
+ if(easy){
+  updMeter();
+  // On a phone the faces hang lower. If a part ends up behind them, everything moves down.
+  const v=solve(H<360?74:port?64:88),over=port&&covers();if(!over)return v;
+  fc.position.copy(v.pos);fc.lookAt(v.tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
+  const behind=cur.nodes.some(n=>{const p=[];for(const y of [0,n.v?n.v.top:2.5])for(const d of [-1.2,1.2]){fv.set(n.d.x,y,n.d.z+d).project(fc);p.push([(fv.x+1)/2*W,(1-fv.y)/2*H])}
+   const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return over.some(([x,y,w,h])=>Math.max(...xs)>x&&Math.min(...xs)<x+w&&Math.max(...ys)>y&&Math.min(...ys)<y+h)});
+  return behind?solve(Math.max(...over.map(([,y,,h])=>y+h))+8):v;
+ }
  let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
  return v;
 }
