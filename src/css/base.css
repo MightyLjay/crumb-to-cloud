@@ -2,7 +2,7 @@
 /* Bright for everyone. The button on the model switches to dark, whatever the computer is set to. */
 :root[data-theme=dark]{color-scheme:dark;--bg:#1b3260;--ink:#edf4ff;--mute:#b3c4e2;--line:#33508a;--panel:#142548;--soft:#22396b;--todo:#3a4a86;--done:#1c5554;--go:#63e6b5;--bad:#ff8f94;--code:#0d1a33;--type:#081226;--lift:0 2px 8px #0005}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;touch-action:manipulation} /* two fast taps on “Next” are two taps, not a zoom */
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
 button,select,input,output{font:inherit;color:inherit}
 button{cursor:pointer}
