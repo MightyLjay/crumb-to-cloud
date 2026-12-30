@@ -83,6 +83,17 @@ async function keyboard() {
   await ctx.close(); step(`keyboard: ${count} stops, each with an outline and a name`);
 }
 
+// On a phone, with Details open: the whole name of where you are is on the menu button, in one row with the way to the simple view. A way back or a language needs one more row, never two.
+async function heads(w) {
+  const { ctx, pg } = await open({ viewport: { width: w, height: 700 }, hasTouch: true, isMobile: true }, '#web', 'header'), parts = ['', '-code', '-change', '-write', '-recap']; let n = 0;
+  for (const h of [...Array.from({ length: 12 }, (_, i) => `lesson-${i + 1}${parts[i === 8 ? 2 : i % 4 + 1]}`), 'build', 'build-5', 'web', 'tail', 'server', 'scale', 'streaming', 'chat', 'rides', 'k8s', 'web/cache', 'k8s/ord']) {
+    await pg.evaluate(h => { location.hash = '#' + h; }, h); await pg.waitForTimeout(350); n++;
+    const [high, cut, name, more, same] = await pg.evaluate(() => { const e = document.getElementById('here'), m = document.getElementById('more'), a = document.getElementById('menu').getBoundingClientRect(), b = m.getBoundingClientRect(); return [document.getElementById('top').offsetHeight, e.scrollWidth - e.clientWidth, e.innerText, m.textContent, Math.abs(a.top - b.top) < 3]; });
+    if (cut > 0) errors.push(`[header ${w}] ${h}: “${name}” is cut off by ${cut} px`); if (!same || high > 115) errors.push(`[header ${w}] ${h}: ${high} px high, ${same ? 'too many rows' : 'the two buttons aren’t in one row'}`); if (more !== 'Simple view') errors.push(`[header ${w}] ${h}: a screen reader hears “${more}”`);
+  }
+  await ctx.close(); step(`${w}: the header in ${n} places`);
+}
+
 // With reduced motion, the model starts paused, nothing slides or spins, and everything still works.
 async function calm() {
   const { ctx, pg } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '#build-1', 'reduced motion');
@@ -166,6 +177,6 @@ async function contrast(scheme) {
 }
 
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f();
-await Promise.all([go('small', async () => { await screens(SIZES[0]); await screens(SIZES[4]); await typing(360, 640); await typing(390, 664); }), go('wide', async () => { await screens(SIZES[2], true); await screens(SIZES[5], true); await keyboard(); await calm(); await offline(); await typing(740, 360); await typing(1280, 600); }), go('desk', async () => { await screens(SIZES[3]); await screens(SIZES[6]); await stays(); }), go('dark', async () => { await contrast('light'); await contrast('dark'); await screens(SIZES[3], true); await screens(SIZES[1], true); await endings(); })]);
+await Promise.all([go('heads', () => Promise.all([360, 393, 430].map(heads))), go('small', async () => { await screens(SIZES[0]); await screens(SIZES[4]); await typing(360, 640); await typing(390, 664); }), go('wide', async () => { await screens(SIZES[2], true); await screens(SIZES[5], true); await keyboard(); await calm(); await offline(); await typing(740, 360); await typing(1280, 600); }), go('desk', async () => { await screens(SIZES[3]); await screens(SIZES[6]); await stays(); }), go('dark', async () => { await contrast('light'); await contrast('dark'); await screens(SIZES[3], true); await screens(SIZES[1], true); await endings(); })]);
 errors.push(...found.values());
 await finish();

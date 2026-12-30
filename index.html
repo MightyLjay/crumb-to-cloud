@@ -40,7 +40,8 @@ body.loading :is(#hud,#dock,#pclose,#menu,#more,#top select){visibility:hidden}
 #lg{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%;text-overflow:ellipsis}
 #crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px;color:var(--mute)}
 body:is(.learn,.build) #crumbs,body:not(.srv) #lg,#crumbs:empty{display:none}
-@media(max-width:600px){#top{gap:6px 8px;padding-left:12px;padding-right:12px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* A phone: where you are and the way to the simple view in one row, a way back and the language in the next. A short “Simple” leaves room for the name. */
+@media(max-width:600px){#top{gap:6px 8px;padding-left:12px;padding-right:12px}body:not(.calm) #here{max-width:calc(100vw - 180px)}#more .wd{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#crumbs,#lg{order:1}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:899px) and (max-height:480px){#top{flex-wrap:nowrap;padding-top:4px;padding-bottom:4px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* a phone on its side */
 #crumbs button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}
 #app{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
@@ -5659,7 +5660,7 @@ $('calmer').onclick=()=>$('play').click();
 // The name of the place you are in, on the menu button.
 // The language button takes the room between these two (parts.css).
 const sides=new ResizeObserver(()=>{for(const [k,id] of [['--ml','menu'],['--mr','more']])$('top').style.setProperty(k,$(id).offsetWidth+'px')});sides.observe($('menu'));sides.observe($('more'));
-function nameHere(){const t=ls?`Lesson ${ls.i+1}`:bd?bd.i?`Challenge ${bd.i}`:'Build':stack.length?cur.parent:PLACES[scId][0];$('here').textContent=t;if(ls&&!showing()){const e=document.createElement('span');e.className='pt';e.textContent=`: ${stepsOf(LESSONS[ls.i])[ls.st][1]}`;$('here').append(e)}$('more').hidden=showing();$('more').textContent=G.full?'Simple view':'Details';$('more').setAttribute('aria-pressed',!!G.full)}
+function nameHere(){const t=ls?`Lesson ${ls.i+1}`:bd?bd.i?`Challenge ${bd.i}`:'Build':stack.length?cur.parent:PLACES[scId][0];$('here').textContent=t;if(ls&&!showing()){const e=document.createElement('span');e.className='pt';e.textContent=`: ${stepsOf(LESSONS[ls.i])[ls.st][1]}`;$('here').append(e)}$('more').hidden=showing();$('more').innerHTML=G.full?'Simple<span class="wd"> view</span>':'Details';$('more').setAttribute('aria-pressed',!!G.full)}
 /* ---------- HUD ---------- */
 $('hx').onclick=()=>{const on=$('hud').dataset.all==='0';$('hud').dataset.all=on?'1':'0';$('hx').setAttribute('aria-expanded',on);updHud();if(!moved)fit(350)};
 function drawSpark(){
