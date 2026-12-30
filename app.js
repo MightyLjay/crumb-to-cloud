@@ -172,18 +172,32 @@ const getDb = async () => {
   if (!db) { db = new SQL.Database(); db.run(SEED); }
   return db;
 };
+// ask() runs every statement. A SELECT gives columns and rows, anything else a count of changed rows.
+const ask = (d, q) => {
+  const out = [];
+  for (const st of d.iterateStatements(q)) {
+    const columns = st.getColumnNames(), rows = []; while (st.step()) rows.push(st.get());
+    const verb = (/^(?:\s|--.*|\/\*[\s\S]*?\*\/)*(\w+)/.exec(st.getSQL()) || [])[1]?.toUpperCase();
+    out.push({ columns, rows, changed: /^(INSERT|UPDATE|DELETE|REPLACE)$/.test(verb) ? d.getRowsModified() : null });
+  }
+  return out;
+};
+const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const answer = r => r.columns.length ? `<table><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.map(v => `<tr>${v.map(x => `<td>${x === null ? 'NULL' : esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>${r.rows.length ? '' : '<p>No rows match. The query is fine, but nothing in the table fits it.</p>'}`
+  : `<p>Done. ${r.changed === null ? 'The database has changed.' : some(r.changed, 'row') + ' changed.'} Use SELECT to see it.</p>`;
+const TABLES = 'Tables: breads (id, name, price, stock) and orders (id, bread_id, customer, qty)';
 const sqlFoot = document.createElement('div'); sqlFoot.className = 'foot';
-sqlFoot.innerHTML = '<button type="button">Run</button><button type="button" class="ghost">Reset database</button><p role="status">Tables: breads (id, name, price, stock) and orders (id, bread_id, customer, qty)</p>';
+sqlFoot.innerHTML = `<button type="button">Run</button><button type="button" class="ghost">Reset database</button><p role="status">${TABLES}</p>`;
 $('sql-try').append(sqlFoot);
 async function runSql() {
-  const o = $('sql-out');
+  const o = $('sql-out'), q = $('t-sql').value, say = sqlFoot.querySelector('p'); say.textContent = TABLES;
   if (!db) o.textContent = 'Starting the database…';
   try {
-    const d = await getDb(), res = d.exec($('t-sql').value);
-    if (!res.length) { o.textContent = `Done. ${d.getRowsModified()} rows changed. Use SELECT to see rows.`; return; }
-    o.innerHTML = res.map(r => `<table><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.values.map(v => `<tr>${v.map(x => `<td>${x === null ? 'NULL' : esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('<br>');
-    const r = res[0], n = r.columns.indexOf('name');
-    if (n >= 0 && r.values.length === 1 && r.values[0][n] === 'Rye') sqlFoot.querySelector('p').textContent = 'Challenge done. Only Rye is out of stock.';
+    const d = await getDb(), res = ask(d, q);
+    if (!res.length) { o.textContent = 'Nothing to run yet. Write a question such as SELECT * FROM breads;'; return; }
+    o.innerHTML = res.map(answer).join('<br>');
+    const r = res.at(-1), n = r.columns.indexOf('name'), names = rows => rows.map(v => v[n]).sort().join();
+    if (n >= 0 && r.rows.length && /\bstock\b/i.test(q) && names(r.rows) === d.exec('SELECT name FROM breads WHERE stock <= 0')[0]?.values.flat().sort().join()) say.textContent = 'Challenge done. That is every bread that is out of stock.';
   } catch (e) { o.innerHTML = `<p class="err">${esc(e.message || e)}</p>`; }
 }
 Course.sql = q => { $('t-sql').value = q; code['t-sql'] = q; save(); runSql(); };
@@ -279,7 +293,7 @@ const boot = d => {
   showLayers(); runPg(); spec(); flex(); resp(); drawDone();
   Course.ready = true; document.dispatchEvent(new Event('course-ready'));
 };
-Object.assign(Course, { esc, page, save, code, sqlEngine });
+Object.assign(Course, { esc, page, save, code, sqlEngine, ask, answer, some });
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ done: Course.done, won: Course.won, code }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
