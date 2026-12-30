@@ -11,6 +11,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Split the tests into files that run side by side: a full run went from about 40 to about 22 seconds with nothing left out.
 - Fixed: in the code editors alert() did nothing, mistakes inside async code were silent, and an error could scroll out of sight. Errors now also show next to the Run button; alert, prompt, confirm and all console lines print. Tested with each of them, and with a fixed program clearing the error.
 - Fixed: the Git game rejected -m"text", saved curly phone quotes into the message, accepted a message without quotes, and its hint repeated a useless command on the wrong branch. Tested with nine ways to type a commit and a run that starts on the wrong branch and finishes on hints alone.
+- Fixed: on phones the level menu scrolled away, with no way back on a page 65 screens long. It now stays at the top, except on very low screens such as a phone held sideways. Tested by tapping three levels from the bottom of the page and checking that no title hides under the menu.
 
 ## Ideas to decide on
 
