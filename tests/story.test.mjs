@@ -6,11 +6,12 @@ import { open, inside, labelsOk, errors, step, finish, SYSTEMS } from './helpers
 
 const no = (tag, m) => errors.push(`[${tag}] ${m}`);
 const url = inside('story' + (process.env.ONLY || '')), file = fileURLToPath(url);
-writeFileSync(file, readFileSync(file, 'utf8').replace('window.lab={', 'window.lab={data:{STORIES,EXPS,SHORT,GOALS,PLACES,TILES,LESSONS,CHALLENGES,SC,IN},get fly(){return fly},'));
+writeFileSync(file, readFileSync(file, 'utf8').replace('window.lab={', 'window.lab={data:{STORIES,EXPS,SHORT,GOALS,PLACES,TILES,LESSONS,CHALLENGES,SC,IN,KIT},get fly(){return fly},'));
 const VIEWS = {
   phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, small: { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }, side: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
   low: { viewport: { width: 734, height: 310 }, hasTouch: true, isMobile: true }, // an iPhone on its side, between the bars of Safari
   // What is left of an iPhone 15 and an iPhone SE between the bars of the browser.
+  tiny: { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true },
   bars: { viewport: { width: 393, height: 659 }, hasTouch: true, isMobile: true }, mini: { viewport: { width: 375, height: 553 }, hasTouch: true, isMobile: true },
   desk: { viewport: { width: 1440, height: 900 } }, laptop: { viewport: { width: 1180, height: 700 } }, tablet: { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true },
 };
@@ -152,6 +153,24 @@ async function slow(name) {
   await ctx.close(); step(`${name}: the slow email has a clock, from red to green`);
 }
 
+// A challenge with a budget says what every part and the whole shop cost. And the buttons under the sentence hold their own words, also with four in a row on the smallest phone.
+async function coins(name) {
+  const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#build-3', name, null, url), tag = `${name} coins`, press = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(400); };
+  const row = async w => { for (const m of await pg.evaluate(() => { const box = document.getElementById('panel').getBoundingClientRect(), L = [...document.querySelectorAll('#pbody .nv>*')].map(e => ({ e, r: e.getBoundingClientRect(), t: e.innerText.trim() })).filter(x => x.r.width > 2 && (x.t || x.e.matches('.btn')) && getComputedStyle(x.e).position !== 'absolute').sort((a, b) => a.r.left - b.r.left), o = [];
+      L.forEach(({ e, r, t }, i) => { const g = document.createRange(), s = getComputedStyle(e), pad = e.matches('.btn:not(.rd)') ? 5 : 0; g.selectNodeContents(e); const q = g.getBoundingClientRect(); // the words need some room, and the web font is wider than the one in this test
+        if (t && q.height > parseFloat(s.fontSize) * 1.9) o.push(`“${t}” is on two lines`); if (q.left < r.left + pad || q.right > r.right - pad) o.push(`“${t || e.getAttribute('aria-label')}” sticks out of its button`); if (r.right > box.right + 1) o.push(`“${t}” runs off the card`);
+        const n = L[i + 1]; if (n && n.r.left < r.right + 3 && Math.min(n.r.bottom, r.bottom) - Math.max(n.r.top, r.top) > 4) o.push(`“${t}” touches “${n.t}”`); if (e.matches('.btn') && (r.width < 43.5 || r.height < 43.5)) o.push(`“${t}” is only ${Math.round(r.width)} × ${Math.round(r.height)}`); });
+      return o; })) no(`${tag}, ${w}`, m); if (w !== 'the parts') for (const m of await pg.evaluate(LOOK, .5)) no(`${tag}, ${w}`, m); };
+  const purse = async (w, v, over = false) => { const r = await pg.evaluate(() => { const c = document.querySelector('#pbody .coins'); return c && [c.innerText.match(/\d+\/\d+/)?.[0], c.getAttribute('aria-label'), c.matches('.bad')]; }); if (!r || r[0] !== `${v}/120` || r[1] !== `Your shop costs ${v} of 120 coins a day` || r[2] !== over) no(`${tag}, ${w}`, `the shop costs ${v}, and the card says ${JSON.stringify(r)}`); };
+  const cost = () => pg.evaluate(() => window.lab.bd.d.parts.reduce((a, p) => a + (window.lab.data.KIT[p.t].price || 0) * (p.n || 1), 0));
+  await row('at first'); await press('[data-b="tray"]'); await row('the parts'); const v = await cost(); await purse('the parts', v);
+  const tags = await pg.evaluate(() => [...document.querySelectorAll('[data-add]')].map(b => [b.dataset.add, parseInt(b.querySelector('i')?.innerText), window.lab.data.KIT[b.dataset.add].price])); if (!tags.length || tags.some(([, a, b]) => a !== b)) no(tag, `prices: ${tags.join(' ')}`);
+  await press('[data-add="app"]'); await row('a new server'); await purse('a new server', v + 10); await press('[data-b="plus"]'); await purse('two servers', v + 20); for (let i = 0; i < 6; i++) await press('[data-b="plus"]'); await purse('eight servers', await cost(), await cost() > 120); await row('eight servers');
+  await press('[data-b="home"]'); await row('something to undo'); await press('[data-b="test"]'); await row('testing'); await pg.waitForSelector('[data-b="hint"]', { timeout: 60000 }); await pg.waitForTimeout(500); await row('a failed test'); await press('[data-b="hint"]'); await row('a hint');
+  await pg.evaluate(() => { location.hash = '#build'; }); await pg.waitForTimeout(900); await press('[data-b="tray"]'); if (await pg.locator('.coins,[data-add] i').count()) no(tag, 'the free build has no budget, and shows coins'); await press('[data-add="cdn"]'); await press('[data-b="home"]'); await row('the free build, with undo');
+  await ctx.close(); step(`${name}: the buttons of a challenge fit, and it says what your shop costs`);
+}
+
 // The free build has no goal, so you send people in yourself. The card says what happens, and the hints lead to a shop that can take it, one step at a time.
 async function free(name) {
   const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#build', name, null, url), tag = `${name} free build`, line = () => pg.innerText('#pbody h2'), press = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(400); };
@@ -220,13 +239,13 @@ async function mouse(name, view) {
   for (let l = 1; l <= 12; l++) { await pg.evaluate(h => { location.hash = h; }, `#lesson-${l}-recap`); await row(`the words of lesson ${l}`); } await ctx.close(); step(`${name}: ${n} rows of buttons tried with a mouse`);
 }
 
-// ONLY=deep,looks,rest,explore,phones,free,beside,mouse,slow picks parts of it.
+// ONLY=deep,looks,rest,explore,phones,free,beside,mouse,slow,coins picks parts of it.
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 // Three at a time: every page draws a model.
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
 await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]], ['low', [2, 5, 9, 12]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
 await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side'), () => explore('low')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
-await Promise.all([go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')])), go('slow', () => lane([() => slow('phone'), () => slow('low'), () => slow('desk')]))]);
+await Promise.all([go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')])), go('slow', () => lane([() => slow('phone'), () => slow('low'), () => slow('desk')])), go('coins', () => lane([() => coins('tiny'), () => coins('small'), () => coins('mini')])), go('coins', () => lane([() => coins('bars'), () => coins('low'), () => coins('desk')]))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
 step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
 await finish();

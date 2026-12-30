@@ -2,7 +2,7 @@
 const ICONS={
  crowd:'<circle cx="7" cy="7" r="2.6"/><path d="M2.5 16c.3-3 2-4.6 4.5-4.6s4.2 1.6 4.5 4.6M12.8 4.7a2.6 2.6 0 1 1 0 4.7M14 11.7c2 .3 3.3 1.8 3.5 4.3"/>',
  plus:'<path d="M10 4v12M4 10h12"/>',minus:'<path d="M4 10h12"/>',bolt:'<path d="M11 2.5 5 11h4.5L8.5 17.5 15 8.5h-4.5z"/>',
- clock:'<circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.3l2.8 1.7"/>',cut:'<path d="M10 3v14M6.5 6.5 3 10l3.5 3.5M13.5 6.5 17 10l-3.5 3.5"/>',
+ coin:'<circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4.6"/>',clock:'<circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.3l2.8 1.7"/>',cut:'<path d="M10 3v14M6.5 6.5 3 10l3.5 3.5M13.5 6.5 17 10l-3.5 3.5"/>',
  swap:'<path d="M4 7h11l-3-3M16 13H5l3 3"/>',back:'<path d="M12.5 4 6.5 10l6 6"/>',close:'<path d="M5 5l10 10M15 5 5 15"/>'};
 const icon=k=>`<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">${ICONS[k]}</svg>`;
 const backBtn=(at,w='Back')=>`<button class="btn rd" ${at} aria-label="${w}">${icon('back')}</button>`;
@@ -46,6 +46,10 @@ function watchFree(){
  if(++odd<2)return;odd=0;renderPanel();announce($('pbody').querySelector('h2').textContent);
 }
 function sendPeople(v){bd.hint=false;if(!G.play)setPlay(true);if(v>cur.traffic)bd.sent=cur.t;setTraffic(v);fresh=true;renderPanel()}
+// Beside three other buttons on a phone, it only says “Add”.
+const addBtn=c=>`<button class="btn ${c}" data-b="tray" data-f="tray" aria-label="Add a part">${icon('plus')}<span>Add<i> a part</i></span></button>`;
+// In a challenge with a budget: what your shop costs, where you add parts.
+const purse=()=>{const {v,b,over}=costNow();return b?`<span class="coins ${over?'bad':''}" role="img" aria-label="Your shop costs ${v} of ${b} coins a day">${icon('coin')}${v}/${b}<em> coins</em></span>`:''};
 const undoBtn=()=>bd.past.length?`<button class="btn rd" data-b="undo" data-f="undo" aria-label="Undo"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h8a4 4 0 0 1 0 8H8M4 8l3.5-3.5M4 8l3.5 3.5"/></svg></button>`:'';
 // Build: the goal, then the parts to choose from, or the part you tapped.
 function buildCard(p,c){
@@ -56,13 +60,13 @@ function buildCard(p,c){
   const n=cur.N[p.id],all=mates(p.id),has=all.filter(q=>linked(bd.d,p.id,q.id)||linked(bd.d,q.id,p.id)),can=all.filter(q=>!has.includes(q)),K=KIT[p.t];
   return `<div class="who">${pic(n.obj,n.k)}<div><h2>${n.name}</h2><p>${!has.length?`Not connected yet, so it does nothing.`:`Works like ${n.like[0]}.`}</p></div>${K.many?`<div class="stepper" role="group" aria-label="How many"><button data-b="minus" data-f="minus" aria-label="One fewer" ${(p.n||1)<2?'disabled':''}>−</button><output id="st-n">${p.n||1}</output><button data-b="plus" data-f="plus" aria-label="One more" ${(p.n||1)>=K.many?'disabled':''}>+</button></div>`:''}</div>
   <div class="tray cn">${can.length?`<span>Connect to</span><div class="cn can">${chips(can,'join','+','Connect to')}</div>`:''}${has.length?`<span>Connected to</span>${chips(has,'cut','×','Disconnect')}`:can.length?'':`<span>Add ${nextTo(p.t)} first.</span>`}</div>
-  <div class="nv">${backBtn('data-b="home" data-f="home"')}<span></span>${fixed(p)?'':act('del','Delete','warn')}${p.t==='users'?'':act('break',n.down||n.hurt?'Repair it':'Break it',n.down||n.hurt?'go':'')}</div>`;
+  <div class="nv">${backBtn('data-b="home" data-f="home"')}${purse()}<span></span>${fixed(p)?'':act('del','Delete','warn')}${p.t==='users'?'':act('break',n.down||n.hurt?'Repair it':'Break it',n.down||n.hurt?'go':'')}</div>`;
  }
- if(bd.tray)return `<div class="tray kit">${c.kit.map(t=>`<button data-add="${t}" data-f="add-${t}"><img src="${thumb(t)}" alt="" width="88" height="88"><b>${(KIT[t].more||{}).label||EASY[t].label}</b></button>`).join('')}</div><div class="nv">${backBtn('data-b="tray" data-f="tray"')}<span class="note">Tap a part to add it.</span></div>`;
+ if(bd.tray)return `<div class="tray kit">${c.kit.map(t=>`<button data-add="${t}" data-f="add-${t}"><img src="${thumb(t)}" alt="" width="88" height="88"><b>${(KIT[t].more||{}).label||EASY[t].label}</b>${c.budget?`<i>${icon('coin')}${KIT[t].price}<span class="vh"> coins</span></i>`:''}</button>`).join('')}</div><div class="nv">${backBtn('data-b="tray" data-f="tray"')}${purse()}<span class="note">Tap a part to add it.</span></div>`;
  if(!c.stages){const f=freePlay(),go=f.ok&&f.btn==='more';told=sig(f);
-  return `${line(f.text||GOALS[0],f.ok?'yes':f.fail&&!bd.hint?'no':'')}<div class="nv">${undoBtn()}<span></span>${act('tray',`${icon('plus')}Add a part`,go?'':'go')}${{wait:'<span class="wait"></span>',hint:act('hint','Hint','','more'),crowd:act('crowd',`${icon('crowd')}Send a crowd`,'','more'),more:act('crowd',`${icon('crowd')}Send more`,'go','more'),fewer:act('fewer','Fewer people','','more')}[f.btn]||''}</div>`}
+  return `${line(f.text||GOALS[0],f.ok?'yes':f.fail&&!bd.hint?'no':'')}<div class="nv">${undoBtn()}<span></span>${addBtn(go?'':'go')}${{wait:'<span class="wait"></span>',hint:act('hint','Hint','','more'),crowd:act('crowd',`${icon('crowd')}Send a crowd`,'','more'),more:act('crowd',`${icon('crowd')}Send more`,'go','more'),fewer:act('fewer','Fewer people','','more')}[f.btn]||''}</div>`}
  const text=on?`${esc(T.list[Math.min(cur.test.at,T.list.length-1)].t)}…`:won?first(typeof c.win==='function'?c.win(bd.d):c.win):bd.hint&&wrong?esc(oneStep(wrong.fix||wrong.t)):bad?esc(bad.trouble?bad.trouble.t:bad.say):GOALS[bd.i];
- return `${line(text,won?'yes':bad&&!bd.hint?'no':'')}<div class="nv">${on?'':undoBtn()}<span></span>${on?'':act('tray',`${icon('plus')}Add a part`,c.stages&&bd.d.parts.length>2||won?'':'go')}${wrong&&wrong.fix&&!bd.hint?act('hint','Hint'):''}${won?act('next',CHALLENGES[bd.i]?'Next':'Free build','go'):c.stages?act('test',on?'Stop the test':'Test it',bd.d.parts.length>2||on?'go':''):''}</div>`;
+ return `${line(text,won?'yes':bad&&!bd.hint?'no':'')}<div class="nv">${on?'':undoBtn()}<span></span>${on?'':addBtn(c.stages&&bd.d.parts.length>2||won?'':'go')}${wrong&&wrong.fix&&!bd.hint?act('hint','Hint'):''}${won?act('next',CHALLENGES[bd.i]?'Next':'Free build','go'):c.stages?act('test',on?'Stop the test':'Test it',bd.d.parts.length>2||on?'go':''):''}</div>`;
 }
 
 /* Ten faces: how many of ten visitors get an answer. Or a clock, where the wait is what matters. In “The few who wait” it shows the one in a hundred who waits longest. */
