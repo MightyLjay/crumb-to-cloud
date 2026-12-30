@@ -85,7 +85,7 @@
     <h3>Read a web address</h3>
     <figure>
       <div class="anat">
-        <span><code>https://</code><i>Protocol: the rules for talking. The s means encrypted.</i></span>
+        <span><code>https://</code><i>Protocol: the rules for talking. The s means secure: nobody can read along.</i></span>
         <span><code>crumb.example</code><i>Domain: the site's name</i></span>
         <span><code>/breads</code><i>Path: which page</i></span>
         <span><code>?sort=price</code><i>Query: extra options</i></span>
@@ -616,10 +616,10 @@ npm run dev</pre>
     </div>
 
     <h3>Same job, four languages</h3>
-    <p>Each of these answers <code>GET /api/breads</code> with the same list. You need only one, and the ideas carry over to the rest.</p>
+    <p>Each of these answers <code>GET /api/breads</code> with the same list. You need only one, and the ideas carry over to the rest. Start one in a terminal, then open <code>localhost:3000/api/breads</code> in your browser. <b>localhost</b> means your own computer.</p>
     <div class="tabs" id="langs">
       <div role="tablist" aria-label="Server language"></div>
-      <div role="tabpanel" data-n="JavaScript" data-w="Runs on Node.js. The easiest next step, since you already know the language. Express is a small framework, meaning ready-made code you build on."><pre data-l="js">import express from "express";
+      <div role="tabpanel" data-n="JavaScript" data-run="server.mjs|npm install express|node server.mjs" data-w="Runs on Node.js. The easiest next step, since you already know the language. Express is a small framework, meaning ready-made code you build on."><pre data-l="js">import express from "express";
 
 const app = express();
 const breads = [{ id: 1, name: "Sourdough", price: 5.5 }];
@@ -629,7 +629,7 @@ app.get("/api/breads", (req, res) =&gt; {
 });
 
 app.listen(3000);</pre></div>
-      <div role="tabpanel" data-n="Python" data-w="Clear to read, and the main language for data and machine learning. Flask is small; Django comes with sign-in and an admin page."><pre data-l="py">from flask import Flask, jsonify
+      <div role="tabpanel" data-n="Python" data-run="app.py|pip install flask|flask run --port 3000" data-w="Clear to read, and the main language for data and machine learning. Flask is small; Django comes with sign-in and an admin page."><pre data-l="py">from flask import Flask, jsonify
 
 app = Flask(__name__)
 breads = [{"id": 1, "name": "Sourdough", "price": 5.5}]
@@ -637,7 +637,7 @@ breads = [{"id": 1, "name": "Sourdough", "price": 5.5}]
 @app.get("/api/breads")
 def list_breads():
     return jsonify(breads)</pre></div>
-      <div role="tabpanel" data-n="PHP" data-w="Made for the web and runs on almost any cheap host. WordPress is written in it. Laravel is its best-known framework."><pre data-l="php">&lt;?php
+      <div role="tabpanel" data-n="PHP" data-run="server.php|php -S localhost:3000 server.php" data-w="Made for the web and runs on almost any cheap host. WordPress is written in it. Laravel is its best-known framework."><pre data-l="php">&lt;?php
 $breads = [["id" =&gt; 1, "name" =&gt; "Sourdough", "price" =&gt; 5.5]];
 $path = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH);
 
@@ -645,7 +645,7 @@ if ($_SERVER["REQUEST_METHOD"] === "GET" &amp;&amp; $path === "/api/breads") {
   header("Content-Type: application/json");
   echo json_encode($breads);
 }</pre></div>
-      <div role="tabpanel" data-n="Go" data-w="Fast, and builds into one file that is easy to run. Common in cloud tools and busy services. It uses types, like TypeScript."><pre data-l="go">package main
+      <div role="tabpanel" data-n="Go" data-run="main.go|go run main.go" data-w="Fast, and builds into one file that is easy to run. Common in cloud tools and busy services. It uses types, like TypeScript."><pre data-l="go">package main
 
 import (
   "encoding/json"
@@ -811,14 +811,20 @@ function BreadCard({ name, price }) {
         </svg></div>
         <figcaption>Each dot is a <b>commit</b>, a saved version with a message. A <b>branch</b> is a side copy where you can try things without breaking main.</figcaption>
       </figure>
-      <pre data-l="sh">git init                      # start tracking this folder
+      <pre data-l="sh">git init -b main              # start tracking this folder
 git add .                     # choose what to save
 git commit -m "Add bread list"
 git switch -c add-basket      # new branch
+# now change a file, then save that too
+git add .
+git commit -m "Add basket"
 git switch main
-git merge add-basket          # bring it back
-git push                      # upload to GitHub</pre>
+git merge add-basket          # bring it back</pre>
     </div>
+    <p>Git may ask who you are before your first commit. Answer once with <code>git config --global user.name "Your name"</code> and <code>git config --global user.email "you@mail.example"</code>.</p>
+    <p>To upload it, make an empty <b>repository</b> (a home for one project's code) on GitHub and copy its address. Connect the two once. From then on, <code>git push</code> is enough.</p>
+    <pre data-l="sh">git remote add origin https://github.com/YOU/crumb.git
+git push -u origin main       # upload to GitHub</pre>
 
     <h3>From your computer to everyone</h3>
     <figure>

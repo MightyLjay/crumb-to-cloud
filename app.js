@@ -179,7 +179,7 @@ const tabs = $('langs'), list = tabs.querySelector('[role=tablist]'), panels = [
 const pick = i => { panels.forEach((p, k) => p.hidden = k !== i); [...list.children].forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; }); };
 panels.forEach((p, i) => {
   p.id = 'lang-' + i; p.setAttribute('aria-labelledby', 'tab-' + i);
-  const d = document.createElement('p'); d.textContent = p.dataset.w; p.prepend(d);
+  const d = document.createElement('div'), [file, ...cmd] = p.dataset.run.split('|'); d.innerHTML = `<p>${esc(p.dataset.w)}</p><p>To run it, save it as <code>${file}</code> and type ${cmd.map(c => `<code>${c}</code>`).join(', then ')}.</p>`; p.prepend(d);
   const b = document.createElement('button'); b.type = 'button'; b.id = 'tab-' + i; b.textContent = p.dataset.n; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', p.id);
   b.onclick = () => pick(i);
   b.onkeydown = e => { const n = panels.length, k = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]; if (k !== undefined) { e.preventDefault(); pick(k); list.children[k].focus(); } };
