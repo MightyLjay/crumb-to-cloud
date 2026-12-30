@@ -320,6 +320,7 @@ INSERT INTO said VALUES(1,'I came in after seven for flour.'),(2,'I put the flou
   $('pp-k').addEventListener('input', pipe); $('pp-m').addEventListener('input', pipe); pipe();
 }
 
+document.querySelectorAll('.game textarea').forEach(Course.plain);
 const begin = () => { drawPrizes(); Course.loadBot(); };
 Course.ready ? begin() : document.addEventListener('course-ready', begin);
 }

@@ -12,6 +12,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed: in the code editors alert() did nothing, mistakes inside async code were silent, and an error could scroll out of sight. Errors now also show next to the Run button; alert, prompt, confirm and all console lines print. Tested with each of them, and with a fixed program clearing the error.
 - Fixed: the Git game rejected -m"text", saved curly phone quotes into the message, accepted a message without quotes, and its hint repeated a useless command on the wrong branch. Tested with nine ways to type a commit and a run that starts on the wrong branch and finishes on hints alone.
 - Fixed: on phones the level menu scrolled away, with no way back on a page 65 screens long. It now stays at the top, except on very low screens such as a phone held sideways. Tested by tapping three levels from the bottom of the page and checking that no title hides under the menu.
+- Fixed: typing code on a phone. Curly quotes are turned straight, the first letter is no longer capitalised, and editor text is 16 px so iPhones do not zoom in when an editor is tapped. Tested by typing curly-quoted code on a phone-size touch screen and running it; not tried on a real iPhone.
 
 ## Ideas to decide on
 

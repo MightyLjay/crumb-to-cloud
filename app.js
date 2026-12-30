@@ -87,6 +87,8 @@ const CHECKS = {
   js: (s, out) => out.some(l => +(l.match(/^Total: ([\d.]+)$/) || [])[1] >= 10) && 'Done. The basket adds up to 10 or more.',
 };
 
+const plain = t => { t.setAttribute('autocapitalize', 'off'); t.setAttribute('autocorrect', 'off'); t.autocomplete = 'off'; };
+document.querySelectorAll('textarea').forEach(plain);
 document.querySelectorAll('.try[data-mode]').forEach(box => {
   const mode = box.dataset.mode, ta = box.querySelector('textarea'), start = ta.defaultValue;
   const fr = document.createElement('iframe'); fr.setAttribute('sandbox', 'allow-scripts'); fr.title = 'Result of your ' + mode.toUpperCase();
@@ -124,6 +126,11 @@ const runPg = () => { $('pg-out').srcdoc = page($('pg-html').value, $('pg-css').
 $('pg-run').onclick = runPg;
 $('pg-reset').onclick = () => { ['pg-html', 'pg-css', 'pg-js'].forEach(i => { $(i).value = $(i).defaultValue; delete code[i]; }); save(); runPg(); };
 ['pg-html', 'pg-css', 'pg-js', 't-sql'].forEach(i => $(i).addEventListener('input', e => { code[i] = e.target.value; save(); }));
+// Phones turn "quotes" into curly ones, which no language here accepts.
+document.addEventListener('input', e => {
+  const t = e.target; if (t.tagName !== 'TEXTAREA' || !/[“”„‘’]/.test(t.value)) return;
+  const at = t.selectionStart; t.value = t.value.replace(/[“”„]/g, '"').replace(/[‘’]/g, "'"); t.setSelectionRange(at, at);
+}, true);
 document.querySelectorAll('textarea').forEach(t => t.addEventListener('keydown', e => {      // Ctrl+Enter runs
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); t.id.startsWith('pg') ? runPg() : t.id === 't-sql' ? runSql() : t._run(); }
 }));
@@ -298,7 +305,7 @@ const boot = d => {
   showLayers(); runPg(); spec(); flex(); resp(); drawDone();
   Course.ready = true; document.dispatchEvent(new Event('course-ready'));
 };
-Object.assign(Course, { esc, page, save, code, sqlEngine, ask, answer, some });
+Object.assign(Course, { esc, page, save, code, sqlEngine, ask, answer, some, plain });
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ done: Course.done, won: Course.won, code }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
