@@ -145,7 +145,7 @@ document.addEventListener('click', e => {
     if (many && (d.left || SAY[d.R])) return say(`${many[1]}() always ${{ forward: 'walks one tile', pick: 'picks one bread' }[many[1]] || 'turns once'}, so the ${many[2]} does nothing. Write the command again for every step, or use a loop.`);
     if (bare && (d.left || SAY[d.R])) return say(`${bare[1]} needs brackets to do anything: ${bare[1]}(). Without them you only name it.`);
     if (d.R) { if (d.N) line(d.N); return say(SAY[d.R] || `Your code has an error${d.N ? ' on line ' + d.N : ''}: ${d.R.slice(1)}`); }
-    if (d.left) return say(d.T.length ? `The program ended, but ${d.all > 1 ? `${d.left} of ${d.all} breads are` : 'the bread is'} still there.` : 'Nothing happened. Add a command such as forward();');
+    if (d.left) return say(d.T.length ? `The program ended, but ${d.all > 1 ? `${d.left} of ${d.all} breads ${d.left === 1 ? 'is' : 'are'}` : 'the bread is'} still there.` : 'Nothing happened. Add a command such as forward();');
     if (q.max && n > q.max) return say(`You got the bread, but in ${n} lines. Use the loop to do it in ${q.max}.`);
     const last = r === R.length - 1; say(last ? 'Your program works on paths it has never seen. That is what programming is for.' : 'Got it.');
     $('bt-dots').innerHTML = dots(r + 1, R.length); $('bt-next').hidden = false; $('bt-next').textContent = last ? 'Play again' : 'Next job'; if (last) win('js');

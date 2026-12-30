@@ -77,3 +77,12 @@ test('the SQL demo says in words what the rows do, and it is what the database a
   }
   assert.equal(seen.size, 4); await q.context().close();
 });
+
+test('sentences with a number in them are correct for one and for many', async () => {
+  const q = await app.open(); await q.waitForFunction(() => Course.bot); const deep = {};
+  for (const b of await q.locator('#dom-tree button').all()) { await b.click(); const n = await b.evaluate(x => +x.style.getPropertyValue('--d')), say = await q.textContent('#dom-path'); deep[n] = say; assert.match(say, new RegExp(n === 1 ? ', 1 level deep$' : `, ${n} levels deep$`)); }
+  assert.deepEqual(Object.keys(deep), ['0', '1', '2', '3', '4']);
+  await q.evaluate(() => { Course.code.bot3 = ''; }); for (let i = 0; i < 3; i++) { await q.click('#bt-ans'); await q.click('#bt-run'); await q.waitForSelector('#bt-next:visible', { timeout: 30000 }); await q.click('#bt-next'); }
+  for (const [picks, end] of [[2, '1 of 3 breads is still there.'], [1, '2 of 3 breads are still there.']]) { await q.fill('#bt-code', `let n = 0;\nfor (let i = 0; i < 6; i++) {\n  forward();\n  if (breadHere() && n < ${picks}) { pick(); n++; }\n}`); await q.click('#bt-run'); await q.waitForFunction(() => /ended/.test(document.querySelector('#bt-say').textContent), null, { timeout: 30000 }); assert.equal(await q.textContent('#bt-say'), 'The program ended, but ' + end); }
+  await q.context().close();
+});

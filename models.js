@@ -177,7 +177,7 @@ function dom() {
   if (s) DOM.forEach(([n, , x, y, w, h], i) => { const b = at(box(w, h, .16, WHITE), x, y, 0); b.userData.k = 'e' + i; b.add(at(text(n, i < 2 ? .3 : .36, { maxW: w - .15 }), i < 2 || n === 'main' || n === 'nav' || n === 'header' ? -w / 2 + .42 : 0, i < 2 ? -h / 2 + (i ? .2 : .14) : n === 'main' ? h / 2 - .22 : 0, .09)); if (n === 'header' || n === 'nav') b.children.at(-1).position.set(n === 'nav' ? -w / 2 + .3 : -w / 2 + .42, h / 2 - .14, .09), b.children.at(-1).scale.setScalar(.7); s.root.add(b); g.push(b); });
   const draw = () => {
     const chain = []; for (let i = sel; i >= 0; i = DOM[i][1]) chain.unshift(DOM[i][0]);
-    $('dom-path').innerHTML = `<code>${chain.join(' &gt; ')}</code><br>${chain.at(-1)}: ${SAY[DOM[sel][0]]}, ${depth(sel)} levels deep`;
+    $('dom-path').innerHTML = `<code>${chain.join(' &gt; ')}</code><br>${chain.at(-1)}: ${SAY[DOM[sel][0]]}, ${Course.some(depth(sel), 'level')} deep`;
     [...$('dom-tree').children].forEach((b, i) => b.setAttribute('aria-pressed', i === sel));
     if (!s) return; const up = $('dom-lift').value / 100;
     g.forEach((b, i) => { b.material.color.set(i === sel ? C.js : WHITE); s.go(b, b.position.x, b.position.y, (depth(i) - 1.4) * (.17 + up * 1.15)); });
