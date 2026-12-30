@@ -4966,6 +4966,17 @@ function playStep(){
  const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([plain()?lineOfStep():sayOf(ls.i,ls.step),st.v?valOf(st):''].join(' '));
  fly=st.say?{to:ls.at,p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
 }
+// The text hangs under the letter, or else above or beside it: where it covers the fewest names at the place the letter goes to. So it keeps one side from stop to stop.
+function tagSpot(to,px){
+ const t=$('tag'),w=t.offsetWidth,h=t.offsetHeight,low=H-h-4-($('strip').hidden?0:$('strip').offsetHeight+12),over=(x,y,[a,b,c,d],m=0)=>Math.max(0,Math.min(x+w,a+c+m)-Math.max(x,a-m))*Math.max(0,Math.min(y+h,b+d+m)-Math.max(y,b-m));
+ const sides=[[0,px*.55+4],[0,-px*.55-4-h],[px*.85+w/2+4,-h/2],[-px*.85-w/2-4,-h/2],[w*.38,px*.55+4],[-w*.38,px*.55+4],[w*.38,-px*.55-4-h],[-w*.38,-px*.55-4-h],...[1,-1].flatMap(m=>[-.9,-.1,-1.35,.35,-1.9,.9].map(v=>[m*(px*.85+w/2+4),v*h])),[0,px*.55+4+h],[w*.38,px*.55+4+h],[-w*.38,px*.55+4+h]];
+ const at=(x,y,[dx,dy])=>[clamp(x+dx,w/2+6,W-w/2-6)-w/2,clamp(y+dy,4,low)],p=to.clone().project(cam),gx=(p.x+1)/2*W,gy=(1-p.y)/2*H,names=cur.nodes.filter(n=>n.v.box&&!n.v.hid),top=covers();
+ let least=1e12,k=0;sides.forEach((s,i)=>{
+  const [x,y]=at(gx,gy,s);let c=[0,.12,.2,.2,.1,.1,.22,.22,.21,.21,.25,.25,.35,.35,.21,.21,.25,.25,.35,.35,.4,.45,.45][i]*w*h-(i===fly.side?.15*w*h:0)+4*over(x,y,[gx-px*.8,gy-px*.55,px*1.6,px*1.1]);
+  for(const n of names)c+=5*over(x,y,n.v.box,3);for(const n of cur.nodes)if(n.v.rect)c+=.3*over(x,y,n.v.rect);for(const b of top)c+=20*over(x,y,b,4);
+  if(c<least){least=c;k=i}});
+ fly.side=k;return [sides[k],at];
+}
 function stepTrace(dt){
  const tag=$('tag'),off=fly&&fly.says&&(RM||!G.play);if(fly&&fly.left!=null&&fly.t>=1&&(fly.left-=dt)<=0)fly=null;
  if(fly&&fly.says&&fly.t>=1&&!off&&(fly.rest-=dt)<=0)fly=fly.next();
@@ -4977,8 +4988,9 @@ function stepTrace(dt){
  TL.position.lerpVectors(a,b,u);TL.position.y+=Math.sin(Math.PI*u)*(.6+a.distanceTo(b)*.1);TL.quaternion.copy(cam.quaternion);
  TL.children[0].material.color.set(PC.pk[kind===2?3:kind||0]);TL.children[1].material.color.set(PC.flap);
  if(tag.textContent!==word)tag.textContent=word;tag.classList.toggle('bad',kind===2);tag.classList.toggle('q',!!fly.says&&!kind);
- v3.copy(TL.position).project(cam);const w=tag.offsetWidth/2+6,px=H/(2*cam.position.distanceTo(TL.position)*Math.tan(cam.fov*Math.PI/360));
- tag.style.transform=`translate(${clamp((v3.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.min((1-v3.y)/2*H+px*.55+4,H-tag.offsetHeight-4-($('strip').hidden?0:$('strip').offsetHeight+12)).toFixed(1)}px) translateX(-50%)`;
+ v3.copy(TL.position).project(cam);const px=H/(2*cam.position.distanceTo(TL.position)*Math.tan(cam.fov*Math.PI/360)),[s,at]=tagSpot(i>0&&u0<.35?a:b,px); // halfway it slows down, and keeps its side until it has left
+ fly.off=fly.off&&!RM?fly.off.map((o,j)=>Math.abs(s[j]-o)<.6?s[j]:o+(s[j]-o)*.25):s;const [x,y]=at((v3.x+1)/2*W,(1-v3.y)/2*H,fly.off);
+ tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
 }
 
 const codeBox=(le,step,marks)=>{
