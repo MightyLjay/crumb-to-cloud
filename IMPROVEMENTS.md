@@ -32,6 +32,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed: the first clue of the detective game refused the right rows unless the staff_id column was shown as well. Any query that finds those three rows now counts. Tested by solving the whole case in three writing styles (12 different queries), and by checking that four queries with wrong rows still do not count.
 - Fixed: in the robot game, forward(3) walked one tile without saying why and marked the wrong line, and a comment counted as a line of code, so an explained loop was refused. The game now says that forward() always walks one tile, and comments are free. Tested with ten different right programs for the five jobs and with the mistakes a beginner makes.
 - Teaching and accessibility: the SQL demo was the only 3D model that never said in words what happened, so blind learners and phones without 3D got no answer. Each of the four queries now has a sentence. Tested by comparing the breads it names, and their order, with what the real database returns. The sentences of all other demos were read in every setting and are true.
+- Fixed: in the terminal game, git branch add-basket did nothing and the next git switch add-basket said the branch did not exist. It now makes the branch like real Git, and the hint follows. git add *, git commit --message and git help work too. Tested by typing about 50 commands in the wrong order, in other spellings and with mistakes, and by winning the game this second way.
 
 ## Ideas to decide on
 

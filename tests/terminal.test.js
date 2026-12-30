@@ -30,3 +30,14 @@ test('the hint always leads to the end, even from the wrong branch', async () =>
   for (let i = 0; i < 4 && !/is live/.test(await p.textContent('#gt-log')); i++) { await p.click('#gt-hint'); await enter(); }
   assert.match(await p.textContent('#gt-log'), /crumb\.example is live/); assert.deepEqual(p.problems, []);
 });
+test('a branch can be made first and switched to later, like in real Git', async () => {
+  assert.match(await type('git branch add-basket'), /first commit before you branch/);
+  assert.match(await more('git add *', 'git commit --message "Add bread list"'), /\] Add bread list/);
+  assert.match(await more('git branch add-basket'), /still on main/); assert.match(await more('git branch add-basket'), /already exists/);
+  assert.equal(await more('git branch'), '* main\n  add-basket'); await p.click('#gt-hint'); assert.equal(await p.inputValue('#gt-in'), 'git switch add-basket');
+  assert.match(await more('git switch add-basket'), /Switched to branch 'add-basket'\n.*basket\.js/); assert.match(await more('git add basket.js', "git commit -m 'Add basket'"), /^\[add-basket/);
+  assert.match(await more('git branch -d add-basket'), /can stay/); assert.match(await more('git checkout main', 'git merge add-basket', 'git push -u origin main'), /is live/);
+});
+test('names that mean something to JavaScript are ordinary names here', async () => {
+  await type('git add .', 'git commit -m "a"'); assert.match(await more('git switch constructor'), /invalid reference/); assert.match(await more('git merge toString'), /not something we can merge/); assert.match(await more('git help'), /Try: git status/); assert.deepEqual(p.problems, []);
+});
