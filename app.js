@@ -96,10 +96,20 @@ const CHECKS = {
   js: (s, out) => out.some(l => +(l.match(/^Total: ([\d.]+)$/) || [])[1] >= 10) && 'Done. The basket adds up to 10 or more.',
 };
 
+// Reset puts the first code back and offers the learner's own code back until they type again.
+const reset = (b, ids, after) => {
+  const name = b.textContent; let old; const offer = v => { old = v; b.textContent = v ? 'Undo reset' : name; };
+  b.onclick = () => {
+    const now = ids.map(i => $(i).value), put = old || ids.map(i => $(i).defaultValue);
+    ids.forEach((i, k) => { $(i).value = put[k]; if (put[k] === $(i).defaultValue) delete code[i]; else code[i] = put[k]; });
+    offer(!old && now.some((v, k) => v !== put[k]) ? now : null); save(); after();
+  };
+  ids.forEach(i => $(i).addEventListener('input', () => offer(null)));
+};
 const plain = t => { t.setAttribute('autocapitalize', 'off'); t.setAttribute('autocorrect', 'off'); t.autocomplete = 'off'; };
 document.querySelectorAll('textarea').forEach(plain);
 document.querySelectorAll('.try[data-mode]').forEach(box => {
-  const mode = box.dataset.mode, ta = box.querySelector('textarea'), start = ta.defaultValue;
+  const mode = box.dataset.mode, ta = box.querySelector('textarea');
   const fr = document.createElement('iframe'); fr.setAttribute('sandbox', 'allow-scripts'); fr.title = 'Result of your ' + mode.toUpperCase();
   const foot = document.createElement('div'); foot.className = 'foot';
   foot.innerHTML = `${mode === 'js' ? '<button type="button" class="go">Run</button>' : ''}<button type="button" class="ghost">Reset code</button><p role="status"></p>`;
@@ -115,7 +125,7 @@ document.querySelectorAll('.try[data-mode]').forEach(box => {
   addEventListener('message', e => { if (e.source === fr.contentWindow && e.data?.course) { out.push(e.data.line); if (e.data.stop) stop ||= e.data.line; check(); } });
   let t; ta.addEventListener('input', () => { code[ta.id] = ta.value; save(); if (mode !== 'js') { clearTimeout(t); t = setTimeout(run, 250); } });
   foot.querySelector('.go')?.addEventListener('click', run);
-  foot.querySelector('.ghost').onclick = () => { ta.value = start; delete code[ta.id]; save(); run(); };
+  reset(foot.querySelector('.ghost'), [ta.id], run);
   ta._run = run;
 });
 
@@ -133,7 +143,7 @@ const showLayers = () => {
 ['ly-html', 'ly-css', 'ly-js'].forEach(i => $(i).addEventListener('change', showLayers));
 const runPg = () => { $('pg-out').srcdoc = page($('pg-html').value, $('pg-css').value, $('pg-js').value); };
 $('pg-run').onclick = runPg;
-$('pg-reset').onclick = () => { ['pg-html', 'pg-css', 'pg-js'].forEach(i => { $(i).value = $(i).defaultValue; delete code[i]; }); save(); runPg(); };
+reset($('pg-reset'), ['pg-html', 'pg-css', 'pg-js'], runPg);
 ['pg-html', 'pg-css', 'pg-js', 't-sql'].forEach(i => $(i).addEventListener('input', e => { code[i] = e.target.value; save(); }));
 // Phones turn "quotes" into curly ones, which no language here accepts.
 document.addEventListener('input', e => {
@@ -298,6 +308,7 @@ const toc = $('toc');
 let here = '';
 const spy = new IntersectionObserver(es => {
   es.forEach(e => { if (e.isIntersecting) here = e.target.id; else if (here === e.target.id) here = ''; });   // '' above the first level and below the last
+  if (!here && $('web').getBoundingClientRect().top > 0) toc.scrollTo({ left: 0 });
   [...toc.children].forEach(a => {
     if (here && a.hash === '#' + here) { a.setAttribute('aria-current', 'true'); toc.scrollTo({ left: a.offsetLeft - 60 }); } else a.removeAttribute('aria-current');
   });

@@ -34,3 +34,19 @@ test('the words on the arrows stay between the boxes', async () => {
   }).map(li => li.dataset.via));
   assert.deepEqual(over, []);
 });
+
+test('nothing runs off the page or out of its box on a narrow phone, a phone held sideways, a tablet or a wide screen', async () => {
+  const p = pages.desktop;
+  for (const [width, height] of [[320, 640], [844, 390], [768, 1024], [1920, 1080]]) {
+    await p.setViewportSize({ width, height }); await p.waitForTimeout(200);
+    const bad = await p.evaluate(() => {
+      const W = document.documentElement.clientWidth, out = document.documentElement.scrollWidth > W ? ['the page itself'] : [], block = 'BUTTON LABEL A TD TH B SPAN STRONG P H1 H2 H3 H4 CODE'.split(' ');
+      for (const e of document.querySelectorAll('body *')) {
+        const r = e.getBoundingClientRect(), s = getComputedStyle(e); if (!r.width || s.visibility === 'hidden' || e.closest('pre,.scroll,textarea,.toc,.term,svg,.rsw,.sig')) continue;
+        if (r.right > W + 1 || (block.includes(e.tagName) && s.display !== 'inline' && e.clientWidth && e.scrollWidth > e.clientWidth + 2)) out.push(`${e.tagName} "${e.textContent.trim().slice(0, 30)}"`);
+      }
+      return out;
+    });
+    assert.deepEqual(bad, [], `at ${width}px`);
+  }
+});

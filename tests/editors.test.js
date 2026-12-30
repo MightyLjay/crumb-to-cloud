@@ -64,3 +64,14 @@ test('mistakes inside async code are not silent', async () => {
   await p.frameLocator('.try[data-mode=js] iframe').getByText('ReferenceError: bake is not defined').waitFor();
   assert.deepEqual(p.problems, []);
 });
+
+test('Reset code can be undone, until the learner types again', async () => {
+  const p = await app.open(), val = () => p.inputValue('#t-html'), btn = p.locator('.try[data-mode=html] .ghost');
+  await btn.click(); assert.equal(await btn.textContent(), 'Reset code');                       // nothing was changed, so nothing to undo
+  const first = await val(); await p.fill('#t-html', '<h1>Mine</h1>'); await btn.click(); assert.equal(await val(), first); assert.equal((await p.saved()).code['t-html'], undefined);
+  assert.equal(await btn.textContent(), 'Undo reset'); await btn.click(); assert.equal(await val(), '<h1>Mine</h1>'); assert.equal((await p.saved()).code['t-html'], '<h1>Mine</h1>'); assert.equal(await btn.textContent(), 'Reset code');
+  await btn.click(); await p.fill('#t-html', first + '<p>new</p>'); assert.equal(await btn.textContent(), 'Reset code');
+  await p.fill('#pg-html', '<h1>One</h1>'); await p.fill('#pg-css', 'h1 { color: red }'); await p.click('#pg-reset'); assert.notEqual(await p.inputValue('#pg-css'), 'h1 { color: red }');
+  await p.click('#pg-reset'); assert.deepEqual([await p.inputValue('#pg-html'), await p.inputValue('#pg-css')], ['<h1>One</h1>', 'h1 { color: red }']);
+  assert.deepEqual(p.problems, []); await p.context().close();
+});

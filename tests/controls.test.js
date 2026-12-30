@@ -47,6 +47,8 @@ test('the menu marks the level on screen, and nothing at the very top', async ()
   const p = await app.open(), now = want => p.waitForFunction(want => [...document.querySelectorAll('#toc [aria-current]')].map(a => a.hash).join() === want, want);
   await p.evaluate(() => document.querySelector('#css').scrollIntoView()); await now('#css');
   await p.evaluate(() => scrollTo(0, 0)); await now('');
+  await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => document.querySelector('#ship').scrollIntoView()); await now('#ship'); await p.evaluate(() => scrollTo(0, 0)); await now('');
+  await p.waitForFunction(() => document.querySelector('#toc').scrollLeft === 0);                                       // on a phone the first level is in view again
   await p.context().close();
 });
 
