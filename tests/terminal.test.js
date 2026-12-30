@@ -1,0 +1,27 @@
+const { test, before, after } = require('node:test'), assert = require('node:assert/strict');
+const { start } = require('./helpers');
+let app, p;
+before(async () => { app = await start(); p = await app.open(); });
+after(() => app?.stop());
+const enter = async () => { await p.press('#gt-in', 'Enter'); await p.waitForFunction(() => !document.querySelector('#gt-in').value); };
+// Types commands from a fresh start and gives back what the last one printed.
+const type = async (...cmds) => { await p.click('#gt-again'); return more(...cmds); };
+const more = async (...cmds) => { let out; for (const c of cmds) { const n = await p.locator('#gt-log p').count(); await p.fill('#gt-in', c); await enter(); out = (await p.locator('#gt-log p').allInnerTexts()).slice(n + 1).join('\n'); } return out; };
+
+test('a commit message is read the way people type it', async () => {
+  for (const c of ['git commit -m "Add bread list"', "git commit -m 'Add bread list'", 'git commit -m"Add bread list"', 'git commit -m “Add bread list”', 'Git commit -m "Add bread list"']) assert.match(await type('git add .', c), /^\[main \w{7}\] Add bread list\n/, c);
+  assert.match(await type('git commit -am "Add bread list"'), /\] Add bread list/);
+});
+test('message mistakes are explained', async () => {
+  assert.match(await type('git add .', 'git commit -m Add bread list'), /needs quotes: git commit -m "Add bread list"/);
+  assert.match(await more('git commit -m "Add bread'), /never closed/);
+  assert.match(await more('git commit'), /needs a message/); assert.match(await more('git commit -m'), /needs a message/);
+});
+test('the hint always leads to the end, even from the wrong branch', async () => {
+  await type('git add .', 'git commit -m "a"', 'git switch -c add-basket');
+  assert.match(await more('git add index.html'), /has not changed/);
+  await more('git add .', 'git commit -m "b"', 'git switch main', 'git switch add-basket');
+  assert.match(await more('git merge add-basket'), /switch to main first/);
+  for (let i = 0; i < 4 && !/is live/.test(await p.textContent('#gt-log')); i++) { await p.click('#gt-hint'); await enter(); }
+  assert.match(await p.textContent('#gt-log'), /crumb\.example is live/); assert.deepEqual(p.problems, []);
+});

@@ -271,11 +271,14 @@ INSERT INTO said VALUES(1,'I came in after seven for flour.'),(2,'I put the flou
   const did = n => { if (g.n === n) { g.n++; if (n === 2) { g.dirty = true; g.files.push('basket.js'); log('You write basket.js, the code for the basket. It is not saved in Git yet.', 'nt'); } } };
   const cmds = {
     status() { log(`On branch ${g.on}\n${g.staged ? 'Changes to be committed:\n  ' + g.files.at(-1) : g.dirty ? 'Changes not staged for commit:\n  ' + g.files.at(-1) + '\n(use "git add" to include them)' : 'nothing to commit, working tree clean'}`); },
-    add(a) { if (!a[0]) return log('Nothing specified, nothing added.', 'er'); if (!['.', '-A', '--all', ...g.files].includes(a[0])) return log(`fatal: pathspec '${a[0]}' did not match any files`, 'er'); if (g.dirty) { g.dirty = false; g.staged = true; log(`${g.files.at(-1)} is ready to be saved. Git itself prints nothing here.`, 'nt'); did(0); } },
+    add(a) { if (!a[0]) return log('Nothing specified, nothing added.', 'er'); if (!['.', '-A', '--all', ...g.files].includes(a[0])) return log(`fatal: pathspec '${a[0]}' did not match any files`, 'er'); if (g.files.slice(0, -1).includes(a[0])) return log(`${a[0]} has not changed since your last commit, so there is nothing new to add.`, 'nt'); if (g.dirty) { g.dirty = false; g.staged = true; log(`${g.files.at(-1)} is ready to be saved. Git itself prints nothing here.`, 'nt'); did(0); } },
     commit(a, raw) {
       const am = /^-am$/.test(a[0]); if (am && g.dirty) { g.dirty = false; g.staged = true; did(0); }
       if (!g.staged) return log(g.dirty ? 'no changes added to commit (use "git add")' : 'nothing to commit, working tree clean', 'er');
-      const m = raw.match(/-a?m\s+(?:"([^"]+)"|'([^']+)'|(\S+))/), msg = m && (m[1] || m[2] || m[3]); if (!msg) return log('A commit needs a message. Add -m "what you changed".', 'er');
+      const m = raw.match(/\s-a?m\s*(?:"([^"]+)"|'([^']+)'|([^\s"']+)(?:\s+(\S+))?)/), msg = m && (m[1] || m[2] || m[3]);
+      if (!m && (raw.split('"').length % 2 === 0)) return log('That quote is never closed. Put one " before the message and one after it.', 'er');
+      if (m?.[4]) return log(`error: pathspec '${m[4]}' did not match any files\nA message with spaces needs quotes: git commit -m "${raw.slice(m.index).replace(/^\s-a?m\s*/, '')}"`, 'er');
+      if (!msg) return log('A commit needs a message. Add -m "what you changed".', 'er');
       const c = { h: sha(), m: msg, b: g.on, p: tip() }; g.cs.push(c); g.br[g.on] = g.cs.length - 1; g.staged = false; log(`[${g.on} ${c.h}] ${msg}\n 1 file changed`); did(g.on === 'main' ? 1 : 3);
     },
     switch(a) {
@@ -286,21 +289,21 @@ INSERT INTO said VALUES(1,'I came in after seven for flour.'),(2,'I put the flou
     },
     checkout(a) { cmds.switch(a); },
     branch() { log(Object.keys(g.br).map(b => (b === g.on ? '* ' : '  ') + b).join('\n')); },
-    merge(a) { if (!(a[0] in g.br)) return log(`merge: ${a[0] || ''} - not something we can merge`, 'er'); if (g.br[a[0]] <= tip()) return log('Already up to date.'); const old = g.cs[tip()].h; g.br[g.on] = g.br[a[0]]; log(`Updating ${old}..${g.cs[tip()].h}\nFast-forward\n basket.js | 24 ++++++++++`); log('main simply moved forward to your newest commit.', 'nt'); did(5); },
+    merge(a) { if (!(a[0] in g.br)) return log(`merge: ${a[0] || ''} - not something we can merge`, 'er'); if (g.br[a[0]] <= tip()) { log('Already up to date.'); if (a[0] === g.on && a[0] !== 'main') log(`You are on ${g.on}. Merge brings a branch into the one you are on, so switch to main first.`, 'nt'); return; } const old = g.cs[tip()].h; g.br[g.on] = g.br[a[0]]; log(`Updating ${old}..${g.cs[tip()].h}\nFast-forward\n basket.js | 24 ++++++++++`); log('main simply moved forward to your newest commit.', 'nt'); did(5); },
     log() { let i = tip(); if (i < 0) return log(`fatal: your current branch '${g.on}' does not have any commits yet`, 'er'); const o = []; while (i >= 0) { o.push(g.cs[i].h + ' ' + g.cs[i].m); i = g.cs[i].p; } log(o.join('\n')); },
-    push() { if (g.on !== 'main') return log(`fatal: The current branch ${g.on} has no upstream branch.\nMerge it into main first, then push main.`, 'er'); if (tip() < 0) return log('error: nothing to push yet', 'er'); log(`To github.com:you/crumb.git\n   ${g.cs[tip()].h}  main -> main`); if (g.n === 6) { did(6); log('The host saw your push, ran the tests and built the site. crumb.example is live.', 'ok'); win('ship'); } else if (g.n < 6) log('That is on GitHub now, but the basket is not in it yet.', 'nt'); },
+    push() { if (g.on !== 'main') return log(`fatal: The current branch ${g.on} has no upstream branch.\n${g.n >= 6 ? 'Switch to main first' : 'Merge it into main first'}, then push main.`, 'er'); if (tip() < 0) return log('error: nothing to push yet', 'er'); log(`To github.com:you/crumb.git\n   ${g.cs[tip()].h}  main -> main`); if (g.n === 6) { did(6); log('The host saw your push, ran the tests and built the site. crumb.example is live.', 'ok'); win('ship'); } else if (g.n < 6) log('That is on GitHub now, but the basket is not in it yet.', 'nt'); },
     init() { log('Reinitialized existing Git repository in crumb/.git/'); },
   };
   const run = raw => {
-    raw = raw.trim(); if (!raw) return; past.push(raw); hp = past.length; log(`$ ${raw}`, 'cmd'); const w = raw.split(/\s+/);
+    raw = raw.trim().replace(/[“”„]/g, '"').replace(/[‘’]/g, "'"); if (!raw) return; past.push(raw); hp = past.length; log(`$ ${raw}`, 'cmd'); const w = raw.split(/\s+/);   // phones type curly quotes
     if (w[0] === 'clear') $('gt-log').textContent = ''; else if (w[0] === 'ls') log(g.files.join('  ')); else if (w[0] === 'help') log('Try: git status, git add, git commit, git switch, git branch, git merge, git log, git push', 'nt');
-    else if (w[0] !== 'git') log(`${w[0]}: command not found. Git commands start with the word git.`, 'er'); else if (!w[1]) log('usage: git <command>. For example: git status', 'er'); else if (!Object.hasOwn(cmds, w[1])) log(`git: '${w[1]}' is not a git command here. Type help to see the ones you can use.`, 'er'); else cmds[w[1]](w.slice(2), raw);
+    else if (w[0].toLowerCase() !== 'git') log(`${w[0]}: command not found. Git commands start with the word git.`, 'er'); else if (!w[1]) log('usage: git <command>. For example: git status', 'er'); else if (!Object.hasOwn(cmds, w[1])) log(`git: '${w[1]}' is not a git command here. Type help to see the ones you can use.`, 'er'); else cmds[w[1]](w.slice(2), raw);
     draw();
   };
   const fresh = () => { g = { cs: [], br: { main: -1 }, on: 'main', dirty: true, staged: false, files: ['index.html'], n: 0 }; $('gt-log').textContent = ''; log('You wrote index.html, a list of breads. Get it online, one command at a time.', 'nt'); draw(); };
   $('gt-form').onsubmit = e => { e.preventDefault(); const i = $('gt-in'); run(i.value); i.value = ''; };
   $('gt-in').onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); hp = Math.max(0, Math.min(past.length, hp + (e.key === 'ArrowUp' ? -1 : 1))); e.target.value = past[hp] ?? ''; } };
-  $('gt-hint').onclick = () => { if (g.n >= T.length) return; const two = g.n === 3; $('gt-in').value = two ? (g.dirty ? 'git add .' : 'git commit -m "Add basket"') : T[g.n][1].replace('add-basket', g.side || 'add-basket'); $('gt-in').focus({ preventScroll: true }); };
+  $('gt-hint').onclick = () => { if (g.n >= T.length) return; const two = g.n === 3; $('gt-in').value = g.n > 4 && g.on !== 'main' ? 'git switch main' : two ? (g.dirty ? 'git add .' : 'git commit -m "Add basket"') : T[g.n][1].replace('add-basket', g.side || 'add-basket'); $('gt-in').focus({ preventScroll: true }); };
   $('gt-again').onclick = fresh; fresh();
 }
 
