@@ -63,6 +63,7 @@ export async function open({ simple, ...ctxOpts } = {}, hash, tag, same, url = p
     if (u.includes('three.min.js')) return r.fulfill({ path: join(three, 'build', 'three.min.js'), contentType: 'application/javascript' });
     if (u.includes('OrbitControls')) return r.fulfill({ path: join(three, 'examples', 'js', 'controls', 'OrbitControls.js'), contentType: 'application/javascript' });
     if (u.startsWith('file:')) return r.continue();
+    if (process.env.FONT && /fonts\.(googleapis|gstatic)\.com/.test(r.request().url())) return r.continue(); // FONT=1: with the real font, which is a little wider
     return r.abort(); // fonts etc.: not needed for the test
   });
   await pg.goto(url + hash);

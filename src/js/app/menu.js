@@ -30,4 +30,6 @@ nav.addEventListener('click',e=>{
 });
 $('calmer').onclick=()=>$('play').click();
 // The name of the place you are in, on the menu button.
+// The language button takes the room between these two (parts.css).
+const sides=new ResizeObserver(()=>{for(const [k,id] of [['--ml','menu'],['--mr','more']])$('top').style.setProperty(k,$(id).offsetWidth+'px')});sides.observe($('menu'));sides.observe($('more'));
 function nameHere(){const t=ls?`Lesson ${ls.i+1}`:bd?bd.i?`Challenge ${bd.i}`:'Build':stack.length?cur.parent:PLACES[scId][0];$('here').textContent=t;if(ls&&!showing()){const e=document.createElement('span');e.className='pt';e.textContent=`: ${stepsOf(LESSONS[ls.i])[ls.st][1]}`;$('here').append(e)}$('more').hidden=showing();$('more').textContent=G.full?'Simple view':'Details';$('more').setAttribute('aria-pressed',!!G.full)}

@@ -6,7 +6,7 @@
 // While the picture moves, every name keeps its spot beside its object (v.hold). They're arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
 let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
+ const easy=calm(),tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
  // How much lies under the stats box, or under the buttons and faces at the top.
  const corner=(x,y,w,h)=>top.reduce((a,[bx,by,bw,bh])=>a+over(x,y,w,h,bx-4,by-4,bw+8,bh+8),0);
@@ -61,7 +61,7 @@ function placeLabels(){
   if(!near){
    if(l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
    for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
-   if(l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}} // pushed up behind the stats box or the button
+   if(easy&&l.y>0&&l.yy-l.h<2||l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}} // pushed up behind the stats box or a button, or in the simple view out of the picture
   }
   done.push(l);v.side=side;
   const tx=l.cx-l.x,ty=l.yy-l.y,ease=(a,t)=>a==null||Math.abs(t-a)<.6?t:a+(t-a)*.25;v.ox=ease(v.ox,tx);v.oy=ease(v.oy,ty);if(inX)v.ox=fit(l.x+v.ox)-l.x;

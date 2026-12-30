@@ -33,6 +33,7 @@ const FACTS = 'const s=window.lab.cur,k=window.lab.ls.k,N=s.N,ok=1-s.err,avg=s.a
 const LOOK = least => {
   const o = [], W = innerWidth, H = innerHeight, q = s => document.querySelector(s), box = e => e.getBoundingClientRect(), card = box(q('#panel')), t = q('#pbody h2'), r = box(t), txt = t.innerText;
   if (!document.body.classList.contains('calm')) return ['this isn’t the simple view'];
+  { const s = q('#lg'); if (s.offsetWidth) { const c = document.createElement('canvas').getContext('2d'), st = getComputedStyle(s); c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; const need = c.measureText(s.selectedOptions[0].text).width + parseFloat(st.paddingLeft) + 22; if (need > s.offsetWidth) o.push(`the language “${s.selectedOptions[0].text}” is cut off: ${Math.round(need)} px in ${s.offsetWidth}`); } }
   if (document.documentElement.scrollWidth > W || q('#panel').scrollHeight > q('#panel').clientHeight + 1) o.push('something scrolls');
   const share = 1 - card.width * card.height / (W * H); if (share < least) o.push(`the picture gets ${Math.round(share * 100)}% of the screen`);
   if (card.bottom > H + 1 || card.right > W + 1) o.push('the card sticks out');
@@ -45,6 +46,7 @@ const LOOK = least => {
   const top = [...document.querySelectorAll('#top > *, #meter')].map(e => [e.id, box(e)]).filter(([, b]) => b.width > 2); top.forEach(([a, x], i) => { for (const [d, y] of top.slice(i + 1)) if (x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom) o.push(`#${a} lies over #${d}`); });
   const { cur, cam, THREE } = window.lab, s = box(q('#stage')), strip = box(q('#strip'));
   if (strip.width && (strip.left < 4 || strip.right > W - 4 || q('#strip').scrollWidth > q('#strip').clientWidth + 1 || strip.height > s.height * .42)) o.push(`the code is too big: ${Math.round(strip.width)} × ${Math.round(strip.height)}`);
+  for (const e of document.querySelectorAll('.nl')) { const b = box(e); if (e.style.visibility !== 'hidden' && e.style.opacity !== '0' && (b.top < s.top - 1 || b.left < -1 || b.right > W + 1 || b.bottom > s.bottom + 1)) o.push(`the name “${e.innerText.replace(/\n/g, ' ')}” sticks out of the picture`); }
   for (const n of cur.nodes) { const at = y => { const v = new THREE.Vector3(n.d.x, y, n.d.z).project(cam); return [s.left + (v.x + 1) / 2 * s.width, s.top + (1 - v.y) / 2 * s.height]; }, [x, y0] = at(n.v.top), [, y1] = at(0); if (x < 6 || x > W - 6 || y0 < 0 || y1 > s.bottom + 2) o.push(`${n.name} is out of the picture`); else { const m = (y0 + y1) / 2; for (const [id, b] of [...top, ['strip', strip]]) if (b.width && x > b.left && x < b.right && m > b.top && m < b.bottom) o.push(`${n.name} is behind #${id}`); } }
   return o;
 };
@@ -76,7 +78,7 @@ async function play(pg, name, i, deep) {
     // Press the choices one after another until one of them does it.
     const done = secs => deep ? pg.evaluate(secs => { const L = window.lab; for (let t = 0; t < secs * 10 && !L.ls.ok; t++) { L.tick(L.cur, .1); L.watch(.1); } return L.ls.ok; }, secs) : pg.waitForFunction(() => window.lab.ls.ok, null, { timeout: secs * 1000 }).then(() => true, () => false);
     const all = await pg.evaluate(() => [...document.querySelectorAll('.op[aria-pressed=false]')].map(e => e.dataset.f)); let ok = !all.length && await done(25); // a pile of parcels takes a while
-    for (const f of all) { if (ok) break; await press(`[data-f="${f}"]`); ok = await done(deep ? 12 : 3.4); }
+    for (const secs of deep ? [12] : [3.4, 15]) for (const f of all) { if (ok || await pg.evaluate(() => window.lab.ls.ok)) { ok = true; break; } if (deep) await press(`[data-f="${f}"]`); else await pg.locator(`[data-f="${f}"]`).click({ timeout: 2500 }).catch(() => {}); ok = await done(secs); } // the second round is for a busy computer, where the task can also be done just before the press
     if (!ok) { no(`${name} task ${key}`, `can’t be done with what is on the card: “${await line(pg)}”`); return; }
     await pg.waitForTimeout(80); await claim(key + '+'); await seen(`task ${key}, done`, 0); if (!deep) await pg.waitForTimeout(150); await press('[data-nv="1"]');
   }
@@ -146,6 +148,8 @@ async function ways() {
     await pg.focus('[data-op="1"]'); await pg.keyboard.press('Enter'); await pg.waitForFunction(() => window.lab.ls.ok, null, { timeout: 9000 }); await pg.waitForTimeout(100); if (await at() !== 'next') no('keys', `after a choice, the focus is on ${await at()}`); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(400); await pg.keyboard.press('ArrowRight'); await pg.waitForFunction(() => window.lab.ls.ok, null, { timeout: 9000 }); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(900);
     if (await at() !== 'wl') no('keys', `in Write, the focus is on ${await at()}`); await pg.keyboard.type('const product = await db.find(id);'); await pg.keyboard.press('Enter'); await pg.waitForSelector('#wn:not([hidden])', { timeout: 9000 }); await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab'); if (await at() !== 'wn') no('keys', `Tab after a right line leads to ${await at()}`); await pg.keyboard.press('Enter'); await pg.waitForTimeout(400); if (await pg.evaluate(() => window.lab.ls.kind) !== 'recap' || await at() === 'nothing') no('keys', `the recap: ${await at()}`);
     await ctx.close(); }
+  // A slow computer: the clock goes on while the model stands still, so nothing is red yet. That is no success.
+  { const { ctx, pg } = await open({ ...VIEWS.desk, simple: true }, '#lesson-9-change', 'slow', null, url); await pg.waitForTimeout(400); const early = await pg.evaluate(() => { document.querySelector('[data-do1]').click(); const L = window.lab; for (let i = 0; i < 40; i++) L.watch(.25); const a = L.ls.ok; for (let i = 0; i < 40; i++) { L.tick(L.cur, .1); L.watch(.1); } return [a, L.ls.ok, L.cur.err > .05]; }); if (early.join() !== 'false,false,true') no('slow', `one server and a crowd: done too early? ${early}`); await ctx.close(); }
   { const { ctx, pg } = await open({ ...VIEWS.bars, simple: true }, '#lesson-2-change', 'tap', null, url); await pg.locator('.nl', { hasText: 'Server B' }).tap(); await pg.waitForTimeout(300); if (!await pg.evaluate(() => window.lab.cur.N.b.down)) no('tap', 'a tap on the green part doesn’t do what the button does');
     await pg.locator('.nl', { hasText: 'Server A' }).tap(); await pg.waitForTimeout(300); if (!await pg.locator('.who').count()) no('tap', 'a tapped part has no card'); if (await pg.isVisible('#strip')) no('tap', 'the code stays in the way of a tapped part'); await pg.click('[data-f="a-go"]'); if (!await pg.locator('.seg').count()) no('tap', 'no way back to the lesson');
     // Lesson 9: a part that can't be added yet says why, and a part on the floor can be taken away.
@@ -159,7 +163,7 @@ async function ways() {
 // ONLY=deep,looks,langs,ways picks parts of it. SHEET=1 also saves sheets with every picture.
 const only = process.env.ONLY, on = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 const visit = async (name, list, deep) => { const { ctx, pg } = await open({ ...VIEWS[deep ? 'desk' : name], simple: true }, '#lesson-1', name, null, url); if (deep && list[0] === 1) await texts(pg); for (const i of list) await play(pg, name, i, deep); await ctx.close(); step(`${name}: lessons ${list.join(', ')}`); };
-const LOOKS = process.env.LOOKS ? JSON.parse(process.env.LOOKS) : [[['bars', [1, 2, 3, 4]], ['desk', [2, 9]], ['mini', [6, 10]]], [['bars', [5, 6, 7, 8]], ['low', [3, 9]], ['small', [12, 9]], ['tablet', [2]]], [['bars', [9, 10, 11, 12]], ['side', [5, 11]], ['laptop', [8]], ['phone', [7]]]];
+const LOOKS = process.env.LOOKS ? JSON.parse(process.env.LOOKS) : [[['bars', [1, 2, 3, 4]], ['desk', [2, 9]], ['mini', [6, 10]]], [['bars', [5, 6, 7, 8]], ['low', [2, 9]], ['small', [12, 9]]], [['bars', [9, 10, 11, 12]], ['side', [5, 11]], ['laptop', [8]], ['phone', [7]], ['tablet', [2]]]];
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => on('deep', () => visit('model', l, true))));
 await Promise.all(LOOKS.map(l => on('looks', () => lane(l.map(x => () => visit(...x))))));
 await Promise.all([on('langs', () => langs('bars')), on('langs', () => langs('desk')), on('ways', ways)]);

@@ -14,19 +14,21 @@ const codeCard=()=>{const n=LESSONS[ls.i].steps.length;return segs(n,ls.step)+li
 /* Change: one small experiment at a time. */
 // Every task starts from the lesson's own settings, with nothing broken, so its sentence is true whatever you did before. Your own shop in lesson 9 stays as you built it.
 function startTask(q,keep='pop'){
- const le=LESSONS[ls.i];Object.assign(ls,{q,ok:false,hit:false,hold:0,tip:'',found:[],asked:new Set()});
+ const le=LESSONS[ls.i];Object.assign(ls,{q,ok:false,hit:false,hold:0,ran0:null,tip:'',found:[],asked:new Set()});
  if(le.parts){lineUp(true);cur.f.crash=0}else{ls.k={...le.k,...le.k2};buildLesson(keep)}
  const m=job();if(m.set)m.set(hand);if(m.had)ls.hit=m.had(cur);ls.at=m.act&&!ls.hit?m.act[2]:null;tick(cur,.001);fresh=true;placeSel(); // the scene sets how many there are of each part
 }
 // The button of a task, or a name that was typed.
 function doJob(name){
- const le=LESSONS[ls.i],t=le.tasks[ls.q];if(ls.ok)return;ls.hit=true;ls.hold=0;ls.at=null;ls.tip='';
+ const le=LESSONS[ls.i],t=le.tasks[ls.q];if(ls.ok)return;ls.hit=true;ls.hold=0;ls.ran0=null;ls.at=null;ls.tip='';
  if(name)lookUp(name);else{if(!le.parts)lineUp();(t.run||t.do)(hand)}
  if(!G.play)setPlay(true);placeSel();renderPanel();if(job().more)announce(lineOfTask());
 }
-function choose(id,v){ls.hold=0;ls.tip='';setKnob(id,v);if(job().ask&&ls.name)lookUp(ls.name);if(!G.play)setPlay(true);renderPanel();if(ls.tip)announce(ls.tip)}
+function choose(id,v){ls.hold=0;ls.ran0=null;ls.tip='';setKnob(id,v);if(job().ask&&ls.name)lookUp(ls.name);if(!G.play)setPlay(true);renderPanel();if(ls.tip)announce(ls.tip)}
+// Only the time in which the model ran counts: while the camera moves it stands still, and then nothing is red yet.
 function watchTask(dt){
- const t=LESSONS[ls.i].tasks[ls.q],m=job();if(ls.ok||m.act&&!ls.hit)return;ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
+ const t=LESSONS[ls.i].tasks[ls.q],m=job(),was=ls.ran0;ls.ran0={sim:cur,t:cur.t};if(ls.ok||m.act&&!ls.hit||!was)return;
+ dt=was.sim===cur?Math.min(dt,cur.t-was.t):0;if(dt<=0)return;ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
  ls.ok=true;ls.tip='';if(ls.q===ls.done.size)ls.done.add(ls.q);announce(m.then);if(!sel)renderPanel();
 }
 function turnTask(d){

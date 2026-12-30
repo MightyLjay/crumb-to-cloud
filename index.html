@@ -381,7 +381,7 @@ body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{
 #strip>code{font:600 14px/1.5 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;color:#04140d;background:#8be8c1;border-radius:7px;padding:1px 8px;overflow-wrap:anywhere}
 #strip.new{animation:changed .9s ease-out}
 @keyframes changed{0%{background:#1a8a63}}
-body.calm.coded #top #lg{display:block!important;top:max(10px,env(safe-area-inset-top,0px));right:98px;max-width:124px;border-radius:999px;background:var(--panel);box-shadow:var(--lift);padding:0 12px;font-weight:700}
+body.calm.coded #top #lg{display:block!important;top:max(10px,env(safe-area-inset-top,0px));right:calc(var(--mr,80px) + 18px);max-width:calc(100% - var(--ml,110px) - var(--mr,80px) - 36px);border-radius:999px;background:var(--panel);box-shadow:var(--lift);padding:0 12px;font-weight:700}
 /* The choices of a knob, a name to type, and the word for “look up”. */
 .opts{display:flex;flex:1;gap:6px}
 body.calm .btn.op{flex:1 1 auto;min-width:44px;padding:0 8px;white-space:nowrap}
@@ -407,7 +407,7 @@ body.calm #pbody .btn[data-keep]{margin-top:0;white-space:nowrap}
  #strip{flex-direction:column;align-items:flex-start;font-size:13px;padding:7px 11px;border-radius:12px}#strip>code{font-size:13px}
  body.calm .btn.op{padding:0 5px;font-size:16px}body.calm #here .pt{display:none}
 }
-@media(max-width:374px){body.calm.coded #top #lg{right:92px;max-width:112px;padding:0 8px;font-size:15px}}
+@media(max-width:374px){body.calm.coded #top #lg{padding:0 8px;font-size:15px}}
 @media(min-width:700px) and (min-height:481px){
  #strip{font-size:16px;padding:10px 18px;bottom:14px}#strip>code{font-size:15px}
  body.calm #panel .ln.free{height:auto;min-height:2.6em}body.calm #panel .ln.sm{font-size:18px}
@@ -422,6 +422,12 @@ body.calm #pbody .btn[data-keep]{margin-top:0;white-space:nowrap}
  body.calm #pbody:has(>.nv>.own){display:block!important}body.calm #pbody:has(>.nv>.own)>.nv{margin-top:4px!important}
  .tray.own button{display:flex;align-items:center;gap:4px;height:46px;padding:0 10px 0 6px}.tray.own button:last-child{padding:0 14px}
  #strip{bottom:6px;padding:4px 11px;font-size:13px}#strip>code{font-size:13px}.nv .wait{min-height:44px;white-space:nowrap}.tray.own img{width:36px;height:36px;margin:0}.tray.own i{position:static}
+}
+/* On its side, with the bars of the browser: every pixel of height is for the model. The language can still be changed in the code part, and with the phone upright. */
+@media(max-height:360px){
+ body.calm .nl{font-size:13px;padding:2px 9px}body.calm .nl[data-load]{padding-bottom:7px}
+ #strip .code{display:flex;flex-wrap:wrap;gap:0 18px}
+ body.calm.coded:not(.tracing) #top #lg{display:none!important}
 }
 #nav{width:min(960px,calc(100% - 32px));max-width:none;max-height:min(860px,calc(100% - 32px));padding:0;border:0;border-radius:24px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0b3a5855;overscroll-behavior:contain}
 #nav::backdrop{background:#0b2d4680}
@@ -5514,19 +5520,21 @@ const codeCard=()=>{const n=LESSONS[ls.i].steps.length;return segs(n,ls.step)+li
 /* Change: one small experiment at a time. */
 // Every task starts from the lesson's own settings, with nothing broken, so its sentence is true whatever you did before. Your own shop in lesson 9 stays as you built it.
 function startTask(q,keep='pop'){
- const le=LESSONS[ls.i];Object.assign(ls,{q,ok:false,hit:false,hold:0,tip:'',found:[],asked:new Set()});
+ const le=LESSONS[ls.i];Object.assign(ls,{q,ok:false,hit:false,hold:0,ran0:null,tip:'',found:[],asked:new Set()});
  if(le.parts){lineUp(true);cur.f.crash=0}else{ls.k={...le.k,...le.k2};buildLesson(keep)}
  const m=job();if(m.set)m.set(hand);if(m.had)ls.hit=m.had(cur);ls.at=m.act&&!ls.hit?m.act[2]:null;tick(cur,.001);fresh=true;placeSel(); // the scene sets how many there are of each part
 }
 // The button of a task, or a name that was typed.
 function doJob(name){
- const le=LESSONS[ls.i],t=le.tasks[ls.q];if(ls.ok)return;ls.hit=true;ls.hold=0;ls.at=null;ls.tip='';
+ const le=LESSONS[ls.i],t=le.tasks[ls.q];if(ls.ok)return;ls.hit=true;ls.hold=0;ls.ran0=null;ls.at=null;ls.tip='';
  if(name)lookUp(name);else{if(!le.parts)lineUp();(t.run||t.do)(hand)}
  if(!G.play)setPlay(true);placeSel();renderPanel();if(job().more)announce(lineOfTask());
 }
-function choose(id,v){ls.hold=0;ls.tip='';setKnob(id,v);if(job().ask&&ls.name)lookUp(ls.name);if(!G.play)setPlay(true);renderPanel();if(ls.tip)announce(ls.tip)}
+function choose(id,v){ls.hold=0;ls.ran0=null;ls.tip='';setKnob(id,v);if(job().ask&&ls.name)lookUp(ls.name);if(!G.play)setPlay(true);renderPanel();if(ls.tip)announce(ls.tip)}
+// Only the time in which the model ran counts: while the camera moves it stands still, and then nothing is red yet.
 function watchTask(dt){
- const t=LESSONS[ls.i].tasks[ls.q],m=job();if(ls.ok||m.act&&!ls.hit)return;ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
+ const t=LESSONS[ls.i].tasks[ls.q],m=job(),was=ls.ran0;ls.ran0={sim:cur,t:cur.t};if(ls.ok||m.act&&!ls.hit||!was)return;
+ dt=was.sim===cur?Math.min(dt,cur.t-was.t):0;if(dt<=0)return;ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
  ls.ok=true;ls.tip='';if(ls.q===ls.done.size)ls.done.add(ls.q);announce(m.then);if(!sel)renderPanel();
 }
 function turnTask(d){
@@ -5629,6 +5637,8 @@ nav.addEventListener('click',e=>{
 });
 $('calmer').onclick=()=>$('play').click();
 // The name of the place you are in, on the menu button.
+// The language button takes the room between these two (parts.css).
+const sides=new ResizeObserver(()=>{for(const [k,id] of [['--ml','menu'],['--mr','more']])$('top').style.setProperty(k,$(id).offsetWidth+'px')});sides.observe($('menu'));sides.observe($('more'));
 function nameHere(){const t=ls?`Lesson ${ls.i+1}`:bd?bd.i?`Challenge ${bd.i}`:'Build':stack.length?cur.parent:PLACES[scId][0];$('here').textContent=t;if(ls&&!showing()){const e=document.createElement('span');e.className='pt';e.textContent=`: ${stepsOf(LESSONS[ls.i])[ls.st][1]}`;$('here').append(e)}$('more').hidden=showing();$('more').textContent=G.full?'Simple view':'Details';$('more').setAttribute('aria-pressed',!!G.full)}
 /* ---------- HUD ---------- */
 $('hx').onclick=()=>{const on=$('hud').dataset.all==='0';$('hud').dataset.all=on?'1':'0';$('hx').setAttribute('aria-expanded',on);updHud();if(!moved)fit(350)};
@@ -5700,7 +5710,7 @@ function stepPackets(dt){
 // While the picture moves, every name keeps its spot beside its object (v.hold). They're arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
 let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
+ const easy=calm(),tight=!port&&H<330&&!ls&&!bd,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
  // How much lies under the stats box, or under the buttons and faces at the top.
  const corner=(x,y,w,h)=>top.reduce((a,[bx,by,bw,bh])=>a+over(x,y,w,h,bx-4,by-4,bw+8,bh+8),0);
@@ -5755,7 +5765,7 @@ function placeLabels(){
   if(!near){
    if(l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
    for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
-   if(l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}} // pushed up behind the stats box or the button
+   if(easy&&l.y>0&&l.yy-l.h<2||l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}} // pushed up behind the stats box or a button, or in the simple view out of the picture
   }
   done.push(l);v.side=side;
   const tx=l.cx-l.x,ty=l.yy-l.y,ease=(a,t)=>a==null||Math.abs(t-a)<.6?t:a+(t-a)*.25;v.ox=ease(v.ox,tx);v.oy=ease(v.oy,ty);if(inX)v.ox=fit(l.x+v.ox)-l.x;
