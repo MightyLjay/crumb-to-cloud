@@ -3,7 +3,7 @@
 Online since 26 December 2026: https://mightyljay.github.io/system-architecture-lab/. GitHub Pages serves the branch `main`, so every push updates the site within about a minute.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** the owner looks at the simpler code parts (branch `picture-code`) and decides whether they go online. The owner also tries the app on their own iPhone. The version for phones has been online since 30 December 2026, after tests in Safari on simulated iPhones. Still untested: a real phone, and Firefox. The owner also decides about more objects in Blender.
+**Next step:** the owner tries the app on their own iPhone. The simpler code parts are online since 30 December 2026. The version for phones has been online since 30 December 2026, after tests in Safari on simulated iPhones. Still untested: a real phone, and Firefox. The owner also decides about more objects in Blender.
 
 ## Checklist
 
@@ -61,7 +61,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - [x] Write: only the gap and the lines around it
 - [x] Recap: the new words are buttons that show their part in the model
 - [x] A new test for all of it, every older test passes
-- [ ] Shown to the owner, and online
+- [x] Shown to the owner, and online (commit 8e6c2bb)
 
 ## Decisions
 
@@ -263,3 +263,4 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Looked at once more in a real browser, with the real font, which is wider than the one the tests use: the language button was cut off, and on a phone on its side the names covered the model. Fixed: the button takes the room between its neighbours, the code stands on one row there, names are smaller and stay inside the picture. `FONT=1` runs a test with the real font.
 - One picture showed “Four can do it” over three servers. While the camera moves the model stands still, but the time until a task counts as done went on, so on a slow device a task could be done too early. Now only the time in which the model runs counts. The new check for it fails on the version before.
 - After these fixes: 19 of 20 test files passed in one go. In `simple`, the last task of lesson 7 took longer than the 3.4 seconds the test allowed, on a busy computer (0.6 s when measured alone). The test now tries a second time with more patience, and passes on the same page: 822 cards, 70 sentences true in the model.
+- Before going online: progress saved by the version that was online opens in the right place in the new one (code step, finished task, typed line, recap, own shop, story).
