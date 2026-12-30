@@ -61,6 +61,4 @@ const boxOf=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight],covers=()
 // Explore and Build have a second view with everything in it. It stays the way you left it.
 function setFull(on){G.full=on;store('sal-more',on?'1':'0');if(bd)bd.tray=bd.hint=false;waits=false;setMode();resize();fit(0);renderPanel();$('panel').scrollTop=0}
 $('more').onclick=()=>{setFull(!G.full);if(byKey)$('more').focus()};
-// Safari on a phone zooms in when you tap narrow text twice, whatever touch-action says. A tap on the sentence does nothing anyway.
-$('pbody').addEventListener('touchend',e=>{if(calm()&&e.cancelable&&e.target.closest('.ln'))e.preventDefault()},{passive:false});
 $('pbody').addEventListener('click',e=>{const b=e.target.closest('[data-heal]');if(b){quiet();resetScene()}});
