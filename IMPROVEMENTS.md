@@ -24,6 +24,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed: an endless SQL query froze the page, and because queries are saved it froze again on every visit. Results now stop at 1,000 rows, and a query that hung the page is not started again by itself. Tested with a recursive query, typed and saved, which froze the page before the fix. 600 random clicks, keys and drags at three sizes found no other errors.
 - Phone layout: the framework table lost its column headings on phones, so names such as Next.js stood there without a reason. Each one now says what it is. Tested by comparing every such cell with its heading at phone and desktop size, after looking through the whole page at both sizes.
 - Fixed: with the course open in two tabs, saving in one tab erased breads, finished levels and code saved in the other. Each tab now takes over what the other one saves. Tested with two real tabs winning, finishing, undoing and typing in turn. Damaged saved data, links straight to a game and text at double size were checked too and were fine.
+- Accessibility: in Windows high contrast mode, ticked boxes looked empty, sliders had no track, week bars vanished and some labels were black on black. What is on, done or chosen now uses the reader's own colours, and drawings keep theirs. Tested by reading the pixels of those controls in that mode, and by looking at ten parts before and after. Nothing changes for other readers.
 
 ## Ideas to decide on
 

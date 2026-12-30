@@ -261,3 +261,19 @@ iframe.in{outline:3px solid var(--ts);outline-offset:-3px}
   .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid color-mix(in srgb,var(--ink) 18%,var(--bg))}.stack td{border:0;padding:2px 0}.stack td[data-h]::before{content:attr(data-h) ": "}
 }
 @media(pointer:coarse){textarea,.pg textarea{font-size:16px;line-height:24px}}   /* smaller text makes iPhones zoom in */
+
+/* Windows high contrast mode: the reader picks a few colours and every background is taken away.
+   What is on, done or chosen uses the reader's colours. Drawings, where the colour is the lesson, keep their own. */
+@media(forced-colors:active){
+  input[type=checkbox]:checked::before,.fuse i,.todo .on::before{background:CanvasText}
+  input[type=range]::-webkit-slider-runnable-track{background:CanvasText}
+  input[type=range]::-moz-range-track{background:CanvasText}
+  .toc a.done i{background:LinkText}
+  .toc a[aria-current],.toc a.done[aria-current],[role=tab][aria-selected=true],button[aria-pressed=true],.tree button[aria-pressed=true],.field .btns button[aria-pressed=true],.prog .now,.sc .on,.qs button.yes,.field .lines .bad{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .tabs [role=tab][aria-selected=true]{background:Highlight;color:HighlightText}
+  .toc a[aria-current] i{border-color:currentColor}.toc a.done[aria-current] i{background:currentColor}
+  .rd i,.todo li::before{forced-color-adjust:none;color:CanvasText;border-color:CanvasText}.rd .on{background:CanvasText}.todo .at::before{background:Highlight}
+  .qs button.no{text-decoration:line-through}
+  .bands,.gantt .tr,.fx,.gridx,.rsw,.tray,.pan,.chips li,#sp-btn,canvas.m{forced-color-adjust:none}
+  canvas.m{background:var(--c)}.bands .m{background:none}
+}
