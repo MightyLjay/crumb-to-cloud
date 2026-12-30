@@ -4499,7 +4499,7 @@ const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 // In a tall stage the flow runs from top to bottom. The builder does that on every small screen: its labels need the sides.
 // A picture that gets a little lower, because Controls opens under it, doesn’t turn the model either: it takes more than that to turn back.
 // Some parts of a lesson hide the traffic bar. The model must not turn because of that, so a lesson always counts it as there.
-const tall=(w,h)=>w/(ls?calm()?innerHeight*.79:Math.max(1,$('left').clientHeight-57):h)<(calm()&&innerWidth<600?1.05:.85)+(port&&!ls?.12:0)||!!bd&&innerWidth<600;
+const tall=(w,h)=>w/(ls?calm()?innerHeight*.79:Math.max(1,$('left').clientHeight-57):h)<(calm()&&(innerWidth<600||innerWidth<innerHeight*.8)?1.05:.85)+(port&&!ls?.12:0)||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
  statBox();

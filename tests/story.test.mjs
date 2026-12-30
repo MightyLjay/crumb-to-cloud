@@ -153,6 +153,16 @@ async function slow(name) {
   await ctx.close(); step(`${name}: the slow email has a clock, from red to green`);
 }
 
+// A tablet held upright is taller than wide, so the model stands upright too, and fills the picture.
+async function upright(w, h) {
+  const { ctx, pg } = await open({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, simple: true }, '#lesson-1', `upright${w}`, null, url), tag = `upright ${w}×${h}`; let least = 9;
+  for (const k of ['lesson-3', 'lesson-5-change', 'lesson-9-write', 'build-3', 'build-5', ...SYSTEMS]) {
+    await pg.evaluate(k => { location.hash = k; }, k); await pg.waitForTimeout(300); await pg.waitForFunction(() => !window.lab.fly, null, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(300);
+    const [share, out] = await pg.evaluate(() => { const s = document.getElementById('gl').getBoundingClientRect(), { cur, cam, THREE } = window.lab, at = (q, y) => { const v = new THREE.Vector3(q.d.x, y, q.d.z).project(cam); return [(v.x + 1) / 2 * s.width, (1 - v.y) / 2 * s.height]; }, up = cur.nodes.map(q => at(q, q.v.top)), low = cur.nodes.map(q => at(q, 0)); return [(Math.max(...low.map(p => p[1])) - Math.min(...up.map(p => p[1]))) / s.height, cur.nodes.filter((q, i) => [up[i], low[i]].some(([x, y]) => x < 0 || x > s.width || y < 0 || y > s.height)).map(q => q.name)]; });
+    least = Math.min(least, share); if (share < .5) no(tag, `${k}: the model gets ${Math.round(share * 100)}% of the height`); if (out.length) no(tag, `${k}: out of the picture: ${out.join(', ')}`); }
+  await ctx.close(); step(`${tag}: the model fills at least ${Math.round(least * 100)}% of the height`);
+}
+
 // A challenge with a budget says what every part and the whole shop cost. And the buttons under the sentence hold their own words, also with four in a row on the smallest phone.
 async function coins(name) {
   const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#build-3', name, null, url), tag = `${name} coins`, press = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(400); };
@@ -239,13 +249,13 @@ async function mouse(name, view) {
   for (let l = 1; l <= 12; l++) { await pg.evaluate(h => { location.hash = h; }, `#lesson-${l}-recap`); await row(`the words of lesson ${l}`); } await ctx.close(); step(`${name}: ${n} rows of buttons tried with a mouse`);
 }
 
-// ONLY=deep,looks,rest,explore,phones,free,beside,mouse,slow,coins picks parts of it.
+// ONLY=deep,looks,rest,explore,phones,free,beside,mouse,slow,coins,upright picks parts of it.
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 // Three at a time: every page draws a model.
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
 await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]], ['low', [2, 5, 9, 12]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
 await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side'), () => explore('low')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
-await Promise.all([go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')])), go('slow', () => lane([() => slow('phone'), () => slow('low'), () => slow('desk')])), go('coins', () => lane([() => coins('tiny'), () => coins('small'), () => coins('mini')])), go('coins', () => lane([() => coins('bars'), () => coins('low'), () => coins('desk')]))]);
+await Promise.all([go('upright', () => lane([() => upright(768, 1024), () => upright(834, 1112), () => upright(1024, 1366)])), go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')])), go('slow', () => lane([() => slow('phone'), () => slow('low'), () => slow('desk')])), go('coins', () => lane([() => coins('tiny'), () => coins('small'), () => coins('mini')])), go('coins', () => lane([() => coins('bars'), () => coins('low'), () => coins('desk')]))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
 step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
 await finish();
