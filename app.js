@@ -45,8 +45,14 @@ document.querySelectorAll('pre[data-l]').forEach(pre => {
   box.append(b, pre);
 });
 // Code that is wider than its box can be scrolled with the arrow keys too.
-const wide = new ResizeObserver(es => es.forEach(({ target: t }) => { t.scrollWidth > t.clientWidth ? t.tabIndex = 0 : t.removeAttribute('tabindex'); }));
-document.querySelectorAll('.pre>pre').forEach(p => wide.observe(p));
+const reach = t => { t.scrollWidth > t.clientWidth ? t.tabIndex = 0 : t.removeAttribute('tabindex'); };
+const wide = new ResizeObserver(es => es.forEach(e => reach(e.target))), boxes = document.querySelectorAll('.pre>pre,figure>.scroll');
+boxes.forEach(b => wide.observe(b)); document.fonts.ready.then(() => boxes.forEach(reach));      // the real font is wider than the fallback
+// CSS cannot see that a preview frame has the focus, so mark the frame that Tab moved into.
+let tabbed = false;
+addEventListener('keydown', e => { tabbed = e.key === 'Tab'; }, true); addEventListener('pointerdown', () => { tabbed = false; }, true);
+addEventListener('blur', () => setTimeout(() => { const f = document.activeElement; if (tabbed && f?.tagName === 'IFRAME') f.classList.add('in'); }));
+addEventListener('focus', () => document.querySelectorAll('iframe.in').forEach(f => f.classList.remove('in')));
 
 /* ---- running code in a sandboxed frame ---- */
 // A loop that never ends would freeze the page, and saved code runs again on the
