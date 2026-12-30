@@ -90,9 +90,11 @@ const page = (h, c, j) => `<!DOCTYPE html><meta charset="utf-8"><style>${c}</sty
 
 const CSS_PAGE = '<h1>Crumb bakery</h1><ul class="breads"><li>Sourdough</li><li>Bagel</li><li>Rye</li></ul><button>Order now</button>';
 const parse = s => new DOMParser().parseFromString(s, 'text/html');
+// The preview itself says whether its button is round. Reading the code instead would miss a forgotten bracket.
+const LOOK = `if (parseFloat(getComputedStyle(document.querySelector('button')).borderTopLeftRadius) > 0) parent.postMessage({ course: 1, line: 'round' }, '*')`;
 const CHECKS = {
   html: s => parse(s).querySelectorAll('ul li').length >= 3 && 'Done. The list has a third bread.',
-  css: s => /button\s*\{[^}]*border-radius\s*:\s*[^0;\s]/.test(s) && 'Done. The button has round corners.',
+  css: (s, out) => out.includes('round') && 'Done. The button has round corners.',
   js: (s, out) => out.some(l => +(l.match(/^Total: ([\d.]+)$/) || [])[1] >= 10) && 'Done. The basket adds up to 10 or more.',
 };
 
@@ -119,7 +121,7 @@ document.querySelectorAll('.try[data-mode]').forEach(box => {
   const run = () => {
     out = []; stop = '';
     fr.srcdoc = mode === 'html' ? page(`<style>body{font-family:system-ui,sans-serif;padding:16px}</style>` + ta.value, '', '')
-      : mode === 'css' ? page(CSS_PAGE, ta.value, '') : page('', 'body{padding:12px}', ta.value);
+      : mode === 'css' ? page(CSS_PAGE, ta.value, LOOK) : page('', 'body{padding:12px}', ta.value);
     check();
   };
   addEventListener('message', e => { if (e.source === fr.contentWindow && e.data?.course) { out.push(e.data.line); if (e.data.stop) stop ||= e.data.line; check(); } });

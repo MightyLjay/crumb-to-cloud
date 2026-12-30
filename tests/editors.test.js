@@ -75,3 +75,14 @@ test('Reset code can be undone, until the learner types again', async () => {
   await p.click('#pg-reset'); assert.deepEqual([await p.inputValue('#pg-html'), await p.inputValue('#pg-css')], ['<h1>One</h1>', 'h1 { color: red }']);
   assert.deepEqual(p.problems, []); await p.context().close();
 });
+
+test('the CSS challenge looks at the real button, not at the text', async () => {
+  const q = await app.open(), css = await q.inputValue('#t-css'), foot = '.try:has(#t-css) .foot p'; await q.locator('#t-css').scrollIntoViewIfNeeded();
+  const cases = [['after the rule', css + '\nbutton { border-radius: 12px; }', true], ['another unit', css + '\nbutton { border-radius: .75rem }', true], ['capitals', css + '\nBUTTON { BORDER-RADIUS: 12PX }', true], ['a class of their own', css + '\nbody button { border-radius: 50% }', true],
+    ['the bracket before is missing', css.replace(/\}\s*$/, '') + '\nbutton { border-radius: 12px; }', false], ['in a comment', css + '\n/* button { border-radius: 12px; } */', false], ['the heading instead', css + '\nh1 { border-radius: 12px; }', false], ['zero', css + '\nbutton { border-radius: 0 }', false]];
+  for (const [name, code, done] of cases) {
+    await q.fill('#t-css', code); await q.waitForTimeout(600); const round = await q.frameLocator('.try:has(#t-css) iframe').locator('button').evaluate(b => parseFloat(getComputedStyle(b).borderTopLeftRadius) > 0);
+    assert.equal(round, done, name + ': the button'); assert.match(await q.textContent(foot), done ? /^Done/ : /not finished/, name);
+  }
+  assert.deepEqual(q.problems, []); await q.context().close();
+});
