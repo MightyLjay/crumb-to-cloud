@@ -9,11 +9,16 @@ module.exports = size => {
 
   test(`the whole page loads cleanly at ${size} size`, async () => {
     const p = await app.open({ size });
-    for (let y = 0; y < await p.evaluate(() => document.body.scrollHeight); y += 600) { await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(60); }
+    await p.waitForFunction(() => Course.bot);                      // the 3D code has started
+    for (let y = 0, end = await p.evaluate(() => document.body.scrollHeight); y < end; y += 700) { await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(40); }
     await p.waitForFunction(() => document.querySelector('#sql-out table'));
-    const { wide, width, blank } = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth, width: innerWidth, blank: [...document.querySelectorAll('canvas.m')].filter(c => !c.width || !c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data.some(Boolean)).map(c => c.id) }));
+    const { wide, width } = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth, width: innerWidth }));
     assert.ok(wide <= width, `the page is ${wide}px wide on a ${width}px screen`);
-    assert.deepEqual(blank, [], 'every 3D model is drawn');
+    const models = await p.$$eval('canvas.m', a => a.map(c => c.id)); assert.equal(models.length, 10);
+    for (const id of models) {
+      await p.locator('#' + id).scrollIntoViewIfNeeded();
+      await p.waitForFunction(id => { const c = document.getElementById(id); return c.width && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean); }, id).catch(() => assert.fail(`${id} stays empty`));
+    }
     assert.deepEqual(p.problems, []);
     await p.context().close();
   });

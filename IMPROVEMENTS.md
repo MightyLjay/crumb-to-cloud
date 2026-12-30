@@ -13,6 +13,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed: the Git game rejected -m"text", saved curly phone quotes into the message, accepted a message without quotes, and its hint repeated a useless command on the wrong branch. Tested with nine ways to type a commit and a run that starts on the wrong branch and finishes on hints alone.
 - Fixed: on phones the level menu scrolled away, with no way back on a page 65 screens long. It now stays at the top, except on very low screens such as a phone held sideways. Tested by tapping three levels from the bottom of the page and checking that no title hides under the menu.
 - Fixed: typing code on a phone. Curly quotes are turned straight, the first letter is no longer capitalised, and editor text is 16 px so iPhones do not zoom in when an editor is tapped. Tested by typing curly-quoted code on a phone-size touch screen and running it; not tried on a real iPhone.
+- Fixed: code samples and editors drew => and </ as single joined symbols a beginner cannot type, and Copy buttons covered code. Code now looks as typed, Copy has its own strip, and wide code scrolls from the keyboard. Also fixed clipped words on the diagram arrows and week numbers cut off on phones. Tested at 1280 and 360 px by checking every code element, button, arrow label, week bar and tab stop.
 
 ## Ideas to decide on
 

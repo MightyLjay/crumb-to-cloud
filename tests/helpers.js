@@ -30,7 +30,7 @@ const fromCache = async route => {
 
 // start() gives { open, stop }. open() returns a page plus the list of problems it reported.
 async function start() {
-  const site = await serve(), browser = await chromium.launch();
+  const site = await serve(), browser = await chromium.launch({ args: process.platform === 'win32' ? ['--use-angle=d3d11'] : [] });   // the graphics card draws the 3D much faster
   const open = async ({ size = 'desktop', calm = true, dark = false, saved } = {}) => {
     const phone = size !== 'desktop';
     const ctx = await browser.newContext({ viewport: SIZES[size], hasTouch: phone, isMobile: phone, reducedMotion: calm ? 'reduce' : 'no-preference', colorScheme: dark ? 'dark' : 'light' });

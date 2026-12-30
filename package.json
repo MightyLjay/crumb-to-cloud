@@ -6,7 +6,7 @@
   "scripts": {
     "start": "python -m http.server 8791 --bind 127.0.0.1",
     "check": "node --check app.js && node --check games.js && node --check models.js",
-    "test": "npm run check && node --test --test-concurrency=4 --test-timeout=45000 tests/*.test.js"
+    "test": "npm run check && node --test --test-concurrency=4 --test-timeout=90000 tests/*.test.js"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

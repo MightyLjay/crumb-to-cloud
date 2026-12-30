@@ -36,14 +36,17 @@ document.querySelectorAll('pre[data-l]').forEach(pre => {
   }
   pre.innerHTML = out + esc(src.slice(i));
   const box = document.createElement('div'); box.className = 'pre';
-  pre.replaceWith(box); box.append(pre);
+  pre.replaceWith(box);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
   b.onclick = async () => {
     try { await navigator.clipboard.writeText(src); b.textContent = 'Copied'; } catch { b.textContent = 'Select it and press Ctrl+C'; }
     setTimeout(() => b.textContent = 'Copy', 1800);
   };
-  box.append(b);
+  box.append(b, pre);
 });
+// Code that is wider than its box can be scrolled with the arrow keys too.
+const wide = new ResizeObserver(es => es.forEach(({ target: t }) => { t.scrollWidth > t.clientWidth ? t.tabIndex = 0 : t.removeAttribute('tabindex'); }));
+document.querySelectorAll('.pre>pre').forEach(p => wide.observe(p));
 
 /* ---- running code in a sandboxed frame ---- */
 // A loop that never ends would freeze the page, and saved code runs again on the
@@ -274,7 +277,7 @@ document.querySelectorAll('.quiz').forEach(q => {
 $('toc').innerHTML = LEVELS.map(l => `<a href="#${l.id}" style="--k:${l.c}"><i></i>${l.short}</a>`).join('') + '<a href="#playground" style="--k:var(--ink)">Playground</a><a href="#roadmap" style="--k:var(--ink)">Roadmap</a>';
 $('tw-list').innerHTML = LEVELS.map(l => `<label class="chk"><input type="checkbox" id="tw-${l.id}"><span>${l.n}</span></label>`).join('');
 $('tw-list').onchange = e => setDone(e.target.id.slice(3), e.target.checked);
-$('gantt').innerHTML = LEVELS.map(l => { const w = l.to - l.from + 1; return `<div><div><b>${l.n}</b><span>${l.make}</span></div><div class="tr"><i style="--k:${l.c};--kon:${l.kon};left:${(l.from - 1) / 24 * 100}%;width:${w / 24 * 100}%" title="Week ${l.from} to ${l.to}">${w > 1 ? l.from + '–' + l.to : l.from}</i></div></div>`; }).join('');
+$('gantt').innerHTML = LEVELS.map(l => { const w = l.to - l.from + 1; return `<div><div><b>${l.n}</b><span>${l.make}</span></div><div class="tr"><i class="${w < 3 ? 'thin' : ''}" style="--k:${l.c};--kon:${l.kon};left:${(l.from - 1) / 24 * 100}%;width:${w / 24 * 100}%" title="${w > 1 ? `Week ${l.from} to ${l.to}` : `Week ${l.from}`}"><span>${w > 1 ? l.from + '–' + l.to : l.from}</span></i></div></div>`; }).join('');
 function drawDone() {
   const d = Course.done;
   LEVELS.forEach((l, i) => {
