@@ -43,8 +43,11 @@ const text = (str, h = .5, { color = '#17141c', font = 'mono', maxW } = {}) => {
 const wipe = g => { while (g.children.length) { const c = g.children[0]; g.remove(c); c.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== hullM && o.material !== lineM) { o.material.map?.dispose(); o.material.dispose(); } }); } };
 
 /* ---------- stage: canvas, camera, turning, tapping ---------- */
-const stages = []; let raf = 0, last = 0, bufW = 0, bufH = 0;
+const stages = []; let lost = false, raf = 0, last = 0, bufW = 0, bufH = 0;
 const kick = () => { raf ||= requestAnimationFrame(tick); };
+// Phones drop the 3D memory of a page left in the background. Keep the last picture, and draw again once it is back.
+R?.domElement.addEventListener('webglcontextlost', () => { lost = true; });
+R?.domElement.addEventListener('webglcontextrestored', () => { lost = false; stages.forEach(s => s.redraw()); });
 function tick(now) {
   raf = 0; const dt = last ? Math.min(.4, (now - last) / 1000) : .016; last = now; let more = false;
   for (const s of stages) {
@@ -77,6 +80,7 @@ function stage(id, { fit, yaw = -.5, pitch = -.5, shift = 0, turn }) {
     return (s.tick?.(dt) || false) || s.movers.size > 0;
   };
   s.draw = () => {
+    if (lost) return;
     const d = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h) return;
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     if (w > bufW || h > bufH) { bufW = Math.max(w, bufW); bufH = Math.max(h, bufH); R.setPixelRatio(1); R.setSize(bufW, bufH, false); }

@@ -28,9 +28,19 @@ const fromCache = async route => {
   return route.fulfill({ contentType: type, headers: { 'access-control-allow-origin': '*' }, body: Buffer.from(body, 'base64') });
 };
 
+// The graphics card draws the 3D much faster than the processor does.
+const launch = () => chromium.launchServer({ args: process.platform === 'win32' ? ['--use-angle=d3d11'] : [] });
+// On a busy computer a browser can hang while closing. Give it five seconds, then end that one browser.
+const close = async own => {
+  let timer; const late = new Promise(ok => { timer = setTimeout(ok, 5000, true); });
+  if (await Promise.race([own.close(), late])) await own.kill();
+  clearTimeout(timer);
+};
+
 // start() gives { open, stop }. open() returns a page plus the list of problems it reported.
 async function start() {
-  const site = await serve(), own = await chromium.launchServer({ args: process.platform === 'win32' ? ['--use-angle=d3d11'] : [] }), browser = await chromium.connect(own.wsEndpoint());   // the graphics card draws the 3D much faster
+  // npm test shares one browser (see run.js). A test file run by itself starts its own.
+  const site = await serve(), shared = process.env.COURSE_BROWSER, own = shared ? null : await launch(), browser = await chromium.connect(shared || own.wsEndpoint());
   const open = async ({ size = 'desktop', calm = true, dark = false, saved, offline } = {}) => {
     const phone = size !== 'desktop';
     const ctx = await browser.newContext({ viewport: SIZES[size], hasTouch: phone, isMobile: phone, reducedMotion: calm ? 'reduce' : 'no-preference', colorScheme: dark ? 'dark' : 'light' });
@@ -43,13 +53,8 @@ async function start() {
     await page.goto(site.url, { waitUntil: 'load', timeout: 30000 });
     return Object.assign(page, { problems, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('webdev-course') || '{}')) });
   };
-  // On a busy computer a browser can hang while closing. Give it five seconds, then end that one browser.
-  const stop = async () => {
-    site.stop(); let timer; const late = new Promise(ok => { timer = setTimeout(ok, 5000, true); });
-    if (await Promise.race([own.close(), late])) await own.kill();
-    clearTimeout(timer);
-  };
+  const stop = async () => { site.stop(); await browser.close(); if (own) await close(own); };      // leaving a shared browser only ends this file's sessions
   return { open, url: site.url, stop };
 }
 
-module.exports = { start, SIZES };
+module.exports = { start, launch, close, SIZES };

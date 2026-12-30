@@ -39,3 +39,14 @@ test('the language tabs follow the keyboard', async () => {
   await p.focus('#tab-0'); for (const [k, want] of [['ArrowLeft', 'Go'], ['ArrowRight', 'JavaScript'], ['End', 'Go'], ['Home', 'JavaScript']]) { await p.keyboard.press(k); assert.equal(await now(), `${want}, ${want}`); }
   await p.context().close();
 });
+
+test('when the graphics card drops the 3D, the models stay on screen and come back', async () => {
+  const p = await app.open(); await p.context().addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { const c = get.call(this, kind, ...a); if (/^webgl/.test(kind) && c) window._gl = c; return c; }; });
+  await p.reload(); await p.waitForFunction(() => Course.bot);
+  const ink = id => p.waitForFunction(id => { const c = document.getElementById(id); return c.width && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean); }, id).catch(() => assert.fail(`${id} is blank`));
+  await ink('m-hero'); await p.evaluate(() => { window._lose = _gl.getExtension('WEBGL_lose_context'); _lose.loseContext(); }); await p.waitForFunction(() => _gl.isContextLost());
+  await p.fill('#hero-pull', '40'); await p.waitForTimeout(200); await ink('m-hero');               // still showing the last picture
+  await p.locator('#m-globe').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await p.evaluate(() => _lose.restoreContext());
+  await ink('m-globe');                                                                             // drawn without another touch
+  await p.context().close();
+});
