@@ -79,9 +79,10 @@ const drop = el => { if (!calm) el.animate([{ translate: '0 -18px', opacity: .2 
 // Most games redraw themselves, which removes the button that was just pressed. Without this,
 // a keyboard player is sent back to the top of the page after every move.
 const NEXT = { 'g-html': '.lines .bad, .tiles .tile', 'g-css': 'select', 'g-js': '#bt-run', 'g-ts': '.no, .bugs button', 'g-server': '#sv-go, #sv-codes .tile' };
+const seen = x => !x.disabled && x.getClientRects().length > 0;
 document.addEventListener('click', e => {
-  const box = e.composedPath().find(x => NEXT[x.id]), now = document.activeElement; if (!box || (now !== document.body && now.isConnected && !now.disabled && now.checkVisibility())) return;
-  for (const s of NEXT[box.id].split(', ')) { const b = [...box.querySelectorAll(s)].find(x => !x.disabled && x.checkVisibility()); if (b) return b.focus({ preventScroll: true }); }
+  const box = e.composedPath().find(x => NEXT[x.id]), now = document.activeElement; if (!box || (now !== document.body && seen(now))) return;
+  for (const s of NEXT[box.id].split(', ')) { const b = [...box.querySelectorAll(s)].find(seen); if (b) return b.focus({ preventScroll: true }); }
 });
 
 /* ================= level 2: loaves on plates ================= */

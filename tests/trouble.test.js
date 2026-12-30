@@ -59,3 +59,16 @@ test('a slow font server does not keep the page blank', async () => {
   give(); await p.waitForFunction(() => document.querySelector('#fonts').media === 'all' && [...document.fonts].some(f => /Gabarito/.test(f.family) && f.status === 'loaded'));
   assert.deepEqual(p.problems, []); await p.context().close();
 });
+
+test('an older iPhone gets readable colours', async () => {
+  // Safari learned light-dark() in 17.5 and checkVisibility() in 17.4. Take both away, on a phone that prefers dark.
+  const p = await app.open({ size: 'phone', dark: true }), css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'style.css'), 'utf8');
+  await p.context().route(/style\.css/, r => r.fulfill({ contentType: 'text/css', body: css.replaceAll('light-dark(', 'unknown-function(') }));
+  await p.addInitScript(() => { delete Element.prototype.checkVisibility; }); await p.reload(); await p.waitForFunction(() => Course.bot);
+  await p.addScriptTag({ content: require('axe-core').source });
+  const bad = await p.evaluate(async () => (await axe.run(document, { runOnly: ['color-contrast'] })).violations.flatMap(v => v.nodes.map(n => n.target + ' ' + n.any[0]?.message)));
+  assert.deepEqual(bad.slice(0, 5), []);
+  const look = await p.evaluate(() => { const c = s => getComputedStyle(document.querySelector(s)); return { menu: c('.toc').backgroundColor, level5: c('#server .field').backgroundColor, quiz: c('.qs button').borderTopColor, page: c('body').backgroundColor }; });
+  assert.deepEqual(look, { menu: 'rgb(255, 255, 255)', level5: 'rgb(35, 38, 43)', quiz: 'rgb(23, 20, 28)', page: 'rgb(255, 255, 255)' });
+  await p.click('#g-html .tile'); assert.equal(await p.evaluate(() => document.activeElement.matches('#g-html .tile')), true); assert.deepEqual(p.problems, []); await p.context().close();
+});
