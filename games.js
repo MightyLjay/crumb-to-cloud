@@ -139,10 +139,11 @@ document.addEventListener('click', e => {
   // The robot's world runs in a worker, so a loop that never ends can be stopped.
   const world = (m, code) => `const G=${JSON.stringify(m)};let x=G[0].indexOf('S'),y=0,d=0;const T=[],B=new Set();G.forEach((r,j)=>[...r].forEach((c,i)=>c==='B'&&B.add(i+','+j)));const A=B.size,V=[[1,0],[0,1],[-1,0],[0,-1]],ok=(i,j)=>!!(G[j]||'')[i]&&G[j][i]!==' ',P=(a,l)=>{T.push({a,l,x,y,d});if(T.length>200)throw{r:'long'}};let R='',N=0;const forward=l=>{const i=x+V[d][0],j=y+V[d][1];if(!ok(i,j)){P('bump',l);throw{r:'bump'}}x=i;y=j;P('go',l)},left=l=>{d=(d+3)%4;P('left',l)},right=l=>{d=(d+1)%4;P('right',l)},pick=l=>{if(!B.delete(x+','+y)){P('miss',l);throw{r:'empty'}}P('pick',l)},wallAhead=()=>!ok(x+V[d][0],y+V[d][1]),breadHere=()=>B.has(x+','+y);try{(()=>{"use strict";\n${code}\n})()}catch(e){R=e&&e.r||'!'+(e&&e.message||e);const m=/:(\\d+):\\d+\\)?$/m.exec(e&&e.stack||'');if(m)N=m[1]-1}postMessage({T,R,N,left:B.size,all:A});`;
   const SAY = { bump: 'Bump. There is no tile there, so the robot stopped.', empty: 'There is no bread on this tile, so pick() failed.', long: 'That is over 200 moves. Your loop has nothing that makes it stop.', stuck: 'Your loop never ends, so the robot was switched off. Something inside a loop has to make its condition false.' };
-  const finish = d => {
+  const finish = (d, code) => {
     busy = false; if (!d.R || !d.T.length) line(0);
-    const text = ta.value.replace(/\/\/.*/g, ''), n = text.split('\n').filter(l => l.trim()).length, q = R[r], many = /\b(forward|left|right|pick)\(\s*(\d+)\s*\)/.exec(text);     // notes are not code
+    const text = code.replace(/\/\/.*/g, ''), bare = /\b(forward|left|right|pick|wallAhead|breadHere)\b(?!\s*\()/.exec(text), n = text.split('\n').filter(l => l.trim()).length, q = R[r], many = /\b(forward|left|right|pick)\(\s*(\d+)\s*\)/.exec(text);     // notes are not code
     if (many && (d.left || SAY[d.R])) return say(`${many[1]}() always ${{ forward: 'walks one tile', pick: 'picks one bread' }[many[1]] || 'turns once'}, so the ${many[2]} does nothing. Write the command again for every step, or use a loop.`);
+    if (bare && (d.left || SAY[d.R])) return say(`${bare[1]} needs brackets to do anything: ${bare[1]}(). Without them you only name it.`);
     if (d.R) { if (d.N) line(d.N); return say(SAY[d.R] || `Your code has an error${d.N ? ' on line ' + d.N : ''}: ${d.R.slice(1)}`); }
     if (d.left) return say(d.T.length ? `The program ended, but ${d.all > 1 ? `${d.left} of ${d.all} breads are` : 'the bread is'} still there.` : 'Nothing happened. Add a command such as forward();');
     if (q.max && n > q.max) return say(`You got the bread, but in ${n} lines. Use the loop to do it in ${q.max}.`);
@@ -151,11 +152,11 @@ document.addEventListener('click', e => {
   };
   const run = () => {
     if (busy) return; busy = true; $('bt-next').hidden = true; show(); $('m-bot')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); say('Running…');
-    const src = ta.value.split('\n').map((l, i) => l.replace(/\b(forward|left|right|pick)\(\s*\d*\s*\)/g, `$1(${i + 1})`)).join('\n');
+    const code = ta.value, src = code.split('\n').map((l, i) => l.replace(/\b(forward|left|right|pick)\(\s*\d*\s*\)/g, `$1(${i + 1})`)).join('\n');
     const url = URL.createObjectURL(new Blob([world(map, src)], { type: 'text/javascript' }));
-    const done = d => { clearTimeout(t); worker?.terminate(); URL.revokeObjectURL(url); Course.bot ? Course.bot.play(d.T.slice(0, 60), line, () => finish(d)) : finish(d); };
+    const done = d => { clearTimeout(t); worker?.terminate(); URL.revokeObjectURL(url); Course.bot ? Course.bot.play(d.T.slice(0, 60), line, () => finish(d, code)) : finish(d, code); };
     const t = setTimeout(() => done({ T: [], R: 'stuck', left: 1, all: 1 }), 1500);
-    try { worker = new Worker(url); worker.onmessage = e => done(e.data); worker.onerror = e => { e.preventDefault(); done({ T: [], R: '!' + e.message.replace(/^Uncaught (SyntaxError: )?/, ''), N: Math.min(e.lineno - 1, ta.value.split('\n').length), left: 1, all: 1 }); }; }
+    try { worker = new Worker(url); worker.onmessage = e => done(e.data); worker.onerror = e => { e.preventDefault(); done({ T: [], R: '!' + e.message.replace(/^Uncaught (SyntaxError: )?/, ''), N: Math.min(e.lineno - 1, code.split('\n').length), left: 1, all: 1 }); }; }
     catch { done({ T: [], R: '!this browser blocks background scripts, so the robot cannot run', left: 1, all: 1 }); }
   };
   $('bt-run').onclick = run; $('bt-next').onclick = () => { if (busy) return; r = (r + 1) % R.length; load(); };

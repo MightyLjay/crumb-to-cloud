@@ -24,3 +24,17 @@ test('js: every right program counts', () => Promise.all(STYLES.map(async codes 
   for (const code of codes) { await q.fill('#bt-code', code); await q.click('#bt-run'); await q.waitForFunction(() => !/^Running|does exactly/.test(document.querySelector('#bt-say').textContent), null, { timeout: 30000 }); assert.equal(await q.isVisible('#bt-next'), true, code + '\n' + await q.textContent('#bt-say')); await q.click('#bt-next'); }
   await q.context().close();
 })));
+
+test('js: forgotten brackets are named', async () => {
+  const q = await app.open(), run = async code => { await q.fill('#bt-code', code); await q.click('#bt-run'); await q.waitForFunction(() => !/^Running/.test(document.querySelector('#bt-say').textContent), null, { timeout: 30000 }); return q.textContent('#bt-say'); };
+  await q.waitForFunction(() => Course.bot);
+  assert.match(await run('forward();\nforward();\nforward();\npick;'), /pick needs brackets.*pick\(\)/); assert.match(await run('while (!wallAhead) {\n  forward();\n}\npick();'), /wallAhead needs brackets/);
+  assert.match(await run('forward();\nif (breadHere) {\n  pick();\n}'), /breadHere needs brackets/); assert.match(await run('// forward 3 times\npick();'), /no bread on this tile/);
+  assert.match(await run('const go = forward;\nfor (let i = 0; i < 3; i++) go();\npick();'), /Got it/); await q.context().close();
+});
+test('js: the program that ran is judged, not what is typed meanwhile', async () => {
+  const q = await app.open({ calm: false }); await q.waitForFunction(() => Course.bot); await q.click('#bt-ans'); await q.click('#bt-run'); await q.waitForSelector('#bt-next:visible', { timeout: 30000 }); await q.click('#bt-next');
+  await q.click('#bt-ans'); await q.click('#bt-run'); await q.waitForSelector('#bt-next:visible', { timeout: 30000 }); await q.click('#bt-next');
+  await q.fill('#bt-code', 'forward();\n'.repeat(7) + 'pick();'); await q.click('#bt-run'); await q.waitForTimeout(500); await q.click('#bt-ans');
+  await q.waitForFunction(() => /You got the bread|Got it/.test(document.querySelector('#bt-say').textContent), null, { timeout: 30000 }); assert.match(await q.textContent('#bt-say'), /in 8 lines/); assert.equal(await q.isVisible('#bt-next'), false); await q.context().close();
+});
