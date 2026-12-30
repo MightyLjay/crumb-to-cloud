@@ -29,6 +29,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fairness: in the server game the 16-second clock kept running while the page was out of sight, so looking up a status code in another tab cost the question. The clock now waits. Tested by hiding and showing the page mid-question, with and without the clock. Finger scrolling over the 3D models and the start on a slow phone were measured too and were fine.
 - Fixed: a one-line loop that keeps adding to its own list, such as for (const x of list) list.push(x), froze the page, and again on every visit because the code is saved. It is now stopped and explained like every other endless loop. Tested in the real editor, plus a new test that runs about 50 tricky valid programs with and without the guard and compares the results.
 - Fixed: the CSS challenge said "Done" while the button was still square, when the bracket of the rule before was missing or the rule was in a comment. It also refused some right answers. It now looks at the real button. Tested with eight ways to write it, comparing the verdict with the button on screen, after typing about 50 typical beginner answers and mistakes into every box.
+- Fixed: the first clue of the detective game refused the right rows unless the staff_id column was shown as well. Any query that finds those three rows now counts. Tested by solving the whole case in three writing styles (12 different queries), and by checking that four queries with wrong rows still do not count.
 
 ## Ideas to decide on
 

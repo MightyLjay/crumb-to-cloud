@@ -62,7 +62,7 @@ test('the clock of the server game waits while the page is out of sight', async 
   const q = await app.open({ calm: false }); await q.waitForFunction(() => Course.bot); await q.click('#sv-go');
   const see = hidden => q.evaluate(h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
   const used = () => q.evaluate(() => document.querySelector('#sv-fuse').getAnimations()[0].currentTime);
-  await see(true); const left = await used(); await q.waitForTimeout(700); assert.equal(await used(), left, 'it stands still while hidden');
+  await see(true); await q.evaluate(() => document.querySelector('#sv-fuse').getAnimations()[0].ready.then(() => 1)); const left = await used(); await q.waitForTimeout(700); assert.equal(await used(), left, 'it stands still while hidden');
   await see(false); await q.waitForFunction(t => document.querySelector('#sv-fuse').getAnimations()[0].currentTime > t + 200, left);
   await q.check('#sv-slow'); await see(true); await see(false); assert.equal(await q.evaluate(() => document.querySelector('#sv-fuse').getAnimations().length), 0, 'playing without the clock stays that way');
   assert.deepEqual(q.problems, []); await q.context().close();
