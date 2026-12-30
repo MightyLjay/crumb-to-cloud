@@ -392,6 +392,24 @@ for (const width of [320, 360, 375, 414, 481]) {
   });
 }
 
+for (const [width, height] of [[375, 780], [667, 375], [780, 375], [920, 640], [1280, 720]]) {
+  test(`at ${width} by ${height} a caption is a readable strip, clear of the buttons`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await enter(page, { hash: 'sql' });
+    await expect(caption(page)).toHaveText('5 rows. That is the whole tray.');
+    const lines = () => caption(page).evaluate(e => {
+      const s = getComputedStyle(e), b = e.getBoundingClientRect(), z = document.querySelector('.zoom').getBoundingClientRect();
+      return { lines: Math.round((b.height - parseFloat(s.paddingTop) * 2) / parseFloat(s.lineHeight)), onButtons: b.left < z.right && b.right > z.left && b.top < z.bottom && b.bottom > z.top };
+    });
+    expect((await lines()).lines).toBeLessThan(3);
+    // about the longest thing a machine says
+    await caption(page).evaluate(e => { e.textContent = 'Blocked. 404: not your order. The owner check compares the name on the order with yours.'; });
+    const long = await lines();
+    expect(long.lines).toBeLessThan(5);
+    expect(long.onButtons).toBe(false);
+  });
+}
+
 test('on a phone the first screen shows the whole model, up to the cloud on the far side', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });
   await enter(page);
