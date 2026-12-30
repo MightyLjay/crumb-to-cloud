@@ -57,6 +57,9 @@ stage.addEventListener('pointerdown',e=>{
 },true);
 addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;if(!f.on&&!holding()&&Math.hypot(f.x-f.sx,f.y-f.sy)>8)passOn(e.pointerId,f)});
 for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{fingers.delete(e.pointerId);if(!fingers.size)two=false});
+// Two fast taps on the model are two taps. Safari on a phone sometimes zooms the page instead, whatever touch-action says, unless the page takes the touch itself. A tap beside a line you type still closes the keyboard.
+let lifted=0;stage.addEventListener('touchend',e=>{lifted=e.timeStamp},{passive:true});
+stage.addEventListener('touchstart',e=>{const on=e.target===R.domElement;if(!e.cancelable||!on&&!(e.target.closest('.nl')&&e.timeStamp-lifted<350))return;e.preventDefault();const f=document.activeElement;if(on&&f&&f.matches('input,textarea'))f.blur()},{passive:false});
 R.domElement.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now()}});
 R.domElement.addEventListener('pointerup',e=>{
  if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,quick=performance.now()-pd.t<500;pd=null;
