@@ -86,3 +86,17 @@ test('sentences with a number in them are correct for one and for many', async (
   for (const [picks, end] of [[2, '1 of 3 breads is still there.'], [1, '2 of 3 breads are still there.']]) { await q.fill('#bt-code', `let n = 0;\nfor (let i = 0; i < 6; i++) {\n  forward();\n  if (breadHere() && n < ${picks}) { pick(); n++; }\n}`); await q.click('#bt-run'); await q.waitForFunction(() => /ended/.test(document.querySelector('#bt-say').textContent), null, { timeout: 30000 }); assert.equal(await q.textContent('#bt-say'), 'The program ended, but ' + end); }
   await q.context().close();
 });
+
+// A host may show the page inside a frame from another site. There the browser measures against the whole window and ignores margins, unless the observer says otherwise.
+test('inside another site\'s frame the menu still marks the section being read', async () => {
+  const p = await app.open(), url = p.url();
+  const host = require('node:http').createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end(`<body style="margin:0"><iframe src="${url}" sandbox="allow-scripts allow-same-origin" style="border:0;display:block;width:100%;height:100vh"></iframe>`); });
+  await new Promise(ok => host.listen(0, ok));
+  await p.goto(`http://localhost:${host.address().port}`); const f = await (await p.waitForSelector('iframe')).contentFrame(); await f.waitForFunction(() => typeof Course !== 'undefined' && Course.bot);
+  for (const [id, next] of [['css', 'js'], ['playground', 'roadmap']]) {                                                 // the next section just shows at the bottom
+    await f.evaluate(next => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, scrollY + document.getElementById(next).getBoundingClientRect().top - innerHeight + 30); }, next);
+    await p.waitForTimeout(700);
+    assert.deepEqual(await f.evaluate(() => [...document.querySelectorAll('#toc [aria-current]')].map(a => a.hash)), ['#' + id]);
+  }
+  host.close(); await p.context().close();
+});

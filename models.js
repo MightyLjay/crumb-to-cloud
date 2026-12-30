@@ -100,7 +100,7 @@ function stage(id, { fit, yaw = -.5, pitch = -.5, shift = 0, turn }) {
   });
   c.addEventListener('pointercancel', () => p = null);
   c.addEventListener('keydown', e => { const a = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[e.key]; if (!a) return; e.preventDefault(); s.yaw += a[0]; s.pitch = Math.max(-1.45, Math.min(1.45, s.pitch + a[1])); s.aim(); });
-  const look = new IntersectionObserver(es => { s.vis = es.at(-1).isIntersecting; if (s.vis) s.redraw(); }, { rootMargin: '120px' }); look.observe(c);
+  const look = new IntersectionObserver(es => { s.vis = es.at(-1).isIntersecting; if (s.vis) s.redraw(); }, { root: document, rootMargin: '120px' }); look.observe(c);
   const grow = new ResizeObserver(() => { s.size(); s.redraw(); }); grow.observe(c);
   stages.push(s); return s;
 }

@@ -244,7 +244,7 @@ async function runSql() {
 Course.sql = q => { $('t-sql').value = q; code['t-sql'] = q; save(); runSql(); };
 sqlFoot.children[0].onclick = runSql;
 sqlFoot.children[1].onclick = () => { db?.close(); db = null; $('t-sql').value = $('t-sql').defaultValue; delete code['t-sql']; save(); runSql(); };
-const sqlSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { sqlSeen.disconnect(); if (hung()) $('sql-out').textContent = 'This query did not finish last time, so it has not been started. Change it, or press Run to try again.'; else runSql(); } }, { rootMargin: '600px' });
+const sqlSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { sqlSeen.disconnect(); if (hung()) $('sql-out').textContent = 'This query did not finish last time, so it has not been started. Change it, or press Run to try again.'; else runSql(); } }, { root: document, rootMargin: '600px' });
 sqlSeen.observe($('sql-try'));
 
 /* ---- components demo ---- */
@@ -316,13 +316,14 @@ function drawDone() {
 }
 const toc = $('toc');
 let here = '';
+// root: document keeps the margins working when the page is shown inside a frame from another site.
 const spy = new IntersectionObserver(es => {
   es.forEach(e => { if (e.isIntersecting) here = e.target.id; else if (here === e.target.id) here = ''; });   // '' above the first level and below the last
   if (!here && $('web').getBoundingClientRect().top > 0) toc.scrollTo({ left: 0 });
   [...toc.children].forEach(a => {
     if (here && a.hash === '#' + here) { a.setAttribute('aria-current', 'true'); toc.scrollTo({ left: a.offsetLeft - 60 }); } else a.removeAttribute('aria-current');
   });
-}, { rootMargin: '-30% 0px -65% 0px' });
+}, { root: document, rootMargin: '-30% 0px -65% 0px' });
 document.querySelectorAll('section.lv').forEach(s => spy.observe(s));
 
 /* ---- start, restoring what the learner had ---- */

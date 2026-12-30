@@ -38,10 +38,11 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed in the robot game: a forgotten pair of brackets, such as pick; or while (!wallAhead), now gets an answer that names the mistake, and the program that ran is judged instead of whatever is in the box when the robot stops (pressing Show me during a run could turn a wrong answer into a win). Found by reading all of app.js and games.js. Tested with four forgotten brackets, one right program that uses a name without brackets on purpose, and a swap during a run.
 - Fixed two sentences that used the plural for one thing (1 levels deep, 1 of 3 breads are). Found by reading models.js, the last of the three scripts. Tested by choosing every element in the page tree and by leaving one and two breads behind in the robot game.
 - Fixed: in the if flowchart, the words on the path that is not taken were too pale to read (contrast 2 to 1, now above 4.5 to 1); the arrow and box stay pale, so it still looks not taken. The accessibility checker skips text inside drawings, so a new test measures all of it, light and dark. The test ran 30 times under load without a miss.
+- Updated the live page to this version. Tested by comparing all five stored files with the ones here, then opening the page and trying the menu, the SQL demo, the flowchart, the Playground and the robot game.
+- Fixed: on the live page the menu underlined the next section too early, because a browser ignores an observer's margins when the page sits inside another site's frame. Starting the SQL demo and drawing the 3D models just before they are reached had the same cause and got the same fix. Found by using the live page. Tested with the page inside a frame from another address.
 
 ## Ideas to decide on
 
-- Update the live page. The hosted copy is still the version from before this branch.
 - Put the project on GitHub and a free host such as GitHub Pages, so it can go in a portfolio with a public link. It would also need a favicon, a page description and a README.
 - Try it on a real phone, above all an iPhone. Everything here was tested in Chrome at phone sizes, never in Safari.
 - Make the Tab key indent code in the editors. Today Tab moves to the next control, which keyboard users rely on, so it would need a way out such as Esc.
