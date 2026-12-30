@@ -230,7 +230,7 @@ textarea{display:block;width:100%;min-height:300px;resize:vertical;padding:16px;
 @media(max-width:940px){.shelf{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .twos{display:flex;flex-wrap:wrap;gap:4px 40px;margin-bottom:12px}.twos .rng{flex:1 1 280px}
 .gl{max-width:460px;margin-bottom:6px}.opts.gl label{font:inherit;font-weight:700}.gl select{color-scheme:light;font-family:inherit}
-#if-svg .t,#if-svg .f{transition:opacity .2s}#if-svg[data-on=true] .f,#if-svg[data-on=false] .t{opacity:.3}#if-svg[data-on=true] rect.t,#if-svg[data-on=false] rect.f{fill:var(--js)}#if-svg[data-on=true] .t.in,#if-svg[data-on=false] .f.in{fill:#17141c;font-weight:700}
+#if-svg .t,#if-svg .f{transition:opacity .2s}#if-svg[data-on=true] .f,#if-svg[data-on=false] .t{opacity:.3}#if-svg[data-on=true] :is(text,g).f,#if-svg[data-on=false] :is(text,g).t{opacity:.68}#if-svg[data-on=true] rect.t,#if-svg[data-on=false] rect.f{fill:var(--js)}#if-svg[data-on=true] .t.in,#if-svg[data-on=false] .f.in{fill:#17141c;font-weight:700}
 
 /* quiz */
 .quiz{margin-top:64px;background:var(--tint);padding:clamp(18px,3vw,32px)}.quiz h3{margin:0 0 18px}.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
