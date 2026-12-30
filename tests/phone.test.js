@@ -30,3 +30,12 @@ test('the line a mistake is on is marked in the right place', async () => {
   const { top, line, pad } = await p.evaluate(() => { const t = document.querySelector('#bt-code'), s = getComputedStyle(t); return { top: parseFloat(document.querySelector('#bt-hl').style.top), line: parseFloat(s.lineHeight), pad: parseFloat(s.paddingTop) }; });
   assert.equal(top, pad + 3 * line);
 });
+
+test('stacked tables keep their column headings', async () => {
+  // On a phone the heading row is gone, so every column after the second has to say what it is.
+  const cells = q => q.evaluate(() => [...document.querySelectorAll('table.stack')].flatMap(t => [...t.querySelectorAll('tbody tr')].flatMap(r => [...r.cells].slice(2).map((c, i) => ({ head: t.tHead.rows[0].cells[i + 2].textContent, label: getComputedStyle(c, '::before').content, shown: t.tHead.checkVisibility() })))));
+  const phone = await app.open({ size: 'phone' }), desktop = await app.open({ size: 'desktop' }), small = await cells(phone), large = await cells(desktop);
+  assert.equal(small.length, 4); for (const c of small) { assert.equal(c.shown, false); assert.equal(c.label, `"${c.head}: "`); }
+  for (const c of large) { assert.equal(c.shown, true); assert.equal(c.label, 'none'); }
+  await phone.context().close(); await desktop.context().close();
+});
