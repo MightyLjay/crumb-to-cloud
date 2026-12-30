@@ -46,12 +46,33 @@ document.querySelectorAll('pre[data-l]').forEach(pre => {
 });
 
 /* ---- running code in a sandboxed frame ---- */
+// A loop that never ends would freeze the page, and saved code runs again on the
+// next visit. So every while and for condition also calls _loop(), which stops
+// the program once it has kept the page busy for too long.
+const guard = src => {
+  const re = /\/\/.*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`|\b(while|for)\s*\(|[([{]|[)\]}]|;|\//g;
+  const open = []; let out = '', from = 0, m;
+  const add = (i, t) => { out += src.slice(from, i) + t; from = i; };
+  while ((m = re.exec(src))) {
+    const t = m[0], end = re.lastIndex;
+    if (t === '/') {                                              // a division, or the start of a pattern such as /["(]/
+      if (!/(?:^|[=(,:[!&|?{};+*%~^<>-]|\breturn|\btypeof)$/.test(src.slice(0, m.index).trimEnd())) continue;
+      const p = /^\/(?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//.exec(src.slice(m.index)); if (p) re.lastIndex = m.index + p[0].length;
+    } else if (m[1] && src[m.index - 1] !== '.') { if (m[1] === 'while') add(end, '_loop(),'); open.push(m[1]); }
+    else if (m[1] || '([{'.includes(t)) open.push('');
+    else if (')]}'.includes(t)) { const b = open.pop() === 'for' && /^\s*\{/.exec(src.slice(end)); if (b) add(end + b[0].length, '_loop();'); }   // for…of can grow its own list
+    else if (t === ';' && open.at(-1) === 'for') { add(end, /^\s*;/.test(src.slice(end)) ? '_loop()' : '_loop(),'); open[open.length - 1] = ''; }
+  }
+  return out + src.slice(from);
+};
+const LINES = 300;
 const REPORT = `<script>
-function _p(t,bad){var o=document.getElementById('_o');if(!o){o=document.createElement('div');o.id='_o';o.style.cssText='font:15px/1.6 ui-monospace,Consolas,monospace;padding:4px 0;white-space:pre-wrap';document.body.appendChild(o)}
+var _n=0,_s=0,_c=0;function _loop(){if(++_n&63)return true;var t=performance.now();if(!_s){_s=t;setTimeout(function(){_s=0})}else if(t-_s>600)throw new Error('This loop never ended, so it was stopped. Something inside a loop has to make its condition false.');return true}
+function _p(t,bad){if(!bad&&++_c>${LINES}){if(_c>${LINES}+1)return;t='Only the first ${LINES} lines are shown.'}var o=document.getElementById('_o');if(!o){o=document.createElement('div');o.id='_o';o.style.cssText='font:15px/1.6 ui-monospace,Consolas,monospace;padding:4px 0;white-space:pre-wrap';document.body.appendChild(o)}
 var l=document.createElement('div');l.textContent=t;if(bad)l.style.cssText='color:#a3240a;font-weight:bold';o.appendChild(l);parent.postMessage({course:1,line:t,bad:!!bad},'*')}
 console.log=function(){_p([].map.call(arguments,function(a){return a instanceof Error?a.message:typeof a==='object'?JSON.stringify(a):String(a)}).join(' '))};
-onerror=function(m,s,l){_p(m,1);return true};<\/script>`;
-const page = (h, c, j) => `<!DOCTYPE html><meta charset="utf-8"><style>${c}</style><body>${REPORT}${h}<script>${j.replace(/<\/script/gi, '<\\/script')}<\/script>`;
+onerror=function(m,s,l){_p(String(m).replace(/^(Uncaught )?(Error: )?/,''),1);return true};<\/script>`;
+const page = (h, c, j) => `<!DOCTYPE html><meta charset="utf-8"><style>${c}</style><body>${REPORT}${h.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script)/gi, (_, a, b, z) => a + guard(b) + z)}<script>${guard(j).replace(/<\/script/gi, '<\\/script')}<\/script>`;
 
 const CSS_PAGE = '<h1>Crumb bakery</h1><ul class="breads"><li>Sourdough</li><li>Bagel</li><li>Rye</li></ul><button>Order now</button>';
 const parse = s => new DOMParser().parseFromString(s, 'text/html');
