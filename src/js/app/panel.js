@@ -123,7 +123,7 @@ const aboutExp=x=>cur.flipped?x.alt.d:x.d;
 // An experiment starts from the usual traffic, because its text describes what happens then. A switch it told you to flip stays that way, and so does autoscaling if you turned it on yourself.
 function runExp(i){
  const x=cur.def.exps[i],a=x.alt,on=a&&(a.id==='auto'?!!G.hand:!!cur.tog[a.id]);resetScene();setAuto(!!G.hand);if(a&&a.id!=='auto'){cur.tog[a.id]=on;renderChips()}
- cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(calm()){select(null);const e=$('pbody').querySelector('.tray [aria-pressed=true]');if(e)e.scrollIntoView({inline:'center',block:'nearest'})}if(!sel)renderPanel();log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d&&(!mobile()||$('panel').classList.contains('open')))d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
+ cur.exp=i;cur.flipped=!!a&&on===!a.off;x.run(cur);if(sel&&calm())select(null);else if(!sel)renderPanel();const e=calm()&&$('pbody').querySelector('.tray [aria-pressed=true]');if(e)e.scrollIntoView({inline:'center',block:'nearest'});log('Experiment: '+x.t);if(mobile()&&!cur.def.waits)closeSheet();const d=$('pbody').querySelector('.exd');if(d&&(!mobile()||$('panel').classList.contains('open')))d.scrollIntoView({block:'nearest'});if(!G.play)setPlay(true)}
 // While an experiment runs, the button that opens the guide says what's behind it: the explanation.
 function renderGuide(){const b=$('guide'),on=cur.exp!=null,t=on?'What’s happening?':'Guide';if(b.textContent!==t){b.textContent=t;b.classList.toggle('tell',on)}}
 function resetScene(){const def=cur.def,par=cur.parent;setDaily(false);cur=buildSim(def,cur.base);cur.parent=par;sel=null;buildScene(cur);afterSwap()}

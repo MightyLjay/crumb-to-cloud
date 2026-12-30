@@ -5,10 +5,11 @@ Small improvements on the branch `improvements`, one line each: what changed, an
 ## Done
 
 1. **Free build: people can come in.** The simple view said “Build what you like, then send people in”, but had no button for it. Now “Send a crowd” brings four times as many visitors, and then sixteen times as many. The card says what goes wrong, “Hint” gives one step at a time, and “Fewer people” goes back. *Tested:* a new test builds a shop from the hints until it can take the crowd, on four screens and with both fonts (`ONLY=free` in `tests/story.test.mjs`).
+2. **Big systems on a phone: the experiment you started stays in view.** Its green button slid out of the row, because the row was drawn again after it had been scrolled. *Tested:* every experiment on four screens now checks that its button is inside the row (`explore` in `tests/story.test.mjs`); the version before fails that check.
 
 ## Seen, not fixed yet
 
-- On a phone, the experiment you just started in “Look inside big systems” can end up outside the row of buttons, because “Repair everything” comes in front of it.
+- With “Details” on a phone, the name on the menu button is cut off in some places (“Inside one ser…”), and “Simple view” moves to a second row.
 
 ## Ideas for the owner to decide
 
