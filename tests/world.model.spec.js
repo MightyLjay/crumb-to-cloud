@@ -53,8 +53,13 @@ test('clicking a part of the model dives into its room, and Escape comes back ou
 test('with motion on, the dive lands in the room and the way back lands on the model', async ({ page }) => {
   const { errors } = await open(page, { model: true, world: true });
   await expect(page.locator('#labs .lab')).toHaveCount(15);
+  // the veil is there for a moment only, so remember that it came instead of trying to catch it
+  await page.evaluate(() => {
+    const veil = document.querySelector('#veil');
+    new MutationObserver(() => { if (veil.classList.contains('on')) window.veiled = true; }).observe(veil, { attributeFilter: ['class'] });
+  });
   await press(page, 'Start with HTML');
-  await expect(page.locator('#veil')).toHaveClass(/on/);
+  await page.waitForFunction(() => window.veiled);
   await expect(page.locator('#veil')).not.toHaveClass(/on/);
   await expect(labels(page)).toHaveCount(5);
   await page.locator('#crumbs').getByRole('button', { name: 'Web app' }).click();
@@ -482,7 +487,7 @@ test('every step of every lesson can be shown, and nothing is cut off or runs ou
 });
 
 for (const [name, size] of Object.entries({ laptop: { width: 1280, height: 720 }, phone: { width: 375, height: 780 } })) {
-  test(`on a ${name} everything on the stage of a lesson is inside the picture`, async ({ page }) => {
+  test(`on a ${name} everything on the stage of a lesson is inside the picture, and no arrow is squeezed`, async ({ page }) => {
     test.setTimeout(170_000);
     await page.setViewportSize(size);
     await enter(page, { hash: 'html', hooks: true });
@@ -505,7 +510,10 @@ for (const [name, size] of Object.entries({ laptop: { width: 1280, height: 720 }
           for (let k = 0; k < DEEP[id][n].s.length; k++) {
             await settled();
             const things = [], now = stageAt(DEEP[id][n], k); // what the last step left behind is still shrinking away
-            window.__app.getSc().made(id).w.traverse(o => { if (o.userData.k in now && !now[o.userData.k].link) things.push(o); });
+            window.__app.getSc().made(id).w.traverse(o => { if (o.userData.k in now && !now[o.userData.k].link) things.push(o);
+              // the stick of an arrow, without its point
+              if (o.geometry && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 0.05 && o.scale.y < 0.15 && o.parent.children[1]?.geometry?.type === 'ConeGeometry') out.push(`${id} ${n + 1}.${k + 1}: an arrow of ${o.scale.y.toFixed(2)}, too short to see`);
+            });
             if (!things.length) out.push(`${id} ${n + 1}.${k + 1} is empty`);
             for (const o of things) {
               if (o.scale.x < 0.99) out.push(`${id} ${n + 1}.${k + 1} ${o.userData.k} is not there yet`);
