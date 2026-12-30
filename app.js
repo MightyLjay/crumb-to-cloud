@@ -22,6 +22,11 @@ const code = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ done: Course.done, won: Course.won, code })); } catch {} };
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 
+/* ---- when the browser translates the page, code stays code ---- */
+const CODE = 'code,pre,.tree,.opts,.prog,.vars b,.mach b,.mach span,.pipe i,.comp b,.sem span,.shape em,.btns.col,.tiles.code,.keys,.lines,.rule,.rows table,.res table,.term .cmd,.term .er,.term p[class=""],#gt-ps,output';
+const keep = x => { if (x.matches?.(CODE)) x.translate = false; x.querySelectorAll?.(CODE).forEach(y => { y.translate = false; }); };
+keep(document.body); new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(keep))).observe(document.body, { childList: true, subtree: true });
+
 /* ---- code colouring and copy buttons ---- */
 const WORDS = 'const let function return if else for of in new async await try catch throw import from export default interface type string number boolean true false def package func struct SELECT FROM WHERE ORDER BY'.split(' ').join('|');
 document.querySelectorAll('pre[data-l]').forEach(pre => {

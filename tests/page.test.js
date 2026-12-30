@@ -36,3 +36,19 @@ test('two open tabs do not erase each other’s progress', async () => {
   await a.click('#mk-html'); await b.waitForFunction(() => !document.querySelector('#tw-html').checked, null, { timeout: 5000 });
   assert.deepEqual(a.problems, []); await a.context().close();
 });
+
+test('when the browser translates the page, code stays code', async () => {
+  const p = await app.open(); await p.waitForFunction(() => Course.bot);
+  // Everything shown in the code font is code. Terminal tips are the exception: they are sentences.
+  const loose = () => p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) { const t = w.currentNode, e = t.parentElement; if (/[a-z]/i.test(t.data) && !e.closest('script,style,svg,textarea,[translate=no],.term .nt,.term .ok') && /JetBrains/.test(getComputedStyle(e).fontFamily)) out.push(`${e.tagName}.${e.className}: ${t.data.trim()}`); } return out; });
+  assert.deepEqual(await loose(), []);
+  await p.locator('#sql-try').scrollIntoViewIfNeeded(); await p.waitForSelector('#sql-out table');
+  await p.evaluate(() => {   // like a translator: new text inside <font>, code marked "no" left alone
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), all = []; while (w.nextNode()) if (w.currentNode.data.trim() && !w.currentNode.parentElement.closest('script,style,svg,textarea,[translate=no]')) all.push(w.currentNode);
+    for (const t of all) { const f = document.createElement('font'); f.textContent = t.data.toUpperCase(); t.replaceWith(f); }
+  });
+  assert.equal(await p.textContent('#sq-0'), 'SELECT * FROM breads;'); assert.match(await p.locator('pre').first().textContent(), /<html lang="en">/); assert.equal(await p.locator('#sql-out th').first().textContent(), 'name');
+  assert.match(await p.textContent('#sql h2'), /LEVEL 6/); assert.match(await p.textContent('.sem small'), /LOGO/);
+  await p.locator('#g-html .tile').first().click(); await p.locator('#g-ts .bugs button').first().click(); await p.click('#sq-3'); await p.locator('#g-web .tile').first().click(); await p.fill('#gt-in', 'git status'); await p.press('#gt-in', 'Enter'); await p.click('#lp-next'); await p.click('#dt-run'); await p.waitForSelector('#dt-out table');
+  assert.deepEqual(await loose(), []); assert.deepEqual(p.problems, []); await p.context().close();
+});
