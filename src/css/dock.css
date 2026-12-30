@@ -1,4 +1,4 @@
-#dock{background:var(--panel);padding:6px max(12px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));border-top:1px solid var(--line)}
+#dock{background:var(--panel);padding:6px 12px max(6px,env(safe-area-inset-bottom,0px)) 12px;border-top:1px solid var(--line)}
 .r1{display:flex;align-items:center;gap:6px 12px}
 .r1 label{font-weight:700;font-size:15px}
 #traffic{flex:1;height:44px;min-width:70px;margin:0;appearance:none;background:transparent;cursor:pointer;--t:linear-gradient(to right,var(--em) var(--p,50%),var(--line) var(--p,50%))}

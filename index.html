@@ -24,8 +24,8 @@
 :root{color-scheme:light;--bg:#cdeafb;--ink:#14303d;--mute:#475c68;--line:#cfe2ed;--panel:#fff;--soft:#e8f4fb;--todo:#fff0b5;--done:#d5f6e4;--em:#00b374;--go:#00764b;--bad:#c02c34;--pink:#ffc9e0;--red:#e5484d;--amber:#f5a524;--dk:#04140d;--code:#14293f;--type:#0c1b2b;--edge:#2f4a66;--lift:0 2px 8px #0b3a5826}
 /* Bright for everyone. The button on the model switches to dark, whatever the computer is set to. */
 :root[data-theme=dark]{color-scheme:dark;--bg:#1b3260;--ink:#edf4ff;--mute:#b3c4e2;--line:#33508a;--panel:#142548;--soft:#22396b;--todo:#3a4a86;--done:#1c5554;--go:#63e6b5;--bad:#ff8f94;--code:#0d1a33;--type:#081226;--lift:0 2px 8px #0005}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;touch-action:manipulation} /* two fast taps on “Next” are two taps, not a zoom */
+*{box-sizing:border-box;min-width:0;touch-action:manipulation} /* two fast taps are two taps, not a zoom; Safari asks every box that scrolls */
+html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
 button,select,input,output{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -35,12 +35,12 @@ h2,h3,p,ol{margin:0}
 /* Until the script runs, nothing shows that wouldn’t work yet. */
 body.loading :is(#hud,#dock,#pclose,#menu,#more,#top select){visibility:hidden}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* only for screen readers */
-#top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px 16px 7px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 #top h1{margin:0;font-size:18px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
 #lg{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%;text-overflow:ellipsis}
 #crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px;color:var(--mute)}
 body:is(.learn,.build) #crumbs,body:not(.srv) #lg,#crumbs:empty{display:none}
-@media(max-width:600px){#top{gap:6px 8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:600px){#top{gap:6px 8px;padding-left:12px;padding-right:12px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:899px) and (max-height:480px){#top{flex-wrap:nowrap;padding-top:4px;padding-bottom:4px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* a phone on its side */
 #crumbs button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}
 #app{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
@@ -77,7 +77,7 @@ body:is(.learn,.build) #crumbs,body:not(.srv) #lg,#crumbs:empty{display:none}
 #tag.bad{background:var(--red);color:#fff}
 #msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-weight:600;color:var(--mute);margin:0}
 @media(max-width:600px),(max-width:899px) and (max-height:480px){#hud{gap:2px 12px;padding:5px 12px;top:8px;left:8px;max-width:calc(100% - 16px)}#hud b{font-size:16px}#hsub{display:none}.nl{padding:3px 9px}}
-#dock{background:var(--panel);padding:6px max(12px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));border-top:1px solid var(--line)}
+#dock{background:var(--panel);padding:6px 12px max(6px,env(safe-area-inset-bottom,0px)) 12px;border-top:1px solid var(--line)}
 .r1{display:flex;align-items:center;gap:6px 12px}
 .r1 label{font-weight:700;font-size:15px}
 #traffic{flex:1;height:44px;min-width:70px;margin:0;appearance:none;background:transparent;cursor:pointer;--t:linear-gradient(to right,var(--em) var(--p,50%),var(--line) var(--p,50%))}
@@ -290,8 +290,8 @@ body.calm #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1
 body.calm :is(#hud,#dock,#top h1,#lg){display:none!important}
 body.calm #top{position:absolute;z-index:5;inset:0 0 auto;display:block;height:0;padding:0;border:0;background:none}
 body.calm #top>*{position:absolute;top:max(10px,env(safe-area-inset-top,0px))}
-body.calm #menu{left:max(10px,env(safe-area-inset-left,0px))}
-body.calm #more{right:max(10px,env(safe-area-inset-right,0px))}
+body.calm #menu{left:10px}
+body.calm #more{right:10px}
 body.calm :is(#menu,#more){background:var(--panel);box-shadow:var(--lift)}
 body.calm #crumbs{top:62px;left:10px}body.calm #crumbs button{background:var(--panel);box-shadow:var(--lift)}
 body.calm #crumbs span{display:none}
@@ -313,7 +313,7 @@ body.calm .nl[data-load]:is(.warm,.hot,.sel) s{background:linear-gradient(to rig
 body.calm #tag{padding:6px 13px;border-radius:14px;font-size:17px}
 
 /* The card. */
-body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{position:static;visibility:visible;transform:none;transition:none;width:auto;max-height:none;overflow:visible;padding:14px max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 22px #0b3a581f}
+body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{position:static;visibility:visible;transform:none;transition:none;width:auto;max-height:none;overflow:visible;padding:14px 16px max(14px,env(safe-area-inset-bottom,0px)) 16px;border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 22px #0b3a581f}
 body.calm #pclose{display:none}
 body.calm #pbody{display:block!important;min-height:0!important}
 body.calm #pbody>*{margin:0}
@@ -369,8 +369,9 @@ body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
  .seg{grid-column:1/-1;margin-bottom:4px!important}body.calm #panel .ln{min-height:0;font-size:17px}body.calm #panel .ln.key{font-size:16px;line-height:1.2}body.calm .nv{margin-top:0!important}body.calm .btn{min-height:44px;font-size:16px}.btn.rd{width:44px}
  .who img{width:44px;height:44px}.btn.pk{white-space:nowrap}
- #meter{left:0;right:0;top:8px!important}
+ #meter{padding:0 9px}#faces{gap:1px}#faces svg{width:18px;height:18px}#clock i{width:86px}
 }
+@media(max-height:480px) and (min-width:601px){#meter{left:var(--at,150px);right:auto;margin:0}} /* beside the menu button (updMeter), so the model gets the whole height */
 #nav{width:min(960px,calc(100% - 32px));max-width:none;max-height:min(860px,calc(100% - 32px));padding:0;border:0;border-radius:24px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0b3a5855;overscroll-behavior:contain}
 #nav::backdrop{background:#0b2d4680}
 #nh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 10px 22px;background:var(--panel)}
@@ -4269,12 +4270,15 @@ function fitView(){
  };
  if(easy){
   updMeter();
-  // On a phone the faces hang lower. If a part ends up behind them, everything moves down.
-  const v=solve(H<360?74:port?64:88),over=port&&covers();if(!over)return v;
-  fc.position.copy(v.pos);fc.lookAt(v.tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
-  const behind=cur.nodes.some(n=>{const p=[];for(const y of [0,n.v?n.v.top:2.5])for(const d of [-1.2,1.2]){fv.set(n.d.x,y,n.d.z+d).project(fc);p.push([(fv.x+1)/2*W,(1-fv.y)/2*H])}
-   const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return over.some(([x,y,w,h])=>Math.max(...xs)>x&&Math.min(...xs)<x+w&&Math.max(...ys)>y&&Math.min(...ys)<y+h)});
-  return behind?solve(Math.max(...over.map(([,y,,h])=>y+h))+8):v;
+  // On a phone the faces hang lower. If a part ends up behind them, everything moves down. On its side there’s no height to spare: the biggest of several places wins.
+  const low=H<360,over=(port||low)&&covers(),v=solve(low?36:port?64:88);if(!over)return v;
+  const behind=v=>{fc.position.copy(v.pos);fc.lookAt(v.tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();return cur.nodes.some(n=>{const p=[];for(const y of [0,n.v?n.v.top:2.5])for(const d of [-1.2,1.2]){fv.set(n.d.x,y,n.d.z+d).project(fc);p.push([(fv.x+1)/2*W,(1-fv.y)/2*H])}
+   const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),m=(x0+x1)/2,r=low&&ls&&n.v?(n.v.w||90)/2:0; // r: its name needs room as well
+   return over.some(([x,y,w,h])=>x1>x&&x0<x+w&&Math.max(...ys)>y&&y0<y+h||r&&m+r>x&&m-r<x+w&&y0-32<y+h)})};
+  if(!behind(v))return v;
+  const under=Math.max(...over.map(([,y,,h])=>y+h)),end=Math.max(...over.filter(([x])=>x<W/2).map(([x,,w])=>x+w))+30;let best=solve(under+(low?20:8));
+  if(low)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.dist<best.dist&&!behind(u))best=u}
+  return best;
  }
  let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
  return v;
@@ -5251,7 +5255,7 @@ $('meter').innerHTML=`<div id="faces">${FACE.repeat(10)}</div><div id="clock">${
 // How long it takes to place an order: the server, the database, and the email, unless that waits in a queue.
 const buyTime=({cdn,lb,app,db,q,mail})=>{const own=n=>n?n.E-n.DE:0;return own(cdn)+own(lb)+own(app)+db.E+(q?own(q):mail.E)};
 function updMeter(){
- const m=$('meter'),s=cur,few=calm()&&!!s.def.waits&&!ls&&!bd,w=few&&waitsOf(s),off=!calm()||walking()||showing()&&!!beat().only;m.hidden=off;if(off)return;m.classList.toggle('soon',few&&!w); // keeps its place until there is something to show
+ const m=$('meter'),s=cur,few=calm()&&!!s.def.waits&&!ls&&!bd,w=few&&waitsOf(s),off=!calm()||walking()||showing()&&!!beat().only;m.hidden=off;if(off)return;m.style.setProperty('--at',$('menu').offsetLeft+$('menu').offsetWidth+8+'px');m.classList.toggle('soon',few&&!w); // keeps its place until there is something to show
  const buys=showing()&&!!beat().clock,lat=(few||ls&&LESSONS[ls.i].stat==='lat'||buys)&&s.err<.02,ms=few?w?w.p99:0:buys?buyTime(s.N):s.avg,good=s.err<.005?10:s.err>.995?0:clamp(Math.round((1-s.err)*10),1,9),say=lat?few?`One in 100 people waits ${fms(ms)} or longer`:buys?`Buying a mug takes ${fms(ms)}`:`People wait ${fms(ms)}`:`${good} of 10 people get an answer`;
  $('faces').hidden=lat;$('clock').hidden=!lat;if(m.getAttribute('aria-label')!==say)m.setAttribute('aria-label',say);
  if(lat){const b=m.querySelector('b');const t=m.querySelector('small');t.hidden=!few&&!buys;t.textContent=buys?'Buying':'1 in 100 waits';b.style.width=clamp(ms/(few?20:6),5,100)+'%';b.className=ms>(few?1000:450)?'hot':ms>(few?300:130)?'warm':'';m.querySelector('output').textContent=(ms/1000).toFixed(2)+' s'}
@@ -5411,7 +5415,7 @@ function placeLabels(){
   if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}else if(!held)v.free=null;
   if(near&&!held)v.hold={k:v.free?-1:l.at[2],dx:l.cx-l.x,dy:l.yy-l.y,s:side,hid};
   if(tight){
-   const mid=(l.y+l.b)/2+l.h/2,spots=[[l.x,l.y],[l.x+l.r+l.w/2+2,mid],[l.x-l.r-l.w/2-2,mid]],m=v.hid?6:0,cover=v.hid?.25:.35;
+   const mid=(l.y+l.b)/2+l.h/2,spots=[[l.x,l.y],[l.x+l.r+l.w/2+2,mid],[l.x-l.r-l.w/2-2,mid],[l.x,l.b+l.h+2]],m=v.hid?6:0,cover=v.hid?.25:.35;
    const free=held&&v.hold!=null?v.hold<0?null:spots[v.hold]:spots.find(([x,y])=>x-l.w/2>2&&x+l.w/2<W-2&&y-l.h>2&&y<H-2&&!corner(x-l.w/2,y-l.h,l.w,l.h)
     &&!done.some(o=>over(x-l.w/2-3-m,y-l.h-2-m,l.w+6+2*m,l.h+4+2*m,o.cx-o.w/2,o.yy-o.h,o.w,o.h))&&L.every(o=>o===l||over(x-l.w/2,y-l.h,l.w,l.h,o.x-o.r,o.y,o.r*2,o.b-o.y)<l.w*l.h*cover));v.hold=free?spots.indexOf(free):-1;hid=!free&&!l.first;
    if(free){l.cx=free[0];l.yy=free[1];if(free[1]!==l.y)side=0}

@@ -25,12 +25,15 @@ function fitView(){
  };
  if(easy){
   updMeter();
-  // On a phone the faces hang lower. If a part ends up behind them, everything moves down.
-  const v=solve(H<360?74:port?64:88),over=port&&covers();if(!over)return v;
-  fc.position.copy(v.pos);fc.lookAt(v.tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
-  const behind=cur.nodes.some(n=>{const p=[];for(const y of [0,n.v?n.v.top:2.5])for(const d of [-1.2,1.2]){fv.set(n.d.x,y,n.d.z+d).project(fc);p.push([(fv.x+1)/2*W,(1-fv.y)/2*H])}
-   const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return over.some(([x,y,w,h])=>Math.max(...xs)>x&&Math.min(...xs)<x+w&&Math.max(...ys)>y&&Math.min(...ys)<y+h)});
-  return behind?solve(Math.max(...over.map(([,y,,h])=>y+h))+8):v;
+  // On a phone the faces hang lower. If a part ends up behind them, everything moves down. On its side there’s no height to spare: the biggest of several places wins.
+  const low=H<360,over=(port||low)&&covers(),v=solve(low?36:port?64:88);if(!over)return v;
+  const behind=v=>{fc.position.copy(v.pos);fc.lookAt(v.tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();return cur.nodes.some(n=>{const p=[];for(const y of [0,n.v?n.v.top:2.5])for(const d of [-1.2,1.2]){fv.set(n.d.x,y,n.d.z+d).project(fc);p.push([(fv.x+1)/2*W,(1-fv.y)/2*H])}
+   const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),m=(x0+x1)/2,r=low&&ls&&n.v?(n.v.w||90)/2:0; // r: its name needs room as well
+   return over.some(([x,y,w,h])=>x1>x&&x0<x+w&&Math.max(...ys)>y&&y0<y+h||r&&m+r>x&&m-r<x+w&&y0-32<y+h)})};
+  if(!behind(v))return v;
+  const under=Math.max(...over.map(([,y,,h])=>y+h)),end=Math.max(...over.filter(([x])=>x<W/2).map(([x,,w])=>x+w))+30;let best=solve(under+(low?20:8));
+  if(low)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.dist<best.dist&&!behind(u))best=u}
+  return best;
  }
  let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
  return v;

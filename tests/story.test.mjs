@@ -9,6 +9,7 @@ const url = inside('story' + (process.env.ONLY || '')), file = fileURLToPath(url
 writeFileSync(file, readFileSync(file, 'utf8').replace('window.lab={', 'window.lab={data:{STORIES,EXPS,SHORT,GOALS,PLACES,TILES,LESSONS,CHALLENGES,SC,IN},get fly(){return fly},'));
 const VIEWS = {
   phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, small: { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }, side: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+  low: { viewport: { width: 734, height: 310 }, hasTouch: true, isMobile: true }, // an iPhone on its side, between the bars of Safari
   // What is left of an iPhone 15 and an iPhone SE between the bars of the browser.
   bars: { viewport: { width: 393, height: 659 }, hasTouch: true, isMobile: true }, mini: { viewport: { width: 375, height: 553 }, hasTouch: true, isMobile: true },
   desk: { viewport: { width: 1440, height: 900 } }, laptop: { viewport: { width: 1180, height: 700 } }, tablet: { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true },
@@ -55,7 +56,7 @@ const LOOK = least => {
 };
 // The camera has arrived.
 const still = pg => pg.evaluate(() => new Promise(done => { let was = '', n = 0; const end = performance.now() + 4000, f = () => { const now = window.lab.cam.position.toArray().join(); n = now === was ? n + 1 : 0; was = now; n > 6 || performance.now() > end ? done() : requestAnimationFrame(f); }; f(); }));
-const LEAST = { phone: .82, bars: .8, mini: .78, small: .79, side: .79, desk: .84, laptop: .8, tablet: .83 };
+const LEAST = { phone: .82, bars: .8, mini: .78, small: .79, side: .79, low: .66, desk: .84, laptop: .8, tablet: .83 };
 
 let beats = 0, said = 0;
 // Plays a whole story, and looks at every picture. deep: checks what the model does instead, then goes all the way back, and reloads. It presses faster than a person can, so not with the mouse: the page takes that for a double click.
@@ -151,8 +152,8 @@ async function ways() {
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 // Three at a time: every page draws a model.
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
-await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
-await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
+await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]], ['low', [2, 5, 9, 12]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
+await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side'), () => explore('low')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
 step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
 await finish();

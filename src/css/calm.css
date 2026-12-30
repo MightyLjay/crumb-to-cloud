@@ -15,8 +15,8 @@ body.calm #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1
 body.calm :is(#hud,#dock,#top h1,#lg){display:none!important}
 body.calm #top{position:absolute;z-index:5;inset:0 0 auto;display:block;height:0;padding:0;border:0;background:none}
 body.calm #top>*{position:absolute;top:max(10px,env(safe-area-inset-top,0px))}
-body.calm #menu{left:max(10px,env(safe-area-inset-left,0px))}
-body.calm #more{right:max(10px,env(safe-area-inset-right,0px))}
+body.calm #menu{left:10px}
+body.calm #more{right:10px}
 body.calm :is(#menu,#more){background:var(--panel);box-shadow:var(--lift)}
 body.calm #crumbs{top:62px;left:10px}body.calm #crumbs button{background:var(--panel);box-shadow:var(--lift)}
 body.calm #crumbs span{display:none}
@@ -38,7 +38,7 @@ body.calm .nl[data-load]:is(.warm,.hot,.sel) s{background:linear-gradient(to rig
 body.calm #tag{padding:6px 13px;border-radius:14px;font-size:17px}
 
 /* The card. */
-body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{position:static;visibility:visible;transform:none;transition:none;width:auto;max-height:none;overflow:visible;padding:14px max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 22px #0b3a581f}
+body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{position:static;visibility:visible;transform:none;transition:none;width:auto;max-height:none;overflow:visible;padding:14px 16px max(14px,env(safe-area-inset-bottom,0px)) 16px;border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 22px #0b3a581f}
 body.calm #pclose{display:none}
 body.calm #pbody{display:block!important;min-height:0!important}
 body.calm #pbody>*{margin:0}
@@ -94,5 +94,6 @@ body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
  .seg{grid-column:1/-1;margin-bottom:4px!important}body.calm #panel .ln{min-height:0;font-size:17px}body.calm #panel .ln.key{font-size:16px;line-height:1.2}body.calm .nv{margin-top:0!important}body.calm .btn{min-height:44px;font-size:16px}.btn.rd{width:44px}
  .who img{width:44px;height:44px}.btn.pk{white-space:nowrap}
- #meter{left:0;right:0;top:8px!important}
+ #meter{padding:0 9px}#faces{gap:1px}#faces svg{width:18px;height:18px}#clock i{width:86px}
 }
+@media(max-height:480px) and (min-width:601px){#meter{left:var(--at,150px);right:auto;margin:0}} /* beside the menu button (updMeter), so the model gets the whole height */

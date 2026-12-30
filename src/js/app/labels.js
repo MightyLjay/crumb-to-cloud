@@ -51,7 +51,7 @@ function placeLabels(){
   if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}else if(!held)v.free=null;
   if(near&&!held)v.hold={k:v.free?-1:l.at[2],dx:l.cx-l.x,dy:l.yy-l.y,s:side,hid};
   if(tight){
-   const mid=(l.y+l.b)/2+l.h/2,spots=[[l.x,l.y],[l.x+l.r+l.w/2+2,mid],[l.x-l.r-l.w/2-2,mid]],m=v.hid?6:0,cover=v.hid?.25:.35;
+   const mid=(l.y+l.b)/2+l.h/2,spots=[[l.x,l.y],[l.x+l.r+l.w/2+2,mid],[l.x-l.r-l.w/2-2,mid],[l.x,l.b+l.h+2]],m=v.hid?6:0,cover=v.hid?.25:.35;
    const free=held&&v.hold!=null?v.hold<0?null:spots[v.hold]:spots.find(([x,y])=>x-l.w/2>2&&x+l.w/2<W-2&&y-l.h>2&&y<H-2&&!corner(x-l.w/2,y-l.h,l.w,l.h)
     &&!done.some(o=>over(x-l.w/2-3-m,y-l.h-2-m,l.w+6+2*m,l.h+4+2*m,o.cx-o.w/2,o.yy-o.h,o.w,o.h))&&L.every(o=>o===l||over(x-l.w/2,y-l.h,l.w,l.h,o.x-o.r,o.y,o.r*2,o.b-o.y)<l.w*l.h*cover));v.hold=free?spots.indexOf(free):-1;hid=!free&&!l.first;
    if(free){l.cx=free[0];l.yy=free[1];if(free[1]!==l.y)side=0}
