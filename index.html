@@ -3047,7 +3047,7 @@ function initScene(){
  const stage=$('#stage'),cv=$('#gl');
  let R;
  try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch{return null}
- R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+ let sharp=Math.min(window.devicePixelRatio||1,2);R.setPixelRatio(sharp);
  R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
  const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,300);
  const CENTER=new THREE.Vector3(-1,3.6,0),DIR=new THREE.Vector3(15,11,19).normalize();
@@ -3454,10 +3454,13 @@ function initScene(){
  const ease=p=>p<.5?2*p*p:1-((-2*p+2)**2)/2;
  let was=performance.now();
  const orbit=()=>{if(!turn)return;const a=RM||Math.abs(turn)<.002?turn:turn*.12;turn-=a;cam.position.sub(ctl.target).applyAxisAngle(cam.up,a).add(ctl.target)};
+ /* A device that cannot keep up gets fewer dots per pixel: half a dot less whenever 24 frames, or 3 seconds, ran below 25 frames a second. */
+ let slow=0,timed=0;
+ function pace(s){if(sharp<=1)return;slow+=s;if(++timed<24&&slow<3)return;if(slow/timed>.04){sharp=Math.max(1,sharp-.5);R.setPixelRatio(sharp);dirty=true}slow=timed=0}
  function loop(){requestAnimationFrame(loop);if(!vis)return;const dt=Math.min(clk.getDelta(),.05),at=performance.now(),rd=Math.min((at-was)/1000,.25);was=at;
   stepTw(rd);stepFly(rd);if(room){orbit();ctl.update();drawRoom();return}
   /* What the model does by itself runs on t, which stands still while it is paused. */
-  if(!still){t+=dt;g1.rotation.y+=dt*.6;g2.rotation.y-=dt*.6*.8/.52;g3.rotation.y+=dt*.6*.8/.36;atom.rotation.z+=dt*.5;CL.forEach(k=>{k.x+=dt*k.v;if(k.x>32)k.x=-32;k.c.position.x=k.x});NDL.rotation.z=-.8+.25*Math.sin(t*1.3)}
+  if(!still){pace(rd);t+=dt;g1.rotation.y+=dt*.6;g2.rotation.y-=dt*.6*.8/.52;g3.rotation.y+=dt*.6*.8/.36;atom.rotation.z+=dt*.5;CL.forEach(k=>{k.x+=dt*k.v;if(k.x>32)k.x=-32;k.c.position.x=k.x});NDL.rotation.z=-.8+.25*Math.sin(t*1.3)}
   LEDS.forEach((m,k)=>m.color.setHex(Math.sin(t*3+k*1.7)>.2?ACC:pal.dark));
   BEADS.forEach(b=>{const a=(b.o+t*.02)*Math.PI*2;b.m.position.set(11*Math.cos(a),3.4,6.6*Math.sin(a))});
   PK.forEach(p=>{p.m.visible=!jon;if(!jon){let u=(t*.11+p.o)%1;if(p.dir<0)u=1-u;p.m.position.copy(A.getPoint(u))}});

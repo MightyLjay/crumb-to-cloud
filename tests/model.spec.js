@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { open, axe } = require('./app');
+const { open, axe, SLOW } = require('./app');
 
 const label = (page, name) => page.locator('#labs .lab', { hasText: name });
 // Labels follow the model, so their place on the stage tells us what the camera does.
@@ -295,3 +295,19 @@ test('on a phone, the label of the chosen part is never cut off', async ({ page 
     await expect.poll(cut, { message: id }).toBeGreaterThanOrEqual(4);
   }
 });
+
+// The page's own clock runs faster or slower here, so the speed it measures does not depend on this computer.
+for (const [name, speed, sharp] of [['slow', 4, 1], ['fast', 0.02, 2]]) {
+  test(`on a ${name} device the model draws ${sharp} dot${sharp > 1 ? 's' : ''} for every pixel`, async ({ browser }) => {
+    const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 940, height: 800 } });
+    await page.addInitScript(k => { const now = performance.now.bind(performance); performance.now = () => now() * k; }, speed);
+    const { errors } = await open(page, { model: true });
+    const gl = page.locator('#gl'), dots = () => gl.evaluate(c => c.width / c.clientWidth);
+    await expect(page.locator('#labs .lab.on')).toBeVisible();
+    if (sharp === 1) await expect.poll(dots, { timeout: 20000 * SLOW }).toBeLessThan(1.02);
+    else { await page.waitForTimeout(4000); expect(await dots()).toBeGreaterThan(1.98); }
+    expect(await gl.evaluate(c => c.clientWidth)).toBeGreaterThan(400); // just as big on the page
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+}
