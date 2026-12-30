@@ -17,18 +17,19 @@ window.robot=(i,start,seed,max=40)=>{
  const cdnIn=()=>{const x=add('cdn'),u=P('users')[0],old=d.links.filter(l=>l[0]==='u'&&l[1]!==x.id);for(const l of old){d.links.push([x.id,l[1]])}join(u,x)};
  const lbIn=()=>{const x=add('lb'),first=P('cdn').find(q=>linked(d,'u',q.id)),apps=P('app');join(first||P('users')[0],x);for(const a of apps)join(x,a);for(const a of apps)cut(first||P('users')[0],a)};
  const OPT=[ // what a sentence asks for
+  [/^Connect .+ and .+ to the same databases/,()=>{for(const a of P('app'))for(const b of P('db'))tryJoin(a,b)}],
   [/Connect the visitors to the load balancer only/,()=>{const u=P('users')[0];for(const a of P('app'))cut(u,a);for(const q of P('cdn'))for(const a of P('app'))cut(q,a)}],
-  [/^Connect (.+?) to (.+?)(?: itself)?(?: too)?[.,:]/,(m,it)=>{const A=m[1]==='it'?[it]:m[1].split(' and ').flatMap(named),B=named(m[2]);if(!A.length||!B.length)throw Error('who? '+m[0]);let n=0;for(const a of A)for(const b of B){const l=pair(d,a.id,b.id);if(!Array.isArray(l))throw Error('can’t join '+m[0]+' '+l);if(!linked(d,...l)){d.links.push(l);n++}}if(!n)throw Error('already joined: '+m[0])}],
+  [/^Connect (.+?) to (.+?)(?: itself)?(?: too)?[.,:]/,(m,it)=>{const A=m[1].split(' and ').flatMap(named),B=named(m[2]);if(!A.length||!B.length)throw Error('who? '+m[0]);let n=0;for(const a of A)for(const b of B){const l=pair(d,a.id,b.id);if(!Array.isArray(l))throw Error('can’t join '+m[0]+' '+l);if(!linked(d,...l)){d.links.push(l);n++}}if(!n)throw Error('already joined: '+m[0])}],
   [/^Add a server, and connect the visitors to it/,()=>join(add('app'),P('users')[0])],
-  [/^Add a server, and connect it to that/,(m,it)=>join(it,add('app'))],
-  [/^Add a (database|worker), and connect them/,(m,it)=>join(it,add(m[1]==='database'?'db':'worker'))],
+  [/^Add a server, and connect (.+) to it/,(m,it)=>join(it,add('app'))],
+  [/^Add a (database|worker), and connect (.+) to it/,(m,it)=>join(it,add(m[1]==='database'?'db':'worker'))],
   [/^Put a load balancer in front/,()=>lbIn()],
   [/^More servers behind a load balancer/,()=>P('lb').length?more():lbIn()],
   [/^A CDN takes the photos|^A CDN costs/,()=>cdnIn()],
-  [/^Take reads away from it|^A cache costs/,()=>{const x=add('cache');for(const a of P('app'))join(a,x)}],
+  [/^Take reads away from |^A cache costs/,()=>{const x=add('cache');for(const a of P('app'))join(a,x)}],
   [/^Replicas can answer|^Add another replica|^A replica can take over/,()=>{const x=P('replica')[0];if(x&&(x.n||1)<6){more(x);return}const y=add('replica');for(const b of P('db').slice(0,1))join(b,y);for(const a of P('app'))join(a,y)}],
   [/^Give visitors a second load balancer/,(m,it)=>{const x=add('lb');for(const l of [...d.links]){if(l[1]===it.id)d.links.push([l[0],x.id]);if(l[0]===it.id)d.links.push([x.id,l[1]])}}],
-  [/^Have servers in more than one spot|^Have more than one of them/,(m,it)=>{const a=it.t==='app'?it:P('app')[0];if(it.t!=='app'&&it.t!=='lb'&&!/servers/.test(m[0])){const x=add(it.t);for(const l of [...d.links]){if(l[1]===it.id)d.links.push([l[0],x.id]);if(l[0]===it.id)d.links.push([x.id,l[1]])}return}const x=add('app',a.n||1);for(const l of [...d.links]){if(l[1]===a.id)d.links.push([l[0],x.id]);if(l[0]===a.id)d.links.push([x.id,l[1]])}}],
+  [/^Have servers in more than one spot|^Have more than one /,(m,it)=>{const a=it.t==='app'?it:P('app')[0];if(it.t!=='app'&&it.t!=='lb'&&!/servers/.test(m[0])){const x=add(it.t);for(const l of [...d.links]){if(l[1]===it.id)d.links.push([l[0],x.id]);if(l[0]===it.id)d.links.push([x.id,l[1]])}return}const x=add('app',a.n||1);for(const l of [...d.links]){if(l[1]===a.id)d.links.push([l[0],x.id]);if(l[0]===a.id)d.links.push([x.id,l[1]])}}],
   [/^Put the emails? on a queue|^Or use a queue/,(m,it)=>{const q=P('queue')[0]||add('queue'),w=P('worker')[0]||add('worker');for(const a of P('app')){tryJoin(a,q);cut(a,P('notify')[0])}tryJoin(q,w);tryJoin(w,P('notify')[0])}],
   [/^Add workers/,()=>more(P('worker')[0])],
   [/only \\d+% busy, so you need fewer/,m=>{const x=named((m.input.match(/^(?:Your \\d+ )?(.+?) (?:is|are) only/)||m.input.match(/(.+?) is only/))[1])[0];x.n=(x.n||1)-1}],
@@ -36,8 +37,6 @@ window.robot=(i,start,seed,max=40)=>{
   [/^You have (\\d+) servers, and (\\d+) can/,m=>{let k=m[1]-m[2];while(k-->0){const x=[...P('app')].sort((a,b)=>(b.n||1)-(a.n||1))[0];x.n--}}],
   [/^Your databases? can answer/,()=>{for(const x of P('replica')){d.parts=d.parts.filter(p=>p!==x);d.links=d.links.filter(l=>!l.includes(x.id))}}],
   [/^One database can do/,m=>{const x=P('db').pop();d.parts=d.parts.filter(p=>p!==x);d.links=d.links.filter(l=>!l.includes(x.id))}],
-  [/^Connect both to the same databases/,()=>{for(const a of P('app'))for(const b of P('db'))tryJoin(a,b)}],
-  [/^Connect them/,(m,it)=>{const lead=P('replica').find(x=>it.t==='db'&&linked(d,it.id,x.id));for(const a of P('app'))if(lead)tryJoin(a,lead)}],
  ];
  const say=()=>d.parts.map(p=>p.t+(p.n>1?'*'+p.n:'')+(d.parts.filter(q=>q.t===p.t).length>1?'#'+nameIn(d,p).slice(-1):'')).join(' ')+' | '+d.links.map(l=>l.map(x=>nameIn(d,d.parts.find(p=>p.id===x))).join('>')).join(', ');
  const seen=new Map();
@@ -76,7 +75,9 @@ window.promises=seed=>{
  const T=troubles(s);if(1-s.err<.97&&!T.length)out.push(when+'loses '+(s.err*100).toFixed(0)+'% and gives no reason');if(1-s.err>.9995&&T.some(t=>t.lost>1))out.push(when+'nothing is lost, but: '+T.find(t=>t.lost>1).t);
  for(const t of T)if(/undefined|NaN|  |[.][.]/.test(t.t+t.fix)||!t.t)out.push(when+'odd text: '+t.t+' '+t.fix);
  const up=t=>s.nodes.some(n=>n.d.t===t&&!n.down);for(const t of T)for(const [re,part] of [[/(on|use) a queue/,'queue'],[/^Put a load balancer/,'lb'],[/A CDN (takes|costs)/,'cdn'],[/put a cache|a cache answers|A cache costs/,'cache'],[/^Add a server/,'app'],[/^Add a worker,/,'worker'],[/^Add a database/,'db']])if(re.test(t.fix)&&up(part))out.push(when+'is there already: '+t.t+' '+t.fix);
- for(const t of T)for(const x of t.fix.split(/(?<=[.]) /)){const m=x.match(/^Connect (.+?) to (.+?)(?: itself)?(?: too)?[.,:]/);if(!m||m[1]==='both')continue;const A=m[1]==='it'?[d.parts.find(p=>p.id===t.id)]:m[1].split(' and ').flatMap(named),B=named(m[2]);if(!A.length||!B.length){out.push(when+'who is that? '+x);continue}
+ // The simple view shows only the first sentence, on its own. So that one is a step, and names the part it’s about.
+ for(const t of T)if(t.fix){const x=(/^.{12,}?[.!?](?=\\s|$)/.exec(t.fix)||[t.fix])[0];if(/^\\w+ (it|them|both|one of them)\\b|leads here|connect them\\b|to that\\b|in front[.]$/.test(x)||!/^(Connect|Add|Put|Give|Repair|Have|Send|Take|Wait|Nothing is lost|More servers behind|Replicas can|A replica)/.test(x))out.push(when+'the first sentence isn’t a clear step: '+x)}
+ for(const t of T)for(const x of t.fix.split(/(?<=[.]) /)){const m=x.match(/^Connect (.+?) to (.+?)(?: itself)?(?: too)?[.,:]/);if(!m||m[2]==='the same databases')continue;const A=m[1].split(' and ').flatMap(named),B=named(m[2]);if(!A.length||!B.length){out.push(when+'who is that? '+x);continue}
   const l=A.flatMap(a=>B.map(b=>[a,b,pair(d,a.id,b.id)]));if(l.some(q=>!Array.isArray(q[2])))out.push(when+'can’t be connected: '+t.t+' '+x);else if(l.every(q=>linked(d,...q[2])))out.push(when+'is connected already: '+t.t+' '+x)}};
  check(s,'');for(const p of d.parts.slice(1)){const q=make();run(q,3);q.N[p.id].down=true;run(q,9);check(q,nameIn(d,p)+' down: ')}
  return out.length?[seed,text(),...new Set(out)]:null};

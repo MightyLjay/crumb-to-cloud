@@ -198,7 +198,7 @@ async function beside(name, most) {
     await pg.evaluate(h => { location.hash = '#' + h; }, id); await pg.waitForTimeout(1000);
     const r = await pg.evaluate(lying); r[0].forEach(m => no(`${name} ${id}`, m)); away += r[1]; all += r[2];
     // A part in trouble shows its name before the others do. That can’t push any name onto another object either.
-    for (const who of await pg.evaluate(() => { const L = window.lab; L.G.play = false; return L.cur.nodes.map(n => { n.was = Math.min(.5, n.util); return n.id; }); })) { await pg.evaluate(who => { for (const n of window.lab.cur.nodes) n.util = n.id === who ? .8 : n.was; }, who); await pg.waitForTimeout(350); (await pg.evaluate(lying))[0].forEach(m => no(`${name} ${id}, ${who} is busy`, m)); busy++; }
+    for (const who of await pg.evaluate(() => { const L = window.lab; L.G.play = false; return L.cur.nodes.map(n => { n.was = Math.min(.5, n.util); return n.id; }); })) { await pg.evaluate(who => { for (const n of window.lab.cur.nodes) n.util = n.id === who ? .8 : n.was; }, who); let bad = []; for (const ms of [350, 700, 700]) { await pg.waitForTimeout(ms); bad = (await pg.evaluate(lying))[0]; if (!bad.length) break; } bad.forEach(m => no(`${name} ${id}, ${who} is busy`, m)); busy++; } // a name may slide past something on its way to a new spot, but not stay there
     await pg.evaluate(() => { window.lab.G.play = true; });
   }
   if (away > all * most) no(name, `${away} of ${all} names stay away`);

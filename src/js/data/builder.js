@@ -143,51 +143,51 @@ function troubles(s){
   const lb=s.nodes.find(x=>is(x,'lb')&&!x.down),f=senders(n).find(a=>is(a,'users')||is(a,'cdn'));if(!lb||!f)return '';
   return [joined(f,lb)?'':`Connect ${the(f)} to ${the(lb)}.`,joined(lb,n)?'':`Connect ${the(lb)} to ${the(n)}.`].filter(Boolean).join(' ')};
  const rescue=n=>{ // how a replica can take over from this database. After a test, the next change repairs what broke, so then a new replica still gets its copy
-  const up=s.nodes.filter(x=>is(x,'replica')&&!x.down),fed=up.find(r=>joined(n,r)&&(s.test||s.f.has(r,n))),r=fed||up.find(r=>s.f.has(r,n))||up.find(r=>joined(n,r))||up[0],kept=!!r&&s.f.has(r,n),first=s.test||kept?'':`Repair it first: a replica can’t copy from a broken database. `;if(!r)return first?`${first}With a replica that’s connected to it and to your servers, the shop survives the next time.`:'A replica can take over, if your servers are connected to it too.';
+  const up=s.nodes.filter(x=>is(x,'replica')&&!x.down),fed=up.find(r=>joined(n,r)&&(s.test||s.f.has(r,n))),r=fed||up.find(r=>s.f.has(r,n))||up.find(r=>joined(n,r))||up[0],kept=!!r&&s.f.has(r,n),first=s.test||kept?'':`Repair ${the(n)} first: a replica can’t copy from a broken database. `;if(!r)return first?`${first}With a replica that’s connected to ${the(n)} and to your servers, the shop survives the next time.`:'A replica can take over, if your servers are connected to it too.';
   const far=n.ins.map(e=>e.a).filter(a=>is(a,'app')&&!joined(a,r));
   return first+[joined(n,r)?'':`Connect ${the(n)} to ${the(r)}${kept&&!s.test?', which still has a copy of its data.':', so it gets a copy of the data.'}`,far.length?`Connect ${list(far)} to ${the(r)}, so it can take over.`:''].filter(Boolean).join(' ')||(first?'':'A replica takes over in a few seconds.')};
  const help=n=>{
   if(is(n,'app')){
-   const lb=front(n);if(n.direct&&s.nodes.some(x=>x!==n&&is(x,'app')&&x.spare))return `Visitors know one address, and it leads here. ${lb||'Put a load balancer in front of all your servers.'}`;
+   const lb=front(n);if(n.direct&&s.nodes.some(x=>x!==n&&is(x,'app')&&x.spare))return `${lb||'Put a load balancer in front of all your servers.'} Visitors know one address, and it leads to ${the(n)}.`;
    const other=twin(n,senders(n).filter(a=>is(a,'lb'))),cdns=s.nodes.filter(x=>is(x,'cdn'));if(other)return other;
-   return `${lb?`${lb} Then more servers can share the work.`:'More servers behind a load balancer share the work.'}${!cdns.length?' A CDN takes the photos away from them.':cdns.some(x=>x.ins.length)?'':' Connect the visitors to your CDN, and it takes the photos away from them.'}`}
+   return `${lb?`${lb} Then more servers can share the work.`:'More servers behind a load balancer share the work.'}${!cdns.length?' A CDN takes the photos away from your servers.':cdns.some(x=>x.ins.length)?'':' Connect the visitors to your CDN, and it takes the photos away from your servers.'}`}
   if(is(n,'replica')||is(n,'db')&&n.in>0&&!onlyOrders(n))for(const t of ['cache','replica']){
    const x=s.nodes.find(x=>is(x,t)&&!x.down),far=x&&servers.filter(a=>!joined(a,x));
    if(x&&x!==n&&far.length)return `Connect ${far.length===servers.length?'your servers':list(far)} to ${the(x)}${far.length===servers.length?'':' too'}: it can answer ${t==='cache'?'the popular reads':'reads'}.`}
-  if(is(n,'db')&&n.in>0&&!onlyOrders(n)){const r=s.nodes.find(x=>is(x,'replica')&&!x.down&&!joined(n,x));if(r&&!to(n,'replica').some(x=>!x.down))return `Connect it to ${the(r)}: then that can answer its reads too.`}
+  if(is(n,'db')&&n.in>0&&!onlyOrders(n)){const r=s.nodes.find(x=>is(x,'replica')&&!x.down&&!joined(n,x));if(r&&!to(n,'replica').some(x=>!x.down))return `Connect ${the(n)} to ${the(r)}: then that can answer reads too.`}
   if(is(n,'replica'))return 'Add another replica, or put a cache in front.';if(is(n,'notify'))return 'Send fewer emails at once, with a queue.';if(!is(n,'db'))return '';
-  if(onlyOrders(n))return 'The orders alone are too many, and replicas can’t take those. A second database can share them.';
-  return n.ins.some(e=>is(e.a,'app')&&to(e.a,'cache').length)?'Replicas can answer the reads that are left.':'Take reads away from it: a cache answers the popular ones, and replicas can answer the rest.'};
+  if(onlyOrders(n))return 'Add a second database, to share the orders. Replicas can’t help: they only answer reads.';
+  return n.ins.some(e=>is(e.a,'app')&&to(e.a,'cache').length)?'Replicas can answer the reads that are left.':`Take reads away from ${the(n)}: a cache answers the popular ones, and replicas can answer the rest.`};
  for(const n of s.nodes){
   const lost=n.drop*(n.sr||0),on=n.in>0;
   if(n.miss==='alone')add(n,1e9,'Visitors have nowhere to go yet.',entry('cdn','lb','app')?`Connect the visitors to ${the(entry('cdn','lb','app'))}.`:'Add a server, and connect the visitors to it.');
-  else if(n.miss==='noservers'&&on)add(n,n.in,`${n.name} has no servers to send anyone to.`,entry('app')?`Connect it to ${the(entry('app'))}.`:'Add a server, and connect it to that.');
-  else if(n.miss==='alldown'&&on&&!n.down)add(n,n.in,(n.outs.length>1?`Every server behind ${the(n)} is broken, so `:`${n.outs[0].b.name} is broken, so `)+(s.err>.995?'nobody gets an answer.':`everyone who comes to ${the(n)} gets an error.`),twin(n.outs[0].b,[n])||(n.outs.length>1?'Repair one of them, and it takes the visitors again.':'Have servers in more than one spot, so one can break.'));
-  else if(n.miss==='nowhere'&&on)add(n,lost,`${n.name} only has the photos. Everything else gets lost there.`,entry('lb','app')?`Connect it to ${the(entry('lb','app'))}.`:'Add a server, and connect it to that.');
-  else if(n.miss==='nodata'&&on)add(n,lost,`${n.name} has no database, so pages and orders fail.`,some('db')?'Connect it to your database.':'Add a database, and connect them.');
+  else if(n.miss==='noservers'&&on)add(n,n.in,`${n.name} has no servers to send anyone to.`,entry('app')?`Connect ${the(n)} to ${the(entry('app'))}.`:`Add a server, and connect ${the(n)} to it.`);
+  else if(n.miss==='alldown'&&on&&!n.down)add(n,n.in,(n.outs.length>1?`Every server behind ${the(n)} is broken, so `:`${n.outs[0].b.name} is broken, so `)+(s.err>.995?'nobody gets an answer.':`everyone who comes to ${the(n)} gets an error.`),twin(n.outs[0].b,[n])||(n.outs.length>1?'Repair one of the servers, and it takes the visitors again.':'Have servers in more than one spot, so one can break.'));
+  else if(n.miss==='nowhere'&&on)add(n,lost,`${n.name} only has the photos. Everything else gets lost there.`,entry('lb','app')?`Connect ${the(n)} to ${the(entry('lb','app'))}.`:`Add a server, and connect ${the(n)} to it.`);
+  else if(n.miss==='nodata'&&on)add(n,lost,`${n.name} has no database, so pages and orders fail.`,some('db')?`Connect ${the(n)} to your database.`:`Add a database, and connect ${the(n)} to it.`);
   else if(n.miss==='readonly'&&on)add(n,lost,`Orders fail at ${the(n)}, because replicas only answer reads.`,`Connect ${the(n)} to the database itself too.`);
-  else if(n.miss==='noworker'&&on)add(n,.5,'Jobs go into the queue, and nobody takes them out.',some('worker')?'Connect it to your worker.':'Add a worker, and connect them.');
-  else if(n.miss==='nomail'&&on)add(n,.4,`${n.name} has no way to send an email.`,some('notify')?'Connect it to the email service.':'Add an email service, and connect them.');
-  if(is(n,'app')&&!n.down&&n.in>0&&some('notify')&&!to(n,'queue').length&&!to(n,'notify').length)add(n,.35,`${n.name} doesn’t hand its emails to anyone, so they never go out.`,some('queue')?'Connect it to the queue.':'Connect it to the email service. Or use a queue, with a worker that sends them.');
-  if(is(n,'replica')&&!n.ins.some(e=>is(e.a,'db'))&&n.ins.length)add(n,.2,n.old?`${n.name} only has an old copy, because no database sends it new orders.`:`${n.name} is empty, because no database copies its data to it.`,some('db')?'Connect it to the database.':'Add a database, and connect them.');
-  if(n.down&&is(n,'queue')&&on)add(n,.5,`${n.name} is broken, so the emails get lost.`,twin(n,senders(n))||'Repair it, or give your servers a second queue.');
+  else if(n.miss==='noworker'&&on)add(n,.5,'Jobs go into the queue, and nobody takes them out.',some('worker')?`Connect ${the(n)} to your worker.`:`Add a worker, and connect ${the(n)} to it.`);
+  else if(n.miss==='nomail'&&on)add(n,.4,`${n.name} has no way to send an email.`,some('notify')?`Connect ${the(n)} to the email service.`:`Add an email service, and connect ${the(n)} to it.`);
+  if(is(n,'app')&&!n.down&&n.in>0&&some('notify')&&!to(n,'queue').length&&!to(n,'notify').length)add(n,.35,`${n.name} doesn’t hand its emails to anyone, so they never go out.`,some('queue')?`Connect ${the(n)} to the queue.`:`Connect ${the(n)} to the email service. Or use a queue, with a worker that sends them.`);
+  if(is(n,'replica')&&!n.ins.some(e=>is(e.a,'db'))&&n.ins.length)add(n,.2,n.old?`${n.name} only has an old copy, because no database sends it new orders.`:`${n.name} is empty, because no database copies its data to it.`,some('db')?`Connect ${the(n)} to the database.`:`Add a database, and connect ${the(n)} to it.`);
+  if(n.down&&is(n,'queue')&&on)add(n,.5,`${n.name} is broken, so the emails get lost.`,twin(n,senders(n))||`Repair ${the(n)}, or give your servers a second queue.`);
   else if(n.down&&!n.bypass&&lost>.5){
    const lead=is(n,'db')&&s.f.lead(n),far=lead&&n.ins.map(e=>e.a).filter(a=>is(a,'app')&&!to(a,'replica').includes(lead));
-   if(far&&far.length&&far.length<n.ins.length)add(n,lost,`${lead.name} took over from ${the(n)}, but ${far.map(the).join(' and ')} can’t reach it.`,'Connect them.');
-   else add(n,lost,`${n.name} is broken, and nothing takes its place.`,is(n,'db')?rescue(n):twin(n,senders(n))||(is(n,'lb')?'Give visitors a second load balancer.':is(n,'notify')?queue?`Connect ${list(senders(n).filter(a=>is(a,'app')))} to ${the(queue)}, so customers don’t notice.`:'Put the emails on a queue, so customers don’t notice.':'Have more than one of them.'));
+   if(far&&far.length&&far.length<n.ins.length)add(n,lost,`${lead.name} took over from ${the(n)}, but ${far.map(the).join(' and ')} can’t reach it.`,`Connect ${list(far)} to ${the(lead)}.`);
+   else add(n,lost,`${n.name} is broken, and nothing takes its place.`,is(n,'db')?rescue(n):twin(n,senders(n))||(is(n,'lb')?'Give visitors a second load balancer.':is(n,'notify')?queue?`Connect ${list(senders(n).filter(a=>is(a,'app')))} to ${the(queue)}, so customers don’t notice.`:'Put the emails on a queue, so customers don’t notice.':`Have more than one ${low(n.name.replace(/ \d+$/,''))}.`));
   }
   else if(!n.down&&n.util>1&&!n.q){
    // What a worker takes from a queue includes jobs that were waiting. Only the new ones say whether it can keep up.
    const queues=n.ins.filter(e=>e.a.q),come=queues.length?queues.reduce((a,e)=>a+e.a.in*e.frac,0):n.in,all=n.n>1&&n.capMul===1&&!/\d$/.test(n.name),what=queues.length?'jobs':'requests',can=many(n.capT);
-   if(queues.length&&(come<=n.capT||!n.capT)){if(n.capT)add(n,.1,`${n.name} is catching up: ${many(queues.reduce((a,e)=>a+e.bl,0))} jobs were waiting.`,'It gets there by itself. More workers are faster.')}
-   else add(n,Math.max(lost,.6),`${all?`All ${n.n} ${low(n.name)}s are`:n.name+' is'} full: `+(many(come)===can?`more than ${can} ${what} a second come in, and that’s all ${all?'they':'it'} can take.`:`${many(come)} ${what} a second come in, and ${all?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.say} ${n.note==='uneven'?'Send everyone to the load balancer.':front(n)||'Put a load balancer in front.'}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
+   if(queues.length&&(come<=n.capT||!n.capT)){if(n.capT)add(n,.1,`${n.name} is catching up: ${many(queues.reduce((a,e)=>a+e.bl,0))} jobs were waiting.`,`Wait a moment: ${the(n)} gets there without help. More workers are faster.`)}
+   else add(n,Math.max(lost,.6),`${all?`All ${n.n} ${low(n.name)}s are`:n.name+' is'} full: `+(many(come)===can?`more than ${can} ${what} a second come in, and that’s all ${all?'they':'it'} can take.`:`${many(come)} ${what} a second come in, and ${all?'they':'it'} can take ${can}.`),n.direct&&n.capMul<1?`${n.note==='uneven'?'Send everyone to the load balancer.':front(n)||'Put a load balancer in front of your servers.'} ${n.say}`:queues.length?'Add workers. Until then, the emails wait in the queue.':help(n));
   }
-  else if(is(n,'app')&&n.capMul<1&&on)add(n,.3,n.note==='uneven'?n.say:`Only one of the ${n.n} servers gets visitors, because they know one address.`,n.note==='uneven'?'Connect the visitors to the load balancer only.':front(n)||'Put a load balancer in front.');
-  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>!e.b.capT)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: they go out when somebody can take them again.');
+  else if(is(n,'app')&&n.capMul<1&&on)add(n,.3,n.note==='uneven'?n.say:`Only one of the ${n.n} servers gets visitors, because they know one address.`,n.note==='uneven'?'Connect the visitors to the load balancer only.':front(n)||'Put a load balancer in front of your servers.');
+  if(is(n,'queue')&&n.outs.length&&n.outs.every(e=>!e.b.capT)&&n.bl>5)add(n,.2,`${many(n.bl)} jobs are waiting in the queue.`,'Nothing is lost: the jobs go out when a worker can take them again.');
  }
  const apps=s.nodes.filter(n=>is(n,'app')&&n.in>0&&!n.down),slow=apps.find(n=>n.outs.some(e=>is(e.b,'notify')&&e.flow>0&&!e.b.down)),key=n=>to(n,'db').map(x=>x.id).sort().join(),own=apps.filter(key),odd=own.find(n=>key(n)!==key(own[0]));
  if(slow)add(slow,.1,'Everyone who orders waits almost a second for the email to go out.',queue?`Connect ${the(slow)} to ${the(queue)}, and let a worker send the email.`:'Put the email on a queue, and let a worker send it.');
- if(odd)add(odd,.45,cap(`${the(own[0])} and ${the(odd)} save orders in different databases, so each knows only a part of them.`),'Connect both to the same databases.');
+ if(odd)add(odd,.45,cap(`${the(own[0])} and ${the(odd)} save orders in different databases, so each knows only a part of them.`),`Connect ${the(own[0])} and ${the(odd)} to the same databases.`);
  return out.sort((a,b)=>b.lost-a.lost);
 }
 /* The test: a list of stages. Each one sets the traffic or breaks something, waits until things settle, and then measures. */

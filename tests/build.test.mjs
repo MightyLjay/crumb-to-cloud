@@ -28,8 +28,8 @@ const kit = await pg.evaluate(() => window.kit());
 const story = (...a) => pg.evaluate(a => window.story(...a), a), told = async (name, a, check) => { const r = await story(...a); say(name, r); if (!check(...r)) errors.push(`[${name}] ${JSON.stringify(r).slice(0, 900)}`); };
 await Promise.all([
   // “new”: as if the replica was put there just now, after the database broke.
-  told('a replica that came too late', ['users>app app>db app>replica db>replica', ['-db', 1, 'replica'], ['new', 15, 'replica'], ['+db', 3, 'replica'], ['-db', 8, 'replica']], (a, b, c, d) => near(b.ok, .5) && /before it could copy/.test(b.say) && /Repair it first/.test(b.why.fix) && !/takes over in a few/.test(b.why.fix) && c.ok > .99 && !c.say && d.ok > .99 && /took over/.test(d.say)),
-  told('no replica yet', ['users>app app>db', ['-db', 5]], a => /Repair it first: a replica can’t copy/.test(a.why.fix)),
+  told('a replica that came too late', ['users>app app>db app>replica db>replica', ['-db', 1, 'replica'], ['new', 15, 'replica'], ['+db', 3, 'replica'], ['-db', 8, 'replica']], (a, b, c, d) => near(b.ok, .5) && /before it could copy/.test(b.say) && /^Repair the database first/.test(b.why.fix) && !/takes over in a few/.test(b.why.fix) && c.ok > .99 && !c.say && d.ok > .99 && /took over/.test(d.say)),
+  told('no replica yet', ['users>app app>db', ['-db', 5]], a => /^Repair the database first: a replica can’t copy/.test(a.why.fix)),
   told('a cache without a source', ['users>app app>db app>cache', ['-db -cache', 5, 'cache'], ['+cache', 30, 'cache'], ['+db', 30, 'cache']], (a, b, c) => b.warm === 0 && near(b.ok, .5) && c.warm > .99 && c.ok > .99),
   told('copies run out', ['users>app app>db app>cache', ['', 5, 'cache'], ['-db', 30, 'cache'], ['', 40, 'cache']], (a, b, c) => near(b.warm, .5, .03) && near(b.ok, .68, .03) && c.warm === 0 && near(c.ok, .5)),
   told('copies of one of two databases', ['users>app app>db app>db2 app>cache', ['-db2', 30, 'cache'], ['', 40, 'cache'], ['+db2', 30, 'cache'], ['-app -db2', 30, 'cache'], ['+app', 1, 'cache']], (a, b, c, d, e) => near(a.warm, .75) && near(a.ok, .84) && near(b.warm, .5) && near(b.ok, .75) && c.warm > .99 && c.ok > .99 && near(d.warm, .5) && near(e.warm, .5, .04) && near(e.ok, .84, .03)),
@@ -40,8 +40,8 @@ await Promise.all([
   // Two databases each keep half of the customers. A replica only knows those of the databases it copies.
   told('a replica of one of two databases', ['users>app app>db app>db2 app>replica db>replica', ['-db2', 15, 'replica'], ['+db2 -db', 15, 'replica']], (a, b) => near(a.ok, .75) && !a.say && near(b.ok, 1) && /took over/.test(b.say)),
   told('a replica of both databases', ['users>app app>db app>db2 app>replica db>replica db2>replica', ['-db2', 15, 'replica'], ['-db', 15, 'replica']], (a, b) => a.ok > .99 && b.ok > .99 && /took over/.test(b.say)),
-  told('a replica that missed one database', ['users>app app>db app>db2 app>replica db>replica db2>replica', ['-db2', 1, 'replica'], ['new', 15, 'replica']], (a, b) => near(b.ok, .75) && /nothing from database 2/.test(b.say) && /Repair it first/.test(b.why.fix)),
-  told('all servers behind a balancer', ['users>cdn cdn>lb lb>app lb>app2 app>db app2>db', ['-app -app2', 5]], a => a.ok > .4 && !/nobody gets an answer/.test(a.why.t) && /Repair one of them/.test(a.why.fix)),
+  told('a replica that missed one database', ['users>app app>db app>db2 app>replica db>replica db2>replica', ['-db2', 1, 'replica'], ['new', 15, 'replica']], (a, b) => near(b.ok, .75) && /nothing from database 2/.test(b.say) && /^Repair database 2 first/.test(b.why.fix)),
+  told('all servers behind a balancer', ['users>cdn cdn>lb lb>app lb>app2 app>db app2>db', ['-app -app2', 5]], a => a.ok > .4 && !/nobody gets an answer/.test(a.why.t) && /Repair one of the servers/.test(a.why.fix)),
   told('all servers, no CDN', ['users>lb lb>app app>db', ['-app', 5]], a => a.ok < .01 && /nobody gets an answer/.test(a.why.t) && /more than one spot/.test(a.why.fix)),
 ]);
 
@@ -88,7 +88,7 @@ await Promise.all([
   play('queue broken', 'users>app app>db app>queue queue>worker worker>notify', { down: ['queue'] }, r => r.ok < .99 && 'visitors notice' || worst(r, 'emails get lost')),
   play('a balancer nobody uses', 'users>app*4 lb>app app>db', { traffic: 1800 }, r => !near(r.ok, .28) && 'it shares out requests it never sees' || !/Connect the visitors to the load balancer/.test(r.why[0].fix) && 'wrong advice'),
   play('some come in past the balancer', 'users>lb users>cdn cdn>app lb>app*4 app>db', { traffic: 1800 }, r => r.ok > .9 && 'all four servers work'),
-  play('separate servers, one address', 'users>app users>app2 app>db app2>db', { traffic: 900 }, r => !near(r.ok, .556) && 'visitors know two addresses' || !/they|leads here/.test(r.why[0].fix) && 'wrong advice'),
+  play('separate servers, one address', 'users>app users>app2 app>db app2>db', { traffic: 900 }, r => !near(r.ok, .556) && 'visitors know two addresses' || !/leads to server 1/.test(r.why[0].fix) && 'wrong advice'),
   play('a spare server', 'users>app users>app2 app>db app2>db', { down: ['app'] }, r => r.ok < .99 && 'the spare doesn’t take over'),
   play('two servers, two databases', 'users>lb lb>app lb>app2 app>db app2>db2', {}, r => worst(r, 'different databases')),
   play('database and email down', 'users>app app>db app>notify', { down: ['db', 'notify'] }, r => !near(r.ok, .5) && 'an order fails twice'),

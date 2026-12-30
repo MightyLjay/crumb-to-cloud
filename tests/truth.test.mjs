@@ -146,10 +146,10 @@ await Promise.all([
   (async () => { // a hint never asks for a part that is there already
     const spot = (...more) => [U, p('p1', 'lb', -6, 0), p('p2', 'app', 0, -3, 4), p('p3', 'app', 0, 3, 4), p('p4', 'db', 7, -3), ...more], base = [['u', 'p1'], ['p1', 'p2'], ['p1', 'p3'], ['p2', 'p4']];
     for (const [name, want, d] of [
-      ['a server without the database', 'Connect it to your database.', { parts: spot(), links: base }],
-      ['a queue without the worker', 'Connect it to your worker.', { parts: spot(p('p5', 'queue', 0, 8), p('p6', 'worker', 7, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
+      ['a server without the database', 'Connect server 2 to your database.', { parts: spot(), links: base }],
+      ['a queue without the worker', 'Connect the queue to your worker.', { parts: spot(p('p5', 'queue', 0, 8), p('p6', 'worker', 7, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
       ['visitors without the server', 'Connect the visitors to the load balancer.', { parts: spot(), links: base.slice(1) }],
-      ['a queue, and no worker', 'Add a worker, and connect them.', { parts: spot(p('p5', 'queue', 0, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
+      ['a queue, and no worker', 'Add a worker, and connect the queue to it.', { parts: spot(p('p5', 'queue', 0, 8)), links: [...base, ['p3', 'p4'], ['p2', 'p5']] }],
     ]) { const { pg, ctx } = await build(5, d); await pg.waitForTimeout(700); const why = await pg.textContent('#b-why'); if (!why.includes(want)) no('challenge 5', `${name}: “${why}” doesn’t say “${want}”`); await ctx.close(); }
     step('hints fit what is on the floor');
   })(),
@@ -175,8 +175,8 @@ await Promise.all([
   (async () => { // when a test fails, the advice is about the reason
     const start = (n, ...more) => [U, p('p1', 'lb', -3.5, 0), p('p2', 'app', 1.5, 0, n), p('p3', 'db', 7.5, -2), ...more], base = [['u', 'p1'], ['p1', 'p2'], ['p2', 'p3']];
     for (const [i, name, want, not, d] of [
-      [4, 'emails that go nowhere', /doesn’t hand its emails to anyone.*Connect it to the email service/, /0%.*0%/, { parts: start(4, p('p4', 'notify', 13, 5)), links: base }],
-      [4, 'a queue beside the servers', /Connect it to the queue/, /with a worker that/, { parts: start(4, p('p4', 'notify', 13, 5), p('p5', 'queue', 1.5, 5), p('p6', 'worker', 7.5, 5, 2)), links: [...base, ['p5', 'p6'], ['p6', 'p4']] }],
+      [4, 'emails that go nowhere', /doesn’t hand its emails to anyone.*Connect the server to the email service/, /0%.*0%/, { parts: start(4, p('p4', 'notify', 13, 5)), links: base }],
+      [4, 'a queue beside the servers', /Connect the server to the queue/, /with a worker that/, { parts: start(4, p('p4', 'notify', 13, 5), p('p5', 'queue', 1.5, 5), p('p6', 'worker', 7.5, 5, 2)), links: [...base, ['p5', 'p6'], ['p6', 'p4']] }],
       [3, 'replicas that cost too much', /costs 150 coins.*A cache costs 8 coins/, /CDN costs/, { parts: [U, p('p5', 'cdn', -7.5, 0), ...start(8).slice(1), p('p6', 'replica', 13, -2, 2)], links: [['u', 'p5'], ['p5', 'p1'], ...base.slice(1), ['p2', 'p6'], ['p3', 'p6']] }],
       [3, 'far too many servers', /You have 16 servers, and 7 can do the work\. That saves 90 coins/, /cache costs/, { parts: [U, p('p5', 'cdn', -7.5, 0), ...start(16).slice(1), p('p6', 'cache', 7.5, -7)], links: [['u', 'p5'], ['p5', 'p1'], ...base.slice(1), ['p2', 'p6']] }],
     ]) {
