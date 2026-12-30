@@ -14,6 +14,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed: on phones the level menu scrolled away, with no way back on a page 65 screens long. It now stays at the top, except on very low screens such as a phone held sideways. Tested by tapping three levels from the bottom of the page and checking that no title hides under the menu.
 - Fixed: typing code on a phone. Curly quotes are turned straight, the first letter is no longer capitalised, and editor text is 16 px so iPhones do not zoom in when an editor is tapped. Tested by typing curly-quoted code on a phone-size touch screen and running it; not tried on a real iPhone.
 - Fixed: code samples and editors drew => and </ as single joined symbols a beginner cannot type, and Copy buttons covered code. Code now looks as typed, Copy has its own strip, and wide code scrolls from the keyboard. Also fixed clipped words on the diagram arrows and week numbers cut off on phones. Tested at 1280 and 360 px by checking every code element, button, arrow label, week bar and tab stop.
+- Fixed: when the 3D library or database cannot be downloaded, the page blamed the browser or the learner's query and left controls that did nothing. It now names the real reason and hides those controls; Home and End work on the language tabs. Tested with every download blocked, four kinds of damaged saved data, and impatient clicking with animations on.
 
 ## Ideas to decide on
 

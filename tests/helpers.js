@@ -31,15 +31,15 @@ const fromCache = async route => {
 // start() gives { open, stop }. open() returns a page plus the list of problems it reported.
 async function start() {
   const site = await serve(), browser = await chromium.launch({ args: process.platform === 'win32' ? ['--use-angle=d3d11'] : [] });   // the graphics card draws the 3D much faster
-  const open = async ({ size = 'desktop', calm = true, dark = false, saved } = {}) => {
+  const open = async ({ size = 'desktop', calm = true, dark = false, saved, offline } = {}) => {
     const phone = size !== 'desktop';
     const ctx = await browser.newContext({ viewport: SIZES[size], hasTouch: phone, isMobile: phone, reducedMotion: calm ? 'reduce' : 'no-preference', colorScheme: dark ? 'dark' : 'light' });
-    await ctx.route(/^https:/, r => fromCache(r).catch(() => {}));
+    await ctx.route(/^https:/, r => (offline ? r.abort() : fromCache(r)).catch(() => {}));
     const page = await ctx.newPage(), problems = [];
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => problems.push('error: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url)) problems.push('console: ' + m.text()); });
-    if (saved) await page.addInitScript(s => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('webdev-course', JSON.stringify(s)); } }, saved);
+    if (saved) await page.addInitScript(s => { if (top === self && !sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('webdev-course', JSON.stringify(s)); } }, saved);
     await page.goto(site.url, { waitUntil: 'load', timeout: 30000 });
     return Object.assign(page, { problems, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('webdev-course') || '{}')) });
   };

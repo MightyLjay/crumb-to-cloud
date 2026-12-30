@@ -1,0 +1,41 @@
+// What the page does when something is missing, broken or rushed.
+const { test, before, after } = require('node:test'), assert = require('node:assert/strict');
+const { start } = require('./helpers');
+let app;
+before(async () => { app = await start(); });
+after(() => app?.stop());
+const has = (p, sel, re) => p.waitForFunction(([s, r]) => new RegExp(r).test(document.querySelector(s).textContent), [sel, re.source]);
+
+test('without fonts, 3D and database the lessons still work and say what is wrong', async () => {
+  const p = await app.open({ offline: true }); await p.waitForSelector('.no3d');
+  assert.equal(await p.locator('.no3d').count(), 10); assert.match(await p.locator('.no3d').first().innerText(), /could not be downloaded/);
+  assert.equal(await p.isVisible('#hero-pull'), false); assert.equal(await p.isVisible('#dom-lift'), false);
+  await p.locator('#sql-try').scrollIntoViewIfNeeded(); await has(p, '#sql-out', /could not be downloaded/);
+  await p.click('#dt-run'); await has(p, '#dt-say', /Your query is fine/);
+  await p.click('#bt-ans'); await p.click('#bt-run'); await has(p, '#bt-say', /^Got it/);
+  await p.click('#dom-tree button >> nth=2'); await has(p, '#dom-path', /the top strip/);
+  assert.deepEqual(p.problems.filter(x => !/ERR_FAILED/.test(x)), []);
+  await p.context().close();
+});
+
+for (const [name, saved] of Object.entries({ 'odd types': { done: 'web', won: { a: 1 }, code: null }, 'unknown names': { done: ['web', 'nope', 7], won: ['nope'], code: { 't-js': 5, bot0: {} } }, 'a list': [], 'a number': 7 })) test(`damaged saved data does not break the page: ${name}`, async () => {
+  const p = await app.open({ saved });
+  assert.equal(await p.textContent('#nav-breads'), 'Breads 0/8'); await p.click('#mk-css'); assert.ok((await p.saved()).done.includes('css')); assert.deepEqual(p.problems, []);
+  await p.context().close();
+});
+
+test('with animations on, impatient clicking still gives the right result', async () => {
+  const p = await app.open({ calm: false }); await p.waitForFunction(() => Course.bot);
+  await p.click('#bt-ans'); await p.click('#bt-run'); await p.click('#bt-run'); await p.click('#bt-reset'); await p.click('#bt-ans'); await p.waitForSelector('#bt-next:visible'); assert.equal(await p.textContent('#bt-say'), 'Got it.');
+  for (const v of ['center', 'space-between', 'flex-end']) await p.selectOption('#fl-justify-content', v); await p.waitForSelector('#fl-next:visible');
+  await p.click('#sv-go'); await p.evaluate(() => document.querySelector('#sv-fuse').getAnimations()[0].finish()); await has(p, '#sv-say', /^Too slow\. The answer was \d+\./);
+  for (let i = 0; i < 9; i++) await p.click('#sv-codes [data-c="200"]'); assert.match(await p.textContent('#sv-in'), /\d of 10/); assert.equal(await p.isVisible('#sv-go'), true);
+  assert.deepEqual(p.problems, []);
+  await p.context().close();
+});
+
+test('the language tabs follow the keyboard', async () => {
+  const p = await app.open(), now = () => p.evaluate(() => document.activeElement.textContent + ', ' + document.querySelector('[role=tabpanel]:not([hidden])').dataset.n);
+  await p.focus('#tab-0'); for (const [k, want] of [['ArrowLeft', 'Go'], ['ArrowRight', 'JavaScript'], ['End', 'Go'], ['Home', 'JavaScript']]) { await p.keyboard.press(k); assert.equal(await now(), `${want}, ${want}`); }
+  await p.context().close();
+});

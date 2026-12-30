@@ -57,7 +57,7 @@ function tick(now) {
 }
 function stage(id, { fit, yaw = -.5, pitch = -.5, shift = 0, turn }) {
   const c = $(id);
-  if (!R) { const d = document.createElement('p'); d.className = 'no3d'; d.textContent = 'This 3D model needs WebGL, which is off or blocked in this browser. The text and diagrams still cover the lesson.'; c.replaceWith(d); return null; }
+  if (!R) { const d = document.createElement('p'); d.className = 'no3d'; d.textContent = (T ? 'This 3D model needs WebGL, which is off or blocked in this browser.' : 'This 3D model could not be downloaded. Check your connection and reload the page.') + ' The text and diagrams still cover the lesson.'; c.replaceWith(d); return null; }
   const x = c.getContext('2d'), scene = new T.Scene(), root = new T.Group(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 200);
   cam.position.z = 90; scene.add(root, new T.AmbientLight(WHITE, .72));
   const sun = new T.DirectionalLight(WHITE, .34); sun.position.set(-3, 6, 8); scene.add(sun);
@@ -454,7 +454,9 @@ function tower() {
 }
 
 /* ---------- start once the label fonts are ready ---------- */
-const start = () => { for (const f of [hero, globe, dom, boxModel, loop, robot, sorter, trip, tables, tower]) { try { f(); } catch (e) { console.error(f.name, e); } } };
+const start = () => {
+  if (!R) document.querySelectorAll('.ctl,.rng:has(#dom-lift)').forEach(e => e.style.display = 'none');   // these only move the 3D models
+  for (const f of [hero, globe, dom, boxModel, loop, robot, sorter, trip, tables, tower]) { try { f(); } catch (e) { console.error(f.name, e); } } };
 const fonts = Promise.all(['700 20px "JetBrains Mono"', '700 20px Gabarito'].map(f => document.fonts.load(f))).catch(() => {});
 Promise.race([fonts, new Promise(r => setTimeout(r, 1500))]).then(start);
 }

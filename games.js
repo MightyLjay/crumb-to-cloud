@@ -240,6 +240,7 @@ INSERT INTO said VALUES(1,'I came in after seven for flour.'),(2,'I put the flou
       o.innerHTML = Course.answer(res);
       if (step < C.length && res.rows.length && C[step].ok(res.columns, res.rows)) { $('dt-say').textContent = 'New clue: ' + C[step].f; step++; draw(); drop($('dt-clues').lastElementChild); } else if (step < C.length) $('dt-say').textContent = `${Course.some(res.rows.length, 'row')}. That does not answer the question yet.`;
     } catch (e) {
+      if (!db) { o.innerHTML = `<p class="err">${esc(e.message || e)}</p>`; $('dt-say').textContent = 'Your query is fine. The database has not arrived yet.'; return; }
       if (/readonly/.test(e.message || e)) { o.innerHTML = '<p class="err">You can only read the evidence.</p>'; $('dt-say').textContent = 'A detective never changes the case file. Use SELECT.'; return; }
       o.innerHTML = `<p class="err">${esc(e.message || e)}</p>`; $('dt-say').textContent = 'The database could not read that. Check commas and quotes near the word it names.'; }
   };

@@ -166,7 +166,7 @@ panels.forEach((p, i) => {
   const d = document.createElement('p'); d.textContent = p.dataset.w; p.prepend(d);
   const b = document.createElement('button'); b.type = 'button'; b.id = 'tab-' + i; b.textContent = p.dataset.n; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', p.id);
   b.onclick = () => pick(i);
-  b.onkeydown = e => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) { const k = (i + s + panels.length) % panels.length; pick(k); list.children[k].focus(); } };
+  b.onkeydown = e => { const n = panels.length, k = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]; if (k !== undefined) { e.preventDefault(); pick(k); list.children[k].focus(); } };
   list.append(b);
 });
 pick(0);
