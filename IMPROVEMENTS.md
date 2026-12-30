@@ -20,3 +20,5 @@ One line per round: what changed, and how it was tested. Every fix started with 
 14. **The page has an icon, a description and a matching browser bar.** The tab showed a blank icon, a shared link had no text, and the bar of a phone browser did not match the sky. Tested by day, at night and after a reload. All tests pass.
 15. **Printing gives a study sheet.** Pale code on a dark box came out nearly invisible on paper, between ten pages of buttons. Now the open stop prints as dark ink on white, on at most five pages. Tested from the Notes, at night and from a 3D room. All tests pass.
 16. **Without JavaScript the page says so.** It said "Loading" for ever. Tested with JavaScript switched off. All 380 tests pass.
+17. Nothing worth fixing. Clicked through a room, a lesson, a wrong and a right answer, a review and the night colours, on a laptop and a phone.
+18. **Finishing all 15 rooms is noticed.** The first screen kept talking to a beginner. Now it says well done and offers a review. Tested with a finished save, on a laptop and a phone. All tests pass.

@@ -265,6 +265,16 @@ test('a finished room is counted, and the next one is offered', async ({ page })
   await expect(panel(page)).toContainText('1 of 5 parts opened · 0 of 3 found');
 });
 
+test('after the last room the first screen says well done, and offers a review instead of a room', async ({ page }) => {
+  const every = { seen: [0, 1, 2, 3, 4], ok: [0, 1, 2], les: [0, 1, 2, 3] };
+  const rooms = ['html', 'css', 'js', 'git', 'http', 'ts', 'react', 'node', 'sql', 'deploy', 'auth', 'sec', 'test', 'perf', 'hero'];
+  await enter(page, { saved: { dive: Object.fromEntries(rooms.map(id => [id, every])) } });
+  await expect(title(page)).toHaveText('You finished every room');
+  await expect(panel(page)).toContainText('15 of 15 rooms finished');
+  await press(page, 'Start a review');
+  await expect(panel(page)).toContainText('Review · 1 of');
+});
+
 test('the 3D itself can be clicked: a button in the machine, a part, and a plate of code', async ({ page }) => {
   await enter(page, { hash: 'js' });
   await expect(labels(page)).toHaveCount(5);
