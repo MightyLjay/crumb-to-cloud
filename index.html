@@ -3955,13 +3955,13 @@ function mountHttp(){
 
 /* ---------- TypeScript checker ---------- */
 function mountTs(){
- const O=[['tN','name',[['"Ada"','string'],['42','number'],['undefined','undefined']],'string',8],['tA','age',[['36','number'],['"36"','string'],['null','null']],'number',9],['tR','role',[['"admin"','"admin"'],['"member"','"member"'],['"owner"','"owner"']],'"admin" | "member"',10]];
+ const O=[['tsN','name',[['"Ada"','string'],['42','number'],['undefined','undefined']],'string',8],['tsA','age',[['36','number'],['"36"','string'],['null','null']],'number',9],['tsR','role',[['"admin"','"admin"'],['"member"','"member"'],['"owner"','"owner"']],'"admin" | "member"',10]];
  const sel=([id,f,opts])=>`<select id="${id}" aria-label="Value for ${f}">${opts.map(([v],k)=>`<option value="${k}">${esc(v)}</option>`).join('')}</select>`;
  $('#demo').innerHTML=`<div class="dm"><p class="cap">Pick values. TypeScript checks them against the type, just as your editor does while you type.</p><pre class="tsc">type User = {\n  name: string;\n  age: number;\n  role: 'admin' | 'member';\n};\n\nconst user: User = {\n  name: ${sel(O[0])},\n  age:  ${sel(O[1])},\n  role: ${sel(O[2])},\n};</pre><div id="tsOut" class="tsout" aria-live="polite"></div></div>`;
  const go=()=>{const errs=[],vals=[];O.forEach(([id,f,opts,want,line])=>{const[v,ty]=opts[+$('#'+id).value];vals.push(`${f}: ${v}`);const ok=f==='role'?ty!=='"owner"':ty===want;if(!ok)errs.push(`Line ${line}: Type '${ty}' is not assignable to type '${want}'.`)});
   $('#tsOut').innerHTML=errs.length?`<p class="bad"><b>${errs.length} error${errs.length>1?'s':''}</b> The build stops here. Plain JavaScript would run this and fail later, in front of a user.</p><pre class="err">${esc(errs.join('\n'))}</pre>`
   :`<p><b>No errors.</b> TypeScript removes the types and ships plain JavaScript:</p><pre>${esc('const user = { '+vals.join(', ')+' };')}</pre>`};
- O.forEach(([id])=>$('#'+id).addEventListener('change',go));$('#tN').value='1';go()}
+ O.forEach(([id])=>$('#'+id).addEventListener('change',go));$('#tsN').value='1';go()}
 
 /* ---------- SQL builder ---------- */
 const ROWS=[{id:1,name:'Desk lamp',category:'lamp',price:30,stock:12},{id:2,name:'Oak shelf',category:'shelf',price:85,stock:0},{id:3,name:'Floor lamp',category:'lamp',price:120,stock:4},{id:4,name:'Wall shelf',category:'shelf',price:45,stock:9},
