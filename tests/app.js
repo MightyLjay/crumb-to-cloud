@@ -17,7 +17,7 @@ const SCRIPT = { contentType: 'text/javascript', headers: { 'access-control-allo
 // The page keeps its code in a private block. Tests that check content need to
 // read it, so this adds one line that shares the data before start-up.
 const ANCHOR = '/* ---------- navigation ---------- */';
-const HOOKS = 'window.__app={STOPS,ROOMS,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,HUE,WOOD,getP:()=>P,getCur:()=>cur,getSc:()=>sc};';
+const HOOKS = 'window.__app={STOPS,ROOMS,DEEP,stageAt,CHK,LIFE,VIS,PRED,EV,VE,QE,QIX,J,TRY,HUE,WOOD,getP:()=>P,getCur:()=>cur,getSc:()=>sc};';
 
 const START = 'else start(H&&H.data||{});';
 

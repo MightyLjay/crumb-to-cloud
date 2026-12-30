@@ -9,7 +9,7 @@ const card = b => ({ b, d: Date.now() + DAY, n: b, r: b });
 const inFile = () => ({
   v: 2, quiz: {}, built: { css: true, html: true }, hero: { 'hc-0-0': true }, code: { css: { css: '.row { color: teal }' } },
   srs: { 'css-0': card(3), 'css-1': card(1), 'me-1': card(2) }, chk: { css: true }, mine: [own('me-1', 'From the file?')], pred: { n: 2, ok: 1 },
-  dive: { css: { seen: [0, 3], ok: [1] } },
+  dive: { css: { seen: [0, 3], ok: [1], les: [2], at: [3, 1] } },
 });
 const onPage = () => ({ v: 2, srs: { 'css-2': card(1) }, mine: [own('me-9', 'Already here?')], code: { css: { css: '.row { color: red }' } } });
 
@@ -61,6 +61,15 @@ test('parts found in the 3D count as progress, so they are saved and never repla
   await choose(page, backup());
   await expect(asks(page)).toBeVisible();
   expect((await progress(page)).dive.css.ok).toEqual([0, 1]);
+});
+
+test('finished lessons count as progress too', async ({ page }) => {
+  await open(page, { hash: 'css', saved: { dive: { css: { seen: [], ok: [], les: [0, 2] }, js: { seen: [], ok: [], les: [1] } } } });
+  await saveIt(page).click();
+  await expect(says(page)).toContainText('3 3D lessons finished');
+  await choose(page, backup());
+  await expect(asks(page)).toBeVisible();
+  expect((await progress(page)).dive.css.les).toEqual([0, 2]);
 });
 
 test('loading over other progress shows both and asks first', async ({ page }) => {

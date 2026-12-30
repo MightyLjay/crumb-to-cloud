@@ -247,14 +247,14 @@ test('find it: a wrong part explains itself, the right one counts, and the score
   await labels(page).filter({ hasText: 'Container' }).click();
   await press(page, 'Finish');
   await expect(panel(page)).toContainText('3 of 3 found');
-  expect((await progress(page)).dive.css).toEqual({ seen: [], ok: [0, 1, 2] });
+  expect((await progress(page)).dive.css).toEqual({ seen: [], ok: [0, 1, 2], les: [] });
   await page.reload();
   await expect(panel(page)).toContainText('3 of 3 found');
-  await expect(page.locator('#rail .on b')).toHaveAttribute('style', 'width:38%'); // 3 of 8 things done here
+  await expect(page.locator('#rail .on b')).toHaveAttribute('style', 'width:25%'); // 3 of 12 things done here
 });
 
 test('a finished room is counted, and the next one is offered', async ({ page }) => {
-  await enter(page, { saved: { dive: { html: { seen: [0, 1, 2, 3, 4], ok: [0, 1, 2] }, css: { seen: [0], ok: [] } } } });
+  await enter(page, { saved: { dive: { html: { seen: [0, 1, 2, 3, 4], ok: [0, 1, 2], les: [0, 1, 2, 3] }, css: { seen: [0], ok: [] } } } });
   await expect(panel(page)).toContainText('1 of 15 rooms finished');
   await press(page, 'Go on with CSS');
   await expect(panel(page)).toContainText('1 of 5 parts opened · 0 of 3 found');
@@ -367,10 +367,163 @@ test('the label of an open part is not covered by the path above it', async ({ p
   })).toBe(false);
 });
 
-test('damaged room progress is repaired', async ({ page }) => {
-  await enter(page, { hash: 'css', saved: { dive: { css: { seen: [0, 0, 9, 'x', 2], ok: 'no' }, moon: { seen: [1], ok: [] }, js: 7 } } });
-  await expect(panel(page)).toContainText('2 of 5 parts opened · 0 of 3 found');
+test('on a phone a link to a room shows that room in the row of rooms', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  await enter(page, { hash: 'sec' });
+  await expect(title(page)).toHaveText('Security');
+  await expect(page.locator('#rail .on')).toBeInViewport({ ratio: 0.9 });
 });
+
+test('damaged room progress is repaired', async ({ page }) => {
+  await enter(page, { hash: 'css', saved: { dive: { css: { seen: [0, 0, 9, 'x', 2], ok: 'no', les: [1, 1, 8, null], at: [2, 99] }, moon: { seen: [1], ok: [] }, js: 7 } } });
+  await expect(panel(page)).toContainText('1 of 4 lessons done · 2 of 5 parts opened · 0 of 3 found');
+  await expect(panel(page)).not.toContainText('go on at step');
+});
+
+// ---- the lessons: small steps that you go through at your own speed ----
+const lesson = (page, n) => page.locator('.wles button').nth(n);
+const step = page => page.locator('#panel .kick');
+const answer = (page, n) => page.locator('.wans button').nth(n);
+const deep = (page, id, n) => page.evaluate(([i, k]) => window.__app.DEEP[i][k], [id, n]);
+
+test('a lesson goes step by step, asks a question at the end, and is remembered', async ({ page }) => {
+  const { errors } = await enter(page, { hash: 'git', hooks: true });
+  await expect(page.locator('.wles button')).toHaveCount(4);
+  const L = await deep(page, 'git', 0), n = L.s.length;
+  await lesson(page, 0).click();
+  await expect(title(page)).toHaveText(L.s[0].t);
+  await expect(title(page)).toBeFocused();
+  await expect(step(page)).toHaveText(`Zero · step 1 of ${n}`);
+  await expect(page.locator('#crumbs')).toContainText(L.n);
+  await expect(page.locator('#rlabs .lab:visible')).toHaveCount(0); // the machine makes room for the lesson
+  await press(page, 'Next step');
+  await expect(title(page)).toHaveText(L.s[1].t);
+  await press(page, 'Back');
+  await expect(title(page)).toHaveText(L.s[0].t);
+  for (let k = 1; k < n; k++) await press(page, 'Next step');
+  await expect(step(page)).toHaveText(`Zero · step ${n} of ${n}`);
+  await expect(panel(page).getByRole('button', { name: /^Next/ })).toHaveCount(0); // first the question
+  const wrong = L.s[n - 1].a.findIndex((_, i) => i !== L.s[n - 1].r);
+  await answer(page, wrong).click();
+  await expect(page.locator('.wfb.no')).toBeVisible();
+  expect((await progress(page)).dive.git.les).toEqual([]);
+  await answer(page, L.s[n - 1].r).click();
+  await expect(page.locator('.wfb.yes')).toBeVisible();
+  await expect(panel(page)).toContainText('Lesson 1 of 4 is done.');
+  expect((await progress(page)).dive.git.les).toEqual([0]);
+  await press(page, 'Next lesson');
+  await expect(step(page)).toContainText('Rookie · step 1 of');
+  await page.keyboard.press('Escape');
+  await expect(lesson(page, 0)).toContainText('done');
+  await expect(panel(page)).toContainText('1 of 4 lessons done');
+  await expect(labels(page)).toHaveCount(5);
+  expect(errors).toEqual([]);
+});
+
+test('you can stop in the middle of a lesson and go on there after a reload', async ({ page }) => {
+  await enter(page, { hash: 'sql', hooks: true });
+  const L = await deep(page, 'sql', 1);
+  await lesson(page, 1).click();
+  await press(page, 'Next step');
+  await press(page, 'Next step');
+  await page.reload();
+  await expect(lesson(page, 1)).toContainText(`go on at step 3 of ${L.s.length}`);
+  await lesson(page, 1).click();
+  await expect(title(page)).toHaveText(L.s[2].t.replaceAll('`', ''));
+});
+
+test('a question in a lesson can be answered by clicking the thing itself', async ({ page }) => {
+  await enter(page, { hash: 'http', hooks: true, saved: { dive: { http: { seen: [], ok: [], les: [], at: [3, 5] } } } });
+  await lesson(page, 3).click();
+  await expect(panel(page)).toContainText('Choose here, or click it in the 3D.');
+  const { r } = await page.evaluate(() => window.__app.DEEP.http[3].s[5]), stage = await page.locator('#stage').boundingBox();
+  // the three answers are plates across the middle: go down until one of them reacts
+  for (let y = 90; y < stage.height - 120 && !await page.locator('.wans button.yes').count(); y += 24) {
+    await page.mouse.click(stage.x + stage.width / 2, stage.y + y);
+    await page.waitForTimeout(40);
+  }
+  await expect(page.locator('.wans button').nth(r)).toHaveClass(/yes/);
+  expect((await progress(page)).dive.http.les).toEqual([3]);
+});
+
+test('every step of every lesson can be shown, and nothing is cut off or runs out of the panel', async ({ page }) => {
+  test.setTimeout(170_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const { errors } = await enter(page, { hash: 'html', hooks: true });
+  await expect(labels(page)).toHaveCount(5);
+  const bad = await page.evaluate(async () => {
+    const { DEEP } = window.__app, out = [], $ = q => document.querySelector(q), wait = ms => new Promise(r => setTimeout(r, ms));
+    const ids = Object.keys(DEEP);
+    for (const id of ids) {
+      document.querySelectorAll('#rail button')[ids.indexOf(id)].click();
+      await wait(60);
+      for (let n = 0; n < 4; n++) {
+        document.querySelectorAll('.wles button')[n].click();
+        const L = DEEP[id][n];
+        for (let k = 0; k < L.s.length; k++) {
+          await wait(20);
+          const where = `${id} ${n + 1}.${k + 1}`, p = $('#panel');
+          if ($('#panel h2').textContent !== L.s[k].t.replaceAll('`', '')) out.push(where + ' shows another step');
+          if (p.scrollWidth > p.clientWidth) out.push(where + ' is wider than the panel');
+          if (k < L.s.length - 1) $('[data-w=lnext]').click();
+        }
+        document.querySelectorAll('.wans button')[L.s[L.s.length - 1].r].click();
+        if (!$('.wfb.yes')) out.push(`${id} ${n + 1}: the right answer is not accepted`);
+        $('#crumbs li:nth-child(2) button').click();
+        await wait(20);
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+  const saved = (await progress(page)).dive;
+  for (const id of IDS) expect(saved[id].les, id).toEqual([0, 1, 2, 3]);
+  expect(errors).toEqual([]);
+});
+
+for (const [name, size] of Object.entries({ laptop: { width: 1280, height: 720 }, phone: { width: 375, height: 780 } })) {
+  test(`on a ${name} everything on the stage of a lesson is inside the picture`, async ({ page }) => {
+    test.setTimeout(170_000);
+    await page.setViewportSize(size);
+    await enter(page, { hash: 'html', hooks: true });
+    await expect(labels(page)).toHaveCount(5);
+    const bad = await page.evaluate(async () => {
+      const { DEEP, stageAt } = window.__app, { THREE } = window, out = [], $ = q => document.querySelector(q), wait = ms => new Promise(r => setTimeout(r, ms)), ids = Object.keys(DEEP);
+      let camera;
+      const update = THREE.Camera.prototype.updateMatrixWorld;
+      THREE.Camera.prototype.updateMatrixWorld = function (f) { if (this.isPerspectiveCamera) camera = this; update.call(this, f); };
+      const box = new THREE.Box3(), v = new THREE.Vector3();
+      // a clock that runs 40 times faster: after 8 frames everything has arrived
+      const real = performance.now.bind(performance), t0 = real();
+      performance.now = () => t0 + (real() - t0) * 40;
+      const settled = async () => { for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame); };
+      for (const id of ids) {
+        document.querySelectorAll('#rail button')[ids.indexOf(id)].click();
+        await wait(60);
+        for (let n = 0; n < 4; n++) {
+          document.querySelectorAll('.wles button')[n].click();
+          for (let k = 0; k < DEEP[id][n].s.length; k++) {
+            await settled();
+            const things = [], now = stageAt(DEEP[id][n], k); // what the last step left behind is still shrinking away
+            window.__app.getSc().made(id).w.traverse(o => { if (o.userData.k in now && !now[o.userData.k].link) things.push(o); });
+            if (!things.length) out.push(`${id} ${n + 1}.${k + 1} is empty`);
+            for (const o of things) {
+              if (o.scale.x < 0.99) out.push(`${id} ${n + 1}.${k + 1} ${o.userData.k} is not there yet`);
+              box.setFromObject(o);
+              const far = [box.min.x, box.max.x].flatMap(x => [box.min.y, box.max.y].map(y => { v.set(x, y, box.max.z).project(camera); return Math.max(Math.abs(v.x), Math.abs(v.y)); }));
+              if (Math.max(...far) > 1) out.push(`${id} ${n + 1}.${k + 1} ${o.userData.k}: ${Math.max(...far).toFixed(2)}`);
+            }
+            if (k < DEEP[id][n].s.length - 1) $('[data-w=lnext]').click();
+          }
+          $('#crumbs li:nth-child(2) button').click();
+          await wait(20);
+        }
+      }
+      return out;
+    });
+    expect(bad).toEqual([]);
+  });
+}
 
 for (const [name, size] of Object.entries({ phone: { width: 375, height: 780 }, pane: { width: 720, height: 900 }, 'phone on its side': { width: 780, height: 375 } })) {
   test(`on a ${name} nothing is cut off: labels stay inside, apart from each other and from the buttons`, async ({ page }) => {
@@ -418,5 +571,10 @@ for (const scheme of ['day', 'night']) {
     await labels(page).filter({ hasText: 'Filter' }).click();
     await page.locator('.bits button').first().click();
     expect(await axe(page), 'a part').toEqual([]);
+    await page.keyboard.press('Escape');
+    await lesson(page, 0).click();
+    expect(await axe(page), 'a lesson').toEqual([]);
+    while (await panel(page).getByRole('button', { name: 'Next step' }).count()) await press(page, 'Next step');
+    for (const n of [0, 1, 2]) if (!await page.locator('.wans .yes').count()) { await answer(page, n).click(); expect(await axe(page), 'answer ' + n).toEqual([]); }
   });
 }

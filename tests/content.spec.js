@@ -6,8 +6,10 @@ test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
   await open(page, { hooks: true });
   app = await page.evaluate(() => {
-    const { STOPS, ROOMS, CHK, LIFE, VIS, PRED, EV, VE, QE, J, TRY } = window.__app;
-    return JSON.parse(JSON.stringify({ STOPS, ROOMS, CHK, LIFE, VIS, PRED, EV, VE, QE, J, TRY }));
+    const { STOPS, ROOMS, DEEP, stageAt, CHK, LIFE, VIS, PRED, EV, VE, QE, J, TRY } = window.__app;
+    // what stands on the stage at every step, and at the end of a lesson
+    const STAGES = Object.fromEntries(Object.entries(DEEP).map(([id, all]) => [id, all.map(L => [...L.s.map((_, k) => stageAt(L, k)), stageAt(L, L.s.length - 1, true)])]));
+    return JSON.parse(JSON.stringify({ STOPS, ROOMS, DEEP, STAGES, CHK, LIFE, VIS, PRED, EV, VE, QE, J, TRY }));
   });
   await page.close();
 });
@@ -56,6 +58,53 @@ test('every room has five explained parts, three answerable questions, and few w
       for (const [text, means] of pieces) expect(Boolean(text && means), name).toBe(true);
     }
   }
+});
+
+test('every room teaches in four lessons of small steps, and each lesson ends with a question', () => {
+  expect(Object.keys(app.DEEP)).toEqual(app.STOPS.map(s => s.id));
+  for (const [id, lessons] of Object.entries(app.DEEP)) {
+    expect(lessons, id).toHaveLength(4);
+    lessons.forEach((L, n) => {
+      const name = `${id}, lesson ${n + 1}`;
+      expect(L.n, name).toBeTruthy();
+      expect(L.s.length, name).toBeGreaterThanOrEqual(5);
+      expect(L.s.length, name).toBeLessThanOrEqual(8);
+      expect(L.s.filter(s => s.l).length, `${name}: everyday examples`).toBeGreaterThanOrEqual(1);
+      L.s.forEach((s, k) => {
+        const where = `${name}, step ${k + 1}`;
+        expect(s.t && s.x && s.g, where).toBeTruthy();
+        expect((s.x + (s.l || '') + (s.w || '')).length, `${where} is short`).toBeLessThanOrEqual(430);
+        expect(s.x.split('`').length % 2, `${where}: code marks come in pairs`).toBe(1);
+        expect(Boolean(s.a), `${where}: only the last step asks`).toBe(k === L.s.length - 1);
+      });
+      const q = L.s[L.s.length - 1];
+      expect(q.a.length, name).toBeGreaterThan(1);
+      expect(q.a[q.r], name).toBeDefined();
+      expect(new Set(q.a.map(a => a[0])).size, `${name}: no answer twice`).toBe(q.a.length);
+      for (const [text, why] of q.a) expect(Boolean(text && why), name).toBe(true);
+    });
+  }
+});
+
+test('the right answer of a lesson is not always in the same place', () => {
+  const places = [0, 0, 0];
+  for (const L of Object.values(app.DEEP).flat()) places[L.s[L.s.length - 1].r]++;
+  for (const n of places) expect(n).toBeGreaterThanOrEqual(12);
+});
+
+test('everything a lesson points at stands on its stage, inside the picture', () => {
+  for (const [id, lessons] of Object.entries(app.STAGES)) lessons.forEach((stages, n) => {
+    const L = app.DEEP[id][n];
+    stages.forEach((stage, k) => {
+      const where = `${id}, lesson ${n + 1}, step ${k + 1}`, things = Object.entries(stage).filter(([, e]) => !e.link);
+      expect(things.length, where).toBeGreaterThan(0);
+      for (const [key, e] of Object.entries(stage)) {
+        if (e.link) for (const end of e.link) expect(stage[end] && !stage[end].link, `${where}: arrow ${key} ends at ${end}`).toBeTruthy();
+        else expect(typeof e.t === 'string' && Math.abs(e.x) <= 6 && e.y > 0 && e.y < 6.5, `${where}: ${key}`).toBeTruthy();
+      }
+    });
+    for (const [text, , key] of L.s[L.s.length - 1].a) if (key) expect(stages[L.s.length - 1][key], `${id}, lesson ${n + 1}: ${text}`).toBeDefined();
+  });
 });
 
 test('every picture has a prediction with a valid answer, asked before its last step', () => {
