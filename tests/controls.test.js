@@ -67,3 +67,13 @@ test('the clock of the server game waits while the page is out of sight', async 
   await q.check('#sv-slow'); await see(true); await see(false); assert.equal(await q.evaluate(() => document.querySelector('#sv-fuse').getAnimations().length), 0, 'playing without the clock stays that way');
   assert.deepEqual(q.problems, []); await q.context().close();
 });
+
+test('the SQL demo says in words what the rows do, and it is what the database answers', async () => {
+  const q = await app.open(); await q.waitForFunction(() => Course.bot); await q.locator('#sql-try').scrollIntoViewIfNeeded(); await q.waitForSelector('#sql-out table'); const seen = new Set();
+  for (let i = 0; i < 4; i++) {
+    await q.evaluate(() => { document.querySelector('#sql-out').textContent = ''; }); await q.click('#sq-' + i); await q.waitForSelector('#sql-out table'); const say = await q.textContent('#sq-say'); seen.add(say);
+    const names = await q.evaluate(() => { const t = document.querySelector('#sql-out table'), n = [...t.tHead.rows[0].cells].findIndex(c => c.textContent === 'name'); return [...t.tBodies[0].rows].map(r => r.cells[n].textContent); });
+    let from = 0; for (const n of names) { const at = say.indexOf(n, from); assert.ok(at >= 0, `"${say}" should name ${n}, in the order ${names}`); from = at + 1; }
+  }
+  assert.equal(seen.size, 4); await q.context().close();
+});

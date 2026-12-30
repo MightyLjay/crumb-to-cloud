@@ -31,6 +31,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed: the CSS challenge said "Done" while the button was still square, when the bracket of the rule before was missing or the rule was in a comment. It also refused some right answers. It now looks at the real button. Tested with eight ways to write it, comparing the verdict with the button on screen, after typing about 50 typical beginner answers and mistakes into every box.
 - Fixed: the first clue of the detective game refused the right rows unless the staff_id column was shown as well. Any query that finds those three rows now counts. Tested by solving the whole case in three writing styles (12 different queries), and by checking that four queries with wrong rows still do not count.
 - Fixed: in the robot game, forward(3) walked one tile without saying why and marked the wrong line, and a comment counted as a line of code, so an explained loop was refused. The game now says that forward() always walks one tile, and comments are free. Tested with ten different right programs for the five jobs and with the mistakes a beginner makes.
+- Teaching and accessibility: the SQL demo was the only 3D model that never said in words what happened, so blind learners and phones without 3D got no answer. Each of the four queries now has a sentence. Tested by comparing the breads it names, and their order, with what the real database returns. The sentences of all other demos were read in every setting and are true.
 
 ## Ideas to decide on
 

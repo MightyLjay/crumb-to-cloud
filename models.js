@@ -318,6 +318,7 @@ function trip() {
 function tables() {
   const s = stage('m-sql', { fit: () => [14.2, 8.6], yaw: -.32, pitch: -.42 });
   const Q = ['SELECT * FROM breads;', 'SELECT * FROM breads WHERE price < 5;', 'SELECT * FROM breads ORDER BY price;', 'SELECT name, customer, qty FROM orders JOIN breads ON breads.id = orders.bread_id;'];
+  const SAY = ['The star means every column, and without WHERE you get every row: Sourdough, Bagel, Rye and Focaccia.', 'WHERE keeps the rows that pass the test. Bagel and Rye cost less than 5.', 'The same rows in a new order, cheapest first: Bagel, Rye, Sourdough, Focaccia.', 'Every order finds its bread by bread_id. Ana: 2 Sourdough. Ben: 6 Bagel. Chi: 1 Sourdough. Ana: 1 Focaccia.'];
   $('sq-btns').innerHTML = Q.map((q, i) => `<button type="button" id="sq-${i}" data-i="${i}">${q}</button>`).join('');
   const B = [[1, 'Sourdough', '5.50'], [2, 'Bagel', '2.00'], [3, 'Rye', '4.80'], [4, 'Focaccia', '6.20']], O = [[1, 1, 'Ana', 2], [2, 2, 'Ben', 6], [3, 1, 'Chi', 1], [4, 4, 'Ana', 1]];
   const y = i => 1.35 - i * 1.18, L = -3.45, Rr = 3.5; let br = [], or = [], copy, rods;
@@ -330,7 +331,7 @@ function tables() {
     rods = O.map((_, i) => { const r = at(box(.95, .16, .16, C.js, { size: 0 }), .02, y(i), -.1); r.visible = false; s.root.add(r); return r; });
   }
   let t; const run = (q, user) => {
-    [...$('sq-btns').children].forEach((b, k) => b.setAttribute('aria-pressed', k === q)); if (user) Course.sql(Q[q].replace(/ (FROM|WHERE|ORDER BY|JOIN|ON) /g, '\n$1 ')); if (!s) return;
+    [...$('sq-btns').children].forEach((b, k) => b.setAttribute('aria-pressed', k === q)); $('sq-say').textContent = SAY[q]; if (user) Course.sql(Q[q].replace(/ (FROM|WHERE|ORDER BY|JOIN|ON) /g, '\n$1 ')); if (!s) return;
     clearTimeout(t); rods.forEach(r => r.visible = false); copy.visible = q === 3;
     const put = (b, i, on, z = 0, sc) => { b.material.color.set(on ? C.js : WHITE); s.go(b, b.position.x, y(i), z, sc); };
     or.forEach((b, i) => put(b, i, q === 3, q === 3 ? .7 : 0));
