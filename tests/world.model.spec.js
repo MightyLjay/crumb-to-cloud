@@ -372,6 +372,26 @@ test('the label of an open part is not covered by the path above it', async ({ p
   })).toBe(false);
 });
 
+for (const width of [320, 360, 375, 414, 481]) {
+  test(`at ${width} px wide the title and the menu do not cover each other, also when reviews are due`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    const due = Object.fromEntries([...Array(12).keys()].map(i => [`${IDS[i]}-0`, { b: 1, d: Date.now() - 1000, n: 1, r: 1 }]));
+    await enter(page, { saved: { srs: due } });
+    await expect(page.locator('#wrv')).toHaveText('Review: 12 due');
+    const covered = () => page.evaluate(() => {
+      const words = document.createRange(), menu = document.querySelector('.wmenu').getBoundingClientRect(), h1 = document.querySelector('h1');
+      words.selectNodeContents(h1);
+      const t = words.getBoundingClientRect();
+      return getComputedStyle(h1).visibility !== 'hidden' && t.right > menu.left && t.top < menu.bottom;
+    });
+    expect(await covered()).toBe(false);
+    await page.locator('#wrv').click();
+    await expect(page.locator('#wrv')).toHaveText('End review');
+    expect(await page.locator('#wrv').innerText()).toBe(width > 480 ? 'End review' : 'End'); // what you see, with its space
+    expect(await covered()).toBe(false);
+  });
+}
+
 test('on a phone a link to a room shows that room in the row of rooms', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });
   await enter(page, { hash: 'sec' });

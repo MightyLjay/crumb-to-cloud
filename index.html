@@ -576,6 +576,9 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .rail button{min-height:48px;padding-inline:11px}.rail i{left:11px;right:11px}
 .world .zoom{inset:auto auto 8px 8px}.world .zoom :is(#zIn,#zOut,#tL,#tR),.world:not([data-lv="0"]) .zoom{display:none}.world .zoom #mPause{position:static}
 }
+/* the title and the menu share one row */
+@media(max-width:480px){.wmenu .lg{display:none}}@media(max-width:400px){.world h1{font-size:20px}}
+@media(max-width:350px){.world h1{font-size:17px}.world .top{padding:12px 10px}.wmenu{gap:4px}.wmenu .btn{padding-inline:9px}}
 /* a small screen has room for one step of the path: the way back */
 @media(max-width:600px),(max-width:900px) and (orientation:portrait),(max-height:480px){.crumbs li{display:none}.crumbs li:nth-last-child(2){display:flex}.crumbs li:nth-last-child(2)::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 0 2px 2px;rotate:45deg;margin:0 2px 0 6px}.crumbs button{text-decoration:none}}
 @media(max-width:600px) and (max-height:500px){.world .panel{height:52vh}.world .panel>.wbt{position:static}}
@@ -4534,7 +4537,9 @@ const refreshQmap=()=>{const m=$('#quiz .qmap'),h=$('#quiz .qhead>span'),q=QBY(Q
 
 /* ---------- review: the model turns to where each answer lives ---------- */
 const RV={on:false,q:[],i:0,right:0,n:0,again:new Set()};
-function rvLabel(){const n=dueList().length;$('#rv').textContent=RV.on?'End the review':n?`Review: ${n} due`:'Start a review';$('#wrv').textContent=RV.on?'End review':n?`Review: ${n} due`:'Review'}
+function rvLabel(){const n=dueList().length;$('#rv').textContent=RV.on?'End the review':n?`Review: ${n} due`:'Start a review';
+ /* a phone shows the short form: End, Review 12 */
+ const long=t=>`<span class="lg">${t}</span>`,b=$('#wrv');b.innerHTML=`<span>${RV.on?'End'+long(' review'):n?`Review${long(':')} ${n}${long(' due')}`:'Review'}</span>`;b.setAttribute('aria-label',b.textContent)}
 function rvStart(){if(JR.on)jExit();if(WD.on&&WD.lv)wMove(0);
  /* missed questions first, then the others that are due, then new ones */
  const missed=q=>P.srs[q.id].b===0,due=shuffle(dueList()).sort((a,b)=>missed(b)-missed(a)).slice(0,20),fresh=[];

@@ -3,7 +3,7 @@ const { open, axe } = require('./app');
 
 const label = (page, name) => page.locator('#labs .lab', { hasText: name });
 // Labels follow the model, so their place on the stage tells us what the camera does.
-// Waits until the label has kept its place for five drawn frames.
+// Waits until the label has kept its place for five drawn frames. Use a label that stays in the picture: one that leaves it is hidden.
 const spot = (page, name) => label(page, name).evaluate(async e => {
   const read = () => e.style.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px/).slice(1).map(Number);
   let last = read(), still = 0;
@@ -38,11 +38,11 @@ test('a label opens its stop and lights up', async ({ page }) => {
 test('the zoom buttons move the camera and Reset the view puts it back', async ({ page }) => {
   await open(page, { model: true });
   await page.locator('#reset').click();
-  const start = await spot(page, 'Deploy');
+  const start = await spot(page, 'Shell + Git');
   await page.locator('#zIn').click();
-  expect(away(await spot(page, 'Deploy'), start)).toBeGreaterThan(5);
+  expect(away(await spot(page, 'Shell + Git'), start)).toBeGreaterThan(5);
   await page.locator('#reset').click();
-  expect(away(await spot(page, 'Deploy'), start)).toBeLessThan(3);
+  expect(away(await spot(page, 'Shell + Git'), start)).toBeLessThan(3);
 });
 
 const turn = (page, way) => page.getByRole('button', { name: `Turn ${way}` });
@@ -92,7 +92,7 @@ test('taking hold of the model ends a turn', async ({ page }) => {
 
 test('dragging turns the model without choosing a stop', async ({ page }) => {
   await open(page, { model: true });
-  const start = await spot(page, 'Deploy');
+  const start = await spot(page, 'Shell + Git');
   // Start on the model itself, not on one of the labels over it.
   const [x, y] = await page.locator('#gl').evaluate(gl => {
     const { left, right, top, bottom } = gl.getBoundingClientRect();
@@ -104,7 +104,7 @@ test('dragging turns the model without choosing a stop', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(x + 160, y, { steps: 6 });
   await page.mouse.up();
-  expect(away(await spot(page, 'Deploy'), start)).toBeGreaterThan(5);
+  expect(away(await spot(page, 'Shell + Git'), start)).toBeGreaterThan(5);
   await expect(page.locator('#panel')).toContainText('Stop 1 of 15');
 });
 
@@ -131,7 +131,7 @@ test('with reduced motion the model only draws when something changes', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await countDraws(page);
   await open(page, { model: true });
-  const start = await spot(page, 'Deploy');
+  const start = await spot(page, 'Shell + Git');
   await page.waitForTimeout(500);
   const draws = () => page.evaluate(() => window.draws);
   const idle = await draws();
@@ -140,7 +140,7 @@ test('with reduced motion the model only draws when something changes', async ({
   expect(await draws()).toBe(idle);
 
   await page.locator('#zIn').click();
-  expect(away(await spot(page, 'Deploy'), start)).toBeGreaterThan(5);
+  expect(away(await spot(page, 'Shell + Git'), start)).toBeGreaterThan(5);
   const zoomed = await draws();
   expect(zoomed).toBeGreaterThan(idle);
   await page.locator('#next').click();
@@ -182,9 +182,9 @@ test('a paused model still follows what you do', async ({ page }) => {
   await open(page, { model: true });
   await pause(page).click();
   await rests(page);
-  const start = await spot(page, 'Deploy');
+  const start = await spot(page, 'Shell + Git');
   await page.locator('#zIn').click();
-  expect(away(await spot(page, 'Deploy'), start)).toBeGreaterThan(5);
+  expect(away(await spot(page, 'Shell + Git'), start)).toBeGreaterThan(5);
   await page.locator('#next').click();
   await expect(label(page, 'CSS')).toHaveClass(/\bon\b/);
   await rests(page);
@@ -261,6 +261,25 @@ test('on a phone, the buttons on the model never cover a label', async ({ page }
     expect(await covered(), id).toEqual([]);
   }
 });
+
+for (const width of [320, 375, 414]) {
+  test(`at ${width} px wide no label in the Notes is cut off or lies on another, and most are shown`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 });
+    await open(page, { model: true });
+    await expect(page.locator('#labs .lab.on')).toBeVisible();
+    const look = () => page.evaluate(() => {
+      const s = document.querySelector('#stage').getBoundingClientRect(), wrong = [];
+      const seen = [...document.querySelectorAll('#labs .lab')].filter(e => getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0').map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));
+      for (const [i, a] of seen.entries()) {
+        if (a.r.left < s.left || a.r.right > s.right || a.r.top < s.top || a.r.bottom > s.bottom) wrong.push(`${a.t} is cut off`);
+        for (const b of seen.slice(i + 1)) if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) wrong.push(`${a.t} on ${b.t}`);
+      }
+      return { wrong, seen: seen.length };
+    });
+    await expect.poll(async () => (await look()).wrong).toEqual([]);
+    expect((await look()).seen).toBeGreaterThan(8);
+  });
+}
 
 test('on a phone, the label of the chosen part is never cut off', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
