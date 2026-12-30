@@ -450,6 +450,42 @@ for (const night of [false, true]) {
   });
 }
 
+for (const [width, height] of [[375, 667], [375, 780], [414, 896]]) {
+  test(`at ${width} by ${height} a review question shows its choices, or the field to type in, without scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, { world: true, hooks: true, model: 'hang' });
+    const low = await page.evaluate(() => {
+      const out = [], $ = q => document.querySelector(q), stops = window.__app.STOPS;
+      for (const [i, s] of stops.entries()) {
+        document.querySelectorAll('#rail button')[i].click();
+        $('#crumbs [data-lv="0"]').click();
+        $('#wrv').click();
+        for (let n = 0; n < 5; n++) {
+          const box = $('#panel').getBoundingClientRect(), all = [...document.querySelectorAll('#panel .card :is(.opts button, .pool button, .tyf *)')], b = all[all.length - 1].getBoundingClientRect();
+          if ($('#panel').scrollTop || b.bottom > box.bottom - 2) out.push(`${s.id} ${n + 1}: ${Math.round(b.bottom - box.bottom)}`);
+          $('#panel [data-r="skip"]').click();
+        }
+        if ($('#wrv').textContent.startsWith('End')) $('#wrv').click();
+      }
+      return out;
+    });
+    expect(low).toEqual([]);
+  });
+}
+
+test('on a small phone a review always shows the part of the model that the question belongs to', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await enter(page);
+  for (const id of ['react', 'html', 'deploy', 'sec', 'hero', 'git']) {
+    await page.locator('#rail button').nth(IDS.indexOf(id)).click();
+    await level(page, 1);
+    await page.locator('#wrv').click(); // the first question is about the room you were in
+    await expect(page.locator('#labs .lab.on')).toHaveCount(1);
+    await expect(page.locator('#labs .lab.on')).not.toHaveClass(/out/);
+    await page.locator('#wrv').click();
+  }
+});
+
 test('on a phone the first screen shows the whole model, up to the cloud on the far side', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });
   await enter(page);

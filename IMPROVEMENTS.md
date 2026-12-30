@@ -9,3 +9,4 @@ One line per round: what changed, and how it was tested. Every fix started with 
 3. **Captions are readable on a phone held sideways.** They were squeezed into a column one word wide. They now stand beside the buttons. Tested at five screen sizes, also with a long sentence. All tests pass.
 4. **A lesson question shows all its answers at once on a phone.** One or two of the three were hidden behind the Back button. Tested on all 60 questions at three phone sizes. All tests pass.
 5. **A wrong answer is as clear as a right one.** It is filled red with a cross, like the block in the 3D. Before, it only had a thin red line. Tested by day and by night. All tests pass.
+6. **A review question fits on a phone.** The question and its choices come first, and the model stays in view above them. Tested on five questions of every room at three phone sizes. All tests pass.
