@@ -116,6 +116,7 @@ function watchBuild(){
   if(Math.abs($('tv').dataset.v-cur.traffic)>1)syncSlider();
   const k=markOf(T);if(k!==shown){shown=k;sayResult(T);if(!sel&&!bd.edge&&!waits){renderPanel();const e=$('pbody').querySelector('.goals .on');if(e)e.scrollIntoView({block:'nearest'})}}
  }
+ watchFree();
  const w=$('b-why');if(w){const h=whyNow();if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}}
  const f=$('b-flow');if(f&&bd.edge){const e=cur.edges.find(e=>e.a.id===bd.edge[0]&&e.b.id===bd.edge[1]);if(e){const lost=e.flow*(e.b.pF||0);f.textContent=`${fmt(e.flow)} ${e.kind==='r'?'copies':e.kind==='a'||e.a.q?'jobs':'requests'} a second go along here${lost>.5?`, and ${fmt(lost)} of them fail`:''}.`}}
 }
@@ -196,7 +197,7 @@ $('pbody').addEventListener('click',e=>{
  if(d.drop){const n=mine.saved[+d.drop].n;if(!sure('drop '+n)){renderPanel();return}keepBuild(m=>{m.saved=m.saved.filter(x=>x.n!==n)});log(`Deleted “${n}”.`);renderPanel();return}
  if(!a)return;
  if(b.getAttribute('aria-disabled')==='true'){log(a==='undo'?'Nothing to undo.':'Nothing to redo.');return}
- ({undo,redo,test:()=>{bd.hint=false;runTest()},tray:()=>{bd.tray=!bd.tray;renderPanel()},hint:()=>{bd.hint=true;renderPanel()},home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
+ ({undo,redo,test:()=>{bd.hint=false;runTest()},tray:()=>{bd.tray=!bd.tray;renderPanel()},hint:()=>{bd.hint=true;renderPanel()},crowd:()=>sendPeople(CROWDS.find(v=>v>cur.traffic*1.1)),fewer:()=>sendPeople(chal().traffic),home:()=>{bd.edge=null;select(null)},nolink:()=>{bd.link=null;fresh=true;renderPanel()},cut:()=>cut(...bd.edge),del:()=>removePart(sel),break:()=>breakPart(sel),minus:()=>setCount(sel,-1),plus:()=>setCount(sel,1),
   reset:()=>{if(alike(readDesign(bd.d),readDesign(chal().start))){const broken=cur.nodes.some(n=>n.down||n.hurt);if(broken||bd.res){floors.set(bd.d,++floorNo);bd.res=null;sel=null;rebuild()}log(broken?'Everything works again.':'This is the start already.');return}if(!bd.i)setAside();sel=null;change(copyOf(chal().start),'Back to the start. Undo brings back what you had.',true)},next:()=>goBuild(CHALLENGES[bd.i]?bd.i+1:0)})[a]();
 });
 $('pbody').addEventListener('submit',e=>{

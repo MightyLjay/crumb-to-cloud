@@ -139,6 +139,24 @@ async function build(name) {
   await ctx.close(); step(`${name}: a challenge solved, and one not, in the simple view`);
 }
 
+// The free build has no goal, so you send people in yourself. The card says what happens, and the hints lead to a shop that can take it, one step at a time.
+async function free(name) {
+  const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#build', name, null, url), tag = `${name} free build`, line = () => pg.innerText('#pbody h2'), press = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(400); };
+  const ok = async w => { for (const m of await pg.evaluate(LOOK, .5)) no(`${tag}, ${w}`, m); if (await pg.evaluate(() => { const e = document.querySelector('.nv'); return e.scrollWidth > e.clientWidth + 1; })) no(`${tag}, ${w}`, 'the buttons don’t fit'); };
+  const until = async (re, w) => { await pg.waitForFunction(r => new RegExp(r).test(document.querySelector('#pbody h2').innerText), re.source, { timeout: 12000 }).catch(async () => no(`${tag}, ${w}`, `it says “${await line()}”`)); await ok(w); };
+  const sees = (w, f) => pg.evaluate(f).then(x => { if (!x) no(`${tag}, ${w}`, 'the model does something else'); }), part = async t => { await pg.evaluate(t => [...document.querySelectorAll('.nl')].find(e => e.innerText.startsWith(t)).click(), t); await pg.waitForTimeout(400); };
+  await ok('at first'); await press('[data-b="crowd"]'); await ok('just sent'); await until(/^Server is full/, 'a crowd'); await sees('a crowd', () => window.lab.cur.err > .3 && window.lab.cur.traffic === 1200);
+  const hint = async re => { if (!re.test(await line())) no(tag, `the hint is “${await line()}”`); await ok('a hint'); };
+  await press('[data-b="hint"]'); await hint(/^More servers behind a load balancer share the work\.$/); await press('[data-b="tray"]'); await press('[data-add="lb"]'); await press('[data-b="home"]'); await hint(/^Connect the visitors to the load balancer\.$/);
+  await part('Load balancer'); await press('[data-join="u"]'); await press('[data-join="p1"]'); await part('Visitors'); await press('[data-cut="p1"]'); await part('Server'); await press('[data-b="plus"]'); await press('[data-b="plus"]'); await press('[data-b="home"]');
+  await until(/^Everyone gets an answer\. Can it take even more/, 'three servers'); await sees('three servers', () => window.lab.cur.err < .005 && window.lab.cur.traffic === 1200); await press('[data-b="crowd"]'); await until(/full/, 'the biggest crowd'); await sees('the biggest crowd', () => window.lab.cur.err > .3 && window.lab.cur.traffic === 4800);
+  await press('[data-b="hint"]'); await press('[data-b="fewer"]'); await until(/^Build what you like/, 'fewer people'); await sees('fewer people', () => window.lab.cur.err < .005 && window.lab.cur.traffic === 300); await part('Server'); await press('[data-b="break"]'); await press('[data-b="home"]'); await until(/broken/, 'a broken server'); if (await pg.locator('[data-b="crowd"]').count()) no(tag, 'more people for a broken shop');
+  // A shop that can take the biggest crowd.
+  await pg.evaluate(() => localStorage.setItem('sal-build', JSON.stringify({ at: 0, d: { 0: { parts: [{ id: 'u', t: 'users', x: -11, z: 0 }, { id: 'p1', t: 'cdn', x: -7, z: 0 }, { id: 'p2', t: 'lb', x: -3, z: 0 }, { id: 'p3', t: 'app', x: 1.5, z: 0, n: 8 }, { id: 'p4', t: 'cache', x: 7.5, z: -4.5 }, { id: 'p5', t: 'db', x: 7.5, z: 0 }], links: [['u', 'p1'], ['p1', 'p2'], ['p2', 'p3'], ['p3', 'p4'], ['p3', 'p5']] } }, w: {}, ok: [], saved: [] })));
+  await pg.reload(); await pg.waitForTimeout(1200); await press('[data-b="crowd"]'); await until(/^Everyone gets an answer\. Can/, 'a strong shop'); await press('[data-b="crowd"]'); await until(/biggest crowd/, 'a strong shop, all people'); await sees('a strong shop', () => window.lab.cur.err < .005 && window.lab.cur.traffic === 4800);
+  await ctx.close(); step(`${name}: the free build, with two crowds and hints`);
+}
+
 // With the keyboard, with reduced motion, and by tapping the part the button is about.
 async function ways() {
   { const { ctx, pg } = await open({ ...VIEWS.desk, simple: true }, '#lesson-2', 'arrows', null, url); for (let i = 0; i < 10; i++) { await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(120); } if (await pg.innerText('#here') !== 'Lesson 3') no('arrows', `after 10 presses: ${await pg.innerText('#here')}, ${await pg.innerText('#pbody h2')}`); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(200); if (!await pg.locator('.ln.key').count()) no('arrows', 'back doesn’t lead to the end of lesson 2'); await ctx.close(); }
@@ -148,12 +166,13 @@ async function ways() {
   step('arrow keys, tapping the green part, reduced motion, and the words on the letter');
 }
 
-// ONLY=deep,looks,rest,explore,phones picks parts of it.
+// ONLY=deep,looks,rest,explore,phones,free picks parts of it.
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 // Three at a time: every page draws a model.
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
 await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]], ['low', [2, 5, 9, 12]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
 await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side'), () => explore('low')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
+await Promise.all([go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')]))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
 step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
 await finish();
