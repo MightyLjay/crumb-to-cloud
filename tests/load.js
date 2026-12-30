@@ -11,7 +11,7 @@ module.exports = size => {
     const p = await app.open({ size });
     await p.waitForFunction(() => Course.bot);                      // the 3D code has started
     for (let y = 0, end = await p.evaluate(() => document.body.scrollHeight); y < end; y += 700) { await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(40); }
-    await p.waitForFunction(() => document.querySelector('#sql-out table'));
+    await p.locator('#sql-out').scrollIntoViewIfNeeded(); await p.waitForFunction(() => document.querySelector('#sql-out table'));      // the database starts when it is seen
     const { wide, width } = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth, width: innerWidth }));
     assert.ok(wide <= width, `the page is ${wide}px wide on a ${width}px screen`);
     const models = await p.$$eval('canvas.m', a => a.map(c => c.id)); assert.equal(models.length, 10);

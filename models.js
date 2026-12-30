@@ -242,7 +242,7 @@ function loop() {
     $('lp-say').textContent = say; $('lp-out').textContent = n ? OUT.slice(0, n).join(', ') : 'nothing yet'; $('lp-next').disabled = i === STEPS.length - 1; $('lp-next').style.opacity = i === STEPS.length - 1 ? .45 : 1;
     if (s) blocks.forEach((b, k) => { const w = pos[k]; b.visible = true; s.go(b, ...AT[w], w === 'off' || w === 'gone' ? 0 : w === 'timer' ? .8 : 1); });
   };
-  $('lp-next').onclick = () => { if (i < STEPS.length - 1) i++; show(); };
+  $('lp-next').onclick = () => { if (i < STEPS.length - 1) i++; show(); if ($('lp-next').disabled) $('lp-reset').focus({ preventScroll: true }); };
   $('lp-reset').onclick = () => { i = 0; show(); };
   s?.aim(); i = 3; show();
 }
