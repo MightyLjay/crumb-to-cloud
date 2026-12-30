@@ -140,7 +140,8 @@ document.addEventListener('click', e => {
   const SAY = { bump: 'Bump. There is no tile there, so the robot stopped.', empty: 'There is no bread on this tile, so pick() failed.', long: 'That is over 200 moves. Your loop has nothing that makes it stop.', stuck: 'Your loop never ends, so the robot was switched off. Something inside a loop has to make its condition false.' };
   const finish = d => {
     busy = false; if (!d.R || !d.T.length) line(0);
-    const n = ta.value.split('\n').filter(l => l.trim()).length, q = R[r];
+    const text = ta.value.replace(/\/\/.*/g, ''), n = text.split('\n').filter(l => l.trim()).length, q = R[r], many = /\b(forward|left|right|pick)\(\s*(\d+)\s*\)/.exec(text);     // notes are not code
+    if (many && (d.left || SAY[d.R])) return say(`${many[1]}() always ${{ forward: 'walks one tile', pick: 'picks one bread' }[many[1]] || 'turns once'}, so the ${many[2]} does nothing. Write the command again for every step, or use a loop.`);
     if (d.R) { if (d.N) line(d.N); return say(SAY[d.R] || `Your code has an error${d.N ? ' on line ' + d.N : ''}: ${d.R.slice(1)}`); }
     if (d.left) return say(d.T.length ? `The program ended, but ${d.all > 1 ? `${d.left} of ${d.all} breads are` : 'the bread is'} still there.` : 'Nothing happened. Add a command such as forward();');
     if (q.max && n > q.max) return say(`You got the bread, but in ${n} lines. Use the loop to do it in ${q.max}.`);
@@ -149,7 +150,7 @@ document.addEventListener('click', e => {
   };
   const run = () => {
     if (busy) return; busy = true; $('bt-next').hidden = true; show(); $('m-bot')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); say('Running…');
-    const src = ta.value.split('\n').map((l, i) => l.replace(/\b(forward|left|right|pick)\(\s*\)/g, `$1(${i + 1})`)).join('\n');
+    const src = ta.value.split('\n').map((l, i) => l.replace(/\b(forward|left|right|pick)\(\s*\d*\s*\)/g, `$1(${i + 1})`)).join('\n');
     const url = URL.createObjectURL(new Blob([world(map, src)], { type: 'text/javascript' }));
     const done = d => { clearTimeout(t); worker?.terminate(); URL.revokeObjectURL(url); Course.bot ? Course.bot.play(d.T.slice(0, 60), line, () => finish(d)) : finish(d); };
     const t = setTimeout(() => done({ T: [], R: 'stuck', left: 1, all: 1 }), 1500);
