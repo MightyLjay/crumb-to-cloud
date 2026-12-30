@@ -392,6 +392,16 @@ for (const width of [320, 360, 375, 414, 481]) {
   });
 }
 
+test('on a phone the first screen shows the whole model, up to the cloud on the far side', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  await enter(page);
+  for (const name of ['React', 'HTML', 'Node.js', 'SQL', 'Deploy', 'Security', 'Hero skills']) {
+    const label = page.locator('#labs .lab').filter({ hasText: name });
+    await expect(label).not.toHaveClass(/out/);
+    await expect(label).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('on a phone a link to a room shows that room in the row of rooms', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });
   await enter(page, { hash: 'sec' });

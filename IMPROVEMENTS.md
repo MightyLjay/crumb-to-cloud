@@ -5,3 +5,4 @@ One line per round: what changed, and how it was tested. Every fix started with 
 ## Rounds
 
 1. **The title and the menu no longer cover each other on a phone.** The menu uses short words there (End, Review 12) and the title is a little smaller. Tested at five phone widths, with and without a review. All tests pass.
+2. **A phone shows the whole model.** The cloud, the warehouse and the lock used to fall off the right side, and in the Notes labels were cut off or lay on top of each other. Tested in the 3D world and in the Notes at three phone widths. All tests pass.

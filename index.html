@@ -522,10 +522,10 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .wfb.yes::before{content:"\2713";color:light-dark(#1a7f4c,#4cc38a)}.wfb.no::before{content:"\00d7";color:light-dark(#b3261e,#ff8a7a)}
 .world .rlabs{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .world .lab{cursor:pointer}
-.world :is(.labs .lab small,.zone){display:none}
-.world .lab.out{opacity:0;pointer-events:none}
-.world .lab.c{translate:-50% calc(-100% - var(--len,16px))}.world .lab.b{translate:-50% var(--len,16px)}
-.world .lab:is(.c,.b)::before{left:calc(50% + var(--dx,0px));height:var(--len,16px)}
+:is(.world .labs,.tight) .lab small,:is(.world,.tight) .zone{display:none}
+:is(.world,.tight) .lab.out{opacity:0;pointer-events:none}
+:is(.world,.tight) .lab.c{translate:-50% calc(-100% - var(--len,16px))}:is(.world,.tight) .lab.b{translate:-50% var(--len,16px)}
+:is(.world,.tight) .lab:is(.c,.b)::before{left:calc(50% + var(--dx,0px));height:var(--len,16px)}
 .lab.r{translate:16px -50%}
 .lab.r::before{right:100%;top:50%;width:16px;border-top:1px solid var(--ink)}
 .lab.yes{background:#1a7f4c;border-color:#1a7f4c;color:#fff}.lab.no{background:#b3261e;border-color:#b3261e;color:#fff}
@@ -3178,7 +3178,9 @@ function initScene(){
  cv.addEventListener('webglcontextrestored',()=>{labs.hidden=!!room;rlabs.hidden=false;modelNote('');remeasure();dirty=true;touch()});
  const v=new THREE.Vector3();
  function place(){const w=stage.clientWidth,h=stage.clientHeight;
-  if(WD.on){spread(LB.filter(L=>L.id).map(L=>{v.copy(L.p);if(G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);return{el:L.el,d:ANCH[L.id][3],x:(v.x+1)/2*w,y:(1-v.y)/2*h,ok:v.z<1}}),w,h);return}
+  /* where there is little room, a label gives way to another instead of covering it */
+  const tight=WD.on||w<560;labs.classList.toggle('tight',tight);
+  if(tight){spread(LB.filter(L=>L.id).map(L=>{v.copy(L.p);if(G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);return{el:L.el,d:ANCH[L.id][3],x:(v.x+1)/2*w,y:(1-v.y)/2*h,ok:v.z<1}}),w,h);return}
   for(const L of LB){v.copy(L.p);if(L.id&&G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);let x=(v.x+1)/2*w;const y=(1-v.y)/2*h;
   /* the chosen label stays inside the box, and --dx keeps its line on the part */
   if(L.el.classList.contains('on')){const lw=L.el.offsetWidth,a=x-(L.el.classList.contains('l')?lw+16:lw/2),d=Math.max(6-a,Math.min(0,w-6-a-lw));x+=d;L.el.style.setProperty('--dx',(-d).toFixed(1)+'px')}
@@ -3385,7 +3387,7 @@ function initScene(){
     the label that has the focus goes first, and always gets a place. */
  const SIZE=new Map();let bars=null;
  function spread(list,w,h){const put=[];
-  if(!bars)bars=[$('#crumbs'),$('.wmenu'),$('h1')].map(e=>{const s=stage.getBoundingClientRect(),r=e.getBoundingClientRect();return{l:r.left-s.left,r:r.right-s.left,t:r.top-s.top,b:r.bottom-s.top}}).filter(b=>b.r-b.l>2);
+  if(!bars)bars=[$('#crumbs'),$('.wmenu'),$('h1'),...$$('#zoom button')].map(e=>{const s=stage.getBoundingClientRect(),r=e.getBoundingClientRect();return{l:r.left-s.left,r:r.right-s.left,t:r.top-s.top,b:r.bottom-s.top}}).filter(b=>b.r-b.l>2);
   put.push(...bars);
   const now=document.activeElement,rank=L=>(L.el===now?2:0)+(L.el.classList.contains('on')?1:0);
   for(const L of list.sort((a,b)=>rank(b)-rank(a))){const el=L.el,d=L.d,held=el===now;let y=L.y;let z=SIZE.get(el);if(!z||!z[0]){z=[el.offsetWidth,el.offsetHeight];SIZE.set(el,z)}const[lw,lh]=z;let len=16,ok=held||L.ok&&L.x>-8&&L.x<w+8&&L.y<h;
@@ -3414,7 +3416,7 @@ function initScene(){
  // sizing
  let FITD=30;
  function fit(){dirty=true;const w=stage.clientWidth||600,h=stage.clientHeight||400;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
-  const vf=THREE.MathUtils.degToRad(cam.fov/2),hf=Math.atan(Math.tan(vf)*cam.aspect);const nar=w<560;CENTER.x=nar?-3.4:-1;FITD=Math.max((nar?12.2:16)/Math.tan(hf),(nar?7:8.6)/Math.tan(vf));limits();remeasure();if(room){layPlates();lift(bit)}}
+  const vf=THREE.MathUtils.degToRad(cam.fov/2),hf=Math.atan(Math.tan(vf)*cam.aspect);const nar=w<560;CENTER.x=-1;FITD=Math.max((nar?12.8:16)/Math.tan(hf),(nar?7:8.6)/Math.tan(vf));limits();remeasure();if(room){layPlates();lift(bit)}}
  const want=CENTER.clone(),dv=new THREE.Vector3();
  function resetView(){if(room){flyTo(pose(goalPart),0);return}fly=null;cam.position.copy(CENTER).addScaledVector(DIR,FITD);ctl.target.copy(CENTER);want.copy(CENTER);moved=false;turn=0}
  fit();resetView();
@@ -3458,7 +3460,8 @@ function initScene(){
 
  return{
   mastery(m){MAS=m||{};paintHL();for(const L of LB){if(!L.id)continue;const i=L.el.querySelector('.lm i');if(i)i.style.width=Math.round((MAS[L.id]||0)*100)+'%'}},
-  focus(id){HL=new Set([id]);paintHL();const f=FOC[id];want.copy(CENTER).lerp(new THREE.Vector3(f[0],f[1],f[2]),.4)},
+  /* a narrow screen has no room to lean over to one side */
+  focus(id){HL=new Set([id]);paintHL();const f=FOC[id];want.copy(CENTER).lerp(new THREE.Vector3(f[0],f[1],f[2]),stage.clientWidth<560?.12:.4)},
   highlight(ids){HL=new Set(ids);paintHL();want.copy(CENTER)},
   journey(on){jon=on;if(!on)jpk=null},
   packet(pk){jpk=pk;jp=pk&&pk[1]!==pk[2]?0:1},
