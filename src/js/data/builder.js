@@ -243,7 +243,7 @@ const CHALLENGES=[
  kit:['cdn','lb','app','cache','db','replica'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,0)],links:[['u','p1'],['p1','p2'],['p2','p3']]},traffic:1800,
  stages:[{t:'6,000 a second, for 120 coins or less',tr:6000,max:120,need:r=>answered(.99)(r)||(r.cost>120?`Everyone got an answer, but this costs ${r.cost} coins a day. You have 120.`:''),good:r=>`${pcOk(r.ok)} answered, for ${r.cost} coins`}],
  win:d=>`You gave the shop less to do. The CDN hands out the photos, ${d.parts.some(p=>p.t==='cache')&&d.links.some(l=>d.parts.some(p=>p.t==='cache'&&l.includes(p.id)))?'and the cache answers most of the rest':'so half of the requests never reach your servers'}.`},
-{t:'The slow email',say:'Everyone who orders waits almost a second, until the “thank you” email is out. Nobody should wait for that, and every email must still go out.',
+{t:'The slow email',clock:1,say:'Everyone who orders waits almost a second, until the “thank you” email is out. Nobody should wait for that, and every email must still go out.',
  kit:['cdn','lb','app','cache','db','replica','queue','worker'],start:{parts:[p0('u','users',-11,0),p0('p1','lb',-3.5,0),p0('p2','app',1.5,0,4),p0('p3','db',7.5,-2),p0('p4','notify',13,5)],links:[['u','p1'],['p1','p2'],['p2','p3'],['p2','p4']]},traffic:1000,
  stages:[{t:'1,000 a second, answered fast',tr:1000,need:r=>answered(.99)(r)||(r.lat>80?`Visitors wait ${fms(r.lat)} on average. It has to be under 80 ms.`:''),good:r=>`${fms(r.lat)} on average`},
   {t:'Every order gets its email',need:r=>r.mail<.95?`Only ${pcOk(r.mail)} of the emails go out.`:'',good:r=>r.mail>1.01?'all sent, and the waiting ones too':'all sent'},

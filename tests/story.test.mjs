@@ -140,6 +140,18 @@ async function build(name) {
   await ctx.close(); step(`${name}: a challenge solved, and one not, in the simple view`);
 }
 
+// In the challenge about the slow email everybody gets an answer, so ten happy faces would say that nothing is wrong. There, a clock shows how long an order takes: red at first, and green once a worker sends the emails.
+async function slow(name) {
+  const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#build-4', name, null, url), press = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(400); }, id = t => pg.evaluate(t => window.lab.bd.d.parts.find(p => p.t === t).id, t);
+  const clock = () => pg.evaluate(() => ({ on: !document.getElementById('clock').hidden && document.getElementById('faces').hidden, secs: parseFloat(document.querySelector('#clock output').textContent), hot: document.querySelector('#clock b').className, says: document.getElementById('meter').getAttribute('aria-label') }));
+  await pg.waitForTimeout(1500); let c = await clock(); if (!c.on || !(c.secs > .8 && c.secs < 1.1) || c.hot !== 'hot' || !/^Buying a mug takes/.test(c.says)) no(`${name} slow email`, 'at first the clock shows ' + JSON.stringify(c));
+  for (const m of await pg.evaluate(LOOK, .5)) no(`${name} slow email`, m);
+  const server = await id('app'), mail = await id('notify'); await press('[data-b="tray"]'); await press('[data-add="queue"]'); const queue = await id('queue'); await press(`[data-join="${server}"]`); await press('[data-b="home"]'); await press('[data-b="tray"]'); await press('[data-add="worker"]'); await press(`[data-join="${queue}"]`); await press(`[data-join="${mail}"]`); await press('[data-b="home"]');
+  await pg.waitForTimeout(2500); c = await clock(); if (!c.on || !(c.secs < .13) || c.hot) no(`${name} slow email`, 'with a queue the clock shows ' + JSON.stringify(c));
+  await pg.evaluate(() => { location.hash = '#build-5'; }); await pg.waitForTimeout(900); if ((await clock()).on) no(`${name} slow email`, 'the next challenge isn’t about waiting, and has a clock');
+  await ctx.close(); step(`${name}: the slow email has a clock, from red to green`);
+}
+
 // The free build has no goal, so you send people in yourself. The card says what happens, and the hints lead to a shop that can take it, one step at a time.
 async function free(name) {
   const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#build', name, null, url), tag = `${name} free build`, line = () => pg.innerText('#pbody h2'), press = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(400); };
@@ -208,13 +220,13 @@ async function mouse(name, view) {
   for (let l = 1; l <= 12; l++) { await pg.evaluate(h => { location.hash = h; }, `#lesson-${l}-recap`); await row(`the words of lesson ${l}`); } await ctx.close(); step(`${name}: ${n} rows of buttons tried with a mouse`);
 }
 
-// ONLY=deep,looks,rest,explore,phones,free,beside,mouse picks parts of it.
+// ONLY=deep,looks,rest,explore,phones,free,beside,mouse,slow picks parts of it.
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 // Three at a time: every page draws a model.
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
 await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]], ['low', [2, 5, 9, 12]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
 await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side'), () => explore('low')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
-await Promise.all([go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')]))]);
+await Promise.all([go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')])), go('slow', () => lane([() => slow('phone'), () => slow('low'), () => slow('desk')]))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
 step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
 await finish();
