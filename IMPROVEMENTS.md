@@ -26,6 +26,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed: with the course open in two tabs, saving in one tab erased breads, finished levels and code saved in the other. Each tab now takes over what the other one saves. Tested with two real tabs winning, finishing, undoing and typing in turn. Damaged saved data, links straight to a game and text at double size were checked too and were fine.
 - Accessibility: in Windows high contrast mode, ticked boxes looked empty, sliders had no track, week bars vanished and some labels were black on black. What is on, done or chosen now uses the reader's own colours, and drawings keep theirs. Tested by reading the pixels of those controls in that mode, and by looking at ten parts before and after. Nothing changes for other readers.
 - Speed: when the font server was slow or blocked, the page stayed blank until it answered. It now waits one second at most, shows standard fonts, and adds the real ones when they arrive. Tested by holding the fonts back: 15.5 seconds of blank page became 1.6, and the quizzes and games worked meanwhile. On a normal connection nothing changes.
+- Fairness: in the server game the 16-second clock kept running while the page was out of sight, so looking up a status code in another tab cost the question. The clock now waits. Tested by hiding and showing the page mid-question, with and without the clock. Finger scrolling over the 3D models and the start on a slow phone were measured too and were fine.
 
 ## Ideas to decide on
 
@@ -37,3 +38,5 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Keep progress across devices. This is a big feature: it needs accounts and a database.
 
 ## Stuck or skipped
+
+- Once, a browser tab died ("Target crashed") during the slow-font test. 60 more loads, 24 of them the same test, never did it again, and the computer was nearly out of memory at the time, so memory is the likely cause. If it comes back, start with the font script at the top of index.html.
