@@ -12,7 +12,8 @@
 
 body.calm{grid-template-rows:minmax(0,1fr)}
 body.calm #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:var(--bg)}
-body.calm :is(#hud,#dock,#top h1,#lg){display:none!important}
+body.calm :is(#hud,#dock,#lg){display:none!important}
+body.calm #top h1{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* only for screen readers */
 body.calm #top{position:absolute;z-index:5;inset:0 0 auto;display:block;height:0;padding:0;border:0;background:none}
 body.calm #top>*{position:absolute;top:max(10px,env(safe-area-inset-top,0px))}
 body.calm #menu{left:10px}

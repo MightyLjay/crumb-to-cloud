@@ -28,6 +28,6 @@
 .ph{display:flex;align-items:center;gap:12px}.ph .btn{font-size:20px}#panel .ph h2{margin:0}#panel .ph+p{margin-top:14px}
 body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build #pbody>*{flex:none}body.build #pbody>.lnav{margin-top:auto}body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:20px}
 @media(max-width:899px){body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:12px}}
-@media(max-width:899px) and (orientation:portrait){body.build #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:899px) and (orientation:portrait),(max-width:500px){body.build #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:899px){.bt{gap:6px}.bt .btn{padding:0 10px}.bt .btn.go{padding:0 14px}}
 @media(max-width:600px){body.build #hud{gap:2px 10px;padding:5px 10px}}

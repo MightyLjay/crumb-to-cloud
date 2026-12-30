@@ -99,8 +99,8 @@ body.ctrls:not(.learn,.build) .r2{display:flex}
 #guide,body:is(.learn,.build) #ctl,body.recap #dock{display:none}
 @media(max-width:600px){body:not(.learn,.build) .r1{flex-wrap:wrap}#guide,#ctl{flex:1 1 40%}}
 /* The open sheet lies over the bar, or over a part of it. */
-@media(max-width:899px) and (orientation:portrait){body.sheet:not(.learn,.build) #dock{visibility:hidden}}
-@media(max-width:899px) and (orientation:landscape){body.sheet:not(.learn,.build) #dock{padding-right:calc(48% + 12px)}body.sheet:not(.learn,.build) :is(#ctl,#guide,.r2){display:none!important}}
+@media(max-width:899px) and (orientation:portrait),(max-width:500px){body.sheet:not(.learn,.build) #dock{visibility:hidden}}
+@media(min-width:501px) and (max-width:899px) and (orientation:landscape){body.sheet:not(.learn,.build) #dock{padding-right:calc(48% + 12px)}body.sheet:not(.learn,.build) :is(#ctl,#guide,.r2){display:none!important}}
 @media(max-width:899px){body:not(.learn,.build) #guide{display:block}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}
 #panel{background:var(--panel);overflow-y:auto;border-left:1px solid var(--line);padding:20px 22px 28px;overscroll-behavior:contain}
 #pclose{display:none;float:right}
@@ -143,11 +143,13 @@ body:is(.learn,.build) #hx,body.tracing #dock,body.tracing #hud,body.tracing .nl
 body:is(.learn,.build) #panel{padding-bottom:0}
 @media(min-width:900px){body:is(.learn,.build) #app{grid-template-columns:minmax(0,1fr) 460px}}
 @media(max-width:899px){body:is(.learn,.build) #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body:is(.learn,.build) #panel{position:static;transform:none;visibility:visible;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body:is(.learn,.build) #pclose{display:none}}
-@media(max-width:899px) and (orientation:portrait) and (max-height:700px){body.learn #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body.learn.writing #h-w{display:none}} /* a short phone: the model needs its share */
-@media(max-width:899px) and (orientation:portrait){body.learn.writing:not(.calm) #app{grid-template-rows:minmax(0,35fr) minmax(0,65fr)}} /* typing needs more room than looking */
-@media(max-width:899px) and (orientation:landscape){body:is(.learn,.build) #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body:is(.learn,.build) #panel{border-top:0;border-left:1px solid var(--line)}}
-/* On its side, a phone has room next to the model, not below it. */
-@media(max-width:899px) and (orientation:landscape){#app{position:relative;overflow:hidden;overflow:clip}body:not(.learn,.build) #panel{position:absolute;top:0;left:auto;width:48%;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;transform:translateX(105%);padding:12px 16px 20px}body:not(.learn,.build) #panel.open{transform:none}}
+@media(max-width:899px) and (orientation:portrait) and (max-height:700px),(max-width:500px) and (max-height:700px){body.learn #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body.learn.writing #h-w{display:none}} /* a short phone: the model needs its share */
+@media(max-width:899px) and (orientation:portrait),(max-width:500px){body.learn.writing:not(.calm) #app{grid-template-rows:minmax(0,35fr) minmax(0,65fr)}} /* typing needs more room than looking */
+@media(min-width:501px) and (max-width:899px) and (orientation:landscape){body:is(.learn,.build) #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body:is(.learn,.build) #panel{border-top:0;border-left:1px solid var(--line)}}
+/* An upright phone beside its keyboard: the words and the code get most of the little that’s left. */
+@media(max-width:500px) and (max-height:400px){body:is(.learn,.build):not(.calm) #app{grid-template-rows:minmax(0,30fr) minmax(0,70fr)}body.learn.writing:not(.calm) #app{grid-template-rows:minmax(0,22fr) minmax(0,78fr)}body:is(.learn,.build):not(.calm) :is(#dock,#hud){display:none!important}}
+/* On its side, a phone has room next to the model, not below it. A narrow window hasn’t, however low it is. */
+@media(min-width:501px) and (max-width:899px) and (orientation:landscape){#app{position:relative;overflow:hidden;overflow:clip}body:not(.learn,.build) #panel{position:absolute;top:0;left:auto;width:48%;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;transform:translateX(105%);padding:12px 16px 20px}body:not(.learn,.build) #panel.open{transform:none}}
 @media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #h-r>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
 @media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.tracing,.writing) #pbody>.lt{display:none}body:is(.learn,.build) #panel h2{font-size:20px;margin:0 0 6px}body.learn:not(.calm) #panel .key{font-size:19px;padding:15px 16px}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
 .stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:18px}
@@ -178,7 +180,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .parts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
 .parts .knob{border:0!important;background:var(--panel);gap:6px;padding:5px 8px 5px 12px}
 .parts .stepper{border-width:0}.parts .stepper output{min-width:24px;padding:0}
-@media(max-width:600px),(max-width:899px) and (orientation:landscape){.parts{grid-template-columns:1fr}} /* a name and two buttons don’t fit in half a phone */
+@media(max-width:600px),(min-width:501px) and (max-width:899px) and (orientation:landscape){.parts{grid-template-columns:1fr}} /* a name and two buttons don’t fit in half a phone */
 @media(max-width:389px){.stg{gap:4px}.stg button{font-size:14px}}
 .task{margin-top:16px;padding:14px 16px;background:var(--todo);border-radius:12px;scroll-margin:12px 0 8px}
 .task>p:first-child{font-weight:600}
@@ -244,7 +246,7 @@ body.writing .acts{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom
 .ph{display:flex;align-items:center;gap:12px}.ph .btn{font-size:20px}#panel .ph h2{margin:0}#panel .ph+p{margin-top:14px}
 body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build #pbody>*{flex:none}body.build #pbody>.lnav{margin-top:auto}body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:20px}
 @media(max-width:899px){body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:12px}}
-@media(max-width:899px) and (orientation:portrait){body.build #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:899px) and (orientation:portrait),(max-width:500px){body.build #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:899px){.bt{gap:6px}.bt .btn{padding:0 10px}.bt .btn.go{padding:0 14px}}
 @media(max-width:600px){body.build #hud{gap:2px 10px;padding:5px 10px}}
 #h-r{display:contents}#h-w{order:1}#h-d,#h-r .x,#hx{order:2}#spark,#hsub{order:3}
@@ -288,7 +290,8 @@ body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build 
 
 body.calm{grid-template-rows:minmax(0,1fr)}
 body.calm #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:var(--bg)}
-body.calm :is(#hud,#dock,#top h1,#lg){display:none!important}
+body.calm :is(#hud,#dock,#lg){display:none!important}
+body.calm #top h1{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* only for screen readers */
 body.calm #top{position:absolute;z-index:5;inset:0 0 auto;display:block;height:0;padding:0;border:0;background:none}
 body.calm #top>*{position:absolute;top:max(10px,env(safe-area-inset-top,0px))}
 body.calm #menu{left:10px}
@@ -472,7 +475,7 @@ button:not(.cl,:focus-visible){outline:1px solid;outline-offset:-1px}
 #faces svg{forced-color-adjust:none}.seg i{border:1px solid}.seg i.on,#clock b,.nl[data-load] s{forced-color-adjust:none;background:Highlight!important}.tile.on{outline:4px solid Highlight!important;outline-offset:-4px!important}#panel,#menu,#more,#meter,#strip,#strip>code,.cw.gap{border:1px solid!important}
 button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
 .chip:is([aria-pressed=true],[aria-expanded=true],.on),.btn.go,.btn.op[aria-pressed=true],#hd,.nl.sel,#tag{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
-.nl.sel *{color:inherit!important}
+.nl.sel *{color:inherit!important}.nl{transition:none} /* halfway through a fade, the words and what’s behind them would have the same colour */
 .nl:is(.hot,.warm,.down):not(.sel):not(:focus-visible){outline:3px solid;outline-offset:-1px}
 .nl.far{outline:0!important}
 .stg button{border-color:GrayText}.stg button.dn{border-color:CanvasText}
@@ -4502,9 +4505,9 @@ function fitView(){
  statBox();
  port=tall(W,H);const el=port?.84:calm()?.62:.7,az=port?HP-.2:calm()?-.3:-.4,easy=calm(),[hx,hy,hw,hh]=covers()[0],hb=hy+hh,hr=hx+hw;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
- // At least 70 px of height: with nothing left, the camera would never stop moving away.
+ // At least 70 px of height, or three quarters of a very low stage: with nothing left, the camera would never stop moving away.
  const px=port||(ls||bd)&&W<500?26:44,solve=(top,left)=>{
-  const L=left||px,Rr=W-px,B=H-(easy?12+roomUnder():tracing()?78:port||(ls||bd)&&H<320?14:26),T=Math.min(top,B-70),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false,fits=false;
+  const L=left||px,Rr=W-px,B=H-(easy?12+roomUnder():tracing()&&H>170?78:port||(ls||bd)&&H<320?14:26),T=Math.min(top,B-Math.min(70,H*.75)),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false,fits=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
   for(let i=0;i<40;i++){ // smaller steps at the end, or it swings past a low strip again and again
@@ -4583,7 +4586,7 @@ const sheet=on=>{$('panel').classList.toggle('open',on);document.body.classList.
 let peeked=false,fresh=false; // fresh: redraw the labels on the next frame instead of waiting
 // Moves closer and aims until the part sits in the strip above the sheet, or beside it when the phone lies on its side.
 function peek(){
- const side=innerWidth>innerHeight,n=cur.N[sel],c=new THREE.Vector3(n.d.x,n.v.top/2,n.d.z),pos=(tw?tw.p1:cam.position).clone(),tgt=(tw?tw.q1:ctl.target).clone(),f=tgt.clone().sub(pos),sin=-f.y/f.length(),look=f.clone().normalize();
+ const side=innerWidth>innerHeight&&innerWidth>500,n=cur.N[sel],c=new THREE.Vector3(n.d.x,n.v.top/2,n.d.z),pos=(tw?tw.p1:cam.position).clone(),tgt=(tw?tw.q1:ctl.target).clone(),f=tgt.clone().sub(pos),sin=-f.y/f.length(),look=f.clone().normalize();
  if(!peeked)pos.addScaledVector(f,.3);f.y=0;f.normalize();const right=new THREE.Vector3(-f.z,0,f.x),q=new THREE.Vector3();
  fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
  for(let i=0;i<8;i++){
@@ -5547,7 +5550,7 @@ function buildCard(p,c){
   <div class="tray cn">${can.length?`<span>Connect to</span><div class="cn can">${chips(can,'join','+','Connect to')}</div>`:''}${has.length?`<span>Connected to</span>${chips(has,'cut','×','Disconnect')}`:can.length?'':`<span>Add ${nextTo(p.t)} first.</span>`}</div>
   <div class="nv">${backBtn('data-b="home" data-f="home"')}${purse()}<span></span>${fixed(p)?'':act('del','Delete','warn')}${p.t==='users'?'':act('break',n.down||n.hurt?'Repair it':'Break it',n.down||n.hurt?'go':'')}</div>`;
  }
- if(bd.tray)return `<div class="tray kit">${c.kit.map(t=>`<button data-add="${t}" data-f="add-${t}"><img src="${thumb(t)}" alt="" width="88" height="88"><b>${(KIT[t].more||{}).label||EASY[t].label}</b>${c.budget?`<i>${icon('coin')}${KIT[t].price}<span class="vh"> coins</span></i>`:''}</button>`).join('')}</div><div class="nv">${backBtn('data-b="tray" data-f="tray"')}${purse()}<span class="note">Tap a part to add it.</span></div>`;
+ if(bd.tray)return `<h2 class="vh">Add a part</h2><div class="tray kit">${c.kit.map(t=>`<button data-add="${t}" data-f="add-${t}"><img src="${thumb(t)}" alt="" width="88" height="88"><b>${(KIT[t].more||{}).label||EASY[t].label}</b>${c.budget?`<i>${icon('coin')}${KIT[t].price}<span class="vh"> coins</span></i>`:''}</button>`).join('')}</div><div class="nv">${backBtn('data-b="tray" data-f="tray"')}${purse()}<span class="note">Tap a part to add it.</span></div>`;
  if(!c.stages){const f=freePlay(),go=f.ok&&f.btn==='more';told=sig(f);
   return `${line(f.text||GOALS[0],f.ok?'yes':f.fail&&!bd.hint?'no':'')}<div class="nv">${undoBtn()}<span></span>${addBtn(go?'':'go')}${{wait:'<span class="wait"></span>',hint:act('hint','Hint','','more'),crowd:act('crowd',`${icon('crowd')}Send a crowd`,'','more'),more:act('crowd',`${icon('crowd')}Send more`,'go','more'),fewer:act('fewer','Fewer people','','more')}[f.btn]||''}</div>`}
  const text=on?`${esc(T.list[Math.min(cur.test.at,T.list.length-1)].t)}…`:won?first(typeof c.win==='function'?c.win(bd.d):c.win):bd.hint&&wrong?esc(oneStep(wrong.fix||wrong.t)):bad?esc(bad.trouble?bad.trouble.t:bad.say):GOALS[bd.i];

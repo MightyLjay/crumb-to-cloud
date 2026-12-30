@@ -10,9 +10,9 @@ function fitView(){
  statBox();
  port=tall(W,H);const el=port?.84:calm()?.62:.7,az=port?HP-.2:calm()?-.3:-.4,easy=calm(),[hx,hy,hw,hh]=covers()[0],hb=hy+hh,hr=hx+hw;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
- // At least 70 px of height: with nothing left, the camera would never stop moving away.
+ // At least 70 px of height, or three quarters of a very low stage: with nothing left, the camera would never stop moving away.
  const px=port||(ls||bd)&&W<500?26:44,solve=(top,left)=>{
-  const L=left||px,Rr=W-px,B=H-(easy?12+roomUnder():tracing()?78:port||(ls||bd)&&H<320?14:26),T=Math.min(top,B-70),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false,fits=false;
+  const L=left||px,Rr=W-px,B=H-(easy?12+roomUnder():tracing()&&H>170?78:port||(ls||bd)&&H<320?14:26),T=Math.min(top,B-Math.min(70,H*.75)),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false,fits=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
   for(let i=0;i<40;i++){ // smaller steps at the end, or it swings past a low strip again and again

@@ -45,7 +45,7 @@ const pass = (pg, secs) => pg.evaluate(secs => { const { tick } = window.lab; fo
 
 // What is true on every screen: nothing scrolls or sticks out, the picture has its room, the sentence is short and fully in view, and all parts are in the picture.
 const LOOK = least => {
-  const o = [], W = innerWidth, H = innerHeight, q = s => document.querySelector(s), card = q('#panel').getBoundingClientRect(), t = q('#pbody h2'), r = t && t.getBoundingClientRect();
+  const o = [], W = innerWidth, H = innerHeight, q = s => document.querySelector(s), card = q('#panel').getBoundingClientRect(), t = q('#pbody h2:not(.vh)'), r = t && t.getBoundingClientRect();
   if (document.documentElement.scrollWidth > W || q('#panel').scrollHeight > q('#panel').clientHeight + 1) o.push('something scrolls');
   const share = 1 - card.width * card.height / (W * H); if (share < least) o.push(`the picture gets ${Math.round(share * 100)}% of the screen`);
   if (card.bottom > H + 1 || card.right > W + 1) o.push('the card sticks out');
@@ -163,7 +163,7 @@ async function coins(name) {
       return o; })) no(`${tag}, ${w}`, m); if (w !== 'the parts') for (const m of await pg.evaluate(LOOK, .5)) no(`${tag}, ${w}`, m); };
   const purse = async (w, v, over = false) => { const r = await pg.evaluate(() => { const c = document.querySelector('#pbody .coins'); return c && [c.innerText.match(/\d+\/\d+/)?.[0], c.getAttribute('aria-label'), c.matches('.bad')]; }); if (!r || r[0] !== `${v}/120` || r[1] !== `Your shop costs ${v} of 120 coins a day` || r[2] !== over) no(`${tag}, ${w}`, `the shop costs ${v}, and the card says ${JSON.stringify(r)}`); };
   const cost = () => pg.evaluate(() => window.lab.bd.d.parts.reduce((a, p) => a + (window.lab.data.KIT[p.t].price || 0) * (p.n || 1), 0));
-  await row('at first'); await press('[data-b="tray"]'); await row('the parts'); const v = await cost(); await purse('the parts', v);
+  await row('at first'); if (await pg.getByRole('heading', { level: 1 }).count() !== 1) no(tag, 'a screen reader finds no main heading'); await press('[data-b="tray"]'); await row('the parts'); if (!await pg.getByRole('heading', { name: 'Add a part' }).count()) no(tag, 'the parts have no heading for a screen reader'); const v = await cost(); await purse('the parts', v);
   const tags = await pg.evaluate(() => [...document.querySelectorAll('[data-add]')].map(b => [b.dataset.add, parseInt(b.querySelector('i')?.innerText), window.lab.data.KIT[b.dataset.add].price])); if (!tags.length || tags.some(([, a, b]) => a !== b)) no(tag, `prices: ${tags.join(' ')}`);
   await press('[data-add="app"]'); await row('a new server'); await purse('a new server', v + 10); await press('[data-b="plus"]'); await purse('two servers', v + 20); for (let i = 0; i < 6; i++) await press('[data-b="plus"]'); await purse('eight servers', await cost(), await cost() > 120); await row('eight servers');
   await press('[data-b="home"]'); await row('something to undo'); await press('[data-b="test"]'); await row('testing'); await pg.waitForSelector('[data-b="hint"]', { timeout: 60000 }); await pg.waitForTimeout(500); await row('a failed test'); await press('[data-b="hint"]'); await row('a hint');
