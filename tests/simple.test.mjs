@@ -160,13 +160,33 @@ async function ways() {
   step('Back, reload, Details, keyboard, taps, the own shop and reduced motion');
 }
 
-// ONLY=deep,looks,langs,ways picks parts of it. SHEET=1 also saves sheets with every picture.
+// A narrow and low window: an upright phone beside its keyboard, or with two apps on the screen. Buttons hold their words, the card leaves room for the picture and the menu, and the model is in the picture.
+async function tight(w, h) {
+  const { ctx, pg } = await open({ viewport: { width: w, height: h }, ...touch, simple: true }, '#lesson-1', 'tight' + h, null, url), tag = `${w}×${h}`; let n = 0;
+  const look = async k => { n++; await still(pg); for (const m of await pg.evaluate(typing => { const o = [], box = e => e.getBoundingClientRect(), card = box(document.getElementById('panel')), menu = box(document.getElementById('menu')), s = box(document.getElementById('gl')), { cur, cam, THREE } = window.lab;
+      for (const e of document.querySelectorAll('#pbody .nv .btn')) { const r = box(e), g = document.createRange(), t = e.innerText.trim() || e.getAttribute('aria-label'); if (!r.width) continue; g.selectNodeContents(e); const q = box(g); if (q.left < r.left + 1 || q.right > r.right - 1) o.push(`“${t}” sticks out of its button`); if (!e.matches('.pk') && q.height > parseFloat(getComputedStyle(e).fontSize) * 1.9) o.push(`“${t}” is on two lines`); if (r.right > innerWidth || r.bottom > innerHeight + 1) o.push(`“${t}” is off the screen`); }
+      if (card.height > innerHeight * (typing ? .83 : innerHeight < 320 ? .62 : .55)) o.push(`the card takes ${Math.round(card.height / innerHeight * 100)}% of the screen`); if (card.top < menu.bottom - 6) o.push('the card lies over the menu button');
+      const g = document.createRange(), t = document.querySelector('#pbody h2'); g.selectNodeContents(t); if (box(g).height > parseFloat(getComputedStyle(t).lineHeight) * 4.2) o.push(`“${t.innerText}” is ${Math.round(box(g).height)} px high`);
+      if (card.top > 70) for (const p of cur.nodes) { const v = new THREE.Vector3(p.d.x, p.v.top / 2, p.d.z).project(cam), x = s.left + (v.x + 1) / 2 * s.width, y = s.top + (1 - v.y) / 2 * s.height; if (x < 0 || x > innerWidth || y < 0 || y > card.top + 4) o.push(`${p.name} is out of the picture`); }
+      return o; }, k.endsWith('write'))) no(tag, `${k}: ${m}`); };
+  for (let i = 1; i <= 12; i++) for (const p of ['', '-change', '-write', '-recap']) { await pg.evaluate(h => { location.hash = h; }, `lesson-${i}${p}`); await pg.waitForTimeout(200); await look(i + p); }
+  await ctx.close(); step(`${tag}: ${n} cards fit in a narrow, low window`);
+}
+// The keyboard comes up while you type, and the page gets half as high. The line stays in sight with what you typed, and once it works the faces are back.
+async function keyboard() {
+  const { ctx, pg } = await open({ ...VIEWS.bars, simple: true }, '#lesson-1-write', 'keyboard', null, url), line = 'const product = await db.find(id);'; await pg.locator('#wl').tap(); await pg.setViewportSize({ width: 393, height: 340 }); await pg.waitForTimeout(500); await pg.keyboard.type(line);
+  const r = await pg.evaluate(() => { const e = document.getElementById('wl'), b = e.getBoundingClientRect(), go = document.querySelector('#pbody .btn.go').getBoundingClientRect(); return [document.activeElement === e, e.value, b.top > 60 && b.bottom < innerHeight, go.bottom <= innerHeight && go.width > 70, window.scrollY]; }); if (r.join() !== [true, line, true, true, 0].join()) no('keyboard', `focus, text, line in sight, button in sight, scrolled: ${r}`);
+  await pg.keyboard.press('Enter'); await pg.waitForSelector('#wn:not([hidden])', { timeout: 9000 }); await pg.waitForTimeout(400); if (!await pg.isVisible('#faces')) no('keyboard', 'the line works, and nobody sees the faces'); await pg.setViewportSize(VIEWS.bars.viewport); await still(pg); await ctx.close(); step('typing a line beside the keyboard of a phone');
+}
+
+// ONLY=deep,looks,langs,ways,tight picks parts of it. SHEET=1 also saves sheets with every picture.
 const only = process.env.ONLY, on = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 const visit = async (name, list, deep) => { const { ctx, pg } = await open({ ...VIEWS[deep ? 'desk' : name], simple: true }, '#lesson-1', name, null, url); if (deep && list[0] === 1) await texts(pg); for (const i of list) await play(pg, name, i, deep); await ctx.close(); step(`${name}: lessons ${list.join(', ')}`); };
 const LOOKS = process.env.LOOKS ? JSON.parse(process.env.LOOKS) : [[['bars', [1, 2, 3, 4]], ['desk', [2, 9]], ['mini', [6, 10]]], [['bars', [5, 6, 7, 8]], ['low', [2, 9]], ['small', [12, 9]]], [['bars', [9, 10, 11, 12]], ['side', [5, 11]], ['laptop', [8]], ['phone', [7]], ['tablet', [2]]]];
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => on('deep', () => visit('model', l, true))));
 await Promise.all(LOOKS.map(l => on('looks', () => lane(l.map(x => () => visit(...x))))));
 await Promise.all([on('langs', () => langs('bars')), on('langs', () => langs('desk')), on('ways', ways)]);
+await Promise.all([on('tight', () => lane([() => tight(390, 330), keyboard])), on('tight', () => tight(320, 460)), on('tight', () => tight(360, 300)), on('tight', () => tight(390, 430))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('simple', `only ${said} of ${all} sentences about the model were checked`); }
 if (process.env.SHEET) for (const name in sheets) {
   const w = { desk: 480, laptop: 480, side: 420, low: 420, tablet: 260 }[name] || 200, cols = Math.floor(1590 / (w + 8)), per = cols * (w > 300 ? 4 : 3);

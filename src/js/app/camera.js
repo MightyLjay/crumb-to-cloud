@@ -10,19 +10,20 @@ function fitView(){
  statBox();
  port=tall(W,H);const el=port?.84:calm()?.62:.7,az=port?HP-.2:calm()?-.3:-.4,easy=calm(),[hx,hy,hw,hh]=covers()[0],hb=hy+hh,hr=hx+hw;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
+ // At least 70 px of height: with nothing left, the camera would never stop moving away.
  const px=port||(ls||bd)&&W<500?26:44,solve=(top,left)=>{
-  const L=left||px,Rr=W-px,T=top,B=H-(easy?12+roomUnder():tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
+  const L=left||px,Rr=W-px,B=H-(easy?12+roomUnder():tracing()?78:port||(ls||bd)&&H<320?14:26),T=Math.min(top,B-70),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false,fits=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
-  for(let i=0;i<24;i++){
-   fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
+  for(let i=0;i<40;i++){ // smaller steps at the end, or it swings past a low strip again and again
+   const ease=i<14?1:.5;fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
    for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls||bd||easy?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]]),...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
    const g=cur.def.yard;if(g)for(const [x,z] of [[g.x0,g.z0],[g.x1,g.z0],[g.x0,g.z1],[g.x1,g.z1]]){fv.set(x,0,z).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
-   const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
-   tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u/Math.sin(el));dist=Math.max(easy?13:0,dist*(1+(k-1)*.8));
+   fits=x0>L-8&&x1<Rr+8&&y0>T-8&&y1<B+8;const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
+   tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u*ease).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u*ease/Math.sin(el));dist=Math.max(easy?13:0,dist*(1+(k-1)*.8*ease));
   }
-  return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit,dist};
+  return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit,dist,fits}; // fits: 40 steps were enough to get everything into the picture
  };
  if(easy){
   updMeter();
@@ -32,8 +33,8 @@ function fitView(){
    const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),m=(x0+x1)/2,r=low&&ls&&n.v?(n.v.w||90)/2:0; // r: its name needs room as well
    return over.some(([x,y,w,h])=>x1>x&&x0<x+w&&Math.max(...ys)>y&&y0<y+h||r&&m+r>x&&m-r<x+w&&y0-32<y+h)})};
   if(!behind(v))return v;
-  const under=Math.max(...over.map(([,y,,h])=>y+h)),end=Math.max(...over.filter(([x])=>x<W/2).map(([x,,w])=>x+w))+30;let best=solve(under+(low?20:8));
-  if(low&&!port)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.dist<best.dist&&!behind(u))best=u}
+  const under=Math.max(...over.map(([,y,,h])=>y+h)),end=Math.max(...over.filter(([x])=>x<W/2).map(([x,,w])=>x+w))+30;let best=solve(under+(low?20:8));if(!best.fits)best=v;
+  if(low&&!port)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.fits&&u.dist<(best===v?v.dist*2:best.dist)&&!behind(u))best=u}
   return best;
  }
  let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it

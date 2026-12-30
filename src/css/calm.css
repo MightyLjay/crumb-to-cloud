@@ -76,14 +76,14 @@ body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{
 /* Buttons never get narrower than their words. With four in a row on a phone, the words get shorter. */
 body.calm.build .nv .btn{flex-shrink:0;white-space:nowrap}.nv .btn span{all:unset}.nv .btn span i{font-style:normal}
 @media(max-width:410px){body.build .nv:has(>.rd):has(>:is([data-f=hint],[data-f=more])) .btn span i{display:none}}
-@media(max-width:374px){#faces svg{width:16px;height:16px}body.calm.build .nv :is(.go,[data-f=more]) .ic{display:none}body.calm .nv .btn:not(.rd,.pk){padding:0 10px}}
+@media(max-width:374px){#faces svg{width:16px;height:16px}body.calm.build .nv :is(.go,[data-f=more]) .ic{display:none}body.calm .nv .btn:not(.rd,.pk,.op){padding:0 10px}}
 @media(max-width:340px){.who:has(.stepper) img,.nv .coins .ic{display:none}}
-/* A phone held upright, with the bars of its browser taking room: a tighter card, so the model keeps its share. */
-@media(max-width:600px) and (min-height:481px) and (max-height:770px){
+/* A phone held upright, with the bars of its browser taking room: a tighter card, so the model keeps its share. A narrow window stays upright, however low: beside the keyboard, or with two apps on the screen. */
+@media(max-width:600px) and (min-height:481px) and (max-height:770px),(max-width:500px) and (max-height:770px){
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0}
  .seg{margin-bottom:6px!important}body.calm #panel .ln{min-height:2.5em;font-size:18px;line-height:1.25}body.calm #panel .ln.key{padding:2px 10px;font-size:16px;line-height:1.2}
  body.calm .nv{margin-top:6px!important}body.calm .btn{min-height:46px}.btn.rd{width:46px}}
-@media(max-width:600px) and (min-height:481px) and (max-height:600px){
+@media(max-width:600px) and (min-height:481px) and (max-height:600px),(max-width:500px) and (max-height:600px){
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
  .seg{margin-bottom:4px!important}.seg i{height:4px}body.calm #panel .ln{font-size:17px}body.calm .nv{margin-top:4px!important}body.calm .btn{min-height:44px}.btn.rd{width:44px}}
 /* With more room the card floats under the model, and the words get bigger. */
@@ -98,7 +98,7 @@ body.calm.build .nv .btn{flex-shrink:0;white-space:nowrap}.nv .btn span{all:unse
  .tray{margin:10px -22px 0!important;padding:3px 22px}@media(hover:hover) and (pointer:fine){body.calm .tray,body.calm .tray .cn{flex-wrap:wrap}body.calm .tray.cn{max-height:158px}}body.calm.build #panel:has(.tray.kit){width:max-content;max-width:min(1080px,calc(100% - 32px))}body.calm .nl{font-size:16px}body.calm #tag{font-size:19px}
 }
 /* A phone on its side: the card is one low row. */
-@media(max-height:480px){
+@media(max-height:480px) and (min-width:501px){
  body.calm #pbody:has(>.seg),body.calm #pbody:has(>.nv:last-child):not(:has(.tray,.gap)){display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px}
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
  .seg{grid-column:1/-1;margin-bottom:4px!important}body.calm #panel .ln{min-height:0;font-size:17px}body.calm #panel .ln.key{font-size:16px;line-height:1.2}body.calm .nv{margin-top:0!important}body.calm .btn{min-height:44px;font-size:16px}.btn.rd{width:44px}

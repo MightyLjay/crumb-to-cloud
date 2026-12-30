@@ -41,13 +41,20 @@ body.calm #pbody .btn[data-keep]{margin-top:0;white-space:nowrap}
  .nv .tray.own{flex:none;max-width:calc(100% - 60px);margin:0!important}.gap .code{font-size:14px}
 }
 /* A phone on its side. */
-@media(max-height:480px){
+@media(max-height:480px) and (min-width:501px){
  body.calm #pbody:has(>.gap),body.calm #pbody:has(>.wd){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 14px}
  body.calm #pbody:has(>.gap)>.gap{margin:0!important;grid-row:span 2;order:-1}body.calm #pbody:has(>.wd)>.wd{margin:0 -14px 0 0!important;padding:3px}
  body.calm #pbody:has(>.wd)>.nv{grid-column:1/-1}
  body.calm #pbody:has(>.nv>.own){display:block!important}body.calm #pbody:has(>.nv>.own)>.nv{margin-top:4px!important}
  .tray.own button{display:flex;align-items:center;gap:4px;height:46px;padding:0 10px 0 6px}.tray.own button:last-child{padding:0 14px}
  #strip{bottom:6px;padding:4px 11px;font-size:13px}#strip>code{font-size:13px}.nv .wait{min-height:44px;white-space:nowrap}.tray.own img{width:36px;height:36px;margin:0}.tray.own i{position:static}
+}
+@media(max-width:340px){.opts{gap:4px}body.calm .nv .btn.op{padding:0 3px;font-size:15px;letter-spacing:-.01em}}
+/* An upright phone beside its keyboard: the sentence and the code come first. The faces come back once the line works. */
+@media(max-width:500px) and (max-height:480px){body.calm:has(#pbody>.gap:not(.won)) #meter{display:none}}
+@media(max-width:500px) and (max-height:440px){body.calm:has(#pbody>.gap:not(.won)) .nl{visibility:hidden}}
+@media(max-width:500px) and (max-height:400px){
+ body.calm #panel #pbody:has(>.gap) .ln{min-height:0;font-size:16px;line-height:1.2}.cw.gap{margin:4px 0 0!important;padding:3px 0}
 }
 /* On its side, with the bars of the browser: every pixel of height is for the model. The language can still be changed in the code part, and with the phone upright. */
 @media(max-height:360px){

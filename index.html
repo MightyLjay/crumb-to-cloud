@@ -352,14 +352,14 @@ body.calm.many .nl{padding:3px 9px;font-size:13px}body.calm.many .nl[data-load]{
 /* Buttons never get narrower than their words. With four in a row on a phone, the words get shorter. */
 body.calm.build .nv .btn{flex-shrink:0;white-space:nowrap}.nv .btn span{all:unset}.nv .btn span i{font-style:normal}
 @media(max-width:410px){body.build .nv:has(>.rd):has(>:is([data-f=hint],[data-f=more])) .btn span i{display:none}}
-@media(max-width:374px){#faces svg{width:16px;height:16px}body.calm.build .nv :is(.go,[data-f=more]) .ic{display:none}body.calm .nv .btn:not(.rd,.pk){padding:0 10px}}
+@media(max-width:374px){#faces svg{width:16px;height:16px}body.calm.build .nv :is(.go,[data-f=more]) .ic{display:none}body.calm .nv .btn:not(.rd,.pk,.op){padding:0 10px}}
 @media(max-width:340px){.who:has(.stepper) img,.nv .coins .ic{display:none}}
-/* A phone held upright, with the bars of its browser taking room: a tighter card, so the model keeps its share. */
-@media(max-width:600px) and (min-height:481px) and (max-height:770px){
+/* A phone held upright, with the bars of its browser taking room: a tighter card, so the model keeps its share. A narrow window stays upright, however low: beside the keyboard, or with two apps on the screen. */
+@media(max-width:600px) and (min-height:481px) and (max-height:770px),(max-width:500px) and (max-height:770px){
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0}
  .seg{margin-bottom:6px!important}body.calm #panel .ln{min-height:2.5em;font-size:18px;line-height:1.25}body.calm #panel .ln.key{padding:2px 10px;font-size:16px;line-height:1.2}
  body.calm .nv{margin-top:6px!important}body.calm .btn{min-height:46px}.btn.rd{width:46px}}
-@media(max-width:600px) and (min-height:481px) and (max-height:600px){
+@media(max-width:600px) and (min-height:481px) and (max-height:600px),(max-width:500px) and (max-height:600px){
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
  .seg{margin-bottom:4px!important}.seg i{height:4px}body.calm #panel .ln{font-size:17px}body.calm .nv{margin-top:4px!important}body.calm .btn{min-height:44px}.btn.rd{width:44px}}
 /* With more room the card floats under the model, and the words get bigger. */
@@ -374,7 +374,7 @@ body.calm.build .nv .btn{flex-shrink:0;white-space:nowrap}.nv .btn span{all:unse
  .tray{margin:10px -22px 0!important;padding:3px 22px}@media(hover:hover) and (pointer:fine){body.calm .tray,body.calm .tray .cn{flex-wrap:wrap}body.calm .tray.cn{max-height:158px}}body.calm.build #panel:has(.tray.kit){width:max-content;max-width:min(1080px,calc(100% - 32px))}body.calm .nl{font-size:16px}body.calm #tag{font-size:19px}
 }
 /* A phone on its side: the card is one low row. */
-@media(max-height:480px){
+@media(max-height:480px) and (min-width:501px){
  body.calm #pbody:has(>.seg),body.calm #pbody:has(>.nv:last-child):not(:has(.tray,.gap)){display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px}
  body.calm #panel,body.calm:is(.learn,.build) #panel,body.calm:not(.learn,.build) #panel{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
  .seg{grid-column:1/-1;margin-bottom:4px!important}body.calm #panel .ln{min-height:0;font-size:17px}body.calm #panel .ln.key{font-size:16px;line-height:1.2}body.calm .nv{margin-top:0!important}body.calm .btn{min-height:44px;font-size:16px}.btn.rd{width:44px}
@@ -431,13 +431,20 @@ body.calm #pbody .btn[data-keep]{margin-top:0;white-space:nowrap}
  .nv .tray.own{flex:none;max-width:calc(100% - 60px);margin:0!important}.gap .code{font-size:14px}
 }
 /* A phone on its side. */
-@media(max-height:480px){
+@media(max-height:480px) and (min-width:501px){
  body.calm #pbody:has(>.gap),body.calm #pbody:has(>.wd){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 14px}
  body.calm #pbody:has(>.gap)>.gap{margin:0!important;grid-row:span 2;order:-1}body.calm #pbody:has(>.wd)>.wd{margin:0 -14px 0 0!important;padding:3px}
  body.calm #pbody:has(>.wd)>.nv{grid-column:1/-1}
  body.calm #pbody:has(>.nv>.own){display:block!important}body.calm #pbody:has(>.nv>.own)>.nv{margin-top:4px!important}
  .tray.own button{display:flex;align-items:center;gap:4px;height:46px;padding:0 10px 0 6px}.tray.own button:last-child{padding:0 14px}
  #strip{bottom:6px;padding:4px 11px;font-size:13px}#strip>code{font-size:13px}.nv .wait{min-height:44px;white-space:nowrap}.tray.own img{width:36px;height:36px;margin:0}.tray.own i{position:static}
+}
+@media(max-width:340px){.opts{gap:4px}body.calm .nv .btn.op{padding:0 3px;font-size:15px;letter-spacing:-.01em}}
+/* An upright phone beside its keyboard: the sentence and the code come first. The faces come back once the line works. */
+@media(max-width:500px) and (max-height:480px){body.calm:has(#pbody>.gap:not(.won)) #meter{display:none}}
+@media(max-width:500px) and (max-height:440px){body.calm:has(#pbody>.gap:not(.won)) .nl{visibility:hidden}}
+@media(max-width:500px) and (max-height:400px){
+ body.calm #panel #pbody:has(>.gap) .ln{min-height:0;font-size:16px;line-height:1.2}.cw.gap{margin:4px 0 0!important;padding:3px 0}
 }
 /* On its side, with the bars of the browser: every pixel of height is for the model. The language can still be changed in the code part, and with the phone upright. */
 @media(max-height:360px){
@@ -4495,19 +4502,20 @@ function fitView(){
  statBox();
  port=tall(W,H);const el=port?.84:calm()?.62:.7,az=port?HP-.2:calm()?-.3:-.4,easy=calm(),[hx,hy,hw,hh]=covers()[0],hb=hy+hh,hr=hx+hw;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
+ // At least 70 px of height: with nothing left, the camera would never stop moving away.
  const px=port||(ls||bd)&&W<500?26:44,solve=(top,left)=>{
-  const L=left||px,Rr=W-px,T=top,B=H-(easy?12+roomUnder():tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
+  const L=left||px,Rr=W-px,B=H-(easy?12+roomUnder():tracing()?78:port||(ls||bd)&&H<320?14:26),T=Math.min(top,B-70),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false,fits=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
-  for(let i=0;i<24;i++){
-   fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
+  for(let i=0;i<40;i++){ // smaller steps at the end, or it swings past a low strip again and again
+   const ease=i<14?1:.5;fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
    for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls||bd||easy?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]]),...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
    const g=cur.def.yard;if(g)for(const [x,z] of [[g.x0,g.z0],[g.x1,g.z0],[g.x0,g.z1],[g.x1,g.z1]]){fv.set(x,0,z).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
-   const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
-   tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u/Math.sin(el));dist=Math.max(easy?13:0,dist*(1+(k-1)*.8));
+   fits=x0>L-8&&x1<Rr+8&&y0>T-8&&y1<B+8;const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
+   tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u*ease).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u*ease/Math.sin(el));dist=Math.max(easy?13:0,dist*(1+(k-1)*.8*ease));
   }
-  return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit,dist};
+  return {pos:tgt.clone().addScaledVector(dir,dist),tgt,hit,dist,fits}; // fits: 40 steps were enough to get everything into the picture
  };
  if(easy){
   updMeter();
@@ -4517,8 +4525,8 @@ function fitView(){
    const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),m=(x0+x1)/2,r=low&&ls&&n.v?(n.v.w||90)/2:0; // r: its name needs room as well
    return over.some(([x,y,w,h])=>x1>x&&x0<x+w&&Math.max(...ys)>y&&y0<y+h||r&&m+r>x&&m-r<x+w&&y0-32<y+h)})};
   if(!behind(v))return v;
-  const under=Math.max(...over.map(([,y,,h])=>y+h)),end=Math.max(...over.filter(([x])=>x<W/2).map(([x,,w])=>x+w))+30;let best=solve(under+(low?20:8));
-  if(low&&!port)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.dist<best.dist&&!behind(u))best=u}
+  const under=Math.max(...over.map(([,y,,h])=>y+h)),end=Math.max(...over.filter(([x])=>x<W/2).map(([x,,w])=>x+w))+30;let best=solve(under+(low?20:8));if(!best.fits)best=v;
+  if(low&&!port)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.fits&&u.dist<(best===v?v.dist*2:best.dist)&&!behind(u))best=u}
   return best;
  }
  let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
