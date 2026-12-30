@@ -23,8 +23,8 @@ The page was redesigned afterwards, on branch `redesign/3d-world`: it now opens 
 | Check | At the start | Now |
 | --- | --- | --- |
 | Lint (ESLint and html-validate) | 22 errors | 0 errors |
-| Tests | None | 294, all passing |
-| Findings fixed | | All 47 below, plus 13 from the second reading and 53 from the review of the 3D world |
+| Tests | None | 330, all passing |
+| Findings fixed | | All 47 below, plus 13 from the second reading, 53 from the review of the 3D world and 30 from the review of the lessons |
 
 No rule was switched off and no test was skipped to get there.
 
@@ -174,6 +174,25 @@ The facts, in the rooms where a learner would have picked up something wrong:
 | JavaScript | The 0 ms timer started while nothing was running, so it should not have had to wait |
 | TypeScript | It said that values are checked. Only the code is |
 | Others | Smaller corrections in SQL, CSS, Node.js, Deploy, HTTP and Hero |
+
+### Fourth reading: the step-by-step lessons
+
+Two fresh reviews of the 60 lessons, again one of the code and one of the facts. Every code problem has a test in `tests/world.model.spec.js` that failed before the fix.
+
+| Severity | What was wrong | Status |
+| --- | --- | --- |
+| High | The right answer did nothing after loading a backup that knew nothing about that room | Fixed |
+| High | On a phone, what your answer means appeared below the visible part of the panel | Fixed |
+| High | On a phone on its side, the path at the top covered parts of the lesson | Fixed |
+| Medium | Opening another lesson forgot where you were in the first one. Every lesson now remembers its own place | Fixed |
+| Medium | A new page in the panel could open scrolled down, with its heading out of sight | Fixed |
+| Medium | A damaged place in a lesson could cost all other progress | Fixed |
+| Medium | On a phone, a link to a room did not show that room in the row of rooms | Fixed |
+| Low | The keyboard jumped to lesson 1 when the panel was drawn again | Fixed |
+| Low | After a lesson the camera could stand too close to the room | Fixed |
+| Low | Some arrows kept their day colour at night, and a few were too short to see | Fixed |
+
+No question had the wrong answer marked. About twenty sentences were corrected or explained better, for example what Docker, Redis and a JWT are, and that a container query needs `container-type` on the box around it.
 
 ### Checked and found safe
 

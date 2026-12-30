@@ -465,7 +465,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .world .model{height:100%;padding:0}
 .world .mgrid{max-width:none;height:100%;gap:0;grid-template:"s p" minmax(0,1fr) "r p" auto/minmax(0,1fr) clamp(264px,20vw,380px)}
 .world .stage{grid-area:s;height:auto;border:0;border-radius:0}
-.world .panel{--pn:color-mix(in oklab,var(--h) 15%,var(--card));background:var(--pn);grid-area:p;border-width:0 0 0 1px;border-radius:0;padding:24px 20px 20px;overflow-y:auto;gap:14px}
+.world .panel{scroll-padding-bottom:84px;--pn:color-mix(in oklab,var(--h) 15%,var(--card));background:var(--pn);grid-area:p;border-width:0 0 0 1px;border-radius:0;padding:24px 20px 20px;overflow-y:auto;gap:14px}
 .world .panel>*{flex:none;margin:0}
 .world .panel h2{font-size:clamp(24px,2vw,32px);line-height:1.12}
 .world .panel .tag{font-size:16px;color:var(--mute)}
@@ -537,7 +537,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .crumbs li+li::before{content:"";width:7px;height:7px;border:solid var(--mute);border-width:1.5px 1.5px 0 0;rotate:45deg;margin:0 10px 0 6px}
 .crumbs button{min-height:44px;padding:4px 6px;border:0;background:none;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mute)}
 .crumbs span{font-weight:500;padding:0 6px}
-.wmenu{display:flex;gap:8px;margin-left:auto}
+.wmenu{display:flex;flex:none;gap:8px;margin-left:auto}
 .sky{gap:8px}.sky svg{flex:none;width:20px;height:20px;fill:currentColor}.wmenu .sky{width:44px;padding:0}
 .sky .sn,[data-sky=night] .sky .mn{display:none}[data-sky=night] .sky .sn{display:block}
 .wmenu .btn{background:var(--card);border-color:var(--line);font-size:15px;padding:8px 14px;white-space:nowrap}
@@ -569,7 +569,6 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .world .wsay{bottom:8px;padding:8px 12px;max-width:calc(100% - 16px)}
 .world h1{font-size:24px}.world .top{padding:16px}
 .world .wtop{left:8px;right:8px;top:8px}
-.crumbs li{display:none}.crumbs li:nth-last-child(2){display:flex}.crumbs li:nth-last-child(2)::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 0 2px 2px;rotate:45deg;margin:0 2px 0 6px}.crumbs button{text-decoration:none}
 .world .labs .lab{padding:2px 6px}
 .wctl{display:flex;flex-wrap:wrap}.wctl>*{flex:1 1 150px}.wctl .wseg{flex-basis:100%}.wseg span{flex:0 0 auto;align-self:center}
 .wbt{display:flex;flex-wrap:wrap}.wbt .btn{flex:1 1 140px;padding-inline:10px}
@@ -577,6 +576,8 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .rail button{min-height:48px;padding-inline:11px}.rail i{left:11px;right:11px}
 .world .zoom{inset:auto auto 8px 8px}.world .zoom :is(#zIn,#zOut,#tL,#tR),.world:not([data-lv="0"]) .zoom{display:none}.world .zoom #mPause{position:static}
 }
+/* a small screen has room for one step of the path: the way back */
+@media(max-width:600px),(max-width:900px) and (orientation:portrait),(max-height:480px){.crumbs li{display:none}.crumbs li:nth-last-child(2){display:flex}.crumbs li:nth-last-child(2)::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 0 2px 2px;rotate:45deg;margin:0 2px 0 6px}.crumbs button{text-decoration:none}}
 @media(max-width:600px) and (max-height:500px){.world .panel{height:52vh}.world .panel>.wbt{position:static}}
 @media(max-width:1100px),(max-height:480px){.world .hint{display:none}}
 @media(max-height:480px) and (orientation:landscape){.world .wsay{bottom:8px;padding:6px 12px;font-size:15px}.world .zoom :is(#zIn,#zOut){display:none}.world .panel{padding:14px;gap:10px}.rail button{min-height:44px}.world h1{font-size:20px}}
@@ -3000,8 +3001,7 @@ function tidy(s){const p=blank(),now=Date.now();if(kind(s)!=='object')return p;
  for(const k in p.code){if(kind(p.code[k])!=='object'){delete p.code[k];continue}for(const t in p.code[k])if(!isText(p.code[k][t]))delete p.code[k][t]}
  for(const k in p.srs){const c=p.srs[k];if(kind(c)!=='object'||!Number.isFinite(c.b)||!Number.isFinite(c.d)){delete p.srs[k];continue}c.b=Math.max(0,Math.min(5,Math.round(c.b)));
   c.d=Math.min(c.d,now+INT[c.b]*DAY)} /* a date further away than this level allows means the clock was wrong */
- for(const k in p.dive){const r=ROOMS[k],d=p.dive[k],ok=(l,n)=>Array.isArray(l)?[...new Set(l)].filter(i=>Number.isInteger(i)&&i>=0&&i<n):[];if(!r||kind(d)!=='object')delete p.dive[k];else{const L=DEEP[k]||[],a=d.at;p.dive[k]={seen:ok(d.seen,r.p.length),ok:ok(d.ok,r.q.length),les:ok(d.les,L.length)};
-  if(Array.isArray(a)&&L[a[0]]&&L[a[0]].s[a[1]])p.dive[k].at=[a[0],a[1]]}}
+ for(const k in p.dive){const r=ROOMS[k],d=p.dive[k],ok=(l,n)=>Array.isArray(l)?[...new Set(l)].filter(i=>Number.isInteger(i)&&i>=0&&i<n):[];if(!r||kind(d)!=='object')delete p.dive[k];else{const L=DEEP[k]||[],at={};if(kind(d.at)==='object')L.forEach((l,n)=>{const i=d.at[n];if(Number.isInteger(i)&&i>0&&l.s[i])at[n]=i});p.dive[k]={seen:ok(d.seen,r.p.length),ok:ok(d.ok,r.q.length),les:ok(d.les,L.length),at}}}
  p.mine=p.mine.filter(isQ).map(m=>Object.assign(m,{t:'mc'}));
  if(!Number.isFinite(p.pred.n)||!Number.isFinite(p.pred.ok))p.pred=blank().pred;
  return p}
@@ -3306,8 +3306,8 @@ function initScene(){
   m.free=()=>{const k=TEX.indexOf(T);if(k>=0)TEX.splice(k,1)};m.box={w:w/2,h:h/2};m.tint=c=>{[bg,fg]=TONE(c);side.color.set(bg);T.paint()};return m}
  /* an arrow that always runs from the edge of one thing to the edge of the other */
  const UP=new THREE.Vector3(0,1,0),va=new THREE.Vector3(),vb=new THREE.Vector3(),vd=new THREE.Vector3();
- function arrow(e,A,B,isNew){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:e.c?colour(e.c):room.C.dark.color,roughness:.6}),rod=mesh(new THREE.CylinderGeometry(.05,.05,1,10),m,0,0,0,g,false),tipm=e.n?null:mesh(new THREE.ConeGeometry(.16,.36,18),m,0,0,0,g,false);les.g.add(g);
-  const L={g,u:1,v:e.f?.5:-1},dot=e.f?mesh(new THREE.SphereGeometry(.17,20,14),new THREE.MeshStandardMaterial({color:ACC,emissive:ACC,emissiveIntensity:.5}),0,0,0,g,false):null;let words=null;if(e.t){words=plate({t:e.t,c:'k',s:.78,m:e.m});g.add(words)}
+ function arrow(e,A,B,isNew){const g=new THREE.Group(),m=e.c?new THREE.MeshStandardMaterial({color:colour(e.c),roughness:.6}):room.C.dark,rod=mesh(new THREE.CylinderGeometry(.05,.05,1,10),m,0,0,0,g,false),tipm=e.n?null:mesh(new THREE.ConeGeometry(.16,.36,18),m,0,0,0,g,false);les.g.add(g);
+  const L={g,u:1,v:-1},dot=e.f?mesh(new THREE.SphereGeometry(.17,20,14),new THREE.MeshStandardMaterial({color:ACC,emissive:ACC,emissiveIntensity:.5}),0,0,0,g,false):null;let words=null;if(e.t){words=plate({t:e.t,c:'k',s:.78,m:e.m});g.add(words)}
   /* how far along the line the thing ends; a line going down also has to clear the caption */
   const edge=(s,dx,dy)=>{const X=Math.max(Math.abs(dx),1e-4),Y=Math.max(Math.abs(dy),1e-4),cw=s.cw+.3;return dy<0&&s.low&&(s.low-.55)*X/Y<cw?Math.min(cw/X,s.low/Y):Math.min(s.w/X,s.h/Y)};
   L.fit=()=>{va.copy(A.g.position);vb.copy(B.g.position);const dx=vb.x-va.x,dy=vb.y-va.y,l=Math.hypot(dx,dy)||1,ta=Math.min(.9,edge(A.box,dx,dy)+.1/l),tb=Math.min(.95-ta,edge(B.box,-dx,-dy)+.1/l),gap=Math.abs(dx)-A.box.w-B.box.w,s=Math.sign(dx);
@@ -3321,7 +3321,7 @@ function initScene(){
   /* the dot goes three times, then rests where it arrived */
   if(dot){const[a,b]=e.f>0?[0,1]:[1,0];L.v=-1;(async()=>{for(let i=0;i<3;i++){await to({},{},.001,(i?.25:.95)+(e.d||0));L.v=a;await to(L,{v:b},1.05)}})()}
   return L}
- function endLes(keep){if(!les)return;if(!keep)TW=[];wipe(les.g);room.w.remove(les.g);les=null;room.g.visible=true;room.labs.forEach(l=>{l.hidden=false});remeasure();touch()}
+ function endLes(keep){if(!les)return;if(!keep)TW=[];wipe(les.g);room.w.remove(les.g);les=null;room.g.visible=true;room.labs.forEach(l=>{l.hidden=false});limits();remeasure();touch()}
  const look=e=>JSON.stringify([e.t,e.c,e.s,e.w,e.h,e.d,e.m,e.al,e.hl,e.o]);
  const drop=o=>{wipe(o.g);les.g.remove(o.g)};
  function playLes(){const n=wantLes;if(!room||!n){endLes();return}
@@ -3339,7 +3339,7 @@ function initScene(){
    o.g.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if(x.emissive){x.emissive.setHex(e.on?ACC:0);x.emissiveIntensity=e.on?.4:1}})});
    const hw=Math.max(o.box.w,o.box.cw||0);B.l=Math.min(B.l,e.x-hw);B.r=Math.max(B.r,e.x+hw);B.t=Math.max(B.t,at.y+o.box.h)}
   for(const k in n.S){const e=n.S[k];if(!e.link)continue;const[a,b]=e.link.map(x=>les.el[x]);if(!a||!b)continue;const l=arrow(e,a,b,!had.has(k));l.k=k;les.links.push(l)}
-  les.box=B;touch()}
+  les.box=B;limits();touch()}
  function lesPose(){const b=les.box,vf=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),h=stage.clientHeight,nar=stage.clientWidth<560,W=Math.max(b.r-b.l,nar?4.4:7)+.5,H=Math.max(b.t,3.8)+.2,free=Math.max(.5,(h-(nar?90:130))/h);
   const d=new THREE.Vector3(.2,.13,1).normalize(),right=new THREE.Vector3(d.z,0,-d.x).normalize();let k=Math.max(W/2/(vf*cam.aspect),H/2/(vf*free))+1.3,cx=(b.l+b.r)/2;
   /* the camera stands a bit to the right, so the right side looks larger: move and step back until both ends fit */
@@ -3472,8 +3472,9 @@ function initScene(){
    focus on its replacement, or on the fallback when that button is gone or switched off. */
 function keepFocus(box,draw,fallback){
  const el=document.activeElement,had=box.contains(el),key=had&&['data-j','data-i','data-ans','data-w','data-bit','id'].find(k=>el.hasAttribute(k)),val=key&&el.getAttribute(key);
+ const n=key&&el.dataset.n,same=key&&`[${key}="${val}"]:not(:disabled)`; /* the four lessons differ only in data-n */
  draw();if(!had||(box.contains(document.activeElement)&&!document.activeElement.disabled))return;
- focusOn(key&&box.querySelector(`[${key}="${val}"]:not(:disabled)`)||box.querySelector(fallback))}
+ focusOn(key&&(n&&box.querySelector(`${same}[data-n="${n}"]`)||box.querySelector(same))||box.querySelector(fallback))}
 /* Tells a screen reader what changed, without reading the whole panel again. */
 const announce=t=>{$('#say').textContent=t};
 function focusOn(el){if(!el)return;if(!el.matches('button,a,input,textarea,select'))el.tabIndex=-1;el.focus({preventScroll:true})}
@@ -4685,7 +4686,8 @@ function renderViz(){stopPlay();const s=STOPS[cur],list=VIS[s.id]||[];VS.k=[0,0,
 const FRESH={part:-1,bit:-1,find:-1,les:-1,k:0,pick:-1,right:false,msg:''},WD=Object.assign({on:true,lv:0},FRESH);
 const wSay=t=>{const e=$('#wsay');e.textContent=t;e.hidden=!t};
 const wCode=t=>{const e=$('#wcode');if(e){e.textContent=t;e.hidden=!t}};
-const dived=id=>P.dive[id]||{seen:[],ok:[],les:[]};
+/* at: the step where each lesson was left */
+const dived=id=>P.dive[id]||{seen:[],ok:[],les:[],at:{}};
 /* how much of a room is explored: parts opened, questions found and lessons finished, from 0 to 1 */
 const roomPart=id=>{const d=dived(id);return(d.seen.length+d.ok.length+d.les.length)/(ROOMS[id].p.length+ROOMS[id].q.length+DEEP[id].length)};
 function note(id,k,i){const d=P.dive[id]=dived(id);if(d[k].includes(i))return;d[k].push(i);save();renderMeter();renderTicks();drawRail();if(sc)sc.mastery(masteryMap())}
@@ -4700,8 +4702,10 @@ function drawRail(){keepFocus($('#rail'),()=>{$('#rail').innerHTML=STOPS.map((s,
 function railSee(){const r=$('#railBox'),b=$('#rail .on');if(b)r.scrollTo({left:b.offsetLeft-r.clientWidth/2+b.offsetWidth/2,behavior:RM?'auto':'smooth'})}
 /* After a move the pressed button may be gone. The keyboard then continues at the heading beside the model. */
 function wFocus(){const a=document.activeElement;if(!a||a===document.body||a.closest('#rlabs')||!a.getClientRects().length||getComputedStyle(a).visibility==='hidden')focusOn($('#panel h2'))}
-function wMove(lv,part=-1){Object.assign(WD,FRESH,{lv,part});wMark();wSync();mark();renderPanel();railSee();wFocus()}
-function dive(i){if(JR.on)jExit();if(RV.on)rvExit();Object.assign(WD,FRESH,{lv:1});wMark();select(i);railSee();wFocus()}
+/* another page in the panel starts at its top */
+function wGo(to){Object.assign(WD,FRESH,to);$('#panel').scrollTop=0}
+function wMove(lv,part=-1){wGo({lv,part});wMark();wSync();mark();renderPanel();railSee();wFocus()}
+function dive(i){if(JR.on)jExit();if(RV.on)rvExit();wGo({lv:1});wMark();select(i);railSee();wFocus()}
 /* A screen reader already says the name when the heading gets the focus. */
 function wPart(i){const id=STOPS[cur].id,[n,l]=ROOMS[id].p[i];note(id,'seen',i);wMove(2,i);announce(document.activeElement===$('#panel h2')?l:`${n}. ${l}`)}
 function wUp(){if(JR.on)jExit();else if(RV.on)rvExit();else if(WD.les>=0||WD.find>=0||WD.lv>1)wMove(1);else if(WD.lv)wMove(0)}
@@ -4710,16 +4714,16 @@ function onPart(i){if(!WD.lv)return;if(WD.find>=0)wAnswer(i);else if(!(sc&&sc.gu
 function onBit(k){if(WD.lv<2)return;WD.bit=WD.bit===k?-1:k;if(sc)sc.lift(WD.bit);renderPanel();announce(WD.bit<0?'':ROOMS[STOPS[cur].id].p[WD.part][2][WD.bit][1])}
 /* find it: a question that is answered by clicking the right part */
 function wMark(){$$('#rlabs .lab').forEach(l=>l.classList.remove('yes','no'))}
-function wFind(k){Object.assign(WD,FRESH,{lv:1,find:k});wMark();if(sc)sc.stop();wSay('');wSync();renderPanel();focusOn($('#panel h2'))}
+function wFind(k){wGo({lv:1,find:k});wMark();if(sc)sc.stop();wSay('');wSync();renderPanel();focusOn($('#panel h2'))}
 function wAnswer(i){if(WD.right)return;const id=STOPS[cur].id,R=ROOMS[id],[,a]=R.q[WD.find],[n,l]=R.p[i];wMark();if(sc)sc.tag(i,i===a);
  if(i===a){WD.right=true;note(id,'ok',WD.find);WD.msg=`Yes, ${n}. ${l}`}else WD.msg=`That is ${n}. ${l} Try another part.`;renderPanel();announce(WD.msg);if(WD.right)focusOn($('#panel [data-w=qnext]'))}
 /* a lesson: one small step at a time, at the learner's own speed. It opens where it was left. */
-function wLesson(n,k){const id=STOPS[cur].id,at=dived(id).at;Object.assign(WD,FRESH,{lv:1,les:n,k:k===undefined?at&&at[0]===n?at[1]:0:k});wMark();wKeep();wSync();renderPanel();focusOn($('#panel h2'))}
-function wKeep(){const id=STOPS[cur].id,d=P.dive[id]=dived(id);if(WD.k)d.at=[WD.les,WD.k];else delete d.at;save()}
-function wStep(by){const L=DEEP[STOPS[cur].id][WD.les],k=WD.k+by;if(!L||!L.s[k])return;Object.assign(WD,{k,pick:-1,right:false,msg:''});wKeep();wSync();renderPanel();$('#panel').scrollTop=0;const st=L.s[k];announce((st.t+'. '+st.x).replace(/`/g,''))}
+function wLesson(n){wGo({lv:1,les:n,k:dived(STOPS[cur].id).at[n]||0});wMark();wKeep();wSync();renderPanel();focusOn($('#panel h2'))}
+function wKeep(){const id=STOPS[cur].id,d=P.dive[id]=dived(id);if(WD.k)d.at[WD.les]=WD.k;else delete d.at[WD.les];save()}
+function wStep(by){const L=DEEP[STOPS[cur].id][WD.les],k=WD.k+by;if(!L||!L.s[k])return;wGo({lv:1,les:WD.les,k});wKeep();wSync();renderPanel();const st=L.s[k];announce((st.t+'. '+st.x).replace(/`/g,''))}
 function wChoose(i){const id=STOPS[cur].id,L=DEEP[id][WD.les],st=L&&L.s[WD.k];if(!st||!st.a||WD.right)return;const[,why,key]=st.a[i];Object.assign(WD,{pick:i,right:i===st.r,msg:why});
- if(WD.right){if(st.y)wSync();if(WD.k===L.s.length-1){delete P.dive[id].at;note(id,'les',WD.les);save()}}
- if(sc&&key)sc.judge(key,WD.right);renderPanel();announce((WD.right?'Right. ':'Not quite. ')+why.replace(/`/g,''));if(WD.right)focusOn($('#panel .wbt .pri'))}
+ if(WD.right){if(st.y)wSync();if(WD.k===L.s.length-1){note(id,'les',WD.les);delete P.dive[id].at[WD.les];save()}}
+ if(sc&&key)sc.judge(key,WD.right);renderPanel();$('#panel .wfb').scrollIntoView({block:'nearest'});announce((WD.right?'Right. ':'Not quite. ')+why.replace(/`/g,''));if(WD.right)focusOn($('#panel .wbt .pri'))}
 /* a thing on the stage of a lesson was clicked: it is one of the answers */
 function onThing(k){const L=DEEP[STOPS[cur].id][WD.les],i=L?(L.s[WD.k].a||[]).findIndex(a=>a[2]===k):-1;if(i>=0)wChoose(i)}
 function drawLesson(pn,id){const all=DEEP[id],L=all[WD.les],st=L.s[WD.k],n=L.s.length,last=WD.k===n-1,nx=all[WD.les+1];
@@ -4740,7 +4744,7 @@ function drawWorld(){const s=STOPS[cur],R=ROOMS[s.id],d=dived(s.id),pn=$('#panel
   <div class="wbt"><button type="button" class="btn pri" data-w="pnext" data-n="${k}">Next part: ${esc(R.p[k][0])}</button><button type="button" class="btn" data-w="up">Back to the room</button></div>`;return}
  const all=d.ok.length>=R.q.length,r=sc&&sc.made(s.id),todo=DEEP[s.id].findIndex((_,i)=>!d.les.includes(i));
  pn.innerHTML=`<h2>${esc(s.name)}</h2><p>${esc(R.t)}</p>
- <h3 class="wh">Learn it step by step</h3><ol class="wles">${DEEP[s.id].map((L,i)=>{const ok=d.les.includes(i),at=d.at&&d.at[0]===i?d.at[1]:0;return`<li><button type="button" data-w="les" data-n="${i}" class="${ok?'ok':i===todo?'pri':''}"><i aria-hidden="true">${ok?'✓':i+1}</i><span>${esc(L.n)}<small>${LV[i]} · ${ok?'done':at?`go on at step ${at+1} of ${L.s.length}`:L.s.length+' steps'}</small></span></button></li>`}).join('')}</ol>
+ <h3 class="wh">Learn it step by step</h3><ol class="wles">${DEEP[s.id].map((L,i)=>{const ok=d.les.includes(i),at=d.at[i];return`<li><button type="button" data-w="les" data-n="${i}" class="${ok?'ok':i===todo?'pri':''}"><i aria-hidden="true">${ok?'✓':i+1}</i><span>${esc(L.n)}<small>${LV[i]} · ${ok?'done':at?`go on at step ${at+1} of ${L.s.length}`:L.s.length+' steps'}</small></span></button></li>`}).join('')}</ol>
  <h3 class="wh">Play with the machine</h3><div class="wctl" id="wctl"></div><pre class="mini" id="wcode" hidden></pre>
  <p class="wdid">${d.les.length} of ${DEEP[s.id].length} lessons done · ${d.seen.length} of ${R.p.length} parts opened · ${d.ok.length} of ${R.q.length} found</p>
  <div class="wbt">${r?`<button type="button" class="btn${all?'':' ink'}" data-w="find">${all?'Find it again':'Find it: '+R.q.length+' questions'}</button>`:''}${goOn}</div>`;
@@ -4755,7 +4759,7 @@ function drawCtl(box,list){list.forEach((c,n)=>{const id='wc'+n,e=document.creat
 /* Notes is the long page: lessons, pictures, playgrounds and quizzes. It is also what is left when 3D does not work. */
 function setWorld(on,keep){WD.on=on;document.documentElement.classList.toggle('world',on);
  /* a review and a journey belong to the whole model */
- if(on&&(JR.on||RV.on))Object.assign(WD,FRESH,{lv:0});if(keep){if(on)delete P.notes;else P.notes=true;save()}
+ if(on&&(JR.on||RV.on))wGo({lv:0});if(keep){if(on)delete P.notes;else P.notes=true;save()}
  if(!on){if(sc)sc.view(null);wSay('');scrollTo(0,0)}wSync();mark();if(!JR.on&&!RV.on)renderPanel();if(on)railSee()}
 function onWorld(e){const b=e.target.closest('[data-w],[data-bit],[data-ans]');if(!b)return false;if(b.getAttribute('aria-disabled')==='true')return true;if(b.dataset.ans){wChoose(+b.dataset.ans);return true}if(b.dataset.bit){onBit(+b.dataset.bit);return true}
  const n=+b.dataset.n;({les:()=>wLesson(n),lnext:()=>wStep(1),lback:()=>wStep(-1),go:()=>dive(n),next:()=>dive(cur+1),top:()=>wMove(0),up:()=>wMove(1),stop:()=>wMove(1),find:()=>wFind(0),pnext:()=>wPart(n),trip:()=>{jGo(0,true);focusOn($('#panel h2'))},

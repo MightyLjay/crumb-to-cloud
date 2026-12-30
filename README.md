@@ -47,7 +47,7 @@ npm test
 | `npx playwright test quiz` | Runs one file, here `tests/quiz.spec.js` |
 | `npm run lint` | Checks the JavaScript (ESLint) and the HTML (html-validate) |
 
-To test another copy of the page, set `PAGE` to its path.
+To test another copy of the page, set `PAGE` to its path. On a computer that is busy with other things, `SLOW=3` gives every step three times as long.
 
 ## Find your way in the code
 

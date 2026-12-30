@@ -7,6 +7,7 @@ const { expect } = require('@playwright/test');
 const ROOT = path.join(__dirname, '..');
 const URL = 'http://localhost:4173/';
 const KEY = 'webstack-v1';
+const SLOW = Number(process.env.SLOW) || 1; // see playwright.config.js
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
 const LIBS = {
   'three.min.js': 'node_modules/three/build/three.min.js',
@@ -83,4 +84,4 @@ async function axe(page) {
   return found.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')}`));
 }
 
-module.exports = { open, axe, progress, html, KEY, URL };
+module.exports = { open, axe, progress, html, KEY, URL, SLOW };

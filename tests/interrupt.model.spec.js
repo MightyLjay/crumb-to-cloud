@@ -1,6 +1,6 @@
 // What happens when a learner does not wait: a machine is stopped, left or asked about while it is still moving.
 const { test, expect } = require('@playwright/test');
-const { open, progress, KEY } = require('./app');
+const { open, progress, KEY, SLOW } = require('./app');
 
 const panel = page => page.locator('#panel');
 const title = page => page.locator('#panel h2');
@@ -91,7 +91,7 @@ for (const id of ['html', 'js', 'http', 'ts', 'react', 'node', 'sec', 'test', 'p
 test('what one room said does not follow you into the next', async ({ page }) => {
   await enter(page, 'js');
   await press(page, 'Click the button');
-  await expect(caption(page)).toContainText('free again', { timeout: 9000 });
+  await expect(caption(page)).toContainText('free again', { timeout: 9000 * SLOW });
   await press(page, 'Next room: Git');
   await expect(title(page)).toHaveText('Shell + Git');
   await expect(caption(page)).toBeHidden();
@@ -133,7 +133,7 @@ test('the answer and the screen still belong together after you leave and come b
   const cards = () => page.evaluate(() => { const c = []; window.__app.getSc().made('http').g.traverse(o => { if (o.says) c.push(o.says()); }); return c; });
   await press(page, 'Typo');
   await press(page, 'Send it');
-  await expect(caption(page)).toContainText('404 Not Found', { timeout: 9000 });
+  await expect(caption(page)).toContainText('404 Not Found', { timeout: 9000 * SLOW });
   await press(page, 'Next room: TS');
   await page.locator('#rail').getByRole('button', { name: 'HTTP' }).click();
   await expect(title(page)).toHaveText('HTTP + JSON');
@@ -197,7 +197,7 @@ for (const [name, start, text] of [['a review', '#rv', 'Review · 1 of'], ['a jo
 test('commits on their way to GitHub arrive, also when you press something else', async ({ page }) => {
   await enter(page, 'git', { motion: true });
   await press(page, 'Commit');
-  await expect(caption(page)).toContainText('A new photo on main', { timeout: 9000 });
+  await expect(caption(page)).toContainText('A new photo on main', { timeout: 9000 * SLOW });
   await press(page, 'Push');
   await page.waitForTimeout(250);
   await press(page, 'New branch');
@@ -264,10 +264,10 @@ test('the code in the speed room follows its switches', async ({ page }) => {
 });
 
 test('every version keeps its own place on the shelf', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(60_000 * SLOW);
   await enter(page, 'deploy');
   const push = async v => { await press(page, 'Push'); await expect(caption(page)).toContainText(`v${v} is live`, { timeout: 12_000 }); };
-  const back = async v => { await press(page, 'Roll back'); await expect(caption(page)).toContainText(`v${v} is back`, { timeout: 9000 }); };
+  const back = async v => { await press(page, 'Roll back'); await expect(caption(page)).toContainText(`v${v} is back`, { timeout: 9000 * SLOW }); };
   const shelf = () => page.evaluate(() => {
     const c = [];
     window.__app.getSc().made('deploy').g.traverseVisible(o => { if (o.says && /^v\d$/.test(o.says()) && o.geometry.parameters.width < 0.7) c.push([o.says(), Math.round(o.position.x * 100)]); });

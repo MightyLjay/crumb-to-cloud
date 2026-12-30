@@ -1,6 +1,6 @@
 // The 3D world: the page opens in it, every stop has a room, and every room has parts, a machine and questions.
 const { test, expect } = require('@playwright/test');
-const { open, axe, progress } = require('./app');
+const { open, axe, progress, SLOW } = require('./app');
 
 const IDS = ['html', 'css', 'js', 'git', 'http', 'ts', 'react', 'node', 'sql', 'deploy', 'auth', 'sec', 'test', 'perf', 'hero'];
 const panel = page => page.locator('#panel');
@@ -86,7 +86,7 @@ const MACHINES = {
   async html(page) {
     await slide(page, 'Pull it apart', 10);
     await only(page, 'Read it like a screen reader');
-    await expect(caption(page)).toContainText('Good tags tell a blind visitor', { timeout: 12000 });
+    await expect(caption(page)).toContainText('Good tags tell a blind visitor', { timeout: 12000 * SLOW });
   },
   async css(page) {
     await slide(page, 'Padding', 4);
@@ -98,9 +98,9 @@ const MACHINES = {
   },
   async js(page) {
     await only(page, 'Click the button');
-    await expect(caption(page)).toContainText('puts 1 in the jar', { timeout: 9000 });
+    await expect(caption(page)).toContainText('puts 1 in the jar', { timeout: 9000 * SLOW });
     await only(page, 'Timer of 0 ms, busy cook');
-    await expect(caption(page)).toContainText('so ring() has to wait', { timeout: 9000 });
+    await expect(caption(page)).toContainText('so ring() has to wait', { timeout: 9000 * SLOW });
   },
   async git(page) {
     await only(page, 'Merge');
@@ -108,41 +108,41 @@ const MACHINES = {
     await only(page, 'New branch');
     await expect(caption(page)).toContainText('You are on add-cart now');
     await only(page, 'Commit');
-    await expect(caption(page)).toContainText('main has not changed', { timeout: 9000 });
+    await expect(caption(page)).toContainText('main has not changed', { timeout: 9000 * SLOW });
     await only(page, 'Merge');
     await expect(caption(page)).toContainText('Both roads join');
     await only(page, 'Push');
-    await expect(caption(page)).toContainText('Your teammates can get them now', { timeout: 9000 });
+    await expect(caption(page)).toContainText('Your teammates can get them now', { timeout: 9000 * SLOW });
     await only(page, 'Push');
     await expect(caption(page)).toContainText('already has every commit');
   },
   async http(page) {
     await only(page, 'Typo');
     await only(page, 'Send it');
-    await expect(caption(page)).toContainText('404 Not Found', { timeout: 9000 });
+    await expect(caption(page)).toContainText('404 Not Found', { timeout: 9000 * SLOW });
   },
   async ts(page) {
     await only(page, 'Throw 42');
-    await expect(caption(page)).toContainText('42 + 3 is 45', { timeout: 9000 });
+    await expect(caption(page)).toContainText('42 + 3 is 45', { timeout: 9000 * SLOW });
     await only(page, "Throw '42'");
-    await expect(caption(page)).toContainText('does not fit a number', { timeout: 9000 });
+    await expect(caption(page)).toContainText('does not fit a number', { timeout: 9000 * SLOW });
     await flip(page, 'Check types');
     await only(page, "Throw '42'");
-    await expect(caption(page)).toContainText("gives '423'", { timeout: 9000 });
+    await expect(caption(page)).toContainText("gives '423'", { timeout: 9000 * SLOW });
   },
   async react(page) {
     await only(page, 'Add one');
-    await expect(caption(page)).toContainText('2 of 8 blocks', { timeout: 9000 });
+    await expect(caption(page)).toContainText('2 of 8 blocks', { timeout: 9000 * SLOW });
     await only(page, 'In App');
     await only(page, 'Add one');
-    await expect(caption(page)).toContainText('All 8 blocks', { timeout: 9000 });
+    await expect(caption(page)).toContainText('All 8 blocks', { timeout: 9000 * SLOW });
   },
   async node(page) {
     await only(page, 'Signed out');
     await only(page, 'Send the order');
-    await expect(caption(page)).toContainText('401: sign in first', { timeout: 9000 });
+    await expect(caption(page)).toContainText('401: sign in first', { timeout: 9000 * SLOW });
     await only(page, 'Two orders at once');
-    await expect(caption(page)).toContainText('Order 2 is done first', { timeout: 12000 });
+    await expect(caption(page)).toContainText('Order 2 is done first', { timeout: 12000 * SLOW });
   },
   async sql(page) {
     await flip(page, 'Only shelves');
@@ -157,52 +157,52 @@ const MACHINES = {
     await expect(caption(page)).toContainText('no older box yet');
     await flip(page, 'Break a test');
     await only(page, 'Push');
-    await expect(caption(page)).toContainText('v1 stays live', { timeout: 9000 });
+    await expect(caption(page)).toContainText('v1 stays live', { timeout: 9000 * SLOW });
     await flip(page, 'Break a test');
     await only(page, 'Push');
-    await expect(caption(page)).toContainText('v2 is live', { timeout: 12000 });
+    await expect(caption(page)).toContainText('v2 is live', { timeout: 12000 * SLOW });
     await only(page, 'Roll back');
-    await expect(caption(page)).toContainText('v1 is back', { timeout: 9000 });
+    await expect(caption(page)).toContainText('v1 is back', { timeout: 9000 * SLOW });
   },
   async auth(page) {
     await only(page, 'Try the door');
-    await expect(caption(page)).toContainText('401: no key card', { timeout: 9000 });
+    await expect(caption(page)).toContainText('401: no key card', { timeout: 9000 * SLOW });
     await only(page, 'Wrong');
     await only(page, 'Sign in');
-    await expect(caption(page)).toContainText('No match', { timeout: 9000 });
+    await expect(caption(page)).toContainText('No match', { timeout: 9000 * SLOW });
     await only(page, 'Right');
     await only(page, 'Sign in');
-    await expect(caption(page)).toContainText('hands over a key card', { timeout: 9000 });
+    await expect(caption(page)).toContainText('hands over a key card', { timeout: 9000 * SLOW });
     await page.waitForTimeout(900);
     await only(page, 'Try the door');
-    await expect(caption(page)).toContainText('Come in, Mia', { timeout: 9000 });
+    await expect(caption(page)).toContainText('Come in, Mia', { timeout: 9000 * SLOW });
   },
   async sec(page) {
     await only(page, 'Peek');
     await only(page, 'Attack');
-    await expect(caption(page)).toContainText('Blocked. 404: not your order', { timeout: 9000 });
+    await expect(caption(page)).toContainText('Blocked. 404: not your order', { timeout: 9000 * SLOW });
     await flip(page, 'Its shield is up');
     await expect(caption(page)).toContainText('Owner check is off');
     await only(page, 'Attack');
-    await expect(caption(page)).toContainText('someone else’s order', { timeout: 9000 });
+    await expect(caption(page)).toContainText('someone else’s order', { timeout: 9000 * SLOW });
     await only(page, 'SQL');
     await expect(page.locator('#wctl').getByLabel('Its shield is up')).toBeChecked(); // each attack has its own shield
   },
   async test(page) {
     await only(page, 'In the wiring');
     await only(page, 'Run the tests');
-    await expect(caption(page)).toContainText('every unit test passed', { timeout: 15000 });
+    await expect(caption(page)).toContainText('every unit test passed', { timeout: 15000 * SLOW });
   },
   async perf(page) {
     await only(page, 'Load the page');
-    await expect(caption(page)).toContainText('4.6 seconds: poor', { timeout: 9000 });
+    await expect(caption(page)).toContainText('4.6 seconds: poor', { timeout: 9000 * SLOW });
     for (const t of ['Smaller picture', 'Defer the script', 'Near server']) await flip(page, t);
     await only(page, 'Load the page');
-    await expect(caption(page)).toContainText('1.3 seconds: good', { timeout: 9000 });
+    await expect(caption(page)).toContainText('1.3 seconds: good', { timeout: 9000 * SLOW });
   },
   async hero(page) {
     await only(page, 'Press Buy');
-    await expect(caption(page)).toContainText('Thank you', { timeout: 12000 });
+    await expect(caption(page)).toContainText('Thank you', { timeout: 12000 * SLOW });
     await only(page, 'Give me a mystery');
     await expect(caption(page)).toContainText('Click the room that is broken');
     for (let i = 0; i < 5 && !/^Yes/.test(await caption(page).innerText()); i++) await labels(page).nth(i).click();
@@ -213,7 +213,7 @@ const MACHINES = {
 
 for (const id of IDS) {
   test(`room ${id}: the machine runs, and every part opens with its code explained`, async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(60_000 * SLOW);
     const { errors } = await enter(page, { hash: id, hooks: true });
     await expect(labels(page)).toHaveCount(5);
     await MACHINES[id](page);
@@ -252,7 +252,7 @@ test('find it: a wrong part explains itself, the right one counts, and the score
   await labels(page).filter({ hasText: 'Container' }).click();
   await press(page, 'Finish');
   await expect(panel(page)).toContainText('3 of 3 found');
-  expect((await progress(page)).dive.css).toEqual({ seen: [], ok: [0, 1, 2], les: [] });
+  expect((await progress(page)).dive.css).toEqual({ seen: [], ok: [0, 1, 2], les: [], at: {} });
   await page.reload();
   await expect(panel(page)).toContainText('3 of 3 found');
   await expect(page.locator('#rail .on b')).toHaveAttribute('style', 'width:25%'); // 3 of 12 things done here
@@ -380,16 +380,48 @@ test('on a phone a link to a room shows that room in the row of rooms', async ({
 });
 
 test('damaged room progress is repaired', async ({ page }) => {
-  await enter(page, { hash: 'css', saved: { dive: { css: { seen: [0, 0, 9, 'x', 2], ok: 'no', les: [1, 1, 8, null], at: [2, 99] }, moon: { seen: [1], ok: [] }, js: 7 } } });
+  await enter(page, { hash: 'css', saved: { dive: { css: { seen: [0, 0, 9, 'x', 2], ok: 'no', les: [1, 1, 8, null], at: { 2: 99 } }, moon: { seen: [1], ok: [] }, js: 7 } } });
   await expect(panel(page)).toContainText('1 of 4 lessons done · 2 of 5 parts opened · 0 of 3 found');
   await expect(panel(page)).not.toContainText('go on at step');
 });
+
+for (const at of [['length', 0], ['map', 'x'], [0, 'length'], { 1: '2' }, { length: 1, map: 'x', 0: 'length' }, { 0: -1, 1: 1.5, 2: null, 9: 1 }, 'x', null]) {
+  test(`a damaged place in a lesson costs no other progress: ${JSON.stringify(at)}`, async ({ page }) => {
+    const { errors } = await enter(page, { hash: 'css', saved: { dive: { css: { seen: [0], ok: [], les: [3], at } } } });
+    await expect(panel(page)).toContainText('1 of 4 lessons done · 1 of 5 parts opened');
+    await expect(panel(page)).not.toContainText('go on at step');
+    await lesson(page, 0).click();
+    await expect(step(page)).toHaveText(/^Zero · step 1 of \d$/);
+    expect(errors).toEqual([]);
+  });
+}
 
 // ---- the lessons: small steps that you go through at your own speed ----
 const lesson = (page, n) => page.locator('.wles button').nth(n);
 const step = page => page.locator('#panel .kick');
 const answer = (page, n) => page.locator('.wans button').nth(n);
 const deep = (page, id, n) => page.evaluate(([i, k]) => window.__app.DEEP[i][k], [id, n]);
+// What really stands on the 3D stage: window.stage answers questions about it. Needs hooks.
+const watchStage = page => page.evaluate(() => {
+  const { THREE } = window;
+  let camera;
+  const update = THREE.Camera.prototype.updateMatrixWorld;
+  THREE.Camera.prototype.updateMatrixWorld = function (f) { if (this.isPerspectiveCamera) camera = this; return update.call(this, f); };
+  const all = (id, test) => { const l = []; window.__app.getSc().made(id).w.traverse(o => { if (test(o)) l.push(o); }); return l; };
+  const thing = (id, k) => all(id, o => o.userData.k === k)[0];
+  const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  // an arrow is a thin stick, which grows until it reaches the other side
+  const sticks = id => all(id, o => o.geometry && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 0.05 && seen(o) && o.scale.y > 0.14);
+  window.stage = {
+    size: (id, k) => { const o = thing(id, k); return o && seen(o) ? +o.scale.x.toFixed(2) : 0; },
+    things: id => all(id, o => o.userData.k !== undefined && seen(o) && o.scale.x > 0.99).length,
+    arrows: id => sticks(id).length,
+    arrowColours: id => sticks(id).map(o => o.material.color.getHexString()),
+    colours: (id, k) => { const l = []; thing(id, k).traverse(o => { for (const m of [].concat(o.material || [])) l.push(m.color.getHexString()); }); return l; },
+    at: (id, k) => { const v = thing(id, k).getWorldPosition(new THREE.Vector3()).project(camera), b = document.querySelector('#gl').getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; },
+    place: () => camera ? camera.position.toArray().map(n => n.toFixed(2)).join() : '',
+  };
+});
 
 test('a lesson goes step by step, asks a question at the end, and is remembered', async ({ page }) => {
   const { errors } = await enter(page, { hash: 'git', hooks: true });
@@ -437,22 +469,156 @@ test('you can stop in the middle of a lesson and go on there after a reload', as
   await expect(title(page)).toHaveText(L.s[2].t.replaceAll('`', ''));
 });
 
-test('a question in a lesson can be answered by clicking the thing itself', async ({ page }) => {
-  await enter(page, { hash: 'http', hooks: true, saved: { dive: { http: { seen: [], ok: [], les: [], at: [3, 5] } } } });
+test('a question in a lesson can be answered by clicking the thing itself, and the thing shows it', async ({ page }) => {
+  await enter(page, { hash: 'http', hooks: true, saved: { dive: { http: { seen: [], ok: [], les: [], at: { 3: 5 } } } } });
+  await watchStage(page);
   await lesson(page, 3).click();
   await expect(panel(page)).toContainText('Choose here, or click it in the 3D.');
-  const { r } = await page.evaluate(() => window.__app.DEEP.http[3].s[5]), stage = await page.locator('#stage').boundingBox();
-  // the three answers are plates across the middle: go down until one of them reacts
-  for (let y = 90; y < stage.height - 120 && !await page.locator('.wans button.yes').count(); y += 24) {
-    await page.mouse.click(stage.x + stage.width / 2, stage.y + y);
-    await page.waitForTimeout(40);
+  const { a, r } = await page.evaluate(() => window.__app.DEEP.http[3].s[5]), wrong = a.findIndex((_, i) => i !== r);
+  const click = async k => { const [x, y] = await page.evaluate(n => window.stage.at('http', n), k); await page.mouse.click(x, y); };
+  await expect.poll(() => page.evaluate(k => window.stage.size('http', k), a[r][2])).toBe(1);
+  await click(a[wrong][2]);
+  await expect(page.locator('.wfb.no')).toHaveText(a[wrong][1].replaceAll('`', ''));
+  expect(await page.evaluate(k => window.stage.colours('http', k), a[wrong][2])).toContain('b3261e');
+  await click(a[r][2]);
+  await expect(page.locator('.wfb.yes')).toHaveText(a[r][1].replaceAll('`', ''));
+  expect(await page.evaluate(k => window.stage.colours('http', k), a[r][2])).toContain('1a7f4c');
+});
+
+test('the right answer changes the stage', async ({ page }) => {
+  await enter(page, { hash: 'node', hooks: true });
+  await watchStage(page);
+  const L = await deep(page, 'node', 3), last = L.s.length - 1, added = Object.keys(L.s[last].y)[0];
+  await lesson(page, 3).click();
+  for (let k = 0; k < last; k++) await press(page, 'Next step');
+  const before = await page.evaluate(() => window.stage.arrows('node'));
+  await answer(page, L.s[last].r).click();
+  await expect.poll(() => page.evaluate(k => window.stage.size('node', k), added)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.stage.arrows('node'))).toBeGreaterThan(before);
+});
+
+test('with motion on, a lesson plays too: things grow, glide and get their arrows', async ({ page }) => {
+  const { errors } = await open(page, { hash: 'git', model: true, world: true, hooks: true });
+  await watchStage(page);
+  const L = await deep(page, 'git', 0);
+  await lesson(page, 0).click();
+  for (const k of [0, 1, 2]) {
+    if (k) await press(page, 'Next step');
+    const want = await page.evaluate(n => Object.values(window.__app.stageAt(window.__app.DEEP.git[0], n)).map(e => !!e.link), k);
+    await expect.poll(() => page.evaluate(() => window.stage.things('git'))).toBe(want.filter(x => !x).length);
+    await expect.poll(() => page.evaluate(() => window.stage.arrows('git'))).toBe(want.filter(x => x).length);
   }
-  await expect(page.locator('.wans button').nth(r)).toHaveClass(/yes/);
-  expect((await progress(page)).dive.http.les).toEqual([3]);
+  await expect(title(page)).toHaveText(L.s[2].t.replaceAll('`', ''));
+  await page.keyboard.press('Escape');
+  await expect(labels(page)).toHaveCount(5);
+  expect(await page.evaluate(() => window.stage.things('git'))).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('every lesson remembers its own place', async ({ page }) => {
+  await enter(page, { hash: 'css' });
+  for (const [n, k] of [[0, 3], [1, 2]]) {
+    await lesson(page, n).click();
+    for (let i = 0; i < k; i++) await press(page, 'Next step');
+    await page.keyboard.press('Escape');
+  }
+  await lesson(page, 2).click();
+  await page.keyboard.press('Escape');
+  await expect(lesson(page, 0)).toContainText('go on at step 4 of');
+  await expect(lesson(page, 1)).toContainText('go on at step 3 of');
+  await expect(lesson(page, 2)).not.toContainText('go on');
+});
+
+test('the right answer counts in a room without saved progress, as after loading another backup', async ({ page }) => {
+  const { errors } = await enter(page, { hash: 'css', hooks: true });
+  const L = await deep(page, 'css', 0), last = L.s.length - 1;
+  await lesson(page, 0).click();
+  for (let k = 0; k < last; k++) await press(page, 'Next step');
+  await page.locator('#toNotes').click();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Load from a file' }).click()]);
+  await chooser.setFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'web-stack', data: { v: 2, chk: { js: true } } })) });
+  const replace = page.getByRole('group', { name: 'Replace the progress on this page?' }).getByRole('button').first();
+  await expect(page.locator('#bkMsg').or(replace).first()).toBeVisible();
+  if (await replace.isVisible()) await replace.click();
+  await expect(page.locator('#bkMsg')).toContainText('Loaded');
+  await page.locator('#to3d').click();
+  await answer(page, L.s[last].r).click();
+  await expect(panel(page)).toContainText('Lesson 1 of 4 is done.');
+  expect((await progress(page)).dive.css.les).toEqual([0]);
+  expect(errors).toEqual([]);
+});
+
+for (const [width, height] of [[375, 780], [375, 667], [780, 375]]) {
+  test(`at ${width} by ${height} you see what your answer means, and every page of the panel starts at its top`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await enter(page, { hash: 'hero', hooks: true });
+    const seen = q => page.evaluate(s => {
+      const [e, box, bar] = [s, '#panel', '#panel .wbt'].map(x => document.querySelector(x).getBoundingClientRect());
+      return e.top >= box.top - 1 && e.bottom <= Math.max(box.top, Math.min(box.bottom, bar.top < e.top ? box.bottom : bar.top)) + 1;
+    }, q);
+    const down = () => page.evaluate(() => { const p = document.querySelector('#panel'); p.scrollTop = p.scrollHeight; });
+    for (const n of [0, 1]) {
+      const L = await deep(page, 'hero', n), last = L.s.length - 1, wrong = L.s[last].a.findIndex((_, i) => i !== L.s[last].r);
+      if (!n) { await down(); await lesson(page, 0).click(); }
+      expect(await seen('#panel .kick'), 'the first line of the lesson').toBe(true);
+      for (let k = 0; k < last; k++) await press(page, 'Next step');
+      for (const i of [wrong, L.s[last].r]) {
+        await answer(page, i).click();
+        await expect.poll(() => seen('#panel .wfb'), `what answer ${i} means`).toBe(true);
+      }
+      await down();
+      await press(page, 'Next lesson');
+    }
+    await down();
+    await page.keyboard.press('Escape');
+    expect(await seen('#panel h2'), 'the name of the room').toBe(true);
+  });
+}
+
+test('the focus stays on the lesson you had reached when the panel is drawn again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, { hash: 'css', model: 'late', world: true });
+  await expect(panel(page)).toContainText('Loading the machine…');
+  await lesson(page, 2).focus();
+  await expect(page.locator('#wctl')).not.toContainText('Loading the machine…');
+  await expect(lesson(page, 2)).toBeFocused();
+});
+
+test('after a lesson the camera stands where it stood before', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  await enter(page, { hash: 'sec', hooks: true });
+  await watchStage(page);
+  const place = () => page.evaluate(() => window.stage.place());
+  await lesson(page, 1).click();
+  await page.keyboard.press('Escape');
+  await expect.poll(place).not.toBe('');
+  const before = await place();
+  await lesson(page, 1).click();
+  for (let k = 0; k < 4; k++) await press(page, 'Next step');
+  await page.locator('#toNotes').click();
+  await page.locator('#to3d').click();
+  await page.keyboard.press('Escape');
+  await expect.poll(place).toBe(before);
+});
+
+test('the arrows of a lesson change with the night colours', async ({ page }) => {
+  await enter(page, { hash: 'html', hooks: true });
+  await watchStage(page);
+  await lesson(page, 1).click();
+  await press(page, 'Next step');
+  const colours = () => page.evaluate(() => window.stage.arrowColours('html').join());
+  await expect.poll(colours).not.toBe('');
+  const day = await colours();
+  await page.locator('.wmenu .sky').click();
+  await expect.poll(colours).not.toBe(day);
+  const night = await colours();
+  await press(page, 'Next step');
+  await press(page, 'Back');
+  await expect.poll(colours).toBe(night);
 });
 
 test('every step of every lesson can be shown, and nothing is cut off or runs out of the panel', async ({ page }) => {
-  test.setTimeout(170_000);
+  test.setTimeout(170_000 * SLOW);
   await page.setViewportSize({ width: 1280, height: 720 });
   const { errors } = await enter(page, { hash: 'html', hooks: true });
   await expect(labels(page)).toHaveCount(5);
@@ -486,13 +652,14 @@ test('every step of every lesson can be shown, and nothing is cut off or runs ou
   expect(errors).toEqual([]);
 });
 
-for (const [name, size] of Object.entries({ laptop: { width: 1280, height: 720 }, phone: { width: 375, height: 780 } })) {
-  test(`on a ${name} everything on the stage of a lesson is inside the picture, and no arrow is squeezed`, async ({ page }) => {
-    test.setTimeout(170_000);
+const SCREENS = { laptop: { width: 1280, height: 720 }, phone: { width: 375, height: 780 }, 'phone on its side': { width: 780, height: 375 } };
+for (const [name, size] of Object.entries(SCREENS)) for (const rooms of [IDS.slice(0, 5), IDS.slice(5, 10), IDS.slice(10)]) {
+  test(`on a ${name} the stage of every lesson is inside the picture, uncovered, with room for its arrows (${rooms[0]} to ${rooms[4]})`, async ({ page }) => {
+    test.setTimeout(90_000 * SLOW);
     await page.setViewportSize(size);
     await enter(page, { hash: 'html', hooks: true });
     await expect(labels(page)).toHaveCount(5);
-    const bad = await page.evaluate(async () => {
+    const bad = await page.evaluate(async rooms => {
       const { DEEP, stageAt } = window.__app, { THREE } = window, out = [], $ = q => document.querySelector(q), wait = ms => new Promise(r => setTimeout(r, ms)), ids = Object.keys(DEEP);
       let camera;
       const update = THREE.Camera.prototype.updateMatrixWorld;
@@ -502,24 +669,36 @@ for (const [name, size] of Object.entries({ laptop: { width: 1280, height: 720 }
       const real = performance.now.bind(performance), t0 = real();
       performance.now = () => t0 + (real() - t0) * 40;
       const settled = async () => { for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame); };
-      for (const id of ids) {
+      for (const id of rooms) {
         document.querySelectorAll('#rail button')[ids.indexOf(id)].click();
         await wait(60);
         for (let n = 0; n < 4; n++) {
           document.querySelectorAll('.wles button')[n].click();
           for (let k = 0; k < DEEP[id][n].s.length; k++) {
             await settled();
+            let sticks = 0;
             const things = [], now = stageAt(DEEP[id][n], k); // what the last step left behind is still shrinking away
             window.__app.getSc().made(id).w.traverse(o => { if (o.userData.k in now && !now[o.userData.k].link) things.push(o);
               // the stick of an arrow, without its point
+              if (o.geometry && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 0.05 && o.visible && o.parent.visible) sticks++;
               if (o.geometry && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 0.05 && o.scale.y < 0.15 && o.parent.children[1]?.geometry?.type === 'ConeGeometry') out.push(`${id} ${n + 1}.${k + 1}: an arrow of ${o.scale.y.toFixed(2)}, too short to see`);
             });
             if (!things.length) out.push(`${id} ${n + 1}.${k + 1} is empty`);
+            const arrows = Object.values(now).filter(e => e.link).length;
+            if (sticks !== arrows) out.push(`${id} ${n + 1}.${k + 1} shows ${sticks} of ${arrows} arrows`);
             for (const o of things) {
               if (o.scale.x < 0.99) out.push(`${id} ${n + 1}.${k + 1} ${o.userData.k} is not there yet`);
               box.setFromObject(o);
-              const far = [box.min.x, box.max.x].flatMap(x => [box.min.y, box.max.y].map(y => { v.set(x, y, box.max.z).project(camera); return Math.max(Math.abs(v.x), Math.abs(v.y)); }));
-              if (Math.max(...far) > 1) out.push(`${id} ${n + 1}.${k + 1} ${o.userData.k}: ${Math.max(...far).toFixed(2)}`);
+              const ends = [box.min.x, box.max.x].flatMap(x => [box.min.y, box.max.y].map(y => { v.set(x, y, box.max.z).project(camera); return [v.x, v.y]; }));
+              const far = Math.max(...ends.flat().map(Math.abs));
+              if (far > 1) out.push(`${id} ${n + 1}.${k + 1} ${o.userData.k}: ${far.toFixed(2)}`);
+              // on the screen: how much of it lies under the path, the menu or the zoom buttons?
+              const gl = $('#gl').getBoundingClientRect(), xs = ends.map(p => gl.left + (p[0] + 1) / 2 * gl.width), ys = ends.map(p => gl.top + (1 - p[1]) / 2 * gl.height);
+              const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+              for (const q of ['#crumbs', '.wmenu', '.zoom']) {
+                const c = $(q).getBoundingClientRect(), share = Math.max(0, Math.min(r, c.right) - Math.max(l, c.left)) * Math.max(0, Math.min(b, c.bottom) - Math.max(t, c.top)) / ((r - l) * (b - t));
+                if (share > 0.1) out.push(`${id} ${n + 1}.${k + 1} ${o.userData.k}: ${Math.round(share * 100)}% under ${q}`);
+              }
             }
             if (k < DEEP[id][n].s.length - 1) $('[data-w=lnext]').click();
           }
@@ -528,14 +707,14 @@ for (const [name, size] of Object.entries({ laptop: { width: 1280, height: 720 }
         }
       }
       return out;
-    });
+    }, rooms);
     expect(bad).toEqual([]);
   });
 }
 
 for (const [name, size] of Object.entries({ phone: { width: 375, height: 780 }, pane: { width: 720, height: 900 }, 'phone on its side': { width: 780, height: 375 } })) {
   test(`on a ${name} nothing is cut off: labels stay inside, apart from each other and from the buttons`, async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(60_000 * SLOW);
     await page.setViewportSize(size);
     await enter(page, { hash: 'html' });
     for (let i = 0; i < IDS.length; i++) {

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { open } = require('./app');
+const { open, SLOW } = require('./app');
 
 let app;
 test.beforeAll(async ({ browser }) => {
@@ -137,7 +137,7 @@ test('nothing in a picture moves for more than five seconds', async ({ page }) =
 });
 
 test('typed questions show a well-written answer and accept other right ones', async ({ page }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(45_000 * SLOW);
   await open(page, { hooks: true });
   const accepted = {
     'http-3': ['201', '201 Created'],
