@@ -18,9 +18,9 @@ function storyCard(){
 }
 // The part you tapped, in a few words.
 function partCard(n){
- const inside=!ls&&n.inside&&!stack.length,no=ls||n.d.whole||asks(n);
+ const inside=!ls&&n.inside&&!stack.length,no=ls||n.d.whole||asks(n),back=showing()?'Back to the story':'Back to the lesson';
  return `<div class="who">${pic(n.obj,n.k)}<div><h2>${n.name}</h2><p>${n.like?`Works like ${n.like[0]}.`:first(n.d.what||n.L.what||'')}</p></div></div>
- <div class="nv">${backBtn('data-act="ov" data-f="a-ov"',ls?'Back to the story':'Back')}<span></span>${ls?'<button class="btn go" data-act="ov" data-f="a-go">Back to the story</button>':''}${inside?'<button class="btn" data-act="inside" data-f="a-inside">Look inside</button>':''}${no?'':`<button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>`}</div>`;
+ <div class="nv">${backBtn('data-act="ov" data-f="a-ov"',ls?back:'Back')}<span></span>${ls?ownStep(n):''}${ls?`<button class="btn go" data-act="ov" data-f="a-go">${ownStep(n)?'Done':back}</button>`:''}${inside?'<button class="btn" data-act="inside" data-f="a-inside">Look inside</button>':''}${no?'':`<button class="btn ${n.down?'go':'warn'}" data-act="${n.down?'revive':'fail'}" data-f="a-break">${n.down?'Repair it':'Break it'}</button>`}</div>`;
 }
 const first=t=>md(t.split('||')[0]).replace(/^(.{12,}?[.!?])\s.*$/s,'$1');
 function exploreCard(){
@@ -50,15 +50,17 @@ $('meter').innerHTML=`<div id="faces">${FACE.repeat(10)}</div><div id="clock">${
 // How long it takes to place an order: the server, the database, and the email, unless that waits in a queue.
 const buyTime=({cdn,lb,app,db,q,mail})=>{const own=n=>n?n.E-n.DE:0;return own(cdn)+own(lb)+own(app)+db.E+(q?own(q):mail.E)};
 function updMeter(){
- const m=$('meter'),s=cur,few=calm()&&!!s.def.waits&&!ls&&!bd,w=few&&waitsOf(s),off=!calm()||walking()||showing()&&!!beat().only;m.hidden=off;if(off)return;m.style.setProperty('--at',$('menu').offsetLeft+$('menu').offsetWidth+8+'px');m.classList.toggle('soon',few&&!w); // keeps its place until there is something to show
- const buys=showing()&&!!beat().clock,lat=(few||ls&&LESSONS[ls.i].stat==='lat'||buys)&&s.err<.02,ms=few?w?w.p99:0:buys?buyTime(s.N):s.avg,good=s.err<.005?10:s.err>.995?0:clamp(Math.round((1-s.err)*10),1,9),say=lat?few?`One in 100 people waits ${fms(ms)} or longer`:buys?`Buying a mug takes ${fms(ms)}`:`People wait ${fms(ms)}`:`${good} of 10 people get an answer`;
+ const m=$('meter'),s=cur,few=calm()&&!!s.def.waits&&!ls&&!bd,w=few&&waitsOf(s),off=!calm()||tracing()||walking()||showing()&&!!beat().only;m.hidden=off;if(off)return;m.style.setProperty('--at',$('menu').offsetLeft+$('menu').offsetWidth+8+'px');m.classList.toggle('soon',few&&!w); // keeps its place until there is something to show
+ const buys=showing()&&!!beat().clock,lat=(few||ls&&LESSONS[ls.i].stat==='lat'||buys||plain()&&ls.kind==='change'&&!!job().clock)&&s.err<.02,ms=few?w?w.p99:0:buys?buyTime(s.N):s.avg,good=s.err<.005?10:s.err>.995?0:clamp(Math.round((1-s.err)*10),1,9),say=lat?few?`One in 100 people waits ${fms(ms)} or longer`:buys?`Buying a mug takes ${fms(ms)}`:`People wait ${fms(ms)}`:`${good} of 10 people get an answer`;
  $('faces').hidden=lat;$('clock').hidden=!lat;if(m.getAttribute('aria-label')!==say)m.setAttribute('aria-label',say);
  if(lat){const b=m.querySelector('b');const t=m.querySelector('small');t.hidden=!few&&!buys;t.textContent=buys?'Buying':'1 in 100 waits';b.style.width=clamp(ms/(few?20:6),5,100)+'%';b.className=ms>(few?1000:450)?'hot':ms>(few?300:130)?'warm':'';m.querySelector('output').textContent=(ms/1000).toFixed(2)+' s'}
  else [...$('faces').children].forEach((f,i)=>f.classList.toggle('no',i>=good));
 }
 // What lies over the picture at the top: the buttons and the faces, or else the box with numbers. Names and parts stay clear of it.
-const boxOf=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight],covers=()=>calm()?[...$('top').children,$('meter')].filter(e=>e.offsetWidth>1&&e.id!=='h1').map(boxOf):[boxOf($('hud'))];
+const boxOf=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight],covers=low=>calm()?[...$('top').children,$('meter'),...(low?[$('strip')]:[])].filter(e=>e.offsetWidth>1&&e.id!=='h1').map(boxOf):[boxOf($('hud'))]; // low: also the line of code at the bottom
 // Explore and Build have a second view with everything in it. It stays the way you left it.
-function setFull(on){G.full=on;store('sal-more',on?'1':'0');if(bd)bd.tray=bd.hint=false;waits=false;setMode();resize();fit(0);renderPanel();$('panel').scrollTop=0}
+function setFull(on){G.full=on;store('sal-more',on?'1':'0');if(bd)bd.tray=bd.hint=false;waits=false;setMode();
+ if(plain()&&ls.kind==='change'&&(ls.q==null||ls.q!==ls.done.size-(ls.ok?1:0)))startTask(Math.min(ls.done.size,LESSONS[ls.i].tasks.length-1));
+ renderPanel();resize();if(tracing())playStep();fit(0);$('panel').scrollTop=0}
 $('more').onclick=()=>{setFull(!G.full);if(byKey)$('more').focus()};
 $('pbody').addEventListener('click',e=>{const b=e.target.closest('[data-heal]');if(b){quiet();resetScene()}});

@@ -3,14 +3,14 @@ let tw=null,moved=false;ctl.addEventListener('start',()=>{moved=true});
 const fc=new THREE.PerspectiveCamera(),fv=new THREE.Vector3();
 // In a tall stage the flow runs from top to bottom. The builder does that on every small screen: its labels need the sides.
 // Some parts of a lesson hide the traffic bar. The model must not turn because of that, so a lesson always counts it as there.
-const tall=(w,h)=>w/(ls&&!calm()?Math.max(1,$('left').clientHeight-57):h)<(calm()&&innerWidth<600?1.05:.85)||!!bd&&innerWidth<600;
+const tall=(w,h)=>w/(ls?calm()?innerHeight*.79:Math.max(1,$('left').clientHeight-57):h)<(calm()&&innerWidth<600?1.05:.85)||!!bd&&innerWidth<600;
 // Three-quarter view; moves and scales until every object fits the free part of the stage.
 function fitView(){
  statBox();
  port=tall(W,H);const el=port?.84:calm()?.62:.7,az=port?HP-.2:calm()?-.3:-.4,easy=calm(),[hx,hy,hw,hh]=covers()[0],hb=hy+hh,hr=hx+hw;
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),right=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),fwd=new THREE.Vector3(-Math.sin(az),0,-Math.cos(az));
  const px=port||(ls||bd)&&W<500?26:44,solve=(top,left)=>{
-  const L=left||px,Rr=W-px,T=top,B=H-(easy?12:tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
+  const L=left||px,Rr=W-px,T=top,B=H-(easy?12+roomUnder():tracing()?78:port||(ls||bd)&&H<320?14:26),tgt=new THREE.Vector3(),c=cur.nodes;let dist=45,hit=false;
   tgt.set(c.reduce((a,n)=>a+n.d.x,0)/c.length,0,c.reduce((a,n)=>a+n.d.z,0)/c.length);
   fc.fov=cam.fov;fc.aspect=W/H;fc.near=.1;fc.far=600;fc.updateProjectionMatrix();
   for(let i=0;i<24;i++){
@@ -32,7 +32,7 @@ function fitView(){
    return over.some(([x,y,w,h])=>x1>x&&x0<x+w&&Math.max(...ys)>y&&y0<y+h||r&&m+r>x&&m-r<x+w&&y0-32<y+h)})};
   if(!behind(v))return v;
   const under=Math.max(...over.map(([,y,,h])=>y+h)),end=Math.max(...over.filter(([x])=>x<W/2).map(([x,,w])=>x+w))+30;let best=solve(under+(low?20:8));
-  if(low)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.dist<best.dist&&!behind(u))best=u}
+  if(low&&!port)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.dist<best.dist&&!behind(u))best=u}
   return best;
  }
  let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it

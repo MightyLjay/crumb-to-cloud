@@ -94,7 +94,7 @@ export async function still(pg, tag, limit = 12000) {
 export async function labelsOk(pg, tag) {
   await still(pg, tag);
   const look = () => pg.evaluate(() => {
-    const stage = document.getElementById('stage').getBoundingClientRect(), tops = ['hud', 'menu', 'more', 'meter', 'crumbs'].map(id => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width > 0), out = [];
+    const stage = document.getElementById('stage').getBoundingClientRect(), tops = ['hud', 'menu', 'more', 'meter', 'crumbs', 'lg', 'strip'].map(id => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width > 0), out = [];
     const L = [...document.querySelectorAll('.nl')].map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));
     L.forEach((a, i) => {
       if (a.r.left < stage.left - 1 || a.r.right > stage.right + 1) out.push(`"${a.t}" is cut off`);

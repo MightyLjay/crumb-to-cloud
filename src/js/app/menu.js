@@ -30,4 +30,4 @@ nav.addEventListener('click',e=>{
 });
 $('calmer').onclick=()=>$('play').click();
 // The name of the place you are in, on the menu button.
-function nameHere(){const t=ls?`Lesson ${ls.i+1}`:bd?bd.i?`Challenge ${bd.i}`:'Build':stack.length?cur.parent:PLACES[scId][0];$('here').textContent=t;$('more').hidden=!!ls;$('more').textContent=G.full?'Simple view':'Details';$('more').setAttribute('aria-pressed',!!G.full)}
+function nameHere(){const t=ls?`Lesson ${ls.i+1}`:bd?bd.i?`Challenge ${bd.i}`:'Build':stack.length?cur.parent:PLACES[scId][0];$('here').textContent=t;if(ls&&!showing()){const e=document.createElement('span');e.className='pt';e.textContent=`: ${stepsOf(LESSONS[ls.i])[ls.st][1]}`;$('here').append(e)}$('more').hidden=showing();$('more').textContent=G.full?'Simple view':'Details';$('more').setAttribute('aria-pressed',!!G.full)}

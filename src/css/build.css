@@ -5,7 +5,7 @@
 .kit button{display:grid;overflow:hidden;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
 .kit img{width:min(88px,100%);height:auto;aspect-ratio:1;mix-blend-mode:normal}
 .kit b{font-size:14px;font-weight:700;text-align:center}.kit small{font-size:13px;color:var(--mute)}
-.kit button:hover{box-shadow:inset 0 0 0 2px var(--em)}
+@media(hover:hover){.kit button:hover{box-shadow:inset 0 0 0 2px var(--em)}}
 .goals{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:2px}
 .goals li{display:flex;gap:10px;padding:7px 0;font-weight:600;font-size:16px;line-height:1.4}
 .goals li>span{flex:1}.goals small{display:block;font-size:15px;font-weight:400;color:var(--mute)}.goals .no small{color:var(--ink)}

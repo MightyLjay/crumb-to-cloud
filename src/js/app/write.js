@@ -26,7 +26,7 @@ async function runWrite(quiet){
 const hintsOf=()=>{const w=ls.w,open=WRITE[ls.i].hints.slice(0,w.hints);
  return open.length?`<ol class="hints">${open.map(h=>`<li>${md(h,'js')}</li>`).join('')}</ol>${w.hints>2&&!LESSONS[ls.i].parts?'<p class="note stuck">Still stuck? The whole line is in the Code part of this lesson'+(lang==='js'?'':', once you pick JavaScript there')+'. Look, come back, and type it yourself.</p>':''}`:''};
 // The line as the lesson had it, for a learner who solved it in another way.
-const lessonLine=i=>{const code=LANGS.js.code[i];if(!code)return '';const own=WRITE[i].code.split('\n');return code(LESSONS[i].k).split('\n').map(l=>l.replace(/ ¤.*$/,'')).filter(l=>/\w/.test(l)&&!/^\s*(\/\/|import )/.test(l)&&!own.includes(l)).map(l=>l.trim()).join(' ')};
+const lessonLine=i=>{const code=LANGS.js.code[i];if(!code)return '';const own=WRITE[i].code.split('\n');return code(LESSONS[i].k).split('\n').map(l=>l.replace(/ ¤.*$/,'')).filter(l=>/\w/.test(l)&&!/^\s*(\/\/|import )/.test(l)&&!own.includes(l)).map(l=>l.trim()).join(' ').replace(/^[^}]*\{[^}]*$/,'$& }')}; // with the closing bracket that the lines around the gap have too
 const same=(a,b)=>a.replace(/[\s;]|\/\/.*$/g,'')===b.replace(/[\s;]|\/\/.*$/g,'');
 function wonBox(){
  const [a,b='']=WRITE[ls.i].win.split('||'),line=lessonLine(ls.i),other=line&&!same(line,ls.w.ran)?`In the lesson, the line was \`${line}\``:'';
@@ -39,6 +39,7 @@ function verdictBox(){
  return v.ok?`<p><svg viewBox="0 0 20 20" role="img" aria-label="Done"><path d="M3 10.5l4.5 4.5L17 5.5"/></svg><b>It works.</b></p>${wonBox()}`:`<p><b>${w.x.blocked?'Couldn’t run it.':'Not yet.'}</b> ${md(v.why,'js')}</p>`;
 }
 function showRun(scroll){
+ if(plain()){tellWrite();return}
  const w=ls.w,box=$('wv');if(!box)return;const html=verdictBox();if(box.innerHTML!==html)box.innerHTML=html;box.className='task wv'+(w.busy||!w.shown||straight(w.line)!==w.ran?' idle':w.v.ok?' ok':' no');
  const nx=document.querySelector('[data-nv="1"]'),ok=!!(w.v&&w.v.ok);if(nx)nx.classList.toggle('go',ok);$('wr').setAttribute('aria-disabled',!!w.busy);
  if(scroll)box.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});

@@ -56,7 +56,7 @@ addEventListener('storage',e=>{if(e.key==='sal-done'&&nav.open)renderMenu()}); /
 const stepsOf=le=>le.stages||STEPS,tracing=()=>!!ls&&ls.kind==='code',tasksNow=()=>ls&&ls.kind==='change'?LESSONS[ls.i].tasks:null;
 function setMode(){
  waits=false;$('h-w').setAttribute('aria-expanded',false);
- const c=document.body.classList;c.remove('loading');c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');c.toggle('calm',calm());sheet(false);nameHere();
+ const c=document.body.classList;c.remove('loading');c.toggle('learn',!!ls);c.toggle('build',!!bd);c.toggle('tracing',tracing());c.toggle('writing',!!ls&&ls.kind==='write');c.toggle('recap',!!ls&&ls.kind==='recap');c.toggle('srv',!ls&&!bd&&scId==='server');c.toggle('calm',calm());c.toggle('part',!!ls&&!showing());c.toggle('coded',coded());sheet(false);nameHere();
 }
 // was: what you had already done here, when you come back to it.
 function goLesson(i,st=0,step=0,was=null){
@@ -66,10 +66,10 @@ function goLesson(i,st=0,step=0,was=null){
  if(runner)runner.stop();
  if(cur&&!(same&&ls.kind===kind))hush();leaveBuild();from=rest=null;bd=null;ls={i,st,kind,step,k,goals,did:was&&was.did!=null?was.did:null,done:was?was.done:goals&&kind==='change'?goals.done:new Set(),undone:new Set(was?was.done:[]),hold:0,ran:new Set(),asked:new Set(),found:[],at:null,w:kind==='write'?{line:draftOf(i),hints:0,x:null}:null};
  if(kind==='recap'){readDone();doneLessons.add(i);store('sal-done',[...doneLessons].join(','))}
- stack=[];setMode();
- if(!live){quiet();if(kind==='show'){resize();playBeat(same?'again':'first')}else buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr&&kind!=='show')setTraffic(tr);renderChips()}
+ stack=[];setMode();const at=kind==='change'?Math.max(Math.min(ls.done.size,le.tasks.length-1),step):0;if(step&&kind==='change')ls.done=upTo(Math.max(ls.done.size,step)); // step: you came back from the next part, so the tasks before it are done
+ if(!live){quiet();if(kind==='show'){resize();playBeat(same?'again':'first')}else if(kind==='change'&&plain()&&!le.parts)startTask(at,same?'pop':'');else buildLesson(same?'pop':'');const tr=was?was.tr:goals&&kind==='change'?goals.tr:0;if(tr&&kind!=='show'&&(le.parts||!plain()))setTraffic(tr);if(kind==='change'&&plain()&&le.parts)startTask(at);renderChips()}
  sel=null;if(kind==='code')playStep();if(kind==='write')runWrite(true);
- $('panel').scrollTop=0;renderPanel();if(kind==='show'&&same)announce(lineOf());
+ $('panel').scrollTop=0;renderPanel();if(kind==='show'&&same)announce(lineOf());else if(plain()&&kind!=='code')announce($('pbody').querySelector('h2').textContent);
  const id='lesson-'+(i+1)+(st?'-'+kind:'');store('sal-at',id);store('sal-ls',i);if(location.hash.slice(1)!==id)location.hash=id;settle();
 }
 // keep: 'live' carries the running state over (a knob changed), 'pop' only animates the new parts in. S: what a story wants to see.
@@ -88,7 +88,7 @@ function carry(old){
  for(const n of cur.nodes){const o=old.N[n.id]?keep(old.N[n.id]):away[n.id];if(!o)continue;const {bl,...rest}=o;Object.assign(n,rest);for(const e of n.outs)e.bl=bl[e.b.id]||0;delete away[n.id]}
 }
 function setKnob(id,v){
- const le=LESSONS[ls.i],kb=le.knobs.find(x=>x.id===id),no=le.guard&&le.guard(ls.k,id,v);if(no){log(no);return}
+ const le=LESSONS[ls.i],kb=le.knobs.find(x=>x.id===id),no=le.guard&&le.guard(ls.k,id,v);if(no){ls.tip=no;log(no);return}
  ls.k[id]=v;if(!kb||kb.re)buildLesson('live');
 }
 // What a task button may do to the model.
@@ -102,6 +102,7 @@ function lookUp(text){
  fly={to:id,p:['app',id].map(restOf),t:RM?1:0,dur:1,say:'order from '+t,left:3.5};
 }
 function checkTasks(dt){
+ if(ls.kind==='change'&&plain()){watchTask(dt);return}
  const list=tasksNow(),t=list&&list[ls.done.size];if(!t)return;
  ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
  ls.hold=0;ls.done.add(ls.done.size);announce(`Done. ${t.then.split('||')[0]}`);if(sel||waits)return;
@@ -114,7 +115,7 @@ for(const [g,o] of [[IM.geometry,20],[flapGeo,21]]){const m=new THREE.Mesh(g,new
 TL.scale.setScalar(2.3);TL.visible=false;scene.add(TL);
 const restOf=id=>{const n=cur.N[id],az=port?HP-.2:-.4,r=n.v.rad+.7;return new THREE.Vector3(n.d.x+Math.sin(az)*r,.75,n.d.z+Math.cos(az)*r)};
 function playStep(){
- const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([sayOf(ls.i,ls.step),st.v?valOf(st):''].join(' '));
+ const st=LESSONS[ls.i].steps[ls.step],path=st.go?st.go.split('>'):[st.at];ls.at=path[path.length-1];ls.path=path;fresh=true;placeSel();announce([plain()?lineOfStep():sayOf(ls.i,ls.step),st.v?valOf(st):''].join(' '));
  fly=st.say?{to:ls.at,p:path.map(restOf),t:RM||path.length<2?1:0,dur:.5+.55*(path.length-1),say:st.say,bad:st.bad}:null;
 }
 function stepTrace(dt){
@@ -129,7 +130,7 @@ function stepTrace(dt){
  TL.children[0].material.color.set(PC.pk[kind===2?3:kind||0]);TL.children[1].material.color.set(PC.flap);
  if(tag.textContent!==word)tag.textContent=word;tag.classList.toggle('bad',kind===2);tag.classList.toggle('q',!!fly.says&&!kind);
  v3.copy(TL.position).project(cam);const w=tag.offsetWidth/2+6,px=H/(2*cam.position.distanceTo(TL.position)*Math.tan(cam.fov*Math.PI/360));
- tag.style.transform=`translate(${clamp((v3.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.min((1-v3.y)/2*H+px*.55+4,H-tag.offsetHeight-4).toFixed(1)}px) translateX(-50%)`;
+ tag.style.transform=`translate(${clamp((v3.x+1)/2*W,w,W-w).toFixed(1)}px,${Math.min((1-v3.y)/2*H+px*.55+4,H-tag.offsetHeight-4-($('strip').hidden?0:$('strip').offsetHeight+12)).toFixed(1)}px) translateX(-50%)`;
 }
 
 const codeBox=(le,step,marks)=>{
@@ -150,7 +151,7 @@ const taskBox=list=>list.map((t,i)=>{
  return `<div class="task${ok?' ok':''}"><p>${ok?tick:''}${md(t.t)}</p>${ok?`${brief(t.then,key)}${undo}`:t.b||t.do?`<div class="acts">${t.also?bt('also',t.also[0]):''}${t.do&&(!t.b||ls.ran.has(i))?bt('do','Do it for me'):bt('run',t.b)}</div>`:''}</div>`}).join('');
 const partTabs=()=>stepsOf(LESSONS[ls.i]).map(([kd,n],i)=>`<button data-st="${i}" data-p="${kd}" data-f="st${i}" class="${i<ls.st?'dn':''}" ${i===ls.st?'aria-current="step"':''}>${n}</button>`).join('');
 function renderLesson(){
- if(showing())return storyCard();
+ if(showing())return storyCard();if(plain())return plainCard();
  const le=LESSONS[ls.i],sts=stepsOf(le),kd=ls.kind,st=kd==='code'&&le.steps[ls.step],list=tasksNow(),fin=kd==='write'?!!(ls.w.v&&ls.w.v.ok):!list||ls.done.size>=list.length;
  const body={
   code:()=>codeBox(le,ls.step+1),
@@ -172,9 +173,10 @@ function renderLesson(){
 }
 function turn(d){
  if(showing()){turnStory(d);return}
+ if(ls.kind==='change'&&plain()&&turnTask(d))return;
  const le=LESSONS[ls.i],sts=stepsOf(le);
  if(ls.kind==='code'&&le.steps[ls.step+d]){ls.step+=d;playStep();renderPanel();return}
- if(sts[ls.st+d]){const st=ls.st+d;goLesson(ls.i,st,d>0?0:sts[st][0]==='code'?le.steps.length-1:sts[st][0]==='show'?STORIES[ls.i].length-1:0);return}
+ if(sts[ls.st+d]){const st=ls.st+d;goLesson(ls.i,st,d>0?0:sts[st][0]==='code'?le.steps.length-1:sts[st][0]==='show'?STORIES[ls.i].length-1:sts[st][0]==='change'&&plain()&&!le.parts?le.tasks.length-1:0);return}
  if(LESSONS[ls.i+1])goLesson(ls.i+1);else loadScenario('web');
 }
 // The first click of a double click may have put another button under the mouse. The second one isn't meant for that.
@@ -188,13 +190,18 @@ $('pbody').addEventListener('click',e=>{
  if(!ls)return;const line=e.target.closest('.cl'),b=e.target.closest('button'),le=LESSONS[ls.i];if(b&&slipped(e,b,b.dataset.f+b.textContent))return;
  if(line&&tracing()){const {on}=listing(le),i=le.steps.findIndex((s,j)=>(on[j+1]||[]).includes(+line.dataset.ln));if(i>=0&&getSelection().isCollapsed){ls.step=i;playStep();renderPanel()}return}
  if(!b)return;const d=b.dataset;
- if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
+ if(d.hint!=null&&plain()){ls.w.hints=Math.min(4,ls.w.hints+1);ls.w.tell='hint';tellWrite()}
+ else if(d.op!=null){const kb=le.knobs.find(x=>x.id===d.kn);choose(kb.id,kb.sw?!!+d.op:kb.vals[+d.op])}
+ else if(d.do1!=null)doJob();else if(d.wd)openWord(+d.wd);else if(d.kt){const kb=le.knobs.find(x=>x.id===d.kt);choose(kb.id,kb.vals[kb.vals.indexOf(ls.k[kb.id])+1])}
+ else if(d.tk){const id=OWNS[sel],kb=le.knobs.find(x=>x.id===id);choose(id,kb.vals[kb.vals.indexOf(ls.k[id])+ +d.tk])}
+ else if(d.dj!=null){ls.tip='';const crash=cur.f.crash;lineUp(true);le.tasks[ls.q].do(hand);cur.f.crash=crash;if(!G.play)setPlay(true);renderPanel()}
+ else if(d.hint!=null){ls.w.hints++;$('wh').innerHTML=hintsOf();if(ls.w.hints>2)b.hidden=true;else b.textContent=`Hint ${ls.w.hints+1} of 3`;$('wh').lastElementChild.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});if(b.hidden)$('wr').focus({preventScroll:true})}
  else if(d.nv)turn(+d.nv);else if(d.ac!=null)doBeat();else if(d.pk)doBeat(+d.pk);else if(d.st)goLesson(ls.i,+d.st);else if(d.full)leaveFor(d.full);else if(d.run!=null)leaveFor('server')
  else if(d.keep!=null)takeShop({...ls.k});
  else if(d.do){const t=tasksNow()[+d.i];(d.do==='fix'?ls.undone:ls.ran).add(+d.i);if(d.do==='do'||d.do==='run'&&!le.parts)lineUp(le.parts);(typeof t[d.do]==='function'?t[d.do]:t[d.do][1])(hand);if(!G.play)setPlay(true);renderPanel()}
  else if(d.kb){const kb=le.knobs.find(x=>x.id===d.kb),v=ls.k[kb.id];setKnob(kb.id,d.d?kb.vals[kb.vals.indexOf(v)+ +d.d]:kb.sw?!v:+!v);if(!G.play)setPlay(true);renderPanel()}
 });
-$('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}lookUp(e.target.who.value);renderPanel()});
+$('pbody').addEventListener('submit',e=>{e.preventDefault();if(!ls)return;if(e.target.id==='wf'){runWrite();return}if(plain()){if(e.target.who.value.trim())doJob(e.target.who.value);return}lookUp(e.target.who.value);renderPanel()});
 addEventListener('resize',()=>{if(tracing())keepLine()});
-addEventListener('keydown',e=>{if((tracing()||showing()&&!sel)&&!nav.open&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();if(e.key==='ArrowLeft')turn(-1);else if(!showing()||!waiting())turn(1);else if(beat().act)doBeat()}});
+addEventListener('keydown',e=>{if((tracing()||(showing()||plain()&&ls.kind!=='write')&&!sel)&&!nav.open&&!e.target.closest('input,select,canvas')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();if(e.key==='ArrowLeft')turn(-1);else if(plain()&&ls.kind==='change'&&job().act&&!ls.hit)doJob();else if(!showing()||!waiting())turn(1);else if(beat().act)doBeat()}});
 

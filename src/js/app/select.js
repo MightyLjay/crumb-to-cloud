@@ -1,10 +1,10 @@
 /* ---------- Selection, picking ---------- */
-function placeSel(){const id=sel||(tracing()||showing()?ls.at:null),n=id&&cur.N[id];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.005,n.d.z);selRing.scale.setScalar(n.v.rad+.7)}
+function placeSel(){const id=sel||(tracing()||showing()||plain()?ls.at:null),n=id&&cur.N[id];if(!n||!n.v){selRing.visible=false;return}selRing.visible=true;selRing.position.set(n.d.x,.005,n.d.z);selRing.scale.setScalar(n.v.rad+.7)}
 const mobile=()=>innerWidth<900;
 // Focus: the part you're learning about keeps its colour and the rest fades back. Anything in trouble never fades.
 const trouble=n=>n.down||n.flag||n.util>.75||n.pF>.01;
 function setFades(dt){
- const tr=tracing(),wire=bd&&bd.link,star=ls&&ls.kind==='change'&&(LESSONS[ls.i].star||[]).filter(id=>cur.N[id]),on=wire?[wire,...mates(wire).map(p=>p.id)]:bd?null:sel?[sel]:tr?ls.path:star&&star.length?star:null,far=wire?.7:sel?.78:tr?.7:.5,ease=RM?1:Math.min(1,dt*7),has=id=>on.includes(id);
+ const tr=tracing(),wire=bd&&bd.link,star=ls&&ls.kind==='recap'&&plain()?ls.at?[ls.at]:[]:ls&&ls.kind==='change'&&G.full&&(LESSONS[ls.i].star||[]).filter(id=>cur.N[id]),on=wire?[wire,...mates(wire).map(p=>p.id)]:bd?null:sel?[sel]:tr?ls.path:star&&star.length?star:null,far=wire?.7:sel?.78:tr?.7:.5,ease=RM?1:Math.min(1,dt*7),has=id=>on.includes(id);
  for(const n of cur.nodes){
   const f=!on||has(n.id)||!tr&&!wire&&trouble(n)?0:sel&&!wire&&cur.edges.some(e=>e.a===n&&e.b.id===sel||e.b===n&&e.a.id===sel)?.35:far;
   n.v.far=f>.4;n.v.fade+=(f-n.v.fade)*ease;n.v.mat.userData.f.value=n.v.fade;
@@ -34,7 +34,7 @@ function closeSheet(){
  if(peeked){peeked=false;fit(350)}}
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(waits||!ls&&!bd&&$('panel').classList.contains('open'))closeSheet();else if(sel&&!bd){const n=cur.N[sel];select(null);n.v.el.focus({preventScroll:true})}});
 let lastTap={id:null,t:0};
-function tapNode(id){if(bd){tapBuild(id);return}if(showing()&&tapStory(id))return;const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
+function tapNode(id){if(bd){tapBuild(id);return}if(showing()&&tapStory(id))return;if(plain()&&ls.kind==='change'&&!sel&&!ls.hit&&job().act&&job().act[2]===id){doJob();return}const now=performance.now();if(lastTap.id===id&&now-lastTap.t<400){lastTap={id:null,t:0};zoomIn(cur.N[id]);return}lastTap={id,t:now};select(id)}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;
 const aimAt=e=>{const r=R.domElement.getBoundingClientRect(),x=clamp(e.clientX,r.left,r.right),y=clamp(e.clientY,r.top,r.bottom);mv.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ray.setFromCamera(mv,cam);return {x:x-r.left,y:y-r.top}};
 // Phones move a tap to the button closest to it, and send a click after it, when the labels may have moved. So a label asks which part was under the finger as it came down.

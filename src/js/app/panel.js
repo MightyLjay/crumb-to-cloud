@@ -10,8 +10,8 @@ let byKey=false;addEventListener('keydown',()=>{byKey=true},true);addEventListen
 const heldIn=()=>{const e=document.activeElement;return $('pbody').contains(e)?{f:e.dataset.f||'',k:e.dataset.kb,i:e.dataset.i}:null};
 function giveBack(h){
  const b=$('pbody');if(!h||b.contains(document.activeElement))return;
- const at=q=>[...b.querySelectorAll(q)].filter(x=>x.getClientRects().length&&!x.disabled),task=/^t-/.test(h.f);
- const e=h.f&&at(`[data-f="${h.f}"]`)[0]||h.k&&at(`[data-kb="${h.k}"]`)[0]||task&&(at(`.task:not(.ok) [data-i="${h.i}"]`)[0]||at('.task.ok').pop())||at('h2')[0]||at('[aria-current]')[0];
+ const at=q=>[...b.querySelectorAll(q)].filter(x=>x.getClientRects().length&&!x.disabled),task=/^t-/.test(h.f),chose=/^(o-|kt-|ask)/.test(h.f);
+ const e=h.f&&at(`[data-f="${h.f}"]`)[0]||chose&&at('[data-f="next"],.op,[data-kt]')[0]||h.k&&at(`[data-kb="${h.k}"]`)[0]||task&&(at(`.task:not(.ok) [data-i="${h.i}"]`)[0]||at('.task.ok').pop())||at('h2')[0]||at('[aria-current]')[0];
  if(!e)return;if(!e.matches('button,summary,input,select,textarea'))e.tabIndex=-1;e.focus({preventScroll:!byKey||e.dataset.f===h.f&&!!h.f});
 }
 // Another screen: with the keyboard you carry on from its title, not from a button that is gone or that sits below everything new.
@@ -22,7 +22,7 @@ function settle(){
 }
 const getI=(n,k)=>n.d[k]!==undefined?n.d[k]:n.L[k];
 function renderPanel(){
- const h=heldIn();drawPanel();renderGuide();giveBack(h);keepPlace();
+ const h=heldIn();drawPanel();drawStrip();renderGuide();giveBack(h);keepPlace();
  const bar=$('pbody').querySelector('.lnav');$('panel').style.scrollPaddingBottom=bar?bar.offsetHeight+10+'px':''; // what gets the focus must not end up behind the bar
 }
 // Keeps the marked line of code in view.

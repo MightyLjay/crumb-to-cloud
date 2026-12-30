@@ -122,7 +122,7 @@ async function modes() {
   await pg.click('[data-kb="lb"]'); await pg.click('[data-kb="srv"][data-d="1"]'); await pg.click('[data-kb="cache"]'); await pg.click('[data-p="recap"]'); await pg.click('[data-keep]'); await pg.waitForTimeout(900);
   let s = await saved(pg); need(s.d[0].parts.length === 6 && s.d[0].parts.find(q => q.t === 'app').n === 2 && s.d[0].links.length === 5, '[modes] lesson 9’s shop doesn’t arrive: ' + JSON.stringify(s.d[0])); need(s.saved[0]?.d.parts.length === 10, '[modes] the old free build is lost');
   need(/#build$/.test(pg.url()), '[modes] the address doesn’t change');
-  await pg.click('[data-m="learn"]'); await pg.waitForTimeout(400); need(await pg.locator('.stg').count() === 1 && await pg.innerText('#here') === 'Lesson 9', '[modes] Learn doesn’t come back');
+  await pg.click('[data-m="learn"]'); await pg.waitForTimeout(400); need(await pg.locator('.stg').count() === 1 && await pg.innerText('#here') === 'Lesson 9: Recap', '[modes] Learn doesn’t come back');
   await pg.click('[data-m="build"]'); await pg.waitForTimeout(400); await pg.click('[data-m="explore"]'); await pg.waitForTimeout(400); need(await pg.locator('.exi').count() > 0 && await pg.locator('#hd').isHidden(), '[modes] Explore isn’t clean');
   await pg.evaluate(() => { location.hash = '#build-3'; }); await pg.waitForTimeout(500); need(/Everybody’s looking/.test(await text(pg)), '[modes] #build-3 doesn’t open challenge 3'); await pg.goBack(); await pg.waitForTimeout(500); need(await pg.locator('.exi').count() > 0, '[modes] the back button doesn’t work');
   await ctx.close(); step('lesson 9’s shop moves to the builder, and Learn, Build and Explore stay apart');

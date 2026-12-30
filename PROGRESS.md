@@ -3,7 +3,7 @@
 Online since 26 December 2026: https://mightyljay.github.io/system-architecture-lab/. GitHub Pages serves the branch `main`, so every push updates the site within about a minute.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** the owner tries the app on their own iPhone. The version for phones has been online since 30 December 2026, after tests in Safari on simulated iPhones. Still untested: a real phone, and Firefox. The owner also decides about more objects in Blender.
+**Next step:** the owner looks at the simpler code parts (branch `picture-code`) and decides whether they go online. The owner also tries the app on their own iPhone. The version for phones has been online since 30 December 2026, after tests in Safari on simulated iPhones. Still untested: a real phone, and Firefox. The owner also decides about more objects in Blender.
 
 ## Checklist
 
@@ -54,6 +54,14 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - [x] One menu with pictures instead of three lists; a simple view for Build and Explore
 - [x] Tests for all of it, every older test adapted
 - [x] Shown to the owner, and online (commit 9bcf613)
+
+### Picture first, the code parts
+- [x] Code: one line of code at a time over the picture, like a subtitle, and one sentence
+- [x] Change: one small experiment at a time, with one thing to press
+- [x] Write: only the gap and the lines around it
+- [x] Recap: the new words are buttons that show their part in the model
+- [x] A new test for all of it, every older test passes
+- [ ] Shown to the owner, and online
 
 ## Decisions
 
@@ -168,9 +176,14 @@ Read this file first after a break: it says what is done, why, and what comes ne
 | Picture first | Ten faces show how many visitors get an answer; a clock where the wait is the point | A sad face needs no explanation, and “74% answered” does |
 | Picture first | A crowd gets bigger when the traffic does, and a bar on each name fills up | More traffic was only a number on a slider |
 | Picture first | One menu with a picture for every place, instead of a switch and three lists | Three lists were the first thing you saw, and all of it was words |
-| Picture first | Code, Change, Write and Recap look as before, and the end of a story leads there | They need the room for text, and nobody has to go there to get the idea |
+| Picture first | Code, Change, Write and Recap look as before, and the end of a story leads there (until 30 December 2026, see below) | They need the room for text, and nobody has to go there to get the idea |
 | Picture first | Build and Explore open in the simple view. “Details” gives everything there was before, and stays on | People who know their way lose nothing |
 | Picture first | In lesson 9, the clock shows how long buying a mug takes, not the average of all visitors | One in seven visitors buys, so the average hid the wait for the email that the step is about |
+| Code parts | Code, Change, Write and Recap get the same simple view as the stories. Their old view is behind “Details” | The owner asked for it. After the story, the screen went from 80% picture to about 40%, just when it gets harder |
+| Code parts | Only the line a step is about shows, over the lower edge of the picture | A whole listing is what overwhelmed them. The line and the letter in the model belong together, so they are in one view |
+| Code parts | Every experiment starts from the lesson’s own settings, with nothing broken | Then its sentence is true whatever you did before, and undo buttons aren’t needed. The shop you build in lesson 9 stays as it is |
+| Code parts | The camera leaves room for the longest code of the part | Otherwise the model would move with every step |
+| Code parts | The sentences are written once, without words that belong to one language | One short text can be true in ten languages if it says what happens and not how it’s written |
 
 ## Known issues
 
@@ -243,3 +256,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - What only Safari showed, and is fixed: a fast double tap zoomed the page (`touch-action` belongs on every element, and the model takes its own touches), a long press selected text, and on its side the model was about half the size it could be, because the room beside the camera notch was kept free twice.
 - `story` has a new screen for that, `low` (734 × 310: an iPhone on its side, between the bars of Safari). Names may now also sit below their object.
 - Full suite on the version for phones: all 19 test files passed at once.
+- The code parts, share of the screen for the model on a phone (393 × 659), before and after: Code 46 and 81%, Change 37 and 81%, Write 32 and 64%, Recap 46 and 74%. On a desktop (1440 × 900): 64 and 79%, 59 and 78%, 59 and 67%, 64 and 74%.
+- New test `simple`: 70 sentences compared with the model, every task finished with what is on its card, about 560 pictures on nine screens, the line of code of every step in ten languages, Back, reload, Details, the keyboard and taps. Dark colours and a high-contrast theme looked at by eye.
+- It also found an old mistake: in lesson 5, the line that Write shows as “In the lesson, the line was” missed its closing bracket. Fixed.
+- Full suite for the code parts: 18 of 20 test files passed at once. The other two failed on a check of their own: `build-screen` didn’t expect the new name “Lesson 9: Recap” on the menu button, and `simple` asked for 66% where one recap leaves 65.6%. After correcting those checks, both pass on the same page. Then 579 random presses in the new parts: no errors.

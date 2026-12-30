@@ -100,7 +100,7 @@ async function menu() {
   await go('[data-ls="4"]'); if (await here() !== 'Lesson 5') no('menu', 'lesson 5 doesn’t open'); await pg.tap('[data-ac]'); await pg.waitForTimeout(300); const was = await pg.evaluate(picture);
   await go('[data-sc="chat"]'); if (!/Chat/.test(await here())) no('menu', 'the chat system doesn’t open'); await go('[data-bs="2"]'); if (await here() !== 'Challenge 2') no('menu', 'challenge 2 doesn’t open');
   await go('[data-ls="4"]'); if (await pg.evaluate(picture) !== was) no('menu', `lesson 5 was ${was}\n   now ${await pg.evaluate(picture)}`);
-  await go('[data-p="code"]'); if (!await pg.locator('.cl.on').count()) no('menu', 'the code of the lesson doesn’t open'); await go('[data-st="0"]'); if (!await pg.evaluate(() => document.body.classList.contains('calm'))) no('menu', 'no way back to the story');
+  await go('[data-p="code"]'); if (!await pg.locator('#strip .cl').count()) no('menu', 'the code of the lesson doesn’t open'); await go('[data-st="0"]'); if (!await pg.evaluate(() => document.body.classList.contains('calm'))) no('menu', 'no way back to the story');
   await pg.tap('#menu'); await pg.tap('#sky'); await pg.waitForTimeout(500); if (await pg.evaluate(() => document.documentElement.dataset.theme) !== 'dark' || !await pg.locator('#nav .tile img').count()) no('menu', 'no dark colours'); await pg.tap('#sky');
   const run = () => pg.evaluate(() => window.lab.G.play), on = await run(); await pg.tap('#calmer'); if (await run() === on || !/go on/.test(await pg.innerText('#calmer'))) no('menu', 'Pause doesn’t pause'); await pg.tap('#calmer'); await pg.tap('#nx');
   await ctx.close(); step('the menu leads everywhere and back');

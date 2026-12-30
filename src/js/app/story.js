@@ -1,6 +1,6 @@
 /* ---------- Story: the first part of a lesson ---------- */
 // ls.step is the beat, ls.did what the learner did in it (null: nothing yet, 0: the button, or the number of what they picked), ls.on what is on the floor now.
-const showing=()=>!!ls&&ls.kind==='show',calm=()=>ls?showing():!G.full; // calm: the picture fills the screen, with one card under it
+const showing=()=>!!ls&&ls.kind==='show',calm=()=>showing()||!G.full; // calm: the picture fills the screen, with one card under it
 const beat=()=>STORIES[ls.i][ls.step],lastBeat=()=>ls.step===STORIES[ls.i].length-1,walking=()=>showing()&&!!beat().walk;
 const deed=(b,d)=>d==null?null:b.pick?b.pick[d]:b.act||null,did=()=>deed(beat(),ls.did);
 const waiting=()=>{const b=beat(),a=did();return b.act&&!a||b.pick&&!(a&&a.ok)}; // the learner still has to do something

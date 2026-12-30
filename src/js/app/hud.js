@@ -29,7 +29,7 @@ function updHud(){
   if(el.className!==cls)el.className=cls;
   // A number shows up only when it matters: the part is busy, broken, or the one you tapped.
   let m='';if(n.down)m=n.bypass&&n.hit0!=null?'down, bypassed':'down';else if(n.note)m=n.note;else if(asks(n))m=sel===n.id?fmt(n.in)+'/s':'';else if(n.q)m=n.stall||n.secs>=1||sel===n.id?qTxt(n):'';else if(hot||warm||sel===n.id)m=pct(n);
-  const load=calm()&&!asks(n)&&!n.q&&!n.down&&!walking()?Math.min(1,n.util):0;el.toggleAttribute('data-load',load>.12);n.v.load.style.setProperty('--u',Math.round(load*20)*5+'%');if(calm())m=n.down?'broken':n.note||'';
+  const load=calm()&&!asks(n)&&!n.q&&!n.down&&!walking()&&!tracing()?Math.min(1,n.util):0;el.toggleAttribute('data-load',load>.12);n.v.load.style.setProperty('--u',Math.round(load*20)*5+'%');if(calm())m=n.down?'broken':n.note||'';
   if(n.pending.length)m+=` +${n.pending.length} starting`;if(n.respawn.length)m+=' restarting';
   if(n.v.mt.textContent!==m)n.v.mt.textContent=m;
   const c=many(n)&&n.n>1?'×'+n.n:'';if(n.v.xn.textContent!==c)n.v.xn.textContent=c;

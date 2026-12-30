@@ -2,9 +2,9 @@
 @media (forced-colors:active){
 button:not(.cl,:focus-visible){outline:1px solid;outline-offset:-1px}
 :is(.stg,.lb) button:not(:focus-visible),:is(.exi,.sw,#hx):not(:focus-visible){outline:0}
-#faces svg{forced-color-adjust:none}.seg i{border:1px solid}.seg i.on,#clock b,.nl[data-load] s{forced-color-adjust:none;background:Highlight!important}.tile.on{outline:4px solid Highlight!important;outline-offset:-4px!important}#panel,#menu,#more,#meter{border:1px solid!important}
+#faces svg{forced-color-adjust:none}.seg i{border:1px solid}.seg i.on,#clock b,.nl[data-load] s{forced-color-adjust:none;background:Highlight!important}.tile.on{outline:4px solid Highlight!important;outline-offset:-4px!important}#panel,#menu,#more,#meter,#strip,#strip>code,.cw.gap{border:1px solid!important}
 button:disabled,.bt [aria-disabled=true]{color:GrayText;opacity:1!important}
-.chip:is([aria-pressed=true],[aria-expanded=true],.on),.btn.go,#hd,.nl.sel,#tag{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+.chip:is([aria-pressed=true],[aria-expanded=true],.on),.btn.go,.btn.op[aria-pressed=true],#hd,.nl.sel,#tag{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
 .nl.sel *{color:inherit!important}
 .nl:is(.hot,.warm,.down):not(.sel):not(:focus-visible){outline:3px solid;outline-offset:-1px}
 .nl.far{outline:0!important}
