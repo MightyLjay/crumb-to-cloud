@@ -22,3 +22,15 @@ test('the stock challenge is won by asking about stock, and reset clears it', as
   await p.click('#sql-try .foot .ghost'); assert.match(await foot(), /^Tables:/);
   assert.deepEqual(p.problems, []);
 });
+
+const ENDLESS = 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT x FROM c;';
+test('a query without an end is cut off, also when it was saved', async () => {
+  const q = await app.open({ saved: { done: [], won: [], code: { 't-sql': ENDLESS } } }); await q.locator('#sql-try').scrollIntoViewIfNeeded();
+  await q.waitForFunction(() => /Only the first 1000 rows are shown/.test(document.querySelector('#sql-out').textContent)); assert.equal(await q.locator('#sql-out tbody tr').count(), 1000);
+  await q.fill('#dt-code', ENDLESS); await q.click('#dt-run'); await q.waitForFunction(() => /Only the first 1000 rows/.test(document.querySelector('#dt-out').textContent)); assert.deepEqual(q.problems, []); await q.context().close();
+});
+test('a query that hung the page is not started again by itself', async () => {
+  const q = await app.open(); await q.evaluate(() => localStorage.setItem('webdev-course-hung', 1)); await q.reload(); await q.locator('#sql-try').scrollIntoViewIfNeeded();
+  await q.waitForFunction(() => /did not finish last time/.test(document.querySelector('#sql-out').textContent));
+  await q.click('#sql-try .foot button:first-child'); await q.waitForSelector('#sql-out table'); assert.equal(await q.evaluate(() => localStorage.getItem('webdev-course-hung')), null); await q.context().close();
+});

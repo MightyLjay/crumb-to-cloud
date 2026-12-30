@@ -203,38 +203,41 @@ const getDb = async () => {
   if (!db) { db = new SQL.Database(); db.run(SEED); }
   return db;
 };
+const ROWS = 1000;
 // ask() runs every statement. A SELECT gives columns and rows, anything else a count of changed rows.
 const ask = (d, q) => {
   const out = [];
   for (const st of d.iterateStatements(q)) {
-    const columns = st.getColumnNames(), rows = []; while (st.step()) rows.push(st.get());
+    const columns = st.getColumnNames(), rows = []; while (rows.length < ROWS && st.step()) rows.push(st.get());      // a query can go on for ever
     const verb = (/^(?:\s|--.*|\/\*[\s\S]*?\*\/)*(\w+)/.exec(st.getSQL()) || [])[1]?.toUpperCase();
     out.push({ columns, rows, changed: /^(INSERT|UPDATE|DELETE|REPLACE)$/.test(verb) ? d.getRowsModified() : null });
   }
   return out;
 };
 const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const answer = r => r.columns.length ? `<table><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.map(v => `<tr>${v.map(x => `<td>${x === null ? 'NULL' : esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>${r.rows.length ? '' : '<p>No rows match. The query is fine, but nothing in the table fits it.</p>'}`
+const answer = r => r.columns.length ? `<table><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.map(v => `<tr>${v.map(x => `<td>${x === null ? 'NULL' : esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>${r.rows.length ? '' : '<p>No rows match. The query is fine, but nothing in the table fits it.</p>'}${r.rows.length < ROWS ? '' : `<p>Only the first ${ROWS} rows are shown.</p>`}`
   : `<p>Done. ${r.changed === null ? 'The database has changed.' : some(r.changed, 'row') + ' changed.'} Use SELECT to see it.</p>`;
 const TABLES = 'Tables: breads (id, name, price, stock) and orders (id, bread_id, customer, qty)';
 const sqlFoot = document.createElement('div'); sqlFoot.className = 'foot';
 sqlFoot.innerHTML = `<button type="button">Run</button><button type="button" class="ghost">Reset database</button><p role="status">${TABLES}</p>`;
 $('sql-try').append(sqlFoot);
+// Some endless queries cannot be stopped. The mark stays behind when the page had to be closed, so the saved query does not lock the next visit too.
+const HUNG = KEY + '-hung', mark = on => { try { on ? localStorage.setItem(HUNG, 1) : localStorage.removeItem(HUNG); } catch {} }, hung = () => { try { return !!localStorage.getItem(HUNG); } catch { return false; } };
 async function runSql() {
   const o = $('sql-out'), q = $('t-sql').value, say = sqlFoot.querySelector('p'); say.textContent = TABLES;
   if (!db) o.textContent = 'Starting the database…';
   try {
-    const d = await getDb(), res = ask(d, q);
+    const d = await getDb(); mark(true); const res = ask(d, q); mark(false);
     if (!res.length) { o.textContent = 'Nothing to run yet. Write a question such as SELECT * FROM breads;'; return; }
     o.innerHTML = res.map(answer).join('<br>');
     const r = res.at(-1), n = r.columns.indexOf('name'), names = rows => rows.map(v => v[n]).sort().join();
     if (n >= 0 && r.rows.length && /\bstock\b/i.test(q) && names(r.rows) === d.exec('SELECT name FROM breads WHERE stock <= 0')[0]?.values.flat().sort().join()) say.textContent = 'Challenge done. That is every bread that is out of stock.';
-  } catch (e) { o.innerHTML = `<p class="err">${esc(e.message || e)}</p>`; }
+  } catch (e) { mark(false); o.innerHTML = `<p class="err">${esc(e.message || e)}</p>`; }
 }
 Course.sql = q => { $('t-sql').value = q; code['t-sql'] = q; save(); runSql(); };
 sqlFoot.children[0].onclick = runSql;
 sqlFoot.children[1].onclick = () => { db?.close(); db = null; $('t-sql').value = $('t-sql').defaultValue; delete code['t-sql']; save(); runSql(); };
-const sqlSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { sqlSeen.disconnect(); runSql(); } }, { rootMargin: '600px' });
+const sqlSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { sqlSeen.disconnect(); if (hung()) $('sql-out').textContent = 'This query did not finish last time, so it has not been started. Change it, or press Run to try again.'; else runSql(); } }, { rootMargin: '600px' });
 sqlSeen.observe($('sql-try'));
 
 /* ---- components demo ---- */
