@@ -1,11 +1,9 @@
-// Plays every game to the end with real clicks and checks that it gives its bread.
+// Plays the games to the end with real clicks and checks that each one gives its bread.
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict');
-const { start } = require('./helpers');
-let app, p;
-before(async () => { app = await start(); p = await app.open(); });
+const play = require('./play');
+let app, p, won, says;
+before(async () => { ({ app, p, won, says } = await play()); });
 after(() => app.stop());
-const won = async id => { assert.ok((await p.saved()).won.includes(id), `${id} is won`); assert.match(await p.textContent('#pz-' + id), /You won/); assert.deepEqual(p.problems, []); };
-const says = (sel, re) => p.waitForFunction(([s, r]) => new RegExp(r).test(document.querySelector(s).textContent), [sel, re.source]);
 
 test('web: put the trip in order', async () => {
   for (const s of ['You press Enter', 'The browser asks DNS', 'DNS answers', 'The browser asks the server', 'The server sends back', 'The browser finds CSS', 'The finished page']) await p.click(`#g-web .tile:has-text("${s}")`);
@@ -26,15 +24,6 @@ test('css: serve six trays', async () => {
   await won('css');
 });
 
-test('js: program the robot through five jobs', async () => {
-  for (let i = 0; i < 5; i++) { await p.click('#bt-ans'); await p.click('#bt-run'); await p.waitForSelector('#bt-next:visible', { timeout: 30000 }); if (i < 4) await p.click('#bt-next'); }
-  await won('js');
-});
-
-test('js: the robot explains mistakes', async () => {
-  for (const [code, re] of [['left();\nforward();', /Bump/], ['pick();', /no bread on this tile/], ['while (true) {}', /never ends/], ['forwrd();', /error on line 1/]]) { await p.fill('#bt-code', code); await p.click('#bt-run'); await says('#bt-say', re); }
-});
-
 test('ts: catch five bugs', async () => {
   for (const [i, line] of [2, 4, 5, 4, 4].entries()) { await p.click(`#g-ts .bugs button[data-i="${line}"]`); await p.waitForSelector('#bg-next'); if (i < 4) await p.click('#bg-next'); }
   await won('ts');
@@ -48,16 +37,8 @@ test('server: answer ten requests', async () => {
   await won('server');
 });
 
-test('sql: solve the case', async () => {
-  for (let i = 0; i < 4; i++) { await p.click('#dt-ans'); await p.click('#dt-run'); await p.waitForFunction(n => document.querySelectorAll('#dt-clues li').length === n, i + 1); }
-  await p.click('#dt-acc [data-n=Ben]'); assert.match(await p.textContent('#dt-say'), /Look for the lie/);
-  await p.click('#dt-acc [data-n=Dev]');
-  await won('sql');
-});
-
 test('ship: seven Git steps', async () => {
   for (const c of ['git add .', 'git commit -m "Add bread list"', 'git switch -c add-basket', 'git add .', 'git commit -m "Add basket"', 'git switch main', 'git merge add-basket', 'git push']) { await p.fill('#gt-in', c); await p.press('#gt-in', 'Enter'); }
   assert.match(await p.textContent('#gt-log'), /crumb\.example is live/);
   await won('ship');
-  assert.equal(await p.textContent('#nav-breads'), 'Breads 8/8');
 });

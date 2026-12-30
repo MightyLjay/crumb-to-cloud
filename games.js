@@ -232,12 +232,16 @@ INSERT INTO said VALUES(1,'I came in after seven for flour.'),(2,'I put the flou
   const run = async () => {
     const o = $('dt-out');
     try {
-      if (!db) { o.textContent = 'Opening the case file…'; const SQL = await Course.sqlEngine(); db ??= new SQL.Database(); db.run(SEED); }
-      const res = db.exec($('dt-code').value)[0];
-      if (!res) { o.textContent = 'No rows came back.'; return; }
-      o.innerHTML = `<table><thead><tr>${res.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${res.values.map(v => `<tr>${v.map(x => `<td>${x === null ? 'NULL' : esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-      if (step < C.length && C[step].ok(res.columns, res.values)) { $('dt-say').textContent = 'New clue: ' + C[step].f; step++; draw(); drop($('dt-clues').lastElementChild); } else if (step < C.length) $('dt-say').textContent = `${res.values.length} row${res.values.length === 1 ? '' : 's'}. That does not answer the question yet.`;
-    } catch (e) { o.innerHTML = `<p class="err">${esc(e.message || e)}</p>`; $('dt-say').textContent = 'The database could not read that. Check commas and quotes near the word it names.'; }
+      if (!db) o.textContent = 'Opening the case file…';
+      const SQL = await Course.sqlEngine(), q = $('dt-code').value;
+      if (!db) { const d = new SQL.Database(); d.run(SEED + 'PRAGMA query_only = 1;'); db = d; }     // evidence can be read, never changed
+      const res = Course.ask(db, q).at(-1);
+      if (!res) { o.textContent = 'Nothing to run yet. Start with SELECT.'; return; }
+      o.innerHTML = Course.answer(res);
+      if (step < C.length && res.rows.length && C[step].ok(res.columns, res.rows)) { $('dt-say').textContent = 'New clue: ' + C[step].f; step++; draw(); drop($('dt-clues').lastElementChild); } else if (step < C.length) $('dt-say').textContent = `${Course.some(res.rows.length, 'row')}. That does not answer the question yet.`;
+    } catch (e) {
+      if (/readonly/.test(e.message || e)) { o.innerHTML = '<p class="err">You can only read the evidence.</p>'; $('dt-say').textContent = 'A detective never changes the case file. Use SELECT.'; return; }
+      o.innerHTML = `<p class="err">${esc(e.message || e)}</p>`; $('dt-say').textContent = 'The database could not read that. Check commas and quotes near the word it names.'; }
   };
   $('dt-run').onclick = run; $('dt-hint').onclick = () => { $('dt-say').textContent = step < C.length ? C[step].h : 'Compare each statement with the door log.'; };
   $('dt-ans').onclick = () => { if (step < C.length) { $('dt-code').value = C[step].a; $('dt-say').textContent = 'Read it, then press Run query.'; } };
