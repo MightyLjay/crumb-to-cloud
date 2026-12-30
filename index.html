@@ -2172,7 +2172,7 @@ hero:{t:'One click on Buy crosses every room. A hero finds where it breaks.',d:[
      name:{x:1}  changes it,  name:0  takes it away,  _:1  clears the stage first.
    Colours: w white, k dark, a orange, g green, r red, b blue, y yellow, p pale, m grey, n brown.
    Options: s size, w and h width and height, z depth, m code letters, al 'l' or 'tl' where the words sit, hl marked lines,
-     o see-through, on glows, ry turned. For arrows: f 1 or -1 a dot travels along, d its delay, t words, x and y moved aside. */
+     o see-through, on glows. For arrows: f 1 or -1 a dot travels along, d its delay, t words, x and y moved aside. */
 const DEEP={
 html:[
  {n:'From plain text to a page',s:[
@@ -3297,9 +3297,7 @@ function initScene(){
   key({b,r},H){r(.27,.09,H,-.5,0,0);b(1,.13,.13,H,.26,0,0);b(.12,.28,.12,H,.5,-.18,0);b(.12,.22,.12,H,.72,-.15,0)},
   shield({f},H){f([[0,.8],[.68,.52],[.6,-.25],[0,-.8],[-.6,-.25],[-.68,.52]],.2,H,0,0,-.1);f([[0,.55],[.44,.36],[.4,-.17],[0,-.55]],.06,'#fff',0,0,.11)},
   door({b,s},H){b(1.15,1.75,.12,'#2b3472',0,0,-.05);b(.92,1.6,.12,H,0,-.04,.02);s(.07,'#fff',.32,-.05,.12)},
-  house({b,c},H){b(1.2,.85,1,'#fff',0,-.35,0);c(1.02,.7,H,0,.42,0,.02,4);b(.3,.5,.04,H,0,-.52,.51)},
   box({b},H){b(1.25,1.05,1.05,H,0,0,0);b(.24,1.07,1.07,'#f1dcb4',0,0,0)},
-  truck({b,c},H){b(1.25,.85,.8,H,-.25,.1,0);b(.5,.6,.78,'#fff',.68,-.02,0);b(.3,.24,.8,'#6a78cc',.75,.1,0);for(const x of[-.55,.6])c(.2,.86,'#2b3472',x,-.42,0,.2,24,Math.PI/2)},
   book({b},H){b(1.1,1.4,.3,H,0,0,0);b(1.02,1.3,.2,'#fff',.06,0,0);b(.7,.1,.02,'#fff',-.02,.3,.16);b(.5,.1,.02,'#fff',-.02,.1,.16)},
   doc({b},H){b(1.1,1.4,.08,H,0,0,0);for(let i=0;i<4;i++)b(i===3?.45:.78,.07,.02,'#6a78cc',i===3?-.165:0,.4-i*.25,.05)},
   folder({b},H){b(1.4,1,.2,H,0,-.1,0);b(.6,.2,.2,H,-.38,.48,0);b(1.24,.7,.03,'#fff',0,-.02,-.1)},
@@ -3307,9 +3305,7 @@ function initScene(){
   jar({c,s},H){c(.56,1.15,H,0,-.12,0);c(.6,.18,'#4a5288',0,.55,0);s(.1,'#4a5288',0,.7,0)},
   cloud({s},H){s(.55,H,0,.1,0);s(.4,H,-.5,-.08,0);s(.42,H,.5,-.05,0)},
   bug({b,s},H){s(.5,H,0,-.1,0);s(.27,'#2b3472',0,.42,0);for(const y of[-.35,-.05,.22])b(1.4,.06,.06,'#2b3472',0,y,0);b(.05,1,.05,'#2b3472',0,-.1,.47)},
-  bulb({c,s},H){s(.55,H,0,.2,0);c(.26,.4,'#4a5288',0,-.45,0)},
   gear({b,c},H){for(let i=0;i<4;i++)b(1.6,.3,.3,H,0,0,0,i*Math.PI/4);c(.58,.34,H,0,0,0,.58,32,Math.PI/2);c(.2,.38,'#fff',0,0,0,.2,24,Math.PI/2)},
-  flag({b},H){b(.09,1.7,.09,'#2b3472',-.5,0,0);b(1.05,.7,.07,H,.07,.45,0)},
   bin({b,c},H){c(.45,1.1,H,0,-.15,0,.58);c(.64,.12,'#4a5288',0,.47,0);b(.3,.12,.12,'#4a5288',0,.6,0)},
   bell({c,s},H){c(.62,.85,H,0,.05,0,.2);c(.68,.1,H,0,-.4,0);s(.15,'#2b3472',0,-.52,0);s(.12,'#2b3472',0,.55,0)},
   fridge({b},H){b(1,1.7,.85,H,0,0,0);b(1.02,.04,.87,'#2b3472',0,.25,0);b(.07,.4,.07,'#2b3472',-.36,.52,.46);b(.07,.5,.07,'#2b3472',-.36,-.1,.46)},
@@ -3325,10 +3321,10 @@ function initScene(){
   const z=e.s||1;let cw=0;if(cap.length){const m=plate({t:cap.join(':'),c:'k',s:.86/z,o:e.o});m.position.set(0,-1.02-.12/z,.35);g.add(m);cw=m.box.w*z}g.scale.setScalar(z);return{w:.88*z,h:.88*z,low:cw?1.02*z+.55:0,cw}}
  /* a plate with words: as wide as its longest line, unless w says otherwise */
  function plate(e){let[bg,fg]=TONE(e.c);const L=String(e.t).split('\n'),f=.36*(e.s||1),K=150,w=e.w||Math.max(.6,Math.max(...L.map(l=>l.length))*f*(e.m?.603:.53)+.5*(e.s||1)),h=e.h||L.length*f*1.42+.36*(e.s||1),al=e.al||(e.m&&L.length>1?'l':''),hl=[].concat(e.hl===undefined?[]:e.hl);
-  const T=ctex(Math.round(w*K),Math.round(h*K),(c,W,H)=>{c.fillStyle=bg;c.fillRect(0,0,W,H);let p=f*K;const font=()=>{c.font=`${e.m?500:e.b||500} ${p}px ${e.m?'"Geist Mono", ui-monospace, monospace':'Geist, system-ui, sans-serif'}`};font();
+  const T=ctex(Math.round(w*K),Math.round(h*K),(c,W,H)=>{c.fillStyle=bg;c.fillRect(0,0,W,H);let p=f*K;const font=()=>{c.font=`500 ${p}px ${e.m?'"Geist Mono", ui-monospace, monospace':'Geist, system-ui, sans-serif'}`};font();
    const n=Math.max(...L.map(l=>c.measureText(l).width)),max=W-.36*K*(e.s||1);if(n>max){p*=max/n;font()}const lh=p*1.42,y0=al==='tl'?.18*K+lh/2:H/2-(L.length-1)*lh/2;c.textBaseline='middle';c.textAlign=al?'left':'center';
    L.forEach((l,i)=>{const y=y0+i*lh,on=hl.includes(i);if(on){c.fillStyle='#ff4f00';c.fillRect(0,y-lh/2,W,lh)}c.fillStyle=on?'#111':fg;c.fillText(l,al?.2*K*(e.s||1):W/2,y+p*.04)})});T.t.anisotropy=8;
-  const see=e.o?{transparent:true,opacity:e.o}:{},side=new THREE.MeshStandardMaterial(Object.assign({color:bg,roughness:.6},see)),face=new THREE.MeshStandardMaterial(Object.assign({map:T.t,roughness:.7},see)),m=mesh(new THREE.BoxGeometry(w,h,e.d||.18),[side,side,side,side,face,side],0,0,0,new THREE.Group(),!e.o);
+  const see=e.o?{transparent:true,opacity:e.o}:{},side=new THREE.MeshStandardMaterial(Object.assign({color:bg,roughness:.6},see)),face=new THREE.MeshStandardMaterial(Object.assign({map:T.t,roughness:.7},see)),m=mesh(new THREE.BoxGeometry(w,h,.18),[side,side,side,side,face,side],0,0,0,new THREE.Group(),!e.o);
   m.free=()=>{const k=TEX.indexOf(T);if(k>=0)TEX.splice(k,1)};m.box={w:w/2,h:h/2};m.tint=c=>{[bg,fg]=TONE(c);side.color.set(bg);T.paint()};return m}
  /* an arrow that always runs from the edge of one thing to the edge of the other */
  const UP=new THREE.Vector3(0,1,0),va=new THREE.Vector3(),vb=new THREE.Vector3(),vd=new THREE.Vector3();
@@ -3341,14 +3337,14 @@ function initScene(){
    if(gap>.7&&gap>Math.abs(dy)*.5){va.x+=s*(A.box.w+.1);vb.x-=s*(B.box.w+.1)}else{vd.subVectors(vb,va);vb.copy(va).addScaledVector(vd,1-tb);va.addScaledVector(vd,ta)}
    for(const q of[va,vb]){q.x+=e.x||0;q.y+=e.y||0;q.z+=e.z||0}vb.lerpVectors(va,vb,Math.max(L.u,.001));vd.subVectors(vb,va);const len=Math.max(vd.length(),.001);vd.divideScalar(len);const head=tipm?Math.min(.3,len*.6):0;
    rod.scale.y=Math.max(len-head,.001);rod.position.copy(va).addScaledVector(vd,(len-head)/2);rod.quaternion.setFromUnitVectors(UP,vd);if(tipm){tipm.position.copy(vb).addScaledVector(vd,-.18);tipm.quaternion.copy(rod.quaternion);tipm.visible=len>.3}
-   if(words){words.position.lerpVectors(va,vb,.5);if(Math.abs(vd.y)<.6)words.position.y+=e.ly===undefined?words.box.w*2<len*1.05?.42:Math.max(A.box.h,B.box.h)+.4:e.ly;words.position.z+=.12;words.visible=L.u>.6}
+   if(words){words.position.lerpVectors(va,vb,.5);if(Math.abs(vd.y)<.6)words.position.y+=words.box.w*2<len*1.05?.42:Math.max(A.box.h,B.box.h)+.4;words.position.z+=.12;words.visible=L.u>.6}
    if(dot){dot.position.lerpVectors(va,vb,Math.max(0,Math.min(1,L.v)));dot.visible=L.v>=0&&L.u>.6}};
   if(isNew){L.u=0;to(L,{u:1},.45,.45)}
   /* the dot goes three times, then rests where it arrived */
   if(dot){const[a,b]=e.f>0?[0,1]:[1,0];L.v=-1;(async()=>{for(let i=0;i<3;i++){await to({},{},.001,(i?.25:.95)+(e.d||0));L.v=a;await to(L,{v:b},1.05)}})()}
   return L}
  function endLes(keep){if(!les)return;if(!keep)TW=[];wipe(les.g);room.w.remove(les.g);les=null;room.g.visible=true;room.labs.forEach(l=>{l.hidden=false});limits();remeasure();touch()}
- const look=e=>JSON.stringify([e.t,e.c,e.s,e.w,e.h,e.d,e.m,e.al,e.hl,e.o]);
+ const look=e=>JSON.stringify([e.t,e.c,e.s,e.w,e.h,e.m,e.al,e.hl,e.o]);
  const drop=o=>{wipe(o.g);les.g.remove(o.g)};
  function playLes(){const n=wantLes;if(!room||!n){endLes();return}
   if(!les){halt(room);room.g.visible=false;room.labs.forEach(l=>{l.hidden=true});les={g:new THREE.Group(),n:-1,k:-1,el:{},links:[],gone:[],box:null};room.w.add(les.g)}
@@ -3358,10 +3354,10 @@ function initScene(){
   for(const k in les.el)if(!n.S[k]||n.S[k].link){const o=les.el[k];delete les.el[k];les.gone.push(o);to(o.g.scale,{x:.01,y:.01,z:.01},.3).then(()=>{o.g.visible=false})}
   const B={l:1e3,r:-1e3,t:0};let late=0;
   for(const k in n.S){const e=n.S[k];if(e.link)continue;let o=les.el[k];const sig=look(e),isNew=!o;
-   if(isNew){o=les.el[k]={g:new THREE.Group()};o.g.userData.k=k;les.g.add(o.g);o.g.rotation.y=e.ry||0}
+   if(isNew){o=les.el[k]={g:new THREE.Group()};o.g.userData.k=k;les.g.add(o.g)}
    if(o.sig!==sig){wipe(o.g);const inner=new THREE.Group();o.g.add(inner);if(isProp(e.t))o.box=prop(e,inner);else{const m=plate(e);inner.add(m);o.box=m.box}o.sig=sig;o.g.scale.setScalar(isNew?.01:.9)}
    const at={x:e.x,y:Math.max(e.y,o.box.low||o.box.h+.05),z:e.z||0};if(isNew)o.g.position.set(at.x,at.y+.5,at.z);
-   const d=isNew?.12+.09*late++:0;to(o.g.scale,{x:1,y:1,z:1},.4,d);to(o.g.position,at,isNew?.45:.7,d);to(o.g.rotation,{y:e.ry||0},.6);
+   const d=isNew?.12+.09*late++:0;to(o.g.scale,{x:1,y:1,z:1},.4,d);to(o.g.position,at,isNew?.45:.7,d);
    o.g.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if(x.emissive){x.emissive.setHex(e.on?ACC:0);x.emissiveIntensity=e.on?.4:1}})});
    const hw=Math.max(o.box.w,o.box.cw||0);B.l=Math.min(B.l,e.x-hw);B.r=Math.max(B.r,e.x+hw);B.t=Math.max(B.t,at.y+o.box.h)}
   for(const k in n.S){const e=n.S[k];if(!e.link)continue;const[a,b]=e.link.map(x=>les.el[x]);if(!a||!b)continue;const l=arrow(e,a,b,!had.has(k));l.k=k;les.links.push(l)}

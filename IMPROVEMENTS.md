@@ -14,3 +14,4 @@ One line per round: what changed, and how it was tested. Every fix started with 
 8. **A slow phone or laptop gets a smoother picture.** When the 3D stays below 25 frames a second, the page draws fewer dots per pixel. Before, it always drew at full sharpness. Tested with a slow and a fast clock. All tests pass.
 9. **Signals stay visible in high-contrast mode.** Windows replaces all colours there, so the progress bars, the chosen label and the right answer looked like everything else. Tested in that mode. All tests pass.
 10. **Labels grow with a large screen.** On full HD they stayed tiny next to the model. Tested at 1100 and 1920 pixels wide, in the whole model and in three rooms. All tests pass.
+11. **Unused drawings removed.** Four small objects and three options were never used in a lesson. A new test finds the next one. All tests pass.

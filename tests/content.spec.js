@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { open, SLOW } = require('./app');
+const { open, html, SLOW } = require('./app');
 
 let app;
 test.beforeAll(async ({ browser }) => {
@@ -160,4 +160,12 @@ test('typed questions show a well-written answer and accept other right ones', a
       await expect(page.locator('#quiz .why'), `${id}: ${answer}`).toContainText('Correct.');
     }
   }
+});
+
+test('every small object that can be drawn is used in a lesson, and every one that is used can be drawn', () => {
+  const block = html().split(' const PROPS={')[1].split('const isProp')[0];
+  const known = [...block.matchAll(/^ {2}(\w+)\(\{/gm)].map(m => m[1]).sort();
+  expect(known.length).toBeGreaterThan(20);
+  const used = [...new Set(JSON.stringify(app.DEEP).match(/"@\w+(?=[:"])/g).map(w => w.slice(2)))].sort();
+  expect(used).toEqual(known);
 });
