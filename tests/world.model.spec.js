@@ -473,6 +473,22 @@ for (const [width, height] of [[375, 667], [375, 780], [414, 896]]) {
   });
 }
 
+test('on a large screen the labels grow with the model, and none of them is lost', async ({ page }) => {
+  const size = q => page.locator(q).first().evaluate(e => parseFloat(getComputedStyle(e).fontSize));
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await enter(page);
+  expect(await size('#labs .lab')).toBe(13);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  expect(await size('#labs .lab')).toBeGreaterThan(15.5);
+  await expect(page.locator('#labs .lab:not(.out)')).toHaveCount(15);
+  for (const id of ['html', 'sql', 'hero']) {
+    await page.locator('#rail button').nth(IDS.indexOf(id)).click();
+    await expect(labels(page)).toHaveCount(5);
+    expect(await size('#rlabs .lab:not([hidden])')).toBeGreaterThan(15.5);
+    await expect(page.locator('#rlabs .lab:not([hidden], .out)')).toHaveCount(5);
+  }
+});
+
 test('in high-contrast mode you still see what is chosen, how far you are, and which answer was right', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
   await enter(page, { hash: 'css', hooks: true, saved: { dive: { css: { seen: [0], ok: [0], les: [0], at: {} } } } });
