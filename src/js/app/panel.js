@@ -25,6 +25,13 @@ function renderPanel(){
  const h=heldIn();drawPanel();drawStrip();renderGuide();giveBack(h);keepPlace();
  const bar=$('pbody').querySelector('.lnav');$('panel').style.scrollPaddingBottom=bar?bar.offsetHeight+10+'px':''; // what gets the focus must not end up behind the bar
 }
+// Scrolls the panel until you see this, but never so far that the button you’re on with the keyboard goes out of sight.
+function bringUp(e){
+ const p=$('panel'),q=p.getBoundingClientRect(),end=q.bottom-(parseFloat(p.style.scrollPaddingBottom)||0),r=e.getBoundingClientRect(),at=document.activeElement;
+ let by=r.top<q.top?r.top-q.top:r.bottom>end?Math.min(r.bottom-end,r.top-q.top):0;
+ if(byKey&&at!==e&&$('pbody').contains(at)){const a=at.getBoundingClientRect();by=by>0?Math.min(by,Math.max(0,a.top-q.top-8)):Math.max(by,Math.min(0,a.bottom-end+8))}
+ if(by)p.scrollBy({top:by,behavior:RM?'auto':'smooth'});
+}
 // Keeps the marked line of code in view.
 function keepLine(){
  const p=$('panel'),on=$('pbody').querySelector('.cl.on');if(!on)return;

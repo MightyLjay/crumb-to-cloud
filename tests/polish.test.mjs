@@ -91,6 +91,9 @@ async function heads(w) {
     const [high, cut, name, more, same] = await pg.evaluate(() => { const e = document.getElementById('here'), m = document.getElementById('more'), a = document.getElementById('menu').getBoundingClientRect(), b = m.getBoundingClientRect(); return [document.getElementById('top').offsetHeight, e.scrollWidth - e.clientWidth, e.innerText, m.textContent, Math.abs(a.top - b.top) < 3]; });
     if (cut > 0) errors.push(`[header ${w}] ${h}: “${name}” is cut off by ${cut} px`); if (!same || high > 115) errors.push(`[header ${w}] ${h}: ${high} px high, ${same ? 'too many rows' : 'the two buttons aren’t in one row'}`); if (more !== 'Simple view') errors.push(`[header ${w}] ${h}: a screen reader hears “${more}”`);
   }
+  // With room for both words, they stand as one text: no gap between them, and no second line.
+  await pg.setViewportSize({ width: 1000, height: 700 }); await pg.waitForTimeout(400); const [text, gap] = await pg.evaluate(() => { const m = document.getElementById('more'), r = document.createRange(), t = m.querySelector('.wd').firstChild; r.setStart(t, 1); r.setEnd(t, 2); const v = r.getBoundingClientRect(); r.selectNodeContents(t.parentElement.previousSibling); return [m.innerText, v.left - r.getBoundingClientRect().right]; });
+  if (text !== 'Simple view' || gap > 8) errors.push(`[header 1000] the button reads “${text}”, with ${Math.round(gap)} px between the words`);
   await ctx.close(); step(`${w}: the header in ${n} places`);
 }
 

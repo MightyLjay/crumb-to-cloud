@@ -108,7 +108,7 @@ const markOf=T=>`${T.at} ${T.res.length} ${T.over}`;
 function endTest(){
  const T=cur.test;if(!T||!T.over||!bd.res||bd.res.end||bd.res.old)return;
  bd.res.end=true;bd.res.ok=T.ok;shown=markOf(T);sayResult(T);if(T.ok){const i=bd.i;keepBuild(m=>{if(i)m.ok.add(i)})}
- if(!waits)renderPanel();const q=x=>$('pbody').querySelector(x),e=q('.task.ok')||q('.goals .no')||q('.goals');if(e)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
+ if(!waits)renderPanel();const q=x=>$('pbody').querySelector(x),e=q('.task.ok')||q('.goals .no')||q('.goals');if(e)bringUp(e);
 }
 // A few times a second: how the test is going, and what is going wrong right now.
 function watchBuild(){
@@ -247,7 +247,7 @@ function tapBuild(id,e){
 }
 // Keeps the Connect button under the selected part, and draws the line you're pulling.
 function placeHandle(){
- const n=bd&&sel&&!grab&&!testing()&&cur.N[sel],show=!!n&&!bd.link&&bd.open&&W>600; // on a small screen it would cover the neighbours, and the panel right below has the same buttons
+ const n=bd&&sel&&!grab&&!testing()&&cur.N[sel],show=!!n&&!bd.link&&bd.open&&W>600&&H>330; // on a small screen, or a phone on its side, it would cover the neighbours, and the panel right below has the same buttons
  hd.hidden=!show;
  if(show){
   // Below the part, or beside or above it when a label is there.

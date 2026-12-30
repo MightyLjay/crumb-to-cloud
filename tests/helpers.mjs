@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const page = pathToFileURL(process.env.LAB_PAGE || join(root, 'index.html')).href; // run.mjs tests a copy, so the page can be rebuilt meanwhile
@@ -20,12 +20,12 @@ export const browser = await chromium.launch({
   args: [...(gpu ? ['--use-angle=d3d11', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'],
 });
 
-// A copy of the page that lets a test look inside the running app, through window.lab.
+// A copy of the page that lets a test look inside the running app, through window.lab. Every run has its own, so two of them can go at the same time. It’s removed at the end.
 export function inside(name) {
-  const file = join(out, `${name}-inside.html`), html = readFileSync(fileURLToPath(page), 'utf8'), at = 'const ro=new ResizeObserver(resize);ro.observe(stage);';
+  const file = join(out, `${name}-${process.pid}-inside.html`), html = readFileSync(fileURLToPath(page), 'utf8'), at = 'const ro=new ResizeObserver(resize);ro.observe(stage);';
   if (html.split(at).length !== 2) throw new Error('the place to look inside is gone');
   writeFileSync(file, html.replace(at, at + 'window.lab={get cur(){return cur},get sel(){return sel},get ls(){return ls},get size(){return [W,H]},cam,ctl,R,THREE,MESH,compile,get partAt(){return partAt},tick,G,get wordsIn(){return wordsIn},run:i=>runExp(i),auto:v=>setAuto(v),pick:id=>select(id),get letters(){return P.filter(p=>p.on).length},get bd(){return bd},tasks:{go:(i,kind)=>goLesson(i,stepsOf(LESSONS[i]).findIndex(x=>x[0]===kind)),knobs:()=>LESSONS[ls.i].knobs,set:setKnob,down:id=>hand.down(id),traffic:v=>setTraffic(v),step:secs=>{for(let i=0;i<secs*10;i++){tick(cur,.1);checkTasks(.1)}}}};'));
-  return pathToFileURL(file).href;
+  process.on('exit', () => rmSync(file, { force: true })); return pathToFileURL(file).href;
 }
 
 // The ways to a place all lead through the menu. A test only says where it wants to go: selectOption('#ls', '3') for a lesson, '#bs' for a challenge, '#sc' for a system,

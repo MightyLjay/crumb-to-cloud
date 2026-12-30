@@ -28,6 +28,8 @@ function exploreCard(){
  return `<h2 class="ln"><span>${x?own&&own[cur.exp]||first(aboutExp(x)):SHORT[id]||first(d.sum)}</span></h2>
  <div class="tray" role="group" aria-label="Break something">${x?`<button class="chip" data-heal data-f="heal">Repair everything</button>`:''}${(d.exps||[]).map((x,i)=>`<button class="chip" data-ex="${i}" data-f="ex${i}" aria-pressed="${cur.exp===i}">${x.t}</button>`).join('')}</div>`;
 }
+// The wheel of a mouse moves a row of buttons that’s too long for the card.
+$('panel').addEventListener('wheel',e=>{const t=!e.deltaX&&!e.ctrlKey&&e.target.closest('.tray');if(!t||t.scrollWidth<=t.clientWidth||t.scrollHeight>t.clientHeight+2)return;e.preventDefault();t.scrollLeft+=e.deltaY},{passive:false});
 // Free build has no test: you send people in yourself, in two crowds. It says what happens then, and what could help.
 const CROWDS=[1200,4800];
 // The first step of an advice. The next one comes when that’s done.

@@ -167,13 +167,54 @@ async function ways() {
   step('arrow keys, tapping the green part, reduced motion, and the words on the letter');
 }
 
-// ONLY=deep,looks,rest,explore,phones,free picks parts of it.
+// Runs in the page: names that lie on another object, how many stay away, and how many there are.
+const lying = () => {
+  const { cur, cam, THREE } = window.lab, c = document.querySelector('#gl canvas').getBoundingClientRect(), at = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [c.left + (v.x + 1) / 2 * c.width, c.top + (1 - v.y) / 2 * c.height]; };
+  const box = cur.nodes.map(n => { const [x, t] = at(n.d.x, n.v.top, n.d.z), b = at(n.d.x, 0, n.d.z)[1], r = n.v.rad * .72 * c.height / (2 * cam.position.distanceTo(new THREE.Vector3(n.d.x, 0, n.d.z)) * Math.tan(cam.fov * Math.PI / 360)); return { n, l: x - r, r: x + r, t, b: b + r * .5 }; }), bad = []; let away = 0;
+  for (const o of box) {
+    const e = o.n.v.el, q = e.getBoundingClientRect(); if (e.style.visibility === 'hidden' || o.n.v.hid) { away++; continue; }
+    // The part of the name that lies on another object, or the part of that object under the name: whichever is more.
+    for (const x of box) if (x !== o) { const a = Math.max(0, Math.min(q.right, x.r) - Math.max(q.left, x.l)) * Math.max(0, Math.min(q.bottom, x.b) - Math.max(q.top, x.t)), k = Math.max(a / (q.width * q.height), .8 * a / ((x.r - x.l) * (x.b - x.t))); if (k > .36) bad.push(`“${o.n.name}” lies on ${x.n.name} (${Math.round(k * 100)}%)`); }
+  }
+  return [bad, away, box.length];
+};
+
+// A phone on its side has little room for names. One that lies on another object teaches the wrong thing: it goes to a better spot, or stays away until you tap the part.
+async function beside(name, most) {
+  const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#web', name, null, url); let all = 0, away = 0, busy = 0;
+  for (const id of [...SYSTEMS, 'web/cdn', 'web/lb', 'web/app', 'web/cache', 'web/db', 'scale/q', 'streaming/play', 'k8s/ord']) {
+    await pg.evaluate(h => { location.hash = '#' + h; }, id); await pg.waitForTimeout(1000);
+    const r = await pg.evaluate(lying); r[0].forEach(m => no(`${name} ${id}`, m)); away += r[1]; all += r[2];
+    // A part in trouble shows its name before the others do. That can’t push any name onto another object either.
+    for (const who of await pg.evaluate(() => { const L = window.lab; L.G.play = false; return L.cur.nodes.map(n => { n.was = Math.min(.5, n.util); return n.id; }); })) { await pg.evaluate(who => { for (const n of window.lab.cur.nodes) n.util = n.id === who ? .8 : n.was; }, who); await pg.waitForTimeout(350); (await pg.evaluate(lying))[0].forEach(m => no(`${name} ${id}, ${who} is busy`, m)); busy++; }
+    await pg.evaluate(() => { window.lab.G.play = true; });
+  }
+  if (away > all * most) no(name, `${away} of ${all} names stay away`);
+  // Build: the card of a part leaves the shop its room, and nothing lies over the parts. The card has the same buttons to connect it.
+  await pg.evaluate(() => { location.hash = '#build-3'; }); await pg.waitForTimeout(900); const room = async w => { await pg.waitForTimeout(700); const [share, over, wide] = await pg.evaluate(() => [document.getElementById('stage').clientHeight / innerHeight, !document.getElementById('hd').hidden, document.documentElement.scrollWidth > innerWidth]); if (share < .57) no(name, `${w}: only ${Math.round(share * 100)}% of the screen is left for the shop`); if (over) no(name, `${w}: “Connect” lies over the parts`); if (wide) no(name, `${w}: the page scrolls sideways`); };
+  await pg.click('[data-b="tray"]'); await room('the parts to add'); await pg.click('[data-add="app"]'); await room('a new part'); const joins = await pg.locator('[data-join]').count(); if (joins < 3) no(name, `only ${joins} parts to connect a server to`); await pg.locator('[data-join]').last().click(); await room('connected'); if (await pg.locator('[data-join]').count() !== joins - 1) no(name, 'the last button in the row doesn’t connect'); await pg.click('[data-b="home"]');
+  await ctx.close(); step(`${name}: ${all - away} of ${all} names, each by its own object, also with each of ${busy} parts in trouble`);
+}
+
+// With a mouse you can’t swipe. So on a computer every button of a row is on the card, and in a small window the wheel moves the row.
+async function mouse(name, view) {
+  const { ctx, pg } = await open({ viewport: view, simple: true }, '#build', name, null, url); let n = 0;
+  const row = async where => {
+    await pg.waitForTimeout(350); n++; const far = () => pg.evaluate(() => { const t = document.querySelector('#pbody .tray'), p = document.getElementById('panel').getBoundingClientRect(), b = t.getBoundingClientRect(), r = [...t.querySelectorAll('button')].pop().getBoundingClientRect(); return [r.right > Math.min(b.right, p.right) + 3, r.bottom > innerHeight + 1, b.left + b.width / 2, b.top + b.height / 2]; });
+    let [cut, low, x, y] = await far(); if (cut && name === 'window') { await pg.mouse.move(x, y); for (let i = 0; i < 12 && cut; i++) { await pg.mouse.wheel(0, 120); await pg.waitForTimeout(90); [cut] = await far(); } }
+    if (cut || low) no(name, `${where}: a mouse can’t reach the last button in the row`);
+  };
+  await pg.click('[data-b="tray"]'); await row('the parts to add'); await pg.click('[data-add="app"]'); await row('a new server'); for (const id of SYSTEMS) { await pg.evaluate(h => { location.hash = '#' + h; }, id); await pg.waitForTimeout(300); await pg.click('[data-ex="0"]'); await row(id); }
+  for (let l = 1; l <= 12; l++) { await pg.evaluate(h => { location.hash = h; }, `#lesson-${l}-recap`); await row(`the words of lesson ${l}`); } await ctx.close(); step(`${name}: ${n} rows of buttons tried with a mouse`);
+}
+
+// ONLY=deep,looks,rest,explore,phones,free,beside,mouse picks parts of it.
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 // Three at a time: every page draws a model.
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
 await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]], ['low', [2, 5, 9, 12]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
 await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side'), () => explore('low')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
-await Promise.all([go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')]))]);
+await Promise.all([go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')]))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
 step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
 await finish();

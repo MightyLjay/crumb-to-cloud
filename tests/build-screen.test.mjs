@@ -105,7 +105,11 @@ async function store() {
   const n = s.saved.length; await pg.click('[data-drop="0"]'); s = await saved(pg); need(s.saved.length === n && /Really delete/.test(await text(pg)), '[store] deletes without asking'); await pg.waitForTimeout(700); await pg.click('[data-drop="0"]'); need((await saved(pg)).saved.length === n - 1, '[store] doesn’t delete');
   // What can't be undone isn't done by a double click, by clicking on and on, or by holding Enter: there has to be time to read the question.
   await pg.fill('#bsave input', 'Second'); await pg.click('#bsave button'); const count = async () => (await saved(pg)).saved.length, two = await count(), drop = i => pg.locator(`[data-drop="${i}"]`);
-  for (const [i, delay] of [[0, 90], [1, 200], [0, 300], [1, 450]]) { await drop(i).click(); await pg.waitForTimeout(delay); await drop(i).click(); need(await count() === two, `[store] two clicks in ${delay} ms delete a system`); }
+  for (const [i, delay] of [[0, 90], [1, 200], [0, 300], [1, 450]]) {
+    // Both clicks come from the page itself: on a busy computer a wait takes longer, and after 0.6 s a second click does count. One that came late anyway is left out.
+    const took = await pg.evaluate(([i, delay]) => new Promise(done => { const press = () => document.querySelector(`[data-drop="${i}"]`).click(), t = performance.now(); press(); setTimeout(() => { const late = performance.now() - t; if (late < 580) press(); done(late); }, delay); }), [i, delay]);
+    need(await count() === two, `[store] two clicks in ${Math.round(took)} ms delete a system`); await pg.waitForTimeout(100);
+  }
   for (let k = 0; k < 8; k++) { await drop(0).click(); await pg.waitForTimeout(100); } need(await count() === two, '[store] clicking on and on deletes a system');
   await drop(1).focus(); for (let k = 0; k < 30; k++) { await pg.keyboard.down('Enter'); await pg.waitForTimeout(33); } await pg.keyboard.up('Enter'); need(await count() === two, '[store] holding Enter deletes a system');
   for (const name of ['\u200b', '\u2060 \u00ad', '\u3164']) { await pg.fill('#bsave input', name); await pg.click('#bsave button'); await pg.waitForTimeout(100); need(await count() === two, '[store] saves under a name nobody can see'); } await pg.fill('#bsave input', '');

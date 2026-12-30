@@ -11,6 +11,12 @@ const inPage = { // where things are, as the running app sees them
   part: ([x, y]) => window.lab.partAt({ clientX: x, clientY: y }),
 };
 
+// Waits until nothing moves any more, the camera either. After a drag it glides on for a while, and the names are arranged once more when it stops.
+async function settled(pg, tag) {
+  const at = () => pg.evaluate(() => [...window.lab.cam.position.toArray().map(v => v.toFixed(3)), ...window.lab.cur.nodes.map(n => n.v.hid ? '-' : (n.v.box || []).map(Math.round).join())].join(' '));
+  for (let old = await at(), same = 0, end = Date.now() + 15000; same < 3;) { await pg.waitForTimeout(160); const now = await at(); same = now === old ? same + 1 : 0; old = now; if (Date.now() > end) { no(tag, 'the picture never stops moving'); return; } }
+}
+
 // A tap on a label picks that label, also where labels crowd. A tap just beside a small label picks the closest one. A tap on an object picks the object.
 async function taps() {
   let count = 0, near = 0;
@@ -24,6 +30,7 @@ async function taps() {
     for (const l of L) for (const dy of [-l.h / 2 - 9, l.h / 2 + 9]) { const at = [l.x + l.w / 2, l.y + l.h / 2 + dy]; if (at[1] < 60) continue; const free = await pg.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', at); if (free) { near++; if (!await pg.evaluate(inPage.part, at)) no(tag, `a tap 9 px from the label of ${l.name} picks nothing`); } }
     // For real, with a finger: the panel must show the part you tapped.
     for (const b of (await pg.evaluate(inPage.bodies)).slice(0, 5)) {
+      await settled(pg, tag); // the names may still be on their way after the last tap
       const want = await pg.evaluate(inPage.seenAt, [b.x, b.y]) || await pg.evaluate(inPage.part, [b.x, b.y]); if (!await pg.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#stage') && !document.elementFromPoint(x, y).closest('#hud, #hd'), [b.x, b.y])) continue;
       await pg.touchscreen.tap(b.x, b.y); await pg.waitForTimeout(500); const got = await pg.evaluate(() => window.lab.sel); if (got !== want) no(tag, `a finger on ${want} selects ${got}`);
       await pg.keyboard.press('Escape'); await pg.waitForTimeout(500); await still(pg, tag); if (await pg.evaluate(() => window.lab.sel) && !hash.startsWith('#build')) await pg.keyboard.press('Escape');
@@ -62,7 +69,7 @@ async function fingers() {
       if (!hit || Math.abs(then.turn - now.turn) < .1) no(tag, `a finger that drags from ${l.name} doesn’t turn the view`); if (then.sel) no(tag, `it selects ${then.sel}`);
     }
     // After all that, one finger still does what it did.
-    await still(pg, tag); const spot = (await pg.evaluate(inPage.labels)).find(l => !l.hidden && l.y > box.y + 20 && l.y < box.y + box.height - 40), c = [spot.x + spot.w / 2, spot.y + spot.h / 2], want = await pg.evaluate(inPage.part, c); await pg.touchscreen.tap(...c); await pg.waitForTimeout(500); if ((await state(pg)).sel !== want) no(tag, `after a pinch, a tap on ${want} selects ${(await state(pg)).sel}`);
+    await settled(pg, tag); const spot = (await pg.evaluate(inPage.labels)).find(l => !l.hidden && l.y > box.y + 20 && l.y < box.y + box.height - 40), c = [spot.x + spot.w / 2, spot.y + spot.h / 2], want = await pg.evaluate(inPage.part, c); await pg.touchscreen.tap(...c); await pg.waitForTimeout(500); if ((await state(pg)).sel !== want) no(tag, `after a pinch, a tap on ${want} selects ${(await state(pg)).sel}`);
     await ctx.close();
   }
   { // A pinch while a test runs changes nothing, so the test goes on. Moving a part for real stops it.
@@ -84,6 +91,13 @@ const focus = () => {
   const r = e.getBoundingClientRect(), c = getComputedStyle(e), x = Math.min(innerWidth - 2, Math.max(2, r.left + Math.min(r.width / 2, 60))), top = document.elementFromPoint(x, r.top + Math.min(r.height / 2, 20));
   return { what: (e.id || e.dataset.f || e.innerText || e.tagName).slice(0, 30), tag: e.tagName, shown: c.visibility !== 'hidden' && r.width > 0 && r.top > -2 && r.top < innerHeight - 8, clear: !!top && (top === e || e.contains(top) || e.tagName === 'PRE' || !!e.closest('.nl')), outline: c.outlineStyle !== 'none' };
 };
+// A task that gets done scrolls the panel to its text. The button you’re on stays in full view, also a moment later.
+async function done(pg, tag) {
+  for (const l of [1, 3, 5]) {
+    await pg.evaluate(h => { location.hash = h; }, `#lesson-${l}-change`); await pg.waitForTimeout(600); const knobs = await pg.locator('[data-kb]').count();
+    for (let i = 0; i < Math.min(knobs, 6); i++) { const e = pg.locator('[data-kb]').nth(i); await e.focus(); await pg.keyboard.press('Shift'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(1500); const cut = await pg.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(), p = document.getElementById('panel').getBoundingClientRect(), bar = document.querySelector('#pbody .lnav').getBoundingClientRect(); return e.matches('[data-kb]') ? Math.max(p.top - r.top, r.bottom - Math.min(p.bottom, bar.top)) : 0; }); if (cut > 1) no(tag, `lesson ${l}: ${Math.round(cut)} px of the button you’re on is out of sight after you press it`); }
+  }
+}
 async function keys() {
   let stops = 0, presses = 0;
   const check = async (pg, where, after) => { let f = await pg.evaluate(focus); if (!f.lost && !f.clear) { await pg.waitForTimeout(1000); f = await pg.evaluate(focus); } /* a sheet that’s still sliding away */ if (f.lost) no(where, `after ${after}, the focus is gone`); else if (!f.shown) no(where, `after ${after}, the focus is on “${f.what}”, out of sight`); else if (!f.clear) no(where, `after ${after}, something covers “${f.what}”, which has the focus`); else if (!f.outline) no(where, `after ${after}, “${f.what}” has the focus without an outline`); return f; };
@@ -92,6 +106,7 @@ async function keys() {
   await Promise.all([[1280, 600], [390, 664]].map(async ([width, height]) => {
     const tag = `keys ${width}×${height}`, { ctx, pg } = await open({ viewport: { width, height } }, '#lesson-6', tag, null, url);
     const via = async sel => { await press(pg, tag, '#menu'); await press(pg, tag, '#nav ' + sel); };
+    await done(pg, tag); await pg.evaluate(() => { location.hash = '#lesson-6'; }); await pg.waitForTimeout(600);
     await walk(pg, `${tag} story`); for (let i = 0; !await pg.locator('.ln.key').count(); i++) await press(pg, tag, '[data-ac],[data-nv="1"]');
     for (const p of [1, 2, 3, 4]) { await press(pg, tag, `[data-st="${p}"]`); await walk(pg, `${tag} lesson part ${p + 1}`); }
     // A lesson from its first button to its last, then a part in the model and back
@@ -170,7 +185,7 @@ async function unstuck() {
     await pg.selectOption('#ls', String(l)); await pg.click(`[data-p="${kind}"]`);
     for (let i = 0; await pg.locator('.task:not(.ok)').count(); i++) {
       const done = n => pg.waitForFunction(n => window.lab.ls.done.size > n, i, { timeout: n }).then(() => true, () => false), name = (await pg.innerText('.task:not(.ok) p')).slice(0, 40);
-      let ok = false; for (let k = 0; k < 2 && !ok; k++) { const b = pg.locator('.task:not(.ok) .btn:not([data-do="also"])'); if (!await b.count()) break; await b.click(); ok = await done(k || !await pg.locator('.task:not(.ok) [data-do="do"]').count() ? 25000 : 1500); }
+      let ok = false; for (let k = 0; k < 2 && !ok; k++) { const b = pg.locator('.task:not(.ok) .btn:not([data-do="also"])'); if (!await b.count()) break; await b.click({ timeout: 4000 }).catch(() => {}); /* gone: the task was done just before */ ok = await done(k || !await pg.locator('.task:not(.ok) [data-do="do"]').count() ? 25000 : 1500); }
       if (!ok) { no('unstuck', `lesson ${l + 1}, “${name}…”: its buttons don’t finish it`); break; } count++; await pg.waitForTimeout(60);
       const undo = pg.locator('.task [data-do="fix"]'); if (await undo.count()) { await undo.click(); undone++; await pg.waitForTimeout(400); /* the next button may be in the same place now, and that takes a person a moment too */ if (await undo.count()) no('unstuck', `lesson ${l + 1}: “${await undo.innerText()}” stays after it’s used`); }
     }
@@ -212,7 +227,13 @@ async function steady() {
     for (const p of [1, 2, 3, 4]) { await pg.click(`[data-st="${p}"]`); await pg.waitForTimeout(500); ways.push(await pg.evaluate(() => { const { cur, cam, THREE } = window.lab, at = n => new THREE.Vector3(n.d.x, 0, n.d.z).project(cam), a = at(cur.N.u), b = at(cur.N.ph); return Math.abs(b.x - a.x) * innerWidth > Math.abs(b.y - a.y) * innerHeight ? 'across' : 'down'; })); }
     if (new Set(ways).size > 1) no(`steady ${width}×${height}`, `the model turns between parts: ${ways}`); await ctx.close();
   }
-  step('the model keeps facing the same way in a lesson');
+  // The same on a tablet, where Controls or a second row of buttons makes the picture a little lower.
+  for (const [width, height, simple] of [[820, 1106, false], [768, 1024, false], [820, 1150, true], [834, 1194, true]]) {
+    const { ctx, pg } = await open({ viewport: { width, height }, hasTouch: true, simple }, '#k8s', 'steady', null, url), way = async () => { await pg.waitForTimeout(900); return pg.evaluate(() => window.lab.ctl.getAzimuthalAngle().toFixed(1)); }, ways = [await way()];
+    for (const b of simple ? ['[data-ex="0"]', '[data-heal]'] : ['#ctl', '#ctl']) { await pg.click(b); ways.push(await way()); } if (new Set(ways).size > 1) no(`steady ${width}×${height}`, `the model turns when you press a button: ${ways}`);
+    await pg.setViewportSize({ width: height, height: width }); if (await way() === ways[0]) no(`steady ${width}×${height}`, 'the model doesn’t use the room after you turn the tablet'); await ctx.close();
+  }
+  step('the model keeps facing the same way in a lesson, and in a big system on a tablet');
 }
 
 // On a phone on its side, a tapped part ends up next to the sheet, not behind it, and names don't cover each other.

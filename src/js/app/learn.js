@@ -106,7 +106,7 @@ function checkTasks(dt){
  const list=tasksNow(),t=list&&list[ls.done.size];if(!t)return;
  ls.hold=t.ok(cur,ls.k,ls)?ls.hold+dt:0;if(ls.hold<(t.hold||.5))return;
  ls.hold=0;ls.done.add(ls.done.size);announce(`Done. ${t.then.split('||')[0]}`);if(sel||waits)return;
- renderPanel();const c=$('pbody').querySelectorAll('.task.ok');if(c.length)c[c.length-1].scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
+ renderPanel();const c=$('pbody').querySelectorAll('.task.ok');if(c.length)bringUp(c[c.length-1]);
 }
 
 /* One big letter that follows the code, step by step */
