@@ -3,7 +3,7 @@
 Online since 26 December 2026: https://mightyljay.github.io/system-architecture-lab/. GitHub Pages serves the branch `main`, so every push updates the site within about a minute.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** try the picture-first screen on a real phone. It has been online since 26 December 2026. Still untested: a real phone, Firefox and Safari. The owner decides about more objects in Blender, and about downloading Firefox and Safari’s engine for tests.
+**Next step:** the owner decides whether the version for phones goes online (branch `phone-sizes`), and tries it on their own iPhone. It was tested in Safari on simulated iPhones on 29 and 30 December 2026. Still untested: a real phone, and Firefox. The owner also decides about more objects in Blender.
 
 ## Checklist
 
@@ -178,7 +178,9 @@ Read this file first after a break: it says what is done, why, and what comes ne
 
 - The folder `build/` and one section of `README.md` belong to other unfinished work. They stay out of these commits.
 - ESLint 9 no longer gets updates. Version 10 would need a download.
-- Tested in Chromium only. Firefox and Safari word their error messages differently, and trying them needs a download. Going by the features the code uses, it should work from about Safari 15.4, but nobody has seen it there.
+- Tested in Chromium, and in Safari on simulated iPhones (iOS 18.6, 26.2 and 26.5), not on a real phone and not in Firefox. Firefox words its error messages differently, and trying it needs a download. Going by the features the code uses, it should work from about Safari 15.4, but nobody has seen it in a version before 18.6.
+- Once, on GitHub’s slowest Mac, Safari stopped answering while a tour of all screens opened “Write” in lesson 3. No error, and no reload. The same step 90 times after that, on two kinds of Macs, went without a long pause, so the cause isn’t known.
+- Also once, on a simulated iPhone 16, the first tap on “Next” in lesson 1 arrived without a click. 24 first taps on fresh pages after that all worked. If somebody reports either on a real phone, start there.
 - The listings in Java, Kotlin, C#, Go, PHP, Ruby and Rust are checked for syntax, not compiled.
 - The tiny database in lesson 11 understands `CREATE INDEX` and the one question of the lesson, nothing else.
 - In the builder on a phone, the objects are small (about 30 px), because the whole floor has to fit in half a screen. Pinching zooms in, also with a finger on a part or a name.
@@ -237,3 +239,7 @@ Read this file first after a break: it says what is done, why, and what comes ne
 - Full suite for the picture-first screen: 16 of 19 files passed at once. `reach`, `story` and `waits-screen` failed on the tests themselves (two looked for controls that a story doesn’t have, one didn’t wait for the last pictures of the menu). After correcting those tests they pass on the same page.
 - The live site by touch, at the sizes that are left between the bars of a phone’s browser (six sizes, all twelve stories, a processor four times slower): nothing stuck, no errors, about 60 frames a second, memory steady at 6 to 8 MB. But the model got only 67 to 78% of the screen, and on the smallest phone everything stood in a small row. Now it gets 78 to 83%, from top to bottom, and no part ends up behind the faces or the clock. `story` checks two of these sizes from now on.
 - Full suite after that: 18 of 19 files passed at once. `build-screen` failed on two clicks that came too slowly while the computer was busy; on its own it passes.
+- Safari on simulated iPhones (GitHub’s Macs, the branch `iphone-test`): all twelve stories, Explore, Build, code, writing a line, the menu, and coming back from another app. The model gets 79 to 83% of the screen, at 59 frames a second on a fast Mac. A robot finger (Apple’s own test tool) tapped through lessons 1 and 9, turned and pinched the model, typed a line and turned the phone on its side. Twelve fast double taps on each of two systems, iOS 18.6 and 26.5: none zooms the page.
+- What only Safari showed, and is fixed: a fast double tap zoomed the page (`touch-action` belongs on every element, and the model takes its own touches), a long press selected text, and on its side the model was about half the size it could be, because the room beside the camera notch was kept free twice.
+- `story` has a new screen for that, `low` (734 × 310: an iPhone on its side, between the bars of Safari). Names may now also sit below their object.
+- Full suite on the version for phones: all 19 test files passed at once.
