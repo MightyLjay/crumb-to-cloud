@@ -84,3 +84,31 @@ test('the tab has an icon, a shared link has a description, and the bar of a pho
   await page.locator('.sky:visible').first().click();
   await expect(bar).toHaveAttribute('content', day);
 });
+
+// The automatic checker skips buttons that are switched off, and after an answer all of them are.
+for (const [name, night] of [['by day', false], ['at night', true]]) {
+  test(`after an answer you can read the right one and your own ${name}, in the quiz and in a review`, async ({ page }) => {
+    await open(page, { hash: 'css', saved: { night } });
+    const contrast = el => el.evaluate(e => {
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const light = colour => {
+        c.fillStyle = colour;
+        c.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const behind = x => { const b = getComputedStyle(x).backgroundColor; return b === 'rgba(0, 0, 0, 0)' ? behind(x.parentElement) : b; };
+      return Math.min(...[e, ...e.querySelectorAll('code')].map(x => {
+        const [a, b] = [light(getComputedStyle(x).color), light(behind(x))].sort((p, q) => q - p);
+        return (a + 0.05) / (b + 0.05);
+      }));
+    });
+    for (const place of ['#quiz', '#panel']) {
+      const options = page.locator(`${place} .opts button`);
+      if (place === '#panel') await page.locator('#rv').click();
+      for (let i = 0; i < 9 && !await options.count(); i++) await page.locator(`${place} button`).filter({ hasText: /^Skip/ }).click();
+      await options.first().click();
+      for (const option of await options.all()) expect(await contrast(option), `${place}: ${await option.innerText()}`).toBeGreaterThan(4.5);
+    }
+  });
+}

@@ -22,3 +22,4 @@ One line per round: what changed, and how it was tested. Every fix started with 
 16. **Without JavaScript the page says so.** It said "Loading" for ever. Tested with JavaScript switched off. All 380 tests pass.
 17. Nothing worth fixing. Clicked through a room, a lesson, a wrong and a right answer, a review and the night colours, on a laptop and a phone.
 18. **Finishing all 15 rooms is noticed.** The first screen kept talking to a beginner. Now it says well done and offers a review. Tested with a finished save, on a laptop and a phone. All tests pass.
+19. **The right answer in a review can be read.** It was white text on a nearly white box, by day and at night, since the first version. Right answers are now green with a check mark and wrong ones red with a cross, the same as in the lessons. A new test measures every answer, because the automatic checker skips buttons that are switched off. All 383 tests pass.

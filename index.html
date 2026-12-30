@@ -208,8 +208,6 @@ html{scroll-padding-top:16px}
 .qq{font-weight:500}
 .opts button{display:block;width:100%;text-align:left;min-height:44px;padding:9px 12px;margin-top:8px;border:1px solid var(--line);background:var(--soft);border-radius:4px;font-size:15px}
 .opts button:hover{border-color:var(--ink)}
-.opts .right{background:var(--ink);color:var(--card);border-color:var(--ink)}
-.opts .wrong{border-color:var(--acc);text-decoration:line-through;text-decoration-color:var(--acc)}
 .why{font-size:15px;color:var(--mute);margin-top:10px}
 .why:empty{margin:0}
 .why b{color:var(--ink)}
@@ -258,7 +256,6 @@ html{scroll-padding-top:16px}
 .tyf.no input{border-color:var(--acc);text-decoration:line-through;text-decoration-color:var(--acc)}
 .qnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .panel .card .qq{font-size:17px}
-.panel .opts button{background:var(--soft)}
 .panel .jctl{margin-top:14px}
 .rvm{margin:2px 0 12px}
 .side{display:flex;flex-direction:column;gap:16px}
@@ -513,9 +510,9 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .wans button{min-height:44px;padding:8px 12px;border:1px solid var(--field);border-radius:4px;background:var(--card);text-align:left;font-size:15px;line-height:1.35}
 .wans button:hover{border-color:var(--ink)}
 .wans button[aria-disabled=true]{cursor:default;opacity:1}.wans button[aria-disabled=true]:not(.yes){color:var(--mute);border-color:var(--line)}
-.wans .yes{background:#1a7f4c;border-color:#1a7f4c;color:#fff}.wans .no{background:#b3261e;border-color:#b3261e;color:#fff}
-.wans :is(.yes,.no){display:flex;align-items:center;justify-content:space-between;gap:10px}.wans :is(.yes,.no)::after{font-weight:600}.wans .yes::after{content:"\2713"}.wans .no::after{content:"\00d7"}
-.wans :is(.yes,.no) code{background:none;color:inherit}
+:is(.wans .yes,.opts .right){background:#1a7f4c;border-color:#1a7f4c;color:#fff}:is(.wans .no,.opts .wrong){background:#b3261e;border-color:#b3261e;color:#fff}
+:is(.wans,.opts) :is(.yes,.no,.right,.wrong){display:flex;align-items:center;justify-content:space-between;gap:10px}:is(.wans,.opts) :is(.yes,.no,.right,.wrong)::after{font-weight:600}:is(.wans .yes,.opts .right)::after{content:"\2713"}:is(.wans .no,.opts .wrong)::after{content:"\00d7"}
+:is(.wans,.opts) :is(.yes,.no,.right,.wrong) code{background:none;color:inherit}
 .wbt.two{grid-template-columns:auto 1fr}.wbt.two .btn[aria-disabled=true]{opacity:.45;cursor:default}
 .world.inles :is(.wsay,.rlabs){display:none}
 .wlife{font-size:18px}
