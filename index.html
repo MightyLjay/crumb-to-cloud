@@ -75,20 +75,17 @@ html{scroll-padding-top:16px}
 .lab::after{content:"";position:absolute;inset:-7px}
 .lab.l{translate:calc(-100% - 16px) -50%}
 .lab.l::before{left:100%;top:50%;width:16px;border-top:1px solid var(--ink)}
-.lab.c{translate:-50% calc(-100% - 16px)}
 .lab.c::before{top:100%;left:50%;height:16px;border-left:1px solid var(--ink)}
-.lab.b{translate:-50% 16px}
 .lab.b::before{bottom:100%;left:50%;height:16px;border-left:1px solid var(--ink)}
 .lab:hover{background:var(--soft)}
 .lab.on{background:var(--acc);border-color:var(--acc);color:#111;z-index:1}
-.lab.on:is(.c,.b)::before{left:calc(50% + var(--dx,0px))}
 .lab.on small{color:#111}
 .lab.on::before{border-color:var(--acc)}
 .lab .lm{position:absolute;left:8px;right:8px;bottom:2px;height:2px;pointer-events:none}
 .lab .lm i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
 .lab.on .lm i{background:#111}
-.zone{position:absolute;left:0;top:0;translate:-50% 10px;font-size:13px;color:var(--ink);white-space:nowrap}
-.hint{position:absolute;left:310px;right:12px;bottom:10px;margin:0;font-size:13px;color:var(--ink);pointer-events:none;text-align:right}
+.zone{position:absolute;left:0;top:0;translate:-50% var(--len,16px);font-size:13px;color:var(--ink);white-space:nowrap;padding:2px 7px;border-radius:4px;background:color-mix(in srgb,var(--card) 78%,transparent)}
+.hint{position:absolute;max-width:calc(100% - 330px);right:12px;bottom:10px;margin:0;font-size:13px;color:var(--ink);pointer-events:none;text-align:right}
 .zoom{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
 .zoom button{width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:4px;font-size:20px;line-height:1}
 .zoom #mPause{display:flex;align-items:center;justify-content:center;gap:7px;width:88px;font-size:14px;font-weight:500}
@@ -525,10 +522,10 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .wfb.yes::before{content:"\2713";color:light-dark(#1a7f4c,#4cc38a)}.wfb.no::before{content:"\00d7";color:light-dark(#b3261e,#ff8a7a)}
 .world .rlabs{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .world .lab{cursor:pointer;font-size:clamp(13px,.85vw,18px)}
-:is(.world .labs,.tight) .lab small,:is(.world,.tight) .zone{display:none}
-:is(.world,.tight) .lab.out{opacity:0;pointer-events:none}
-:is(.world,.tight) .lab.c{translate:-50% calc(-100% - var(--len,16px))}:is(.world,.tight) .lab.b{translate:-50% var(--len,16px)}
-:is(.world,.tight) .lab:is(.c,.b)::before{left:calc(50% + var(--dx,0px));height:var(--len,16px)}
+.snug :is(.lab small,.zone){display:none}
+:is(.lab,.zone).out{opacity:0;pointer-events:none}
+.lab.c{translate:-50% calc(-100% - var(--len,16px))}.lab.b{translate:-50% var(--len,16px)}
+.lab:is(.c,.b)::before{left:calc(50% + var(--dx,0px));height:var(--len,16px)}
 .lab.r{translate:16px -50%}
 .lab.r::before{right:100%;top:50%;width:16px;border-top:1px solid var(--ink)}
 .lab.yes{background:#1a7f4c;border-color:#1a7f4c;color:#fff}.lab.no{background:#b3261e;border-color:#b3261e;color:#fff}
@@ -3194,18 +3191,14 @@ function initScene(){
  // labels
  const labs=$('#labs');
  for(const s of STOPS){const[x,y,z,a]=ANCH[s.id];const el=document.createElement('button');el.type='button';el.className='lab '+a;el.innerHTML=`${esc(s.name)}<small>${esc(s.role)}</small><span class="lm" aria-hidden="true"><i></i></span>`;el.addEventListener('click',()=>onPick(s.id));labs.appendChild(el);LB.push({id:s.id,el,p:s.id==='http'?A.getPoint(.72).add(new THREE.Vector3(0,.2,0)):new THREE.Vector3(x,y,z)})}
- for(const[t,x,y,z]of[['In the browser',-6,.5,3.1],['On the server',10.6,.5,-1.9]]){const el=document.createElement('span');el.className='zone';el.textContent=t;labs.appendChild(el);LB.push({el,p:new THREE.Vector3(x,y,z)})}
+ for(const[t,x,y,z]of[['In the browser',-6,.5,3.1],['On the server',4.5,.5,6]]){const el=document.createElement('span');el.className='zone';el.textContent=t;labs.appendChild(el);LB.push({el,p:new THREE.Vector3(x,y,z)})}
  cv.addEventListener('webglcontextlost',()=>{labs.hidden=rlabs.hidden=true;modelNote('The browser paused the 3D model to free up memory. It comes back by itself, or when you reload the page.')});
  cv.addEventListener('webglcontextrestored',()=>{labs.hidden=!!room;rlabs.hidden=false;modelNote('');remeasure();dirty=true;touch()});
  const v=new THREE.Vector3();
  function place(){const w=stage.clientWidth,h=stage.clientHeight;
   /* where there is little room, a label gives way to another instead of covering it */
-  const tight=WD.on||w<560;labs.classList.toggle('tight',tight);
-  if(tight){spread(LB.filter(L=>L.id).map(L=>{v.copy(L.p);if(G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);return{el:L.el,d:ANCH[L.id][3],x:(v.x+1)/2*w,y:(1-v.y)/2*h,ok:v.z<1}}),w,h);return}
-  for(const L of LB){v.copy(L.p);if(L.id&&G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);let x=(v.x+1)/2*w;const y=(1-v.y)/2*h;
-  /* the chosen label stays inside the box, and --dx keeps its line on the part */
-  if(L.el.classList.contains('on')){const lw=L.el.offsetWidth,a=x-(L.el.classList.contains('l')?lw+16:lw/2),d=Math.max(6-a,Math.min(0,w-6-a-lw));x+=d;L.el.style.setProperty('--dx',(-d).toFixed(1)+'px')}
-  L.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;L.el.style.visibility=v.z<1?'':'hidden'}}
+  const snug=WD.on||w<700;if(snug!==labs.classList.contains('snug')){labs.classList.toggle('snug',snug);SIZE.clear()}
+  spread(LB.filter(L=>L.id||!snug).map(L=>{v.copy(L.p);if(G[L.id])v.y+=G[L.id].g.position.y;v.project(cam);return{el:L.el,d:L.id?ANCH[L.id][3]:'b',x:(v.x+1)/2*w,y:(1-v.y)/2*h,ok:v.z<1}}),w,h)}
 
  /* ---------- the rooms: a second scene behind each stop, seen by the same camera ---------- */
  const RS=new THREE.Scene(),hemi2=new THREE.HemisphereLight(0xffffff,0x9aa0a6,.75),sun2=new THREE.DirectionalLight(0xffffff,.54);RS.add(hemi2,sun2);
@@ -3403,14 +3396,16 @@ function initScene(){
     A label that still does not fit is left out. Its part can be clicked, and the keyboard brings it back:
     the label that has the focus goes first, and always gets a place. */
  const SIZE=new Map();let bars=null;
+ const NUDGE=[-2,2,-4,4,-6,6];
  function spread(list,w,h){const put=[];
-  if(!bars)bars=[$('#crumbs'),$('.wmenu'),$('h1'),...$$('#zoom button')].map(e=>{const s=stage.getBoundingClientRect(),r=e.getBoundingClientRect();return{l:r.left-s.left,r:r.right-s.left,t:r.top-s.top,b:r.bottom-s.top}}).filter(b=>b.r-b.l>2);
+  if(!bars)bars=[$('#crumbs'),$('.wmenu'),$('h1'),$('.hint'),...$$('#zoom button')].map(e=>{const s=stage.getBoundingClientRect(),r=e.getBoundingClientRect();return{l:r.left-s.left,r:r.right-s.left,t:r.top-s.top,b:r.bottom-s.top}}).filter(b=>b.r-b.l>2);
   put.push(...bars);
   const now=document.activeElement,rank=L=>(L.el===now?2:0)+(L.el.classList.contains('on')?1:0);
-  for(const L of list.sort((a,b)=>rank(b)-rank(a))){const el=L.el,d=L.d,held=el===now;let y=L.y;let z=SIZE.get(el);if(!z||!z[0]){z=[el.offsetWidth,el.offsetHeight];SIZE.set(el,z)}const[lw,lh]=z;let len=16,ok=held||L.ok&&L.x>-8&&L.x<w+8&&L.y<h;
+  for(const L of list.sort((a,b)=>rank(b)-rank(a))){const el=L.el,d=L.d,held=el===now;let y=L.y,z=SIZE.get(el);if(!z||!z[0]){z=[el.offsetWidth,el.offsetHeight];SIZE.set(el,z)}const[lw,lh]=z;let len=16,ok=held||L.ok&&L.x>-8&&L.x<w+8&&L.y<h;
    const l0=d==='l'?L.x-16-lw:d==='r'?L.x+16:L.x-lw/2,l=Math.max(4,Math.min(w-4-lw,l0)),hits=t=>put.some(b=>l<b.r+3&&l+lw>b.l-3&&t<b.b+3&&t+lh>b.t-3);
-   for(let n=0;ok;n++){const t=d==='c'?L.y-len-lh:d==='b'?L.y+len:L.y-lh/2;if(t<2&&d==='c'&&len>0){len=-lh-6;continue} /* no room above: sit on the part instead */
-    if(t<2||t+lh>h){ok=false;break}if(!hits(t)){put.push({l,r:l+lw,t,b:t+lh});break}if(n>8||d==='l'||d==='r'){ok=false;break}if(d==='c'&&(len<0||n===4))len=len<0?len-lh/2-2:-lh-6;else if(n===4){ok=false;break}else len+=lh/2+2}
+   for(let n=0;ok;n++){const t=d==='c'?L.y-len-lh:d==='b'?L.y+len:y-lh/2;if(t<2&&d==='c'&&len>0){len=-lh-6;continue} /* no room above: sit on the part instead */
+    if(t<2||t+lh>h){ok=false;break}if(!hits(t)){put.push({l,r:l+lw,t,b:t+lh});break}
+    if(d==='l'||d==='r'){if(n===NUDGE.length||labs.classList.contains('snug')){ok=false;break}y=L.y+NUDGE[n];continue}if(n>8){ok=false;break}if(d==='c'&&(len<0||n===4))len=len<0?len-lh/2-2:-lh-6;else if(n===4){ok=false;break}else len+=lh/2+2}
    if(held&&!ok){const at=[],best=y-lh/2;for(let t=2;t<=h-lh-2;t+=6)at.push(t);const t=at.sort((a,b)=>Math.abs(a-best)-Math.abs(b-best)).find(t=>!hits(t));
     if(t!==undefined){ok=true;put.push({l,r:l+lw,t,b:t+lh});if(d==='c')len=y-t-lh;else if(d==='b')len=t-y;else y=t+lh/2}}
    el.style.visibility='';el.classList.toggle('out',!ok);if(!ok)continue;el.style.setProperty('--len',len+'px');el.style.setProperty('--dx',(l0-l).toFixed(1)+'px');el.style.transform=`translate3d(${(L.x+l-l0).toFixed(1)}px,${y.toFixed(1)}px,0)`}}

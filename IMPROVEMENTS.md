@@ -16,3 +16,4 @@ One line per round: what changed, and how it was tested. Every fix started with 
 10. **Labels grow with a large screen.** On full HD they stayed tiny next to the model. Tested at 1100 and 1920 pixels wide, in the whole model and in three rooms. All tests pass.
 11. **Unused drawings removed.** Four small objects and three options were never used in a lesson. A new test finds the next one. All tests pass.
 12. **The role in the TypeScript demo works.** Choosing a wrong role showed no error, because the "Turn right" button had the same internal name. A new test checks for double names at all 15 stops. Ten more tests cover the demos, the Copy and Play buttons and swiping, which had none. All 370 tests pass.
+13. **Labels in the Notes no longer cover each other.** On tablets and laptops up to ten labels overlapped, and "On the server" lay on "Hero skills". Tested at eight widths, from 320 to 1920 pixels. All tests pass.

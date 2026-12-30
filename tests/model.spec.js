@@ -262,14 +262,14 @@ test('on a phone, the buttons on the model never cover a label', async ({ page }
   }
 });
 
-for (const width of [320, 375, 414]) {
-  test(`at ${width} px wide no label in the Notes is cut off or lies on another, and most are shown`, async ({ page }) => {
+for (const [width, least] of [[320, 10], [375, 11], [414, 11], [600, 13], [768, 14], [1024, 13], [1366, 17], [1920, 17]]) {
+  test(`at ${width} px wide no label in the Notes is cut off or lies on another, and at least ${least} are shown`, async ({ page }) => {
     await page.setViewportSize({ width, height: 780 });
     await open(page, { model: true });
     await expect(page.locator('#labs .lab.on')).toBeVisible();
     const look = () => page.evaluate(() => {
       const s = document.querySelector('#stage').getBoundingClientRect(), wrong = [];
-      const seen = [...document.querySelectorAll('#labs .lab')].filter(e => getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0').map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));
+      const seen = [...document.querySelectorAll('#labs > *')].filter(e => getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0' && e.offsetWidth).map(e => ({ t: e.firstChild.textContent, r: e.getBoundingClientRect() }));
       for (const [i, a] of seen.entries()) {
         if (a.r.left < s.left || a.r.right > s.right || a.r.top < s.top || a.r.bottom > s.bottom) wrong.push(`${a.t} is cut off`);
         for (const b of seen.slice(i + 1)) if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) wrong.push(`${a.t} on ${b.t}`);
@@ -277,7 +277,7 @@ for (const width of [320, 375, 414]) {
       return { wrong, seen: seen.length };
     });
     await expect.poll(async () => (await look()).wrong).toEqual([]);
-    expect((await look()).seen).toBeGreaterThan(8);
+    expect((await look()).seen).toBeGreaterThanOrEqual(least);
   });
 }
 
