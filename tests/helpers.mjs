@@ -49,6 +49,15 @@ function byMenu(pg) {
   return pg;
 }
 
+// A wait takes as long as it says, and at least that long for the app too. On a busy computer few pictures are drawn, and each one moves the model by a tenth of a second at most,
+// so after two real seconds it may have gone on for half a second only. SLOW=6 makes the pages six times slower, to check that a test can take it.
+function patient(pg) {
+  const wait = pg.waitForTimeout.bind(pg);
+  const drawn = ms => new Promise(done => { let t = 0, n = 0, last = performance.now(); const f = now => { t += Math.min(100, Math.max(0, now - last)); last = now; if (t >= ms && ++n > 3) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  pg.waitForTimeout = ms => Promise.all([wait(ms), ms < 100 ? null : Promise.race([pg.evaluate(drawn, ms - 50).catch(() => {}), wait(ms * 8 + 3000)])]);
+  return pg;
+}
+
 // The app is bright whatever the computer is set to, so colorScheme: 'dark' here also presses its dark button.
 // same: open a second tab in that context instead of a fresh browser. url: another page than the normal one.
 // Explore and Build open in the view with all the details, unless ctxOpts says simple: true. Lessons always start with their story.
@@ -56,7 +65,8 @@ export async function open({ simple, ...ctxOpts } = {}, hash, tag, same, url = p
   const ctx = same || await browser.newContext(ctxOpts);
   if (!same && !simple) await ctx.addInitScript(() => { try { localStorage.getItem('sal-more') || localStorage.setItem('sal-more', '1'); } catch { /* no storage */ } });
   if (!same && ctxOpts?.colorScheme === 'dark') await ctx.addInitScript(() => { try { localStorage.getItem('sal-theme') || localStorage.setItem('sal-theme', 'dark'); } catch { /* no storage */ } });
-  const pg = byMenu(await ctx.newPage());
+  const pg = patient(byMenu(await ctx.newPage()));
+  if (process.env.SLOW) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW });
   pg.on('pageerror', e => errors.push(`[${tag}] ${e.message}${(/\.html:\d+/.exec(e.stack) || [''])[0].replace(/.*:/, ' at line ')}`));
   await pg.route('**/*', r => {
     const u = r.request().url();

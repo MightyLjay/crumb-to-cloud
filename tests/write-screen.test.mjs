@@ -4,7 +4,7 @@ import { open, labelsOk, hudOk, errors, step, finish, out } from './helpers.mjs'
 import { TRY } from './answers.mjs';
 
 const verdict = pg => pg.innerText('#wv');
-const ran = (pg, text) => pg.waitForFunction(t => { const v = document.getElementById('wv').innerText; return t.some(x => v.includes(x)); }, [].concat(text), { timeout: 8000 }).then(() => true, () => false);
+const ran = (pg, text) => pg.waitForFunction(t => { const v = document.getElementById('wv').innerText; return t.some(x => v.includes(x)); }, [].concat(text), { timeout: 30000 }).then(() => true, () => false);
 const start = async (pg, n) => { await pg.selectOption('#ls', String(n - 1)); await pg.click('[data-p="write"]'); await pg.waitForTimeout(700); };
 
 async function lesson(pg, n, tag) {

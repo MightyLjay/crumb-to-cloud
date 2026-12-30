@@ -76,9 +76,10 @@ const want = {
   go: [[99, 100], [99, 100], [0, 1], [99, 100]], php: [[0, 10], [99, 100], [99, 100], [50, 70]],
   rb: [[0, 10], [85, 99], [97, 100], [99, 100]], rs: [[99, 100], [99, 100], [0, 1], [30, 70]],
 };
-for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['phone', { viewport: { width: 390, height: 760 }, hasTouch: true }]]) {
+const DESK = { viewport: { width: 1280, height: 800 } }, all = Object.keys(LANGS);
+await Promise.all([['desktop', DESK, all.slice(0, 5)], ['desktop', DESK, all.slice(5)], ['phone', { viewport: { width: 390, height: 760 }, hasTouch: true }, all]].map(async ([name, opts, ids]) => {
   const { ctx, pg } = await open(opts, '#server', name);
-  for (const id in LANGS) {
+  for (const id of ids) {
     const tag = `${name} ${LANGS[id]} server`;
     await pg.selectOption('#lg', id); await pg.waitForTimeout(1300);
     if (!(await pg.textContent('#panel h2')).includes(LANGS[id])) errors.push(`[${tag}] the title does not change`);
@@ -95,7 +96,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 800 }
     }
     if (/undefined|NaN/.test(await pg.textContent('#panel'))) errors.push(`[${tag}] stray text in the panel`);
   }
-  if (name === 'desktop') { // a running test carries over when you switch, so you can compare
+  if (ids.includes('java') && name === 'desktop') { // a running test carries over when you switch, so you can compare
     await pg.click('[data-ex="2"]'); await pg.selectOption('#lg', 'php'); await pg.waitForTimeout(800);
     if (!(await pg.innerText('.exd')).includes('replaced')) errors.push('switching the language stops the test');
     await pg.click('[data-ex="3"]'); await pg.waitForTimeout(600); // what breaks comes back by itself
@@ -103,8 +104,8 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 800 }
     if (parseFloat(await pg.innerText('#h-ok')) < 99) errors.push('the server does not start again after a crash');
   }
   await ctx.close();
-  step(`${name}: ten server models`);
-}
+  step(`${name}: ${ids.length} server models`);
+}));
 
 // 3. TypeScript: the same program as the JavaScript once the labels are gone
 {
