@@ -410,6 +410,29 @@ for (const [width, height] of [[375, 780], [667, 375], [780, 375], [920, 640], [
   });
 }
 
+for (const [width, height] of [[375, 667], [375, 780], [414, 896]]) {
+  test(`at ${width} by ${height} every question of the lessons shows all its answers at once`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, { hash: 'html', world: true, hooks: true, model: 'hang' });
+    await page.locator('.wles button').first().waitFor();
+    const hidden = await page.evaluate(() => {
+      const $ = q => document.querySelector(q), out = [], ids = Object.keys(window.__app.DEEP);
+      for (const id of ids) {
+        document.querySelectorAll('#rail button')[window.__app.STOPS.findIndex(s => s.id === id)].click();
+        for (let n = 0; n < 4; n++) {
+          $(`.wles [data-n="${n}"]`).click();
+          for (let k = 0; $('[data-w=lnext]') && k < 9; k++) $('[data-w=lnext]').click();
+          const last = [...document.querySelectorAll('.wans button')].pop(), b = last.getBoundingClientRect();
+          if (!last.contains(document.elementFromPoint(b.left + 20, b.bottom - 4))) out.push(`${id} ${n + 1}`);
+          $('#crumbs [data-lv="1"]').click();
+        }
+      }
+      return out;
+    });
+    expect(hidden).toEqual([]);
+  });
+}
+
 test('on a phone the first screen shows the whole model, up to the cloud on the far side', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });
   await enter(page);

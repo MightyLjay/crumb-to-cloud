@@ -475,6 +475,8 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .wbt{display:grid;gap:8px}
 .world .panel>.wbt{position:sticky;bottom:-20px;padding:10px 0 20px;margin-bottom:-20px;background:var(--pn)}
 .wbt .btn{width:100%}
+/* an open question: the answers come first, and Back waits below them */
+.world .panel:has(.wans button:not([aria-disabled]))>.wbt{position:static}
 .btn.ink{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .wpc{color:var(--mute)}.wpc b{font-size:34px;font-weight:500;letter-spacing:-.03em;color:var(--ink);margin-right:4px}
 .wdid{font-size:14px;color:var(--mute)}
@@ -565,6 +567,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 @media(max-width:600px),(max-width:900px) and (orientation:portrait){
 .world .mgrid{grid-template:"s" minmax(0,1fr) "r" auto "p" auto/minmax(0,1fr)}
 .world .panel{border-width:1px 0 0;padding:14px 16px;gap:10px;height:min(41vh,360px)}
+.world .panel:has(.wans){height:min(54vh,400px)}
 .world .panel>.wbt{bottom:-14px;padding:8px 0 14px;margin-bottom:-14px}
 .world .panel h2{font-size:22px}
 .world .wlife,.world .wsay{font-size:16px}
