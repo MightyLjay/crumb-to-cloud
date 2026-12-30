@@ -69,7 +69,7 @@ const guard = src => {
       const p = /^\/(?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//.exec(src.slice(m.index)); if (p) re.lastIndex = m.index + p[0].length;
     } else if (m[1] && src[m.index - 1] !== '.') { if (m[1] === 'while') add(end, '_loop(),'); open.push(m[1]); }
     else if (m[1] || '([{'.includes(t)) open.push('');
-    else if (')]}'.includes(t)) { const b = open.pop() === 'for' && /^\s*\{/.exec(src.slice(end)); if (b) add(end + b[0].length, '_loop();'); }   // for…of can grow its own list
+    else if (')]}'.includes(t)) { if (open.pop() === 'for') { const b = /^\s*\{/.exec(src.slice(end)); b ? add(end + b[0].length, '_loop();') : add(end, ' if(!_loop());else '); } }   // for…of can grow its own list. The else keeps a later else where it was
     else if (t === ';' && open.at(-1) === 'for') { add(end, /^\s*;/.test(src.slice(end)) ? '_loop()' : '_loop(),'); open[open.length - 1] = ''; }
   }
   return out + src.slice(from);

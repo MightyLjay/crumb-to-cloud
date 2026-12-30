@@ -27,6 +27,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Accessibility: in Windows high contrast mode, ticked boxes looked empty, sliders had no track, week bars vanished and some labels were black on black. What is on, done or chosen now uses the reader's own colours, and drawings keep theirs. Tested by reading the pixels of those controls in that mode, and by looking at ten parts before and after. Nothing changes for other readers.
 - Speed: when the font server was slow or blocked, the page stayed blank until it answered. It now waits one second at most, shows standard fonts, and adds the real ones when they arrive. Tested by holding the fonts back: 15.5 seconds of blank page became 1.6, and the quizzes and games worked meanwhile. On a normal connection nothing changes.
 - Fairness: in the server game the 16-second clock kept running while the page was out of sight, so looking up a status code in another tab cost the question. The clock now waits. Tested by hiding and showing the page mid-question, with and without the clock. Finger scrolling over the 3D models and the start on a slow phone were measured too and were fine.
+- Fixed: a one-line loop that keeps adding to its own list, such as for (const x of list) list.push(x), froze the page, and again on every visit because the code is saved. It is now stopped and explained like every other endless loop. Tested in the real editor, plus a new test that runs about 50 tricky valid programs with and without the guard and compares the results.
 
 ## Ideas to decide on
 

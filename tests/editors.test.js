@@ -16,7 +16,7 @@ for (const [name, code] of Object.entries({
   'for without a condition': 'for (;;) {}',
   'for that counts the wrong way': 'for (let i = 5; i > 0; i++) {}',
   'do while': 'do { } while (true)',
-  'a list that grows while it is read': 'const a = [1];\nfor (const x of a) { a.push(x); }',
+  'a list that grows on one line': 'const a = [1];\nfor (const x of a) a.push(x);', 'a list that grows while it is read': 'const a = [1];\nfor (const x of a) { a.push(x); }',
 })) test(`an endless loop is stopped and explained: ${name}`, async () => {
   const lines = await run(code);
   assert.match(lines.at(-1), /^This loop never ended, so it was stopped/);
