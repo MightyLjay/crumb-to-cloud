@@ -85,3 +85,4 @@ Two things to know before you edit:
 - The learner's code runs in a sandboxed `<iframe>` that cannot reach the page or its saved data. Keep `allow-same-origin` out of its `sandbox` attribute.
 
 `AUDIT.md` lists the problems found in the last full check, what was fixed, and the open questions.
+`IMPROVEMENTS.md` lists what was improved after it, round by round, and the ideas that wait for a decision.

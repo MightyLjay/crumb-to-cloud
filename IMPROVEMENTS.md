@@ -23,3 +23,19 @@ One line per round: what changed, and how it was tested. Every fix started with 
 17. Nothing worth fixing. Clicked through a room, a lesson, a wrong and a right answer, a review and the night colours, on a laptop and a phone.
 18. **Finishing all 15 rooms is noticed.** The first screen kept talking to a beginner. Now it says well done and offers a review. Tested with a finished save, on a laptop and a phone. All tests pass.
 19. **The right answer in a review can be read.** It was white text on a nearly white box, by day and at night, since the first version. Right answers are now green with a check mark and wrong ones red with a cross, the same as in the lessons. A new test measures every answer, because the automatic checker skips buttons that are switched off. All 383 tests pass.
+20. Nothing worth fixing. Measured the contrast of every text at all 15 stops and in all 15 rooms, by day and at night, before and after an answer.
+21. Nothing worth fixing. Walked through all rooms four times: the memory in use stays the same after the first time.
+
+## Ideas for you to decide
+
+Nothing here has been started.
+
+- **Put this version on the private claude.ai page.** It still shows the version without the step-by-step lessons, and there the right answer of a review question cannot be read (round 19).
+- **The Back button of the browser.** In a lesson it could go back to the room, and in a room back to the whole model. Now it leaves the page. (Question 9 in `AUDIT.md`)
+- **Try the page in Firefox and Safari.** All tests run in Chromium, the engine of Chrome and Edge. The test versions of the other two are free, but they are a large download.
+- **A "read it to me" button in the lessons.** Browsers have a free built-in voice, so it costs nothing. It is a new feature.
+- **A lesson about broken access control in the Notes, a Content Security Policy, and GitHub private or public.** Questions 5, 6 and 8 in `AUDIT.md`.
+
+## Seen, not fixed
+
+- In the test browser the page crashed four times, only when the 3D download was held up on purpose, and only on leaving the page and coming back after hundreds of random clicks. Under normal conditions, and in 120 tries at exactly that step, it never happened.
