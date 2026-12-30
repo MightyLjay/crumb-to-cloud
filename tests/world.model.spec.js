@@ -433,6 +433,23 @@ for (const [width, height] of [[375, 667], [375, 780], [414, 896]]) {
   });
 }
 
+for (const night of [false, true]) {
+  test(`by ${night ? 'night' : 'day'} a wrong answer is as clear in the panel as in the 3D: filled red, with a cross`, async ({ page }) => {
+    await open(page, { hash: 'html', world: true, hooks: true, model: 'hang', night });
+    const L = await deep(page, 'html', 0), last = L.s.length - 1, r = L.s[last].r, wrong = (r + 1) % 3;
+    await lesson(page, 0).click();
+    for (let k = 0; k < last; k++) await press(page, 'Next step');
+    const mark = i => answer(page, i).evaluate(e => getComputedStyle(e, '::after').content);
+    await answer(page, wrong).click();
+    await expect(answer(page, wrong)).toHaveCSS('background-color', 'rgb(179, 38, 30)');
+    expect(await mark(wrong)).toContain('\u00d7');
+    await answer(page, r).click();
+    await expect(answer(page, r)).toHaveCSS('background-color', 'rgb(26, 127, 76)');
+    expect(await mark(r)).toContain('\u2713');
+    await expect(answer(page, wrong)).not.toHaveCSS('background-color', 'rgb(179, 38, 30)');
+  });
+}
+
 test('on a phone the first screen shows the whole model, up to the cloud on the far side', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });
   await enter(page);

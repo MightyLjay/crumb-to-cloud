@@ -510,8 +510,9 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .wans button{min-height:44px;padding:8px 12px;border:1px solid var(--field);border-radius:4px;background:var(--card);text-align:left;font-size:15px;line-height:1.35}
 .wans button:hover{border-color:var(--ink)}
 .wans button[aria-disabled=true]{cursor:default;opacity:1}.wans button[aria-disabled=true]:not(.yes){color:var(--mute);border-color:var(--line)}
-.wans .yes{background:#1a7f4c;border-color:#1a7f4c;color:#fff}.wans .no{border-color:light-dark(#b3261e,#ff8a7a)}
-.wans .yes code{background:none;color:inherit}
+.wans .yes{background:#1a7f4c;border-color:#1a7f4c;color:#fff}.wans .no{background:#b3261e;border-color:#b3261e;color:#fff}
+.wans :is(.yes,.no){display:flex;align-items:center;justify-content:space-between;gap:10px}.wans :is(.yes,.no)::after{font-weight:600}.wans .yes::after{content:"\2713"}.wans .no::after{content:"\00d7"}
+.wans :is(.yes,.no) code{background:none;color:inherit}
 .wbt.two{grid-template-columns:auto 1fr}.wbt.two .btn[aria-disabled=true]{opacity:.45;cursor:default}
 .world.inles :is(.wsay,.rlabs){display:none}
 .wlife{font-size:18px}
