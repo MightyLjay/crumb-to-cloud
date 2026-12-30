@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test'), assert = require('node:ass
 const play = require('./play');
 let app, p, won, says;
 before(async () => { ({ app, p, won, says } = await play()); });
-after(() => app.stop());
+after(() => app?.stop());
 
 test('sql: solve the case', async () => {
   for (let i = 0; i < 4; i++) { await p.click('#dt-ans'); await p.click('#dt-run'); await p.waitForFunction(n => document.querySelectorAll('#dt-clues li').length === n, i + 1); }

@@ -68,10 +68,15 @@ const guard = src => {
 const LINES = 300;
 const REPORT = `<script>
 var _n=0,_s=0,_c=0;function _loop(){if(++_n&63)return true;var t=performance.now();if(!_s){_s=t;setTimeout(function(){_s=0})}else if(t-_s>600)throw new Error('This loop never ended, so it was stopped. Something inside a loop has to make its condition false.');return true}
-function _p(t,bad){if(!bad&&++_c>${LINES}){if(_c>${LINES}+1)return;t='Only the first ${LINES} lines are shown.'}var o=document.getElementById('_o');if(!o){o=document.createElement('div');o.id='_o';o.style.cssText='font:15px/1.6 ui-monospace,Consolas,monospace;padding:4px 0;white-space:pre-wrap';document.body.appendChild(o)}
-var l=document.createElement('div');l.textContent=t;if(bad)l.style.cssText='color:#a3240a;font-weight:bold';o.appendChild(l);parent.postMessage({course:1,line:t,bad:!!bad},'*')}
-console.log=function(){_p([].map.call(arguments,function(a){return a instanceof Error?a.message:typeof a==='object'?JSON.stringify(a):String(a)}).join(' '))};
-onerror=function(m,s,l){_p(String(m).replace(/^(Uncaught )?(Error: )?/,''),1);return true};<\/script>`;
+function _p(t,bad,stop){if(!stop&&++_c>${LINES}){if(_c>${LINES}+1)return;t='Only the first ${LINES} lines are shown.'}var o=document.getElementById('_o');if(!o){o=document.createElement('div');o.id='_o';o.style.cssText='font:15px/1.6 ui-monospace,Consolas,monospace;padding:4px 0;white-space:pre-wrap';document.body.appendChild(o)}
+var l=document.createElement('div');l.textContent=t;if(bad)l.style.cssText='color:#a3240a;font-weight:bold';o.appendChild(l);if(stop)document.documentElement.scrollTop=1e7;parent.postMessage({course:1,line:t,stop:!!stop},'*')}
+function _v(a){if(a instanceof Error)return a.message;if(a instanceof Element)return '<'+a.tagName.toLowerCase()+'>';if(typeof a!=='object')return String(a);try{return JSON.stringify(a)}catch(e){return String(a)}}
+function _w(bad){return function(){_p([].map.call(arguments,_v).join(' '),bad)}}
+console.log=console.info=console.debug=console.table=_w();console.warn=console.error=_w(1);
+alert=function(t){_p('alert: '+_v(t))};confirm=function(t){_p('confirm: '+_v(t)+' (answered yes)');return true};
+prompt=function(t,d){_p('prompt: '+_v(t)+' (no box opens here, so the answer is '+(d===undefined?'null':JSON.stringify(String(d)))+')');return d===undefined?null:String(d)};
+function _x(m){_p(String(m).replace(/^(Uncaught )?(Error: )?/,''),1,1)}
+onerror=function(m){_x(m);return true};addEventListener('unhandledrejection',function(e){e.preventDefault();_x(e.reason)});<\/script>`;
 const page = (h, c, j) => `<!DOCTYPE html><meta charset="utf-8"><style>${c}</style><body>${REPORT}${h.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script)/gi, (_, a, b, z) => a + guard(b) + z)}<script>${guard(j).replace(/<\/script/gi, '<\\/script')}<\/script>`;
 
 const CSS_PAGE = '<h1>Crumb bakery</h1><ul class="breads"><li>Sourdough</li><li>Bagel</li><li>Rye</li></ul><button>Order now</button>';
@@ -88,15 +93,15 @@ document.querySelectorAll('.try[data-mode]').forEach(box => {
   const foot = document.createElement('div'); foot.className = 'foot';
   foot.innerHTML = `${mode === 'js' ? '<button type="button" class="go">Run</button>' : ''}<button type="button" class="ghost">Reset code</button><p role="status"></p>`;
   box.append(fr, foot);
-  const say = foot.querySelector('p'); let out = [];
-  const check = () => { say.textContent = CHECKS[mode](ta.value, out) || 'Challenge not finished yet.'; };
+  const say = foot.querySelector('p'); let out = [], stop = '';
+  const check = () => { say.textContent = stop ? 'Your code stopped. ' + stop : CHECKS[mode](ta.value, out) || 'Challenge not finished yet.'; };
   const run = () => {
-    out = [];
+    out = []; stop = '';
     fr.srcdoc = mode === 'html' ? page(`<style>body{font-family:system-ui,sans-serif;padding:16px}</style>` + ta.value, '', '')
       : mode === 'css' ? page(CSS_PAGE, ta.value, '') : page('', 'body{padding:12px}', ta.value);
     check();
   };
-  addEventListener('message', e => { if (e.source === fr.contentWindow && e.data?.course) { out.push(e.data.line); check(); } });
+  addEventListener('message', e => { if (e.source === fr.contentWindow && e.data?.course) { out.push(e.data.line); if (e.data.stop) stop ||= e.data.line; check(); } });
   let t; ta.addEventListener('input', () => { code[ta.id] = ta.value; save(); if (mode !== 'js') { clearTimeout(t); t = setTimeout(run, 250); } });
   foot.querySelector('.go')?.addEventListener('click', run);
   foot.querySelector('.ghost').onclick = () => { ta.value = start; delete code[ta.id]; save(); run(); };

@@ -1,5 +1,5 @@
 // Serves the site from this folder and opens it in a real browser.
-const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { createHash } = require('node:crypto');
 const { chromium } = require('playwright-core');
 
 const ROOT = path.join(__dirname, '..');
@@ -15,21 +15,35 @@ const serve = () => new Promise(ok => {
   }).listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${s.address().port}/`, stop: () => { s.closeAllConnections(); s.close(); } }));
 });
 
+// Fonts and libraries come from the internet once, then from this folder.
+const CACHE = path.join(ROOT, 'node_modules', '.cache', 'course-tests');
+const fromCache = async route => {
+  const url = route.request().url(), file = path.join(CACHE, createHash('sha1').update(url).digest('hex'));
+  if (!fs.existsSync(file)) {
+    const res = await route.fetch(), body = await res.body(); if (!res.ok()) return route.fulfill({ response: res });
+    fs.mkdirSync(CACHE, { recursive: true }); const tmp = `${file}.${process.pid}`;
+    fs.writeFileSync(tmp, JSON.stringify({ type: res.headers()['content-type'], body: body.toString('base64') })); fs.renameSync(tmp, file);
+  }
+  const { type, body } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return route.fulfill({ contentType: type, headers: { 'access-control-allow-origin': '*' }, body: Buffer.from(body, 'base64') });
+};
+
 // start() gives { open, stop }. open() returns a page plus the list of problems it reported.
 async function start() {
   const site = await serve(), browser = await chromium.launch();
   const open = async ({ size = 'desktop', calm = true, dark = false, saved } = {}) => {
     const phone = size !== 'desktop';
     const ctx = await browser.newContext({ viewport: SIZES[size], hasTouch: phone, isMobile: phone, reducedMotion: calm ? 'reduce' : 'no-preference', colorScheme: dark ? 'dark' : 'light' });
+    await ctx.route(/^https:/, r => fromCache(r).catch(() => {}));
     const page = await ctx.newPage(), problems = [];
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(15000);
     page.on('pageerror', e => problems.push('error: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url)) problems.push('console: ' + m.text()); });
     if (saved) await page.addInitScript(s => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('webdev-course', JSON.stringify(s)); } }, saved);
-    await page.goto(site.url, { waitUntil: 'load' });
+    await page.goto(site.url, { waitUntil: 'load', timeout: 30000 });
     return Object.assign(page, { problems, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('webdev-course') || '{}')) });
   };
-  return { open, url: site.url, stop: async () => { await browser.close(); site.stop(); } };
+  return { open, url: site.url, stop: async () => { site.stop(); await browser.close(); } };
 }
 
 module.exports = { start, SIZES };

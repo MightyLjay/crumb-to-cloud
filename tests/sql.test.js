@@ -2,7 +2,7 @@ const { test, before, after } = require('node:test'), assert = require('node:ass
 const { start } = require('./helpers');
 let app, p;
 before(async () => { app = await start(); p = await app.open(); await p.locator('#sql-try').scrollIntoViewIfNeeded(); await p.waitForSelector('#sql-out table'); });
-after(() => app.stop());
+after(() => app?.stop());
 // Runs a query in the SQL editor and gives back what the learner reads.
 const run = async q => { await p.fill('#t-sql', q); await p.evaluate(() => document.querySelector('#sql-out').textContent = ''); await p.click('#sql-try .foot button:first-child'); await p.waitForFunction(() => document.querySelector('#sql-out').textContent); return (await p.innerText('#sql-out')).replace(/\s+/g, ' ').trim(); };
 const foot = () => p.textContent('#sql-try .foot p');

@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test'), assert = require('node:ass
 const play = require('./play');
 let app, p, won, says;
 before(async () => { ({ app, p, won, says } = await play()); });
-after(() => app.stop());
+after(() => app?.stop());
 
 test('web: put the trip in order', async () => {
   for (const s of ['You press Enter', 'The browser asks DNS', 'DNS answers', 'The browser asks the server', 'The server sends back', 'The browser finds CSS', 'The finished page']) await p.click(`#g-web .tile:has-text("${s}")`);

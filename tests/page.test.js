@@ -2,7 +2,7 @@ const { test, before, after } = require('node:test'), assert = require('node:ass
 const { start } = require('./helpers');
 let app;
 before(async () => { app = await start(); });
-after(() => app.stop());
+after(() => app?.stop());
 
 test('levels, breads and code come back on the next visit', async () => {
   const p = await app.open();

@@ -5,7 +5,7 @@ const { start } = require('./helpers');
 module.exports = size => {
   let app;
   before(async () => { app = await start(); });
-  after(() => app.stop());
+  after(() => app?.stop());
 
   test(`the whole page loads cleanly at ${size} size`, async () => {
     const p = await app.open({ size });

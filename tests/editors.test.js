@@ -2,7 +2,7 @@ const { test, before, after } = require('node:test'), assert = require('node:ass
 const { start } = require('./helpers');
 let app, p;
 before(async () => { app = await start(); p = await app.open(); });
-after(() => app.stop());
+after(() => app?.stop());
 
 // Runs code in the JavaScript editor and gives back the lines it printed.
 const run = async (code, page = p) => {
@@ -45,4 +45,22 @@ test('normal code still runs the same', async () => {
 test('a loop that waits between rounds may run for a long time', async () => {
   const lines = await run('const wait = ms => new Promise(r => setTimeout(r, ms));\n(async () => { let i = 0; while (i < 900) { i++; if (i % 100 === 0) await wait(100); } console.log("rounds " + i); console.log("the end"); })();\nif (0)');
   assert.deepEqual(lines, ['rounds 900']);
+});
+
+test('an error is explained next to the Run button, and goes away once it is fixed', async () => {
+  const say = '.try[data-mode=js] .foot p';
+  await run('let i = 0;\nwhile (i < 10) { console.log(i); }'); await p.waitForFunction(s => /^Your code stopped\. This loop never ended/.test(document.querySelector(s).textContent), say);
+  await run('add("Rye", 5);'); await p.waitForFunction(s => /^Your code stopped\. ReferenceError: add is not defined/.test(document.querySelector(s).textContent), say);
+  await run('console.log("Total: 12");'); await p.waitForFunction(s => /^Done\./.test(document.querySelector(s).textContent), say);
+});
+
+test('alert, prompt and every kind of console line show up', async () => {
+  assert.deepEqual(await run('alert("hello"); console.log(prompt("Name?"), prompt("Name?", "Ana"), confirm("Sure?"));'), ['alert: hello', 'prompt: Name? (no box opens here, so the answer is null)', 'prompt: Name? (no box opens here, so the answer is "Ana")', 'confirm: Sure? (answered yes)', 'null Ana true']);
+  assert.deepEqual(await run('console.error("bad"); console.warn("careful"); console.table([1, 2]); const a = {}; a.a = a; console.log(a, document.body, null, undefined, [1, "a"]);'), ['bad', 'careful', '[1,2]', '[object Object] <body> null undefined [1,"a"]']);
+});
+
+test('mistakes inside async code are not silent', async () => {
+  await p.fill('#t-js', '(async () => { await null; bake(); })();'); await p.click('.try[data-mode=js] .go');
+  await p.frameLocator('.try[data-mode=js] iframe').getByText('ReferenceError: bake is not defined').waitFor();
+  assert.deepEqual(p.problems, []);
 });

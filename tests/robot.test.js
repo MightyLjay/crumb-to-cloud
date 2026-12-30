@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test'), assert = require('node:ass
 const play = require('./play');
 let app, p, won, says;
 before(async () => { ({ app, p, won, says } = await play()); });
-after(() => app.stop());
+after(() => app?.stop());
 
 test('js: program the robot through five jobs', async () => {
   for (let i = 0; i < 5; i++) { await p.click('#bt-ans'); await p.click('#bt-run'); await p.waitForSelector('#bt-next:visible', { timeout: 30000 }); if (i < 4) await p.click('#bt-next'); }
