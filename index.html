@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Web stack, zero to hero</title>
+<meta name="description" content="Learn HTML, CSS, JavaScript and twelve more web skills by diving into a 3D model of a web app: 15 rooms, 60 step-by-step lessons, 120 questions.">
+<meta property="og:title" content="Web stack, zero to hero">
+<meta property="og:description" content="Learn HTML, CSS, JavaScript and twelve more web skills by diving into a 3D model of a web app: 15 rooms, 60 step-by-step lessons, 120 questions.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#43b5ff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff4f00' d='M16 16l14 6-14 7-14-7z'/%3E%3Cpath fill='%23ffcf3f' d='M16 10l14 6-14 7-14-7z'/%3E%3Cpath fill='%2325c9e8' d='M16 3l14 7-14 7-14-7z'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A bright, full-screen 3D world that teaches the web stack from zero to hero. A green island under a blue sky, one colour per stop, with night colours on a button. You click a part of a model web app (HTML, CSS, JavaScript, Git, HTTP, TypeScript, React, Node.js, SQL, deploy, sign-in, security, testing, performance) and dive into its room: a 3D machine you run, with parts to open, code in pieces and questions answered by clicking. A Notes view holds the long lessons, pictures, playgrounds, quizzes with spaced review, a road map and a backup. An interactive explainer and course.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4849,7 +4855,7 @@ let paused=false;
 function setPaused(on){paused=on;if(sc)sc.still(on);const b=$('#mPause'),w=on?'Play':'Pause';
  b.setAttribute('aria-label',w+' the model');$('#mPause span').textContent=w;$('#mPause path').setAttribute('d',on?'M3 1l10 6-10 6z':'M2 1h3.5v12H2zM8.5 1H12v12H8.5z')}
 /* Day or night colours. The page always starts by day, also on a computer in dark mode. */
-function setNight(on){document.documentElement.dataset.sky=on?'night':'day';$$('.sky').forEach(b=>b.setAttribute('aria-pressed',String(on)))}
+function setNight(on){document.documentElement.dataset.sky=on?'night':'day';$('meta[name=theme-color]').content=on?'#0f1840':'#43b5ff';$$('.sky').forEach(b=>b.setAttribute('aria-pressed',String(on)))}
 /* Without 3D the page opens on the notes, where everything else works. */
 function no3d(t){const a=document.activeElement;modelNote(t);$('#to3d').hidden=true;if(!WD.on)return;setWorld(false);if(a!==document.body&&!a.getClientRects().length)focusOn($('#panel h2'))}
 function startModel(){

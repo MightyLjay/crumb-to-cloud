@@ -64,3 +64,23 @@ test('progress from a file brings its day or night colours', async ({ page }) =>
   await isNight(page, true);
   await expect(button(page)).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('the tab has an icon, a shared link has a description, and the bar of a phone browser has the colour of the sky', async ({ page }) => {
+  await open(page);
+  const about = page.locator('meta[name=description]'), bar = page.locator('meta[name=theme-color]');
+  const words = await about.getAttribute('content');
+  expect(words.length).toBeGreaterThan(70);
+  expect(words.length).toBeLessThan(160); // search results cut off what is longer
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', words);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', await page.title());
+  const icon = await page.locator('link[rel=icon]').getAttribute('href');
+  expect(await page.evaluate(src => new Promise(done => { const i = new Image(); i.onload = () => done(i.naturalWidth); i.onerror = () => done(0); i.src = src; }), icon)).toBeGreaterThan(0);
+  const day = await bar.getAttribute('content');
+  await page.locator('.sky:visible').first().click();
+  await expect(bar).not.toHaveAttribute('content', day);
+  const night = await bar.getAttribute('content');
+  await page.reload();
+  await expect(bar).toHaveAttribute('content', night); // also on the next visit
+  await page.locator('.sky:visible').first().click();
+  await expect(bar).toHaveAttribute('content', day);
+});
