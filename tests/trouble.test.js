@@ -28,7 +28,7 @@ test('with animations on, impatient clicking still gives the right result', asyn
   const p = await app.open({ calm: false }); await p.waitForFunction(() => Course.bot);
   await p.click('#bt-ans'); await p.click('#bt-run'); await p.click('#bt-run'); await p.click('#bt-reset'); await p.click('#bt-ans'); await p.waitForSelector('#bt-next:visible'); assert.equal(await p.textContent('#bt-say'), 'Got it.');
   for (const v of ['center', 'space-between', 'flex-end']) await p.selectOption('#fl-justify-content', v); await p.waitForSelector('#fl-next:visible');
-  await p.click('#sv-go'); await p.evaluate(() => document.querySelector('#sv-fuse').getAnimations()[0].finish()); await has(p, '#sv-say', /^Too slow\. The answer was \d+\./);
+  await p.click('#sv-go'); await p.evaluate(() => document.querySelector('#sv-fuse').getAnimations()[0].finish()); await has(p, '#sv-say', /Too slow\. The answer was \d+\./);
   for (let i = 0; i < 9; i++) await p.click('#sv-codes [data-c="200"]'); assert.match(await p.textContent('#sv-in'), /\d of 10/); assert.equal(await p.isVisible('#sv-go'), true);
   assert.deepEqual(p.problems, []);
   await p.context().close();

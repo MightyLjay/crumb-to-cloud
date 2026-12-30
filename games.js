@@ -195,8 +195,8 @@ const drop = el => { if (!calm) el.animate([{ translate: '0 -18px', opacity: .2 
     $('sv-dots').innerHTML = dots(at, N); $('sv-codes').hidden = false; $('sv-go').hidden = true;
   };
   const answer = c => {
-    if (at < 0) return; const [, , , , right, why] = q[at], ok = c === right; good += ok; anim?.cancel(); anim = null;
-    $('sv-say').innerHTML = `<b>${ok ? 'Right, ' + right + '.' : c ? `That was ${right}, not ${c}.` : `Too slow. The answer was ${right}.`}</b> ${esc(why)}`; if (!ok) shake($('sv-in'));
+    if (at < 0) return; const [m, p, , , right, why] = q[at], ok = c === right; good += ok; anim?.cancel(); anim = null;
+    $('sv-say').innerHTML = `<span class="was">Last request: <code>${m} ${p}</code></span><b>${ok ? 'Right, ' + right + '.' : c ? `That was ${right}, not ${c}.` : `Too slow. The answer was ${right}.`}</b> ${esc(why)}`; if (!ok) shake($('sv-in'));
     if (++at < N) return card();
     at = -1; const pass = good >= 8; $('sv-dots').innerHTML = dots(N, N); $('sv-in').innerHTML = `<div class="req pan end"><p class="wh"><b>${good} of ${N}</b></p><p>${pass ? 'The shop ran smoothly all morning.' : 'You need 8 to win the bagel. Keep the rules in view and try again.'}</p></div>`;
     $('sv-codes').hidden = true; $('sv-go').hidden = false; $('sv-go').textContent = 'Play again'; if (pass) win('server');

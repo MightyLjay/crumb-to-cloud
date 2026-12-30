@@ -16,7 +16,15 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Fixed: code samples and editors drew => and </ as single joined symbols a beginner cannot type, and Copy buttons covered code. Code now looks as typed, Copy has its own strip, and wide code scrolls from the keyboard. Also fixed clipped words on the diagram arrows and week numbers cut off on phones. Tested at 1280 and 360 px by checking every code element, button, arrow label, week bar and tab stop.
 - Fixed: when the 3D library or database cannot be downloaded, the page blamed the browser or the learner's query and left controls that did nothing. It now names the real reason and hides those controls; Home and End work on the language tabs. Tested with every download blocked, four kinds of damaged saved data, and impatient clicking with animations on.
 - Accessibility: added an automatic check (contrast, names, roles) in light, dark and phone views, before and in the middle of the games, plus a check that everything reached with Tab is visible. Fixed what it found: two areas on phones could not be scrolled by keyboard and preview frames had no focus ring. Also tidied the page top when 3D cannot load.
+- Fixed: in the server game, feedback about the last request sat under the next one, so it looked like the answer to the wrong card; it now names its request. The menu no longer marks a level when you are back at the top. Added tests for all 16 quiz questions, every slider, the globe's distances, the menu and the server feedback, and stopped the test run from hanging when a browser is slow to close.
 
 ## Ideas to decide on
+
+- Update the live page. The hosted copy is still the version from before this branch.
+- Put the project on GitHub and a free host such as GitHub Pages, so it can go in a portfolio with a public link. It would also need a favicon, a page description and a README.
+- Try it on a real phone, above all an iPhone. Everything here was tested in Chrome at phone sizes, never in Safari.
+- Make the Tab key indent code in the editors. Today Tab moves to the next control, which keyboard users rely on, so it would need a way out such as Esc.
+- Add a button that clears all saved progress, for shared computers.
+- Keep progress across devices. This is a big feature: it needs accounts and a database.
 
 ## Stuck or skipped

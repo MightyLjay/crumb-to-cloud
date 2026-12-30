@@ -30,7 +30,7 @@ const fromCache = async route => {
 
 // start() gives { open, stop }. open() returns a page plus the list of problems it reported.
 async function start() {
-  const site = await serve(), browser = await chromium.launch({ args: process.platform === 'win32' ? ['--use-angle=d3d11'] : [] });   // the graphics card draws the 3D much faster
+  const site = await serve(), own = await chromium.launchServer({ args: process.platform === 'win32' ? ['--use-angle=d3d11'] : [] }), browser = await chromium.connect(own.wsEndpoint());   // the graphics card draws the 3D much faster
   const open = async ({ size = 'desktop', calm = true, dark = false, saved, offline } = {}) => {
     const phone = size !== 'desktop';
     const ctx = await browser.newContext({ viewport: SIZES[size], hasTouch: phone, isMobile: phone, reducedMotion: calm ? 'reduce' : 'no-preference', colorScheme: dark ? 'dark' : 'light' });
@@ -43,7 +43,13 @@ async function start() {
     await page.goto(site.url, { waitUntil: 'load', timeout: 30000 });
     return Object.assign(page, { problems, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('webdev-course') || '{}')) });
   };
-  return { open, url: site.url, stop: async () => { site.stop(); await browser.close(); } };
+  // On a busy computer a browser can hang while closing. Give it five seconds, then end that one browser.
+  const stop = async () => {
+    site.stop(); let timer; const late = new Promise(ok => { timer = setTimeout(ok, 5000, true); });
+    if (await Promise.race([own.close(), late])) await own.kill();
+    clearTimeout(timer);
+  };
+  return { open, url: site.url, stop };
 }
 
 module.exports = { start, SIZES };

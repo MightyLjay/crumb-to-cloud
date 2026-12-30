@@ -1,0 +1,57 @@
+// Quizzes, sliders, the globe and the level menu.
+const { test, before, after } = require('node:test'), assert = require('node:assert/strict');
+const { start } = require('./helpers');
+let app;
+before(async () => { app = await start(); });
+after(() => app?.stop());
+const set = (p, id, v) => p.$eval('#' + id, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+const text = (p, sel) => p.$eval(sel, e => e.textContent.replace(/\s+/g, ' ').trim());
+
+test('every quiz question has one right answer, and wrong ones do not finish the level', async () => {
+  const p = await app.open();
+  const seen = await p.evaluate(() => [...document.querySelectorAll('.quiz')].map(quiz => {
+    const id = quiz.dataset.q, qs = [...quiz.querySelectorAll('.qs>div')], rights = qs.map(d => [...d.querySelectorAll('button')].filter(b => { b.click(); return b.classList.contains('yes'); }));
+    // The clicks above can leave the level done, so undo it and answer again: all wrong, one right, all right.
+    if (Course.done.includes(id)) quiz.querySelector('.mk').click();
+    const wrong = qs.map((d, i) => [...d.querySelectorAll('button')].find(b => b !== rights[i][0])); wrong.forEach(b => b.click()); const afterWrong = Course.done.includes(id), says = qs[0].querySelector('.fb').textContent;
+    rights[0][0].click(); const afterOne = Course.done.includes(id); rights.slice(1).forEach(r => r[0].click());
+    return { id, counts: rights.map(r => r.length), afterWrong, says, afterOne, end: Course.done.includes(id), marked: quiz.querySelectorAll('.yes,.no').length };
+  }));
+  assert.equal(seen.length, 8);
+  for (const s of seen) assert.deepEqual(s, { id: s.id, counts: [1, 1], afterWrong: false, says: 'Not that one. Have another go.', afterOne: false, end: true, marked: 2 });
+  await p.context().close();
+});
+
+test('the sliders show the right sums', async () => {
+  const p = await app.open();
+  await set(p, 'fm', 12.5); assert.equal(await text(p, '#fm-out'), '13.50');
+  await set(p, 'if-n', 0); assert.equal(await text(p, '#if-q'), '0 > 0 ?'); assert.equal(await p.getAttribute('#if-svg', 'data-on'), 'false');
+  await set(p, 'pp-k', 3); await set(p, 'pp-m', 5); assert.deepEqual([await p.$$eval('#pp-1 i:not(.x)', a => a.map(e => e.textContent).join()), await text(p, '#pp-2'), await text(p, '#pp-3')], ['2', '10', '10']);
+  await set(p, 'pp-k', 10); assert.equal(await text(p, '#pp-3'), String((4 + 9 + 2 + 7) * 5));
+  // every slider can go to both ends without an error
+  for (const id of await p.$$eval('input[type=range]', a => a.map(e => e.id))) for (const v of [-1e6, 1e6]) await set(p, id, v);
+  assert.deepEqual(p.problems, []); await p.context().close();
+});
+
+test('the globe adds up distance, and a nearby copy makes the trip shorter', async () => {
+  const p = await app.open(), ms = async () => +(await text(p, '#gl-say')).match(/at least (\d+) ms/)?.[1];
+  const pick = (id, name) => p.selectOption('#' + id, { label: name });
+  await pick('gl-you', 'Singapore'); await pick('gl-srv', 'New York'); const far = await ms();
+  assert.ok(far > 145 && far < 160, `Singapore to New York and back is about 153 ms, the page says ${far}`);
+  await p.check('#gl-cdn'); assert.match(await text(p, '#gl-say'), /answers instead of New York/); const near = await ms(); assert.ok(!(near >= far));
+  await p.uncheck('#gl-cdn'); await pick('gl-srv', 'Singapore'); assert.match(await text(p, '#gl-say'), /your own city/);
+  await p.context().close();
+});
+
+test('the menu marks the level on screen, and nothing at the very top', async () => {
+  const p = await app.open(), now = want => p.waitForFunction(want => [...document.querySelectorAll('#toc [aria-current]')].map(a => a.hash).join() === want, want);
+  await p.evaluate(() => document.querySelector('#css').scrollIntoView()); await now('#css');
+  await p.evaluate(() => scrollTo(0, 0)); await now('');
+  await p.context().close();
+});
+
+test('feedback from the server game names the request it is about', async () => {
+  const p = await app.open(); await p.click('#sv-go');
+  for (let i = 0; i < 10; i++) { const asked = await text(p, '#sv-in .wh'); await p.click('#sv-codes [data-c="404"]'); const say = await text(p, '#sv-say'); assert.ok(say.startsWith(`Last request: ${asked}`), `${asked} / ${say}`); }
+  await p.context().close();
+});

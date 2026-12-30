@@ -295,12 +295,13 @@ function drawDone() {
   document.dispatchEvent(new Event('course-done'));
 }
 const toc = $('toc');
-const spy = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return;
+let here = '';
+const spy = new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) here = e.target.id; else if (here === e.target.id) here = ''; });   // '' above the first level and below the last
   [...toc.children].forEach(a => {
-    if (a.hash === '#' + e.target.id) { a.setAttribute('aria-current', 'true'); toc.scrollTo({ left: a.offsetLeft - 60 }); } else a.removeAttribute('aria-current');
+    if (here && a.hash === '#' + here) { a.setAttribute('aria-current', 'true'); toc.scrollTo({ left: a.offsetLeft - 60 }); } else a.removeAttribute('aria-current');
   });
-}), { rootMargin: '-30% 0px -65% 0px' });
+}, { rootMargin: '-30% 0px -65% 0px' });
 document.querySelectorAll('section.lv').forEach(s => spy.observe(s));
 
 /* ---- start, restoring what the learner had ---- */
