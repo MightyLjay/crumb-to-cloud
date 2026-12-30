@@ -6,7 +6,7 @@ The page opens in a 3D world that fills the screen, with only a slim column of w
 
 Every room also has four lessons: Zero, Rookie, Pro and Hero. A lesson goes one step at a time, at your own pace. Each step changes one thing in the 3D scene and says what happened in plain words, often with an example from daily life. The last step is a question. You can stop halfway: the page remembers where you were.
 
-The **Notes** button opens the long version: an everyday scene, step-by-step pictures, a code example, a demo and a quiz for every stop.
+The **Notes** button opens the long version: an everyday scene, step-by-step pictures, a code example, a demo and a quiz for every stop. Printing the page gives a study sheet of the stop that is open.
 
 The world is bright by day: a green island under a blue sky, and every stop has its own colour, from its part of the model to its room. The moon button switches to night colours, and the page remembers the choice.
 

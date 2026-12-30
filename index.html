@@ -608,6 +608,21 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 :is(.mbar,.jbar,.wst,.mem) :is(i,b),.mbar,.jbar,.rail i,.rail b,.lab:is(.on,.yes,.no),.wans :is(.yes,.no){forced-color-adjust:none}
 [aria-pressed=true]:not(.sky),.opts .right{forced-color-adjust:none;background:Highlight;color:HighlightText}
 }
+/* on paper: a study sheet of the open stop, dark ink on white, without what only works on a screen */
+@media print{
+@page{margin:14mm}
+:root,:root[data-sky=night]{color-scheme:light;--bg:#fff;--code:#fff;--cink:#14183a;--mute:#4a5273}
+.world,.world body{height:auto;overflow:visible}
+.world .top,.top{position:static;padding:0}.world h1,h1{font-size:15px;font-weight:600;letter-spacing:0;margin:0 0 6px}
+.world #lessons,#lessons{display:block;padding:0}.lessons h2{font-size:30px}
+:is(.model,.scale,#journey,#road,#backup,.links,.lede,.meter,.n3d,.lnav,.lbar,#copy,.nosave,.cap,.two>div+div,.checks>div:first-child,.build .ck),.viz :is(.vc,.pr),body>footer{display:none!important}
+.two,.checks,.lifeg{display:block}.two,.checks{margin-top:20px;padding-top:0;border:0}
+.beats{display:flex;gap:8px;margin-top:12px}.beat,.beat[aria-current=step]{padding:10px 14px;border-color:var(--line)}.lcap{display:none!important}
+.lstage{position:static;max-width:440px;margin:auto}.vizs{gap:12px}.viz{display:grid;grid-template-columns:2fr 3fr}.viz .art{border:0;display:flex;align-items:center}.viz .st{min-height:0;margin:0}
+.ladder{gap:18px 32px;padding-bottom:18px}
+pre{border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
+:is(.viz,.beat,.lv li,.build,.lstage){break-inside:avoid}:is(h2,h3,h4){break-after:avoid}
+}
 </style>
 </head>
 <body>
