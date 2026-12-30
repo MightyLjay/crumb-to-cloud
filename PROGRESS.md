@@ -3,7 +3,7 @@
 Online since 26 December 2026: https://mightyljay.github.io/system-architecture-lab/. GitHub Pages serves the branch `main`, so every push updates the site within about a minute.
 Read this file first after a break: it says what is done, why, and what comes next.
 
-**Next step:** the owner decides whether the version for phones goes online (branch `phone-sizes`), and tries it on their own iPhone. It was tested in Safari on simulated iPhones on 29 and 30 December 2026. Still untested: a real phone, and Firefox. The owner also decides about more objects in Blender.
+**Next step:** the owner tries the app on their own iPhone. The version for phones has been online since 30 December 2026, after tests in Safari on simulated iPhones. Still untested: a real phone, and Firefox. The owner also decides about more objects in Blender.
 
 ## Checklist
 
