@@ -473,6 +473,38 @@ for (const [width, height] of [[375, 667], [375, 780], [414, 896]]) {
   });
 }
 
+// 1280 by 1024 at 400% zoom: what somebody with low vision may use.
+test('zoomed in to 400%, the page scrolls, and the 3D is still big enough to answer in', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  const { errors } = await enter(page, { hash: 'css' });
+  const stage = () => page.locator('#stage').evaluate(e => e.clientHeight);
+  expect(await stage()).toBeGreaterThan(170);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect(page.locator('#crumbs li:visible')).toHaveCount(1);
+  expect((await page.locator('#crumbs').boundingBox()).height).toBeLessThan(50); // on one line
+  await page.locator('[data-w=find]').scrollIntoViewIfNeeded();
+  await press(page, 'Find it: 3 questions');
+  await expect(title(page)).toBeInViewport(); // the question
+  await labels(page).filter({ hasText: 'Padding' }).click();
+  await expect(panel(page)).toContainText('Yes, Padding.');
+  await expect(page.locator('#panel .wfb')).toBeInViewport();
+  await press(page, 'Next question');
+  await expect(title(page)).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await lesson(page, 0).click();
+  await expect(title(page)).toBeInViewport();
+  await press(page, 'Next step');
+  await expect(title(page)).toBeInViewport();
+  expect(await stage()).toBeGreaterThan(170);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator('#wrv').click();
+  await expect(page.locator('#panel .qq')).toBeInViewport();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.locator('#panel [data-r="skip"]').click();
+  await expect(page.locator('#panel .qq')).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+
 test('on a small phone a review always shows the part of the model that the question belongs to', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await enter(page);

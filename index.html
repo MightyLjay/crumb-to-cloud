@@ -587,13 +587,19 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 }
 /* the title and the menu share one row */
 @media(max-width:480px){.wmenu .lg{display:none}}@media(max-width:400px){.world h1{font-size:20px}}
-@media(max-width:350px){.world h1{font-size:17px}.world .top{padding:12px 10px}.wmenu{gap:4px}.wmenu .btn{padding-inline:9px}}
+@media(max-width:350px){.world h1{font-size:17px}.world .top{padding:12px 10px}.wmenu{gap:4px}.wmenu .btn{padding-inline:9px}.world .wtop{left:4px;right:4px;gap:4px}.crumbs button{font-size:15px;white-space:nowrap}}
 /* a small screen has room for one step of the path: the way back */
 @media(max-width:600px),(max-width:900px) and (orientation:portrait),(max-height:480px){.crumbs li{display:none}.crumbs li:nth-last-child(2){display:flex}.crumbs li:nth-last-child(2)::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 0 2px 2px;rotate:45deg;margin:0 2px 0 6px}.crumbs button{text-decoration:none}}
 @media(max-width:600px) and (min-height:501px) and (max-height:720px){.world:has(.rvm) .rail{display:none}.world:has(.rvm) .top{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}.world .panel:has(.rvm){height:70vh}}
 @media(max-width:600px) and (max-height:500px){.world .panel{height:52vh}.world .panel>.wbt{position:static}}
 @media(max-width:1100px),(max-height:480px){.world .hint{display:none}}
 @media(max-height:480px) and (orientation:landscape){.world .wsay{left:120px;right:8px;bottom:8px;padding:6px 12px;font-size:15px}.world .zoom :is(#zIn,#zOut){display:none}.world .panel{padding:14px;gap:10px}.rail button{min-height:44px}.world h1{font-size:20px}}
+/* very little room, for example at 400% zoom: the page scrolls, and the 3D keeps a useful size */
+@media(max-width:600px) and (max-height:420px){
+.world,.world body{height:auto;overflow:visible}
+.world :is(.model,.mgrid,#panel){height:auto}
+.world .stage{height:200px}.world #panel{overflow:visible}.world #gl{touch-action:pan-y!important}
+}
 </style>
 </head>
 <body>
@@ -3441,7 +3447,7 @@ function initScene(){
  cv.addEventListener('pointerup',e=>{if(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<6&&!swapT){if(room)tap(under(e));else{const id=pick(e);if(id)onPick(id)}}dn=null});
  const tap=u=>{if(!u)return;if(u.k!==undefined)onThing(u.k);else if(u.bit!==undefined)onBit(u.bit);else if(u.act)u.act();else if(u.part!==undefined)onPart(u.part)};
  cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse')return;cv.style.cursor=(room?under(e):pick(e))?'pointer':''});
- stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&!WD.on)e.stopPropagation()},{capture:true});
+ stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&(!WD.on||flows()))e.stopPropagation()},{capture:true});
 
  // loop
  const clk=new THREE.Clock();let t=0,still=false,jon=false,jpk=null,jp=1,frames=0,last='';R.shadowMap.autoUpdate=false;
@@ -4562,6 +4568,7 @@ function rvStart(){if(JR.on)jExit();if(WD.on&&WD.lv)wMove(0);
 function rvShow(){const id=RV.q[RV.i],q=QBY(id);if(!q){rvEnd();return}const s=byId(q.s),pn=$('#panel');
  if(sc)sc.focus(q.s);
  pn.innerHTML=`<p class="kick">Review · ${RV.i+1} of ${RV.q.length}</p><h2>${esc(s.name)}</h2><p class="tag">${esc(s.tag)}</p>${RV.i===0?'<p class="cap">The model turns to the part each question belongs to. Tying facts to places makes them easier to recall.</p>':''}<div class="rvm">${memHTML(id)}</div><div class="card">${cardHTML(q)}</div><div class="jctl"><button type="button" class="btn ink" data-r="next" hidden>Next</button><button type="button" class="btn" data-r="skip">Skip</button><button type="button" class="btn ghost" data-r="exit">End review</button></div><div class="jbar"><i style="width:${(RV.i/RV.q.length*100).toFixed(1)}%"></i></div>`;
+ seePanel();
  bindCard(pn.querySelector('.card'),q,(ok,re)=>{
   if(re){RV.right++;if(RV.again.delete(id)){const k=RV.q.lastIndexOf(id);if(k>RV.i)RV.q.splice(k,1)}}
   else{RV.n++;if(ok)RV.right++;else if(!RV.again.has(id)){RV.again.add(id);RV.q.push(id)}}
@@ -4721,7 +4728,10 @@ function railSee(){const r=$('#railBox'),b=$('#rail .on');if(b)r.scrollTo({left:
 /* After a move the pressed button may be gone. The keyboard then continues at the heading beside the model. */
 function wFocus(){const a=document.activeElement;if(!a||a===document.body||a.closest('#rlabs')||!a.getClientRects().length||getComputedStyle(a).visibility==='hidden')focusOn($('#panel h2'))}
 /* another page in the panel starts at its top */
-function wGo(to){Object.assign(WD,FRESH,to);$('#panel').scrollTop=0}
+/* on a very small screen the page scrolls instead of the panel */
+const flows=()=>WD.on&&getComputedStyle($('#panel')).overflowY==='visible';
+function seePanel(){if(!flows())return;const p=$('#panel'),y=p.getBoundingClientRect().top;if(y<0||y>innerHeight-90)p.scrollIntoView()}
+function wGo(to){Object.assign(WD,FRESH,to);$('#panel').scrollTop=0;seePanel()}
 function wMove(lv,part=-1){wGo({lv,part});wMark();wSync();mark();renderPanel();railSee();wFocus()}
 function dive(i){if(JR.on)jExit();if(RV.on)rvExit();wGo({lv:1});wMark();select(i);railSee();wFocus()}
 /* A screen reader already says the name when the heading gets the focus. */
@@ -4734,7 +4744,7 @@ function onBit(k){if(WD.lv<2)return;WD.bit=WD.bit===k?-1:k;if(sc)sc.lift(WD.bit)
 function wMark(){$$('#rlabs .lab').forEach(l=>l.classList.remove('yes','no'))}
 function wFind(k){wGo({lv:1,find:k});wMark();if(sc)sc.stop();wSay('');wSync();renderPanel();focusOn($('#panel h2'))}
 function wAnswer(i){if(WD.right)return;const id=STOPS[cur].id,R=ROOMS[id],[,a]=R.q[WD.find],[n,l]=R.p[i];wMark();if(sc)sc.tag(i,i===a);
- if(i===a){WD.right=true;note(id,'ok',WD.find);WD.msg=`Yes, ${n}. ${l}`}else WD.msg=`That is ${n}. ${l} Try another part.`;renderPanel();announce(WD.msg);if(WD.right)focusOn($('#panel [data-w=qnext]'))}
+ if(i===a){WD.right=true;note(id,'ok',WD.find);WD.msg=`Yes, ${n}. ${l}`}else WD.msg=`That is ${n}. ${l} Try another part.`;renderPanel();seePanel();announce(WD.msg);if(WD.right)focusOn($('#panel [data-w=qnext]'))}
 /* a lesson: one small step at a time, at the learner's own speed. It opens where it was left. */
 function wLesson(n){wGo({lv:1,les:n,k:dived(STOPS[cur].id).at[n]||0});wMark();wKeep();wSync();renderPanel();focusOn($('#panel h2'))}
 function wKeep(){const id=STOPS[cur].id,d=P.dive[id]=dived(id);if(WD.k)d.at[WD.les]=WD.k;else delete d.at[WD.les];save()}
@@ -4792,7 +4802,7 @@ function select(i){i=Math.max(0,Math.min(STOPS.length-1,i));if(JR.on)jExit();if(
  mark();
  /* aria-disabled, not disabled: a button that switches itself off would drop the keyboard focus */
  for(const id of['#prev','#prev2'])$(id).setAttribute('aria-disabled',String(i===0));for(const id of['#next','#next2'])$(id).setAttribute('aria-disabled',String(i===STOPS.length-1));}
-const toModel=()=>{const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
+const toModel=()=>{if(flows()){seePanel();return}const r=$('#model').getBoundingClientRect();if(r.top<-80||r.top>innerHeight*.5)$('#model').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};
 
 /* ---------- backup: progress in a file ---------- */
 /* Shows progress that came from another tab or from a file. */
