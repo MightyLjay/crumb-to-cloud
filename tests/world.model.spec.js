@@ -473,6 +473,25 @@ for (const [width, height] of [[375, 667], [375, 780], [414, 896]]) {
   });
 }
 
+test('in high-contrast mode you still see what is chosen, how far you are, and which answer was right', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await enter(page, { hash: 'css', hooks: true, saved: { dive: { css: { seen: [0], ok: [0], les: [0], at: {} } } } });
+  const fill = q => page.locator(q).first().evaluate(e => getComputedStyle(e).backgroundColor);
+  const differ = async (a, b) => expect(await fill(a), `${a} looks like ${b}`).not.toBe(await fill(b));
+  await differ('#panel .wseg [aria-pressed=true]', '#panel .wseg [aria-pressed=false]');
+  await differ('#rail .on i b', '#rail .on i');
+  await differ('#rail .on i', '#rail');
+  await lesson(page, 1).click();
+  await differ('.wst .on', '.wst i:not(.on)');
+  const L = await deep(page, 'css', 1), last = L.s.length - 1;
+  for (let k = 0; k < last; k++) await press(page, 'Next step');
+  await answer(page, L.s[last].r).click();
+  await differ('.wans .yes', '.wans button:not(.yes)');
+  await page.locator('#crumbs [data-lv="0"]').click();
+  await differ('#labs .lab.on', '#labs .lab:not(.on)');
+  await differ('#panel .mbar i', '#panel .mbar');
+});
+
 // 1280 by 1024 at 400% zoom: what somebody with low vision may use.
 test('zoomed in to 400%, the page scrolls, and the 3D is still big enough to answer in', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 256 });

@@ -600,6 +600,11 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .world :is(.model,.mgrid,#panel){height:auto}
 .world .stage{height:200px}.world #panel{overflow:visible}.world #gl{touch-action:pan-y!important}
 }
+/* Windows high contrast replaces every colour. These are signals, so they keep a colour of their own. */
+@media(forced-colors:active){
+:is(.mbar,.jbar,.wst,.mem) :is(i,b),.mbar,.jbar,.rail i,.rail b,.lab:is(.on,.yes,.no),.wans :is(.yes,.no){forced-color-adjust:none}
+[aria-pressed=true]:not(.sky),.opts .right{forced-color-adjust:none;background:Highlight;color:HighlightText}
+}
 </style>
 </head>
 <body>
