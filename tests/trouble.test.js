@@ -50,3 +50,12 @@ test('when the graphics card drops the 3D, the models stay on screen and come ba
   await ink('m-globe');                                                                             // drawn without another touch
   await p.context().close();
 });
+
+test('a slow font server does not keep the page blank', async () => {
+  const p = await app.open(); let give; const wait = new Promise(ok => { give = ok; });
+  await p.context().route(/fonts\.googleapis/, async r => { await wait; await r.fallback().catch(() => {}); });
+  await p.goto(app.url, { waitUntil: 'commit' }); await p.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length && document.querySelector('#g-web .tile'), null, { timeout: 9000 });
+  await p.click('#mk-web'); assert.match(await p.textContent('#mk-web'), /is done/);                 // and it can be used
+  give(); await p.waitForFunction(() => document.querySelector('#fonts').media === 'all' && [...document.fonts].some(f => /Gabarito/.test(f.family) && f.status === 'loaded'));
+  assert.deepEqual(p.problems, []); await p.context().close();
+});

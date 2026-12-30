@@ -7,7 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Gabarito:wght@600;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<script>
+// The fonts come from another site. If that takes more than a second, show the page without them and add them when they arrive.
+setTimeout(() => { const l = document.getElementById('fonts'); if (l && !l.sheet) { l.onload = () => { l.media = 'all'; }; l.media = 'print'; } }, 1000);
+</script>
+<link id="fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Gabarito:wght@600;800&family=JetBrains+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>

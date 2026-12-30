@@ -25,6 +25,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Phone layout: the framework table lost its column headings on phones, so names such as Next.js stood there without a reason. Each one now says what it is. Tested by comparing every such cell with its heading at phone and desktop size, after looking through the whole page at both sizes.
 - Fixed: with the course open in two tabs, saving in one tab erased breads, finished levels and code saved in the other. Each tab now takes over what the other one saves. Tested with two real tabs winning, finishing, undoing and typing in turn. Damaged saved data, links straight to a game and text at double size were checked too and were fine.
 - Accessibility: in Windows high contrast mode, ticked boxes looked empty, sliders had no track, week bars vanished and some labels were black on black. What is on, done or chosen now uses the reader's own colours, and drawings keep theirs. Tested by reading the pixels of those controls in that mode, and by looking at ten parts before and after. Nothing changes for other readers.
+- Speed: when the font server was slow or blocked, the page stayed blank until it answered. It now waits one second at most, shows standard fonts, and adds the real ones when they arrive. Tested by holding the fonts back: 15.5 seconds of blank page became 1.6, and the quizzes and games worked meanwhile. On a normal connection nothing changes.
 
 ## Ideas to decide on
 
