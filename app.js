@@ -319,12 +319,17 @@ const spy = new IntersectionObserver(es => {
 document.querySelectorAll('section.lv').forEach(s => spy.observe(s));
 
 /* ---- start, restoring what the learner had ---- */
+const take = old => {
+  const ids = LEVELS.map(l => l.id);
+  Course.done = ids.filter(x => Array.isArray(old.done) && old.done.includes(x));
+  Course.won = ids.filter(x => Array.isArray(old.won) && old.won.includes(x));
+  for (const i of [...editors, 'bot0', 'bot1', 'bot2', 'bot3', 'bot4']) if (typeof old.code?.[i] === 'string') code[i] = old.code[i]; else delete code[i];
+};
+// The course can be open in two tabs. Without this, the next save in one tab erases what the other one saved.
+addEventListener('storage', e => { if (e.key === KEY && e.newValue && Course.ready) { take(read()); drawDone(); } });
 const boot = d => {
-  const old = { ...read(), ...(d?.done ? d : {}) };
-  Course.done = LEVELS.map(l => l.id).filter(x => Array.isArray(old.done) && old.done.includes(x));
-  Course.won = LEVELS.map(l => l.id).filter(x => Array.isArray(old.won) && old.won.includes(x));
-  for (const i of editors) if (typeof old.code?.[i] === 'string') { code[i] = old.code[i]; $(i).value = old.code[i]; }
-  for (let i = 0; i < 5; i++) if (typeof old.code?.['bot' + i] === 'string') code['bot' + i] = old.code['bot' + i];
+  take({ ...read(), ...(d?.done ? d : {}) });
+  for (const i of editors) if (i in code) $(i).value = code[i];
   document.querySelectorAll('.try textarea').forEach(t => t._run?.());
   showLayers(); runPg(); spec(); flex(); resp(); drawDone();
   Course.ready = true; document.dispatchEvent(new Event('course-ready'));

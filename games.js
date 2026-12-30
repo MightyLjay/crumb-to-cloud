@@ -332,6 +332,6 @@ INSERT INTO said VALUES(1,'I came in after seven for flour.'),(2,'I put the flou
 }
 
 document.querySelectorAll('.game textarea').forEach(Course.plain);
-const begin = () => { drawPrizes(); Course.loadBot(); };
+const begin = () => { drawPrizes(); Course.loadBot(); document.addEventListener('course-done', drawPrizes); };
 Course.ready ? begin() : document.addEventListener('course-ready', begin);
 }

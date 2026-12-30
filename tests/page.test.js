@@ -26,3 +26,13 @@ test('the shelf counts every bread', async () => {
   assert.equal(await p.textContent('#nav-breads'), 'Breads 8/8'); assert.match(await p.textContent('#shelf-say'), /All eight breads/);
   await p.context().close();
 });
+
+test('two open tabs do not erase each other’s progress', async () => {
+  const a = await app.open(), b = await a.context().newPage(); await b.goto(a.url()); await b.waitForFunction(() => Course.ready); await a.waitForFunction(() => Course.ready);
+  await a.evaluate(() => { Course.won = ['web']; Course.save(); }); await b.waitForFunction(() => document.querySelector('#nav-breads').textContent === 'Breads 1/8', null, { timeout: 5000 });
+  await b.click('#mk-html'); await a.waitForFunction(() => document.querySelector('#tw-html').checked, null, { timeout: 5000 });
+  await a.fill('#t-css', 'h1 { color: red }'); await b.waitForTimeout(400); await b.fill('#t-html', '<h1>second tab</h1>'); await a.waitForTimeout(400);
+  const kept = await a.saved(); assert.deepEqual(kept.won, ['web']); assert.deepEqual(kept.done, ['html']); assert.deepEqual(kept.code, { 't-css': 'h1 { color: red }', 't-html': '<h1>second tab</h1>' });
+  await a.click('#mk-html'); await b.waitForFunction(() => !document.querySelector('#tw-html').checked, null, { timeout: 5000 });
+  assert.deepEqual(a.problems, []); await a.context().close();
+});

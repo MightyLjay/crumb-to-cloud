@@ -23,6 +23,7 @@ One line per change: what changed, and how it was tested. Run everything with `n
 - Accessibility: in five games and the event loop, pressing a button from the keyboard removed that button and sent the player back to the top of the page. Each move now leads to the next control. Tested by playing those games with the keyboard only, checking that the page never takes the focus by itself, and checking that every Copy button copies its whole sample.
 - Fixed: an endless SQL query froze the page, and because queries are saved it froze again on every visit. Results now stop at 1,000 rows, and a query that hung the page is not started again by itself. Tested with a recursive query, typed and saved, which froze the page before the fix. 600 random clicks, keys and drags at three sizes found no other errors.
 - Phone layout: the framework table lost its column headings on phones, so names such as Next.js stood there without a reason. Each one now says what it is. Tested by comparing every such cell with its heading at phone and desktop size, after looking through the whole page at both sizes.
+- Fixed: with the course open in two tabs, saving in one tab erased breads, finished levels and code saved in the other. Each tab now takes over what the other one saves. Tested with two real tabs winning, finishing, undoing and typing in turn. Damaged saved data, links straight to a game and text at double size were checked too and were fine.
 
 ## Ideas to decide on
 
