@@ -92,7 +92,7 @@ function swing() {
 const turnTo = (n) => world?.read(n + 1).catch((error) => console.warn('The 3D book could not open.', error));
 const turnBy = (d) => { if (CHAPTERS[chapter + d]) goTo('book', chapter + d); };
 
-/** A chapter you finished since last time: its page gets a stamp, and the paper scene hops. */
+/** A chapter you finished since last time: the main button now turns the page, and the paper scene hops. */
 function celebrate() {
   const done = progress.chapters.flatMap((c, i) => (c.complete ? [i] : [])), known = (saved('crumb-stamped') ?? '').split(',');
   if (place !== 'book' || !done.includes(chapter) || known.includes(`${chapter}`)) return;
@@ -100,8 +100,9 @@ function celebrate() {
   fresh = chapter;
   fill();
   measure();
-  world?.read(chapter + 1).then(() => setTimeout(() => world.cheer(), 900), () => {});
+  hop();
 }
+const hop = () => world?.read(chapter + 1).then(() => setTimeout(() => world.cheer(), 900), () => {});
 
 /** Something bigger on the ticket: the questions, or the backup. It gives the ticket back when it is done. */
 async function sitDown(open) {
@@ -145,6 +146,7 @@ chapterCard.addEventListener('click', (e) => {
 addEventListener('hashchange', () => fromAddress() && goTo(...fromAddress()));
 addEventListener('resize', () => { fill(); measure(); });
 goTo(...(fromAddress() ?? [progress.here]));
+celebrate();
 
 // Coming back from a lesson, also with the Back button: read the progress again
 function refresh() {
@@ -155,6 +157,7 @@ function refresh() {
 }
 addEventListener('pageshow', (e) => { if (e.persisted) { refresh(); celebrate(); } });
 addEventListener('storage', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); }); // the next day other questions are waiting
 document.fonts.ready.then(() => { fill(); measure(); });
 
 try {
@@ -164,11 +167,11 @@ try {
   measure();
   world.go(place);
   world.settle();
-  world.onturn = turnBy;
+  world.onturn = (way) => { if (!busy) turnBy(way); }; // a swipe does not end a round of questions
   window.crumb = world;
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('ready')));
   // The book lies open in the park. It is a second download, so it waits until the rest is there
-  if (place === 'book') { turnTo(chapter); celebrate(); }
+  if (place === 'book') { turnTo(chapter); if (fresh === chapter) hop(); }
   else if (!navigator.connection?.saveData) (window.requestIdleCallback ?? setTimeout)(() => turnTo(chapter), { timeout: 3000 });
 } catch (error) {
   // No 3D on this device: the ticket and its button still work

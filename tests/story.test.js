@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { deck } from '../scripts/deck.js';
 import { collect, inWords, makeBackup, readBackup, useBackup } from '../src/backup.js';
 import { LESSONS, PLACES, readProgress } from '../src/progress.js';
-import { DAY, grade, questionsOf, readReview, weakestFirst } from '../src/review.js';
+import { DAY, grade, questionsOf, regrade, readReview, weakestFirst } from '../src/review.js';
 import { CHAPTERS, ORDER } from '../src/story.js';
 
 const root = join(import.meta.dirname, '..'), cards = deck(root), NOW = Date.UTC(2027, 0, 15, 9);
@@ -90,6 +90,39 @@ test('old and damaged kitchen data is handled the way the kitchen does it', () =
   grade(ways(broken), 'css-0', false, NOW);
   assert.equal(broken.getItem('webstack-v1-damaged'), '{"srs":');
   for (const bad of ['', 'null', '[]', '{"srs":[1]}', '{"srs":{"css-0":7,"js-0":{"b":"x"}},"mine":{"a":1}}', '{"mine":[null,{"id":3},{"id":"me-2","q":"?","o":["a"],"a":4}]}']) assert.deepEqual(readReview((k) => (/webstack|srs/.test(k) ? bad : null), NOW).due, [], bad);
+});
+
+test('questions you had right before there was a schedule count, and none turns into another question', () => {
+  const b = box({ 'webstack-v1': JSON.stringify({ quiz: { css: [true, false], hero: [true] }, srs: {} }) }), at = (id) => readReview(ways(b).get, NOW).card(id);
+  assert.deepEqual([at('css-0')?.b, at('css-1'), at('sec-0')?.b, at('hero-0')], [1, null, 1, null]);
+  grade(ways(b), 'js-0', true, NOW);
+  const { quiz, srs, v } = JSON.parse(b.getItem('webstack-v1'));
+  assert.deepEqual([quiz, Object.keys(srs).sort(), v], [{ css: [true, false] }, ['css-0', 'js-0', 'sec-0'], 2]);
+});
+
+test('a clock that was wrong hides no question for months', () => {
+  const b = box();
+  for (const id of ['shop-web-0', 'css-0']) {
+    grade(ways(b), id, true, NOW + 400 * DAY);
+    assert.ok(readReview(ways(b).get, NOW).card(id).d <= NOW + DAY, id);
+  }
+});
+
+test('“I had it right” changes that one card, and keeps what another tab saved meanwhile', () => {
+  const before = { b: 2, d: NOW - 1, n: 4, r: 3 }, b = box({ 'webstack-v1': kitchen({ srs: { 'css-0': before } }) }), was = grade(ways(b), 'css-0', false, NOW);
+  const tab = JSON.parse(b.getItem('webstack-v1'));
+  b.setItem('webstack-v1', JSON.stringify({ ...tab, dive: { css: { les: [0] } }, mine: [{ id: 'me-1' }] }));
+  regrade(ways(b), 'css-0', was, NOW);
+  const now = JSON.parse(b.getItem('webstack-v1'));
+  assert.deepEqual([now.srs['css-0'], now.dive, now.mine], [{ b: 3, d: NOW + 7 * DAY, n: 5, r: 4 }, { css: { les: [0] } }, [{ id: 'me-1' }]]);
+  regrade(ways(b), 'town-1-0', grade(ways(b), 'town-1-0', false, NOW), NOW);
+  assert.deepEqual(JSON.parse(b.getItem('crumb-srs')), { 'town-1-0': { b: 1, d: NOW + DAY, n: 1, r: 1 } }, 'also for a new question');
+});
+
+test('work that is only half done counts as progress too', () => {
+  assert.equal(inWords({ 'webstack-v1': kitchen({ dive: { css: { les: [0, 1, 1] } }, mine: [{ id: 'me-1' }] }), 'sal-write': '{"0":"let a"}' }), '2 lessons finished, 1 question you wrote and 1 piece of your own code');
+  assert.equal(inWords({ 'sal-part': '{"i":2}' }), 'a start, without a finished lesson');
+  assert.equal(inWords({ 'sal-lang': 'go', 'crumb-last': 'shop', 'crumb-night': '1' }), '', 'a choice is no progress');
 });
 
 test('a backup brings everything back on another device', () => {

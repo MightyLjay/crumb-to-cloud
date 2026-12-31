@@ -62,7 +62,7 @@ const NIGHT = {
 };
 const SIGN = (place) => `<div id="all-places" role="navigation" aria-label="Crumb to Cloud"><a id="way-back" href="../#${place}" aria-label="Back to Crumb"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg><span>Crumb</span><svg class="home" viewBox="0 0 22 20" aria-hidden="true"><path d="M3 9v9h16V9M2 7l2-5h14l2 5c0 3-4 3-4.500 0-.5 3-4 3-4.500 0-.5 3-4 3-4.500 0C6 10 2 10 2 7Z"/></svg></a></div>`;
 
-const once = (text, find, put) => { if (text.search(find) < 0) throw new Error(`Cannot find ${find}`); return text.replace(find, put); };
+export const once = (text, find, put) => { if (text.search(find) < 0) throw new Error(`Cannot find ${find}`); return text.replace(find, put); };
 
 // The same titles as on the tickets of the front door
 const TITLES = {
@@ -87,7 +87,7 @@ export function dress(place, file, text) {
   text = once(once(text, /<title>[^<]*<\/title>/, `<title>${title}</title>`), h1, better).replace(/<meta (?:property="og:|name="(?:twitter:|description"))[^>]*>\n|<link rel="icon"[^>]*>\n/g, '');
   text = once(text, /<\/head>/, () => `<meta name="description" content="${words}">\n${sharing(`${place}/`, title, words)}\n<link rel="icon" href="../icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="../icon.png">\n<link rel="stylesheet" href="../look/${place}.css">\n</head>`);
   text = once(text, /<body[^>]*>\n?/, (body) => `${body}${SIGN(place)}\n`);
-  return text.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => '<script src="../way-back.js" defer></script>\n</body>');
+  return once(text, /<\/body>(?![\s\S]*<\/body>)/i, () => '<script src="../way-back.js" defer></script>\n</body>');
 }
 
 /** Phones from before 2024 do not know light-dark(). They get every colour once more, written out: day for all, and night where the place itself can do that. */

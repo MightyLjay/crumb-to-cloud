@@ -272,6 +272,7 @@ export async function openWorld(canvas, { still = false } = {}) {
     }
     grab = null;
   });
+  canvas.addEventListener('webglcontextrestored', () => { dirty = true; }); // a phone may drop the picture while you are in another app
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(frame);
     if (!document.hidden) { last = performance.now(); frame = requestAnimationFrame(draw); }

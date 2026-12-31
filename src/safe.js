@@ -8,8 +8,11 @@ export function openSafe({ desk, back, changed, resized }) {
   const tell = (...words) => { say.replaceChildren(...words); resized(); };
   const now = () => inWords(collect(localStorage));
 
+  const blocked = () => tell('This browser does not let a page keep anything. Allow site data for this page in its settings, then try again.');
+
   function save() {
-    const what = now();
+    let what;
+    try { what = now(); } catch { return blocked(); }
     if (!what) return tell('There is nothing to save yet. Finish a lesson first.');
     const { name, text } = makeBackup(localStorage), a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
     a.click();
@@ -31,6 +34,7 @@ export function openSafe({ desk, back, changed, resized }) {
   async function load(file) {
     ask.hidden = true;
     if (!file) return;
+    try { now(); } catch { return blocked(); }
     const found = readBackup(file.size > 5e6 ? ' '.repeat(5e6 + 1) : await file.text());
     if (found.problem) return tell(`${found.problem} Nothing was changed.`);
     if (!now()) return use(found);

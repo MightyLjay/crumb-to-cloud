@@ -90,6 +90,21 @@ test('a finished lesson shows the next step of the story', async () => {
   await page.context().close();
 });
 
+test('the next step is one you have not done yet, also when you did some in another order', async () => {
+  const trip = ['web', 'html', 'css'].map((id) => ({ done: ['shop', id], name: id, place: 'shop', href: `./shop/#${id}` })), page = await open('shop/#web', {}, { 'crumb-trip': JSON.stringify(trip) }), done = (...ids) => page.evaluate((ids) => localStorage.setItem('webdev-course', JSON.stringify({ done: ids, won: [], code: {} })), ids);
+  await done('html');
+  await page.waitForTimeout(1200);
+  assert.equal(await page.locator('#well-done').count(), 0);
+  await done('html', 'web');
+  await page.locator('#well-done').waitFor();
+  assert.equal(await page.locator('#well-done a').innerText(), 'Next: css');
+  await page.locator('#well-done a').click();
+  await done('html', 'web', 'css');
+  await page.locator('#well-done').waitFor();
+  assert.equal(await page.locator('#well-done a').innerText(), 'Back to Crumb');
+  await page.context().close();
+});
+
 test('the shared libraries are the ones the parts were made for', () => {
   assert.match(readFileSync(join(root, 'dist/lib/three-0147.js'), 'utf8').slice(0, 2000), /three/i);
   assert.match(readFileSync(join(root, 'dist/lib/sql-asm.js'), 'utf8').slice(0, 3000), /initSqlJs/);

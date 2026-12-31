@@ -28,13 +28,16 @@
     if (kind === 'town') return has((localStorage.getItem('sal-done') ?? '').split(','), String(id.slice(7) - 1));
     return kind === 'build' && has(read('sal-build').ok, id);
   };
+  const ahead = (legs) => { while (legs.length && finished(legs[0].done)) legs = legs.slice(1); return legs; }; // you may have done some in another order
   function watch() {
+    try { trip = ahead(trip); } catch { return; /* storage is switched off */ }
     const goal = trip[0]?.done;
-    try { if (!goal || finished(goal)) return; } catch { return; /* storage is switched off */ }
+    if (!goal) return;
     const look = setInterval(() => {
       if (!finished(goal)) return;
       clearInterval(look);
-      const next = trip[1], card = document.createElement('div'), home = sign.getAttribute('href');
+      trip = ahead(trip);
+      const next = trip[0], card = document.createElement('div'), home = sign.getAttribute('href');
       card.id = 'well-done';
       card.setAttribute('role', 'status');
       card.innerHTML = '<p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 5 5L19 7"/></svg><b></b></p><a></a><button type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button>';
@@ -43,7 +46,6 @@
       link.textContent = next ? (next.place === 'game' ? `Now play: ${next.name}` : `Next: ${next.name}${next.place === place ? '' : `, in the ${next.place}`}`) : home.includes('book') ? 'Back to the book' : 'Back to Crumb';
       link.href = next ? next.href.replace('./', '../') : home;
       link.onclick = () => {
-        trip = trip.slice(1);
         try { sessionStorage.setItem('crumb-trip', JSON.stringify(trip)); } catch { /* the next card then stays away */ }
         card.remove();
         watch(); // the next lesson can be on this same page
@@ -53,6 +55,12 @@
     }, 700);
   }
   watch();
+
+  // The Back button can bring a page back just as you left it. If the front door saved something in the meantime (a review, a backup), it has to read that first
+  const mine = () => { try { return ['webdev-course', 'webstack-v1', 'sal-done', 'sal-build'].map((k) => localStorage.getItem(k)).join('\n'); } catch { return ''; } };
+  let left = null;
+  addEventListener('pagehide', () => { left = mine(); });
+  addEventListener('pageshow', (e) => { if (e.persisted && left !== null && left !== mine()) location.reload(); });
 
   if (place === 'shop') { // the other two have their own button for this
     const night = Object.assign(document.createElement('button'), { id: 'night', type: 'button', innerHTML: '<svg class="mn" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2a8 8 0 1 0 10 10A7 7 0 0 1 8 2Z"/></svg><svg class="sn" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM9 0h2v3H9Zm0 17h2v3H9ZM0 9h3v2H0Zm17 0h3v2h-3ZM2.200 3.600l1.400-1.400 2.100 2.100-1.400 1.400ZM14.300 15.700l1.400-1.400 2.100 2.100-1.400 1.400ZM2.200 16.400l2.100-2.100 1.400 1.400-2.100 2.100ZM14.300 4.300l2.100-2.100 1.400 1.400-2.100 2.100Z"/></svg>' });

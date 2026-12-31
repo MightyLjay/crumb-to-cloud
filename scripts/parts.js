@@ -2,7 +2,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { sharing } from './address.js';
-import { LIBRARIES, dress, look } from './dress.js';
+import { LIBRARIES, dress, look, once } from './dress.js';
 
 export const PLACES = {
   shop: { folder: 'parts/build', files: ['index.html', 'app.js', 'games.js', 'models.js', 'style.css'] },
@@ -25,7 +25,7 @@ export function parts(root) {
   };
   return {
     name: 'parts',
-    transformIndexHtml: (html) => html.replace('<!-- sharing -->', sharing('', /<title>([^<]*)/.exec(html)[1], /name="description" content="([^"]*)/.exec(html)[1])),
+    transformIndexHtml: (html) => once(html, '<!-- sharing -->', () => sharing('', /<title>([^<]*)/.exec(html)[1], /name="description" content="([^"]*)/.exec(html)[1])),
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const path = request.url.replace(/[?#].*/, '');

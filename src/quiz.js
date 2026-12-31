@@ -2,7 +2,7 @@
 import DECK from 'virtual:deck';
 import { button, el } from './make.js';
 import { saved } from './progress.js';
-import { grade, questionsOf, readReview, weakestFirst, whenBack } from './review.js';
+import { grade, regrade, questionsOf, readReview, weakestFirst, whenBack } from './review.js';
 import { CHAPTERS } from './story.js';
 
 const ROUND = 10;
@@ -29,7 +29,7 @@ export function openQuiz({ desk, back, changed, resized, active, chapter, turnTo
     why.setAttribute('aria-live', 'polite');
     next.hidden = true;
     const answered = (ok, answer, claim) => {
-      const before = grade(keep, id, ok);
+      const was = grade(keep, id, ok);
       if (again.has(id)) again.delete(id);
       else if (ok) right++;
       else { again.add(id); list.push(id); } // once more at the end of this round
@@ -37,11 +37,8 @@ export function openQuiz({ desk, back, changed, resized, active, chapter, turnTo
       say(ok);
       if (ok) cheer();
       if (claim && !ok) why.append(button('text', () => { // typed answers: you decide if it was only a slip
-        keep.set(/^(shop|town)-/.test(id) ? 'crumb-srs' : 'webstack-v1', before ?? '{}');
-        grade(keep, id, true);
-        list.splice(list.lastIndexOf(id), 1);
-        again.delete(id);
-        right++;
+        regrade(keep, id, was);
+        if (again.delete(id)) { list.splice(list.lastIndexOf(id), 1); right++; } // it need not come once more
         say(true);
         next.querySelector('b').textContent = at === list.length - 1 ? 'Finish' : 'Next';
         next.focus({ preventScroll: true });

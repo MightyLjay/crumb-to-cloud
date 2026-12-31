@@ -27,6 +27,7 @@ Phases 3 to 7, on the branch `front-door`. The three originals are never changed
 - [x] Phase 7b: looked at everything from 320 to 1920 wide. No accessibility problems found on 24 screens; the whole site works with the keyboard alone, and says what is missing when 3D is off. 60 frames a second on a laptop's built-in graphics, and with the processor slowed 4 times
 - [x] Phase 7c: ready for a public link: README, icon, a picture for shared links, and a workflow that publishes. A fresh copy builds by itself and works in a subfolder, with no missing files and nothing loaded from other sites
 - [x] Found and fixed on the way: black houses and signs in the book (shapes that were inside out), a sign that hid headings without 3D, crowded top bars in the town on tablets and narrow phones, a label that vanished in a kitchen review on small phones, and a fade between pages that was often skipped
+- [x] A second look at all of our own code found eleven faults, mostly around saved progress. All are fixed: the backup now counts half-finished work and asks before it replaces it, "I had it right" changes one card only, a wrong clock no longer hides questions, the next-step card skips what you already did, and a swipe no longer ends a round of questions
 
 ## To improve
 - [ ] Try it on a real phone

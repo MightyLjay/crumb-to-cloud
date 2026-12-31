@@ -155,6 +155,48 @@ test('without 3D the book still works', async () => {
   await page.context().close();
 });
 
+test('without 3D a chapter you just finished also turns the page', async () => {
+  const page = await open('#book-1', BEGUN, { flat: true });
+  assert.equal(await words(page, '[data-do=learn]'), 'Next chapter A menu in the window');
+  await page.locator('[data-do=learn]').click();
+  assert.equal(await words(page, '#chapter h2'), 'A menu in the window');
+  await page.context().close();
+});
+
+test('a swipe over the book ends no round of questions, and turns the page otherwise', async () => {
+  const page = await open('#book-1', BEGUN), swipe = async () => { await page.mouse.move(1000, 500); await page.mouse.down(); await page.mouse.move(800, 500, { steps: 5 }); await page.mouse.up(); };
+  await chapterIs(page, 1);
+  await page.locator('[data-do=review]').click();
+  await page.locator('#desk .ask').waitFor();
+  await swipe();
+  await page.waitForTimeout(500);
+  assert.ok(await page.locator('#desk .ask').isVisible());
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await swipe();
+  await chapterIs(page, 2);
+  await page.context().close();
+});
+
+test('a browser that keeps nothing says so, instead of a button that does nothing', async () => {
+  const page = await open('#book-1');
+  await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }); });
+  await page.reload();
+  await page.waitForSelector('html.ready', { timeout: 60000 });
+  await page.locator('[data-do=backup]').click();
+  await page.getByRole('button', { name: 'Save a file' }).click();
+  assert.match(await words(page, '#desk .told'), /does not let a page keep anything/);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
+test('the next day the waiting questions show up in a page that stayed open', async () => {
+  const later = Date.now() + 5 * 864e5, page = await open('#book-1', { ...BEGUN, 'crumb-srs': JSON.stringify(Object.fromEntries(['shop-web-0', 'shop-web-1', 'town-1-0', 'town-1-1'].map((id) => [id, { b: 2, d: Date.now() + 2 * 864e5, n: 2, r: 2 }]))) });
+  assert.ok(await page.locator('nav i').isHidden());
+  await page.evaluate((t) => { Date.now = () => t; document.dispatchEvent(new Event('visibilitychange')); }, later);
+  assert.equal(await page.locator('nav i').innerText(), '4');
+  await page.context().close();
+});
+
 test('a chapter you just finished says so, and its main button turns the page', async () => {
   const done = { 'webdev-course': '{"done":["web"],"won":["web"],"code":{}}', 'sal-done': '0' }, page = await open('#book-1', done);
   assert.equal(await words(page, '#chapter .count span'), 'Chapter finished!');
