@@ -1,16 +1,17 @@
-// The bakery in 3D: loads the model, moves the camera between the three places, and shows your progress in it.
+// The bakery in 3D: loads the model, moves the camera between the places and the recipe book, and shows your progress in it.
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, TextureLoader, Vector3, WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { paint } from './paint.js';
 
 const file = (name) => new URL(`./model/${name}`, import.meta.url).href;
-const FILES = { world: file('world.glb'), town: file('town.webp'), shop: file('shop.webp'), kitchen: file('kitchen.webp'), front: file('front.webp') };
+const FILES = { world: file('world.glb'), town: file('town.webp'), shop: file('shop.webp'), kitchen: file('kitchen.webp'), front: file('front.webp'), book: file('book.glb'), pages: file('pages.webp') };
 
 // Where the camera looks, from which side, and how much must fit in view (in metres; `slim` is the width on a phone).
 const VIEWS = {
   shop: { at: [0, 2.75, 0], from: [-0.25, 0.04, 1], wide: 10.4, slim: 7.6, tall: 7.2 },
   kitchen: { at: [0.05, 1.72, -1.6], from: [-0.04, 0.1, 1], wide: 7.3, slim: 5.6, tall: 3.9 },
+  book: { at: [-3.95, 0.93, 5.5], from: [-0.1, 0.46, 1], wide: 2.5, slim: 1.62, tall: 1.62 },
   town: { at: [0, 0.9, -2.4], from: [-0.66, 0.74, 1], wide: 25, slim: 16.5, tall: 15 },
 };
 const FOV = 30, FLIGHT = 1.9, WALL_DOWN = 4.5;
@@ -51,8 +52,8 @@ function softShadow() {
 export async function openWorld(canvas, { still = false } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const scene = new Scene(), camera = new PerspectiveCamera(FOV, 1, 0.3, 140);
-  const pictures = new TextureLoader(), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [model, ...light] = await Promise.all([loader.loadAsync(FILES.world), ...['town', 'shop', 'kitchen', 'front'].map((n) => pictures.loadAsync(FILES[n]))]);
+  const pictures = new TextureLoader(), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = (n) => loader.loadAsync(FILES[n]), picture = (n) => pictures.loadAsync(FILES[n]);
+  const [model, ...light] = await Promise.all([load('world'), ...['town', 'shop', 'kitchen', 'front'].map(picture)]);
   const lights = { town: light[0], shop: light[1], kitchen: light[2], front: light[3] };
 
   // Every piece gets its own small group, so it can be moved without caring how the file stores it
@@ -102,7 +103,7 @@ export async function openWorld(canvas, { still = false } = {}) {
   });
   scene.add(van2, ...clouds.slice(1));
 
-  let place = 'shop', from = null, t = 1, open = 0, size = { w: 1, h: 1, free: [0, 0, 1, 1] }, turn = 0, lean = 0, clock = 0, dirty = true, popping = [];
+  let place = 'shop', from = null, t = 1, open = 0, size = { w: 1, h: 1, free: [0, 0, 1, 1] }, turn = 0, lean = 0, clock = 0, dirty = true, popping = [], book = null, opening = null, page = 1, stamps = new Set();
   const pose = { at: new Vector3(), way: new Vector3(), far: 10 };
 
   function poseOf(name) {
@@ -162,6 +163,7 @@ export async function openWorld(canvas, { still = false } = {}) {
     dirty = false;
     if (!still) {
       clock += delta;
+      book?.step(delta);
       // While you look into the kitchen, no van passes in front of it: each one waits round the corner
       for (const v of vans) {
         const ahead = (((v.d % LAP) + LAP) % LAP), corner = LAP - 5.2;
@@ -212,8 +214,31 @@ export async function openWorld(canvas, { still = false } = {}) {
       }
       lessons.kitchen.forEach(([id], i) => light1('lamp', i, kitchen.done.has(id)));
       lessons.town.forEach(([id], i) => light1('pane', i, town.done.has(id)));
+      stamps = new Set(progress.chapters.flatMap((c, i) => (c.complete ? [i + 1] : [])));
+      book?.stamp(stamps);
       dirty = true;
     },
+    /** Opens the recipe book at a chapter, 1 to 13. The book is a file of its own, loaded the first time. */
+    async read(chapter) {
+      page = chapter;
+      opening ??= import('./book3d.js').then(async ({ openBook }) => {
+        const b = await openBook({ load, picture, still });
+        scene.add(b.group);
+        b.warm(true); // draw it once in advance, so the first page turns smoothly
+        renderer.render(scene, camera);
+        b.warm(false);
+        b.stamp(stamps);
+        book = b;
+      }).catch((error) => { opening = null; throw error; });
+      await opening;
+      book.show(page);
+      dirty = true;
+    },
+    get chapter() { return book?.chapter ?? 0; },
+    /** The paper scene hops: you got one right. */
+    cheer() { if (!still) book?.cheer(); },
+    /** Set this to hear about a swipe over the book: 1 for the next chapter, -1 for the one before. */
+    onturn: null,
     get place() { return place; },
     get triangles() { return renderer.info.render.triangles; },
     get calls() { return renderer.info.render.calls; },
@@ -232,14 +257,21 @@ export async function openWorld(canvas, { still = false } = {}) {
   renderer.render(scene, camera);
   for (const o of pieces3d) o.frustumCulled = true;
 
-  let grab = null;
-  canvas.addEventListener('pointerdown', (e) => { grab = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  let grab = null, began = 0;
+  canvas.addEventListener('pointerdown', (e) => { grab = began = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => {
     if (grab === null) return;
     world.turnBy((grab - e.clientX) * 0.004);
     grab = e.clientX;
   });
-  for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { grab = null; });
+  for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, (e) => {
+    const way = began - e.clientX;
+    if (place === 'book' && grab !== null) {
+      turn = 0; // the table swings back to where it was
+      if (end === 'pointerup' && Math.abs(way) > 45) world.onturn?.(Math.sign(way));
+    }
+    grab = null;
+  });
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(frame);
     if (!document.hidden) { last = performance.now(); frame = requestAnimationFrame(draw); }

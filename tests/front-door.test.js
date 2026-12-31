@@ -1,4 +1,4 @@
-// The front door in a real browser: the order ticket, the three places, and the way to every part and back.
+// The front door in a real browser: the order ticket, the three places, the recipe book, and the way to every part and back.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { site } from './site.js';
@@ -54,16 +54,16 @@ test('the button opens the lesson, and the way back returns to the same place', 
 test('everything fits and can be pressed, on every size', async () => {
   await Promise.all([[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 720], [1920, 1080]].map(async ([width, height]) => {
     const page = await open({ width, height, saved: { 'sal-done': '0,1' } });
-    for (const place of ['Shop', 'Kitchen', 'Town']) {
+    for (const place of ['Shop', 'Kitchen', 'Town', 'Book']) {
       await page.getByRole('button', { name: place }).click();
       const seen = await page.evaluate(() => {
-        const rects = [...document.querySelectorAll('h1, nav button, h2, .say, .go')].map((e) => [e.className || e.textContent, e.getBoundingClientRect(), e.matches('button, a')]);
+        const rects = [...document.querySelectorAll('h1, nav button, h2, .say, .act, .round, .text')].filter((e) => e.checkVisibility() && getComputedStyle(e).position !== 'absolute').map((e) => [e.className || e.textContent, e.getBoundingClientRect(), e.matches('button, a')]);
         const out = rects.filter(([, r, press]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || (press && (r.height < 44 || r.width < 44))).map(([n]) => n);
         const card = document.querySelector('#orders').getBoundingClientRect(), name = document.querySelector('h1').getBoundingClientRect();
         return { out, scrolls: document.documentElement.scrollWidth > innerWidth, covers: (card.width * card.height) / (innerWidth * innerHeight), overlap: name.bottom > card.top && name.right > card.left && name.left < card.right };
       });
       assert.deepEqual([seen.out, seen.scrolls, seen.overlap], [[], false, false], `${width}x${height} ${place}`);
-      if (width >= 390 && height > 400) assert.ok(seen.covers < 0.42, `${width}x${height}: the ticket covers ${Math.round(seen.covers * 100)}%`);
+      if (width >= 390 && height > 400) assert.ok(seen.covers < (place === 'Book' ? 0.5 : 0.42), `${width}x${height}: the ticket covers ${Math.round(seen.covers * 100)}%`);
     }
     assert.deepEqual(page.problems, []);
     await page.context().close();

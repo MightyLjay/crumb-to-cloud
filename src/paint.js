@@ -8,6 +8,10 @@ varying vec2 vUv;
 attribute vec4 color;
 varying vec4 vPaint;
 varying vec3 vNormal, vAt;
+#ifdef FOLDS
+uniform float rise;
+uniform vec3 hinge;
+#endif
 void main() {
   #ifdef MAPPED
   vUv = uv;
@@ -15,6 +19,12 @@ void main() {
   vPaint = color;
   vNormal = mat3(modelMatrix) * normal;
   vec4 at = modelMatrix * vec4(position, 1.);
+  #ifdef FOLDS   // a paper scene stands up out of the book: the middle first, the sides a moment later, all a little too far
+  float k = clamp(rise * 1.45 - .45 * smoothstep(0., .5, abs(at.x - hinge.x)), 0., 1.) - 1.;
+  k = 1. + 2.5 * k * k * k + 1.5 * k * k;
+  at.z -= (at.y - hinge.y) * (1. - k) * .35;
+  at.y = hinge.y + (at.y - hinge.y) * max(k, .004);
+  #endif
   vAt = at.xyz;
   gl_Position = projectionMatrix * viewMatrix * at;
 }`;
@@ -56,11 +66,11 @@ const shared = {
   low: { value: new Color('#eaf7ff') },
 };
 
-/** `light`: the picture with this piece's light. Without one, the light is already mixed into its colours. */
-export function paint(light = null) {
+/** `light`: the picture with this piece's light. Without one, the light is already mixed into its colours. `folds`: the spot on the book this scene stands up from. */
+export function paint(light = null, folds = null) {
   if (light) Object.assign(light, { colorSpace: SRGBColorSpace, flipY: false, generateMipmaps: true, anisotropy: 4 });
   return new ShaderMaterial({
-    vertexShader: vertex, fragmentShader: fragment, defines: light ? { MAPPED: 1 } : {},
-    uniforms: { ...shared, light: { value: light }, tint: { value: new Color(1, 1, 1) }, baked: { value: 1 }, glow: { value: 0 } },
+    vertexShader: vertex, fragmentShader: fragment, defines: { ...(light && { MAPPED: 1 }), ...(folds && { FOLDS: 1 }) },
+    uniforms: { ...shared, ...(folds && { rise: { value: 0 }, hinge: { value: folds } }), light: { value: light }, tint: { value: new Color(1, 1, 1) }, baked: { value: 1 }, glow: { value: 0 } },
   });
 }

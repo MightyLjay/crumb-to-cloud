@@ -5,6 +5,7 @@ Writes world/out/world.glb (shapes and paint) and one light picture for each big
 With names of pieces, only those are baked again; the others keep their light from last time.
 """
 
+import hashlib
 import json
 import math
 import sys
@@ -31,13 +32,20 @@ ONLY = sys.argv[sys.argv.index("--") + 2:]
 START = time.time()
 
 
-def kept(name, count):
-    """The light of a piece from last time, if it was not asked for and its shape did not change."""
-    file = OUT / f"points-{name}.npy"
-    if not ONLY or name in ONLY or not file.exists():
-        return None
-    light = np.load(file)
-    return light if len(light) == count else None
+def same(thing, kind):
+    """Is this piece exactly the one that was baked last time? Then its light can be used again. Remembers the new shape."""
+    mesh = thing.data
+    data = np.empty(len(mesh.vertices) * 3, np.float32)
+    mesh.vertices.foreach_get("co", data)
+    look = [np.round(data, 4)]
+    if mesh.uv_layers.get("light"):
+        data = np.empty(len(mesh.loops) * 2, np.float32)
+        mesh.uv_layers["light"].data.foreach_get("uv", data)
+        look.append(np.round(data, 5))
+    now, file = hashlib.sha1(b"".join(a.tobytes() for a in look)).hexdigest(), OUT / f"{kind}-{thing.name}.shape"
+    was = file.read_text() if file.exists() else ""
+    file.write_text(now)
+    return bool(ONLY) and thing.name not in ONLY and was == now
 
 
 def say(*what):
@@ -156,7 +164,7 @@ def light_picture(thing, paint):
     """Bakes into a picture. Half the light is kept, so sunlit white has room above 1."""
     size = SIZES[thing.name]
     file = OUT / f"{thing.name}.rgb"
-    if ONLY and thing.name not in ONLY and file.exists() and file.stat().st_size == size * size * 3:
+    if same(thing, "picture") and file.exists() and file.stat().st_size == size * size * 3:
         return size
     image = bpy.data.images.new(thing.name, size, size, float_buffer=True, is_data=True)
     mat = paint.copy()
@@ -177,9 +185,9 @@ def light_picture(thing, paint):
 def light_points(thing, buried):
     """Bakes onto the points and mixes it with the paint there."""
     mesh = thing.data
-    light = kept(thing.name, len(mesh.loops))
-    if light is not None:
-        return light
+    file = OUT / f"points-{thing.name}.npy"
+    if same(thing, "points") and file.exists():
+        return np.load(file)
     if mesh.color_attributes.get("light"):
         mesh.color_attributes.remove(mesh.color_attributes["light"])
     layer = mesh.color_attributes.new("light", "FLOAT_COLOR", "CORNER")
@@ -217,7 +225,7 @@ def light_points(thing, buried):
     mesh.color_attributes["Color"].data.foreach_get("color", paint)
     paint = paint.reshape(-1, 4)[which]
     light = np.column_stack((np.clip(paint[:, :3] * mean * 0.5, 0, 1), paint[:, 3]))
-    np.save(OUT / f"points-{thing.name}.npy", light)
+    np.save(file, light)
     return light
 
 
@@ -339,4 +347,5 @@ def main():
     say("done", sum(count.values()), "triangles;", len(plain), "lamps and windows to switch on")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -19,7 +19,7 @@ PAINT = {
     "mango": "#ffb81c", "mango2": "#ffd666", "leaf": "#3fae5a", "leaf2": "#66c56b", "leaf3": "#2c8a4b", "grass": "#7fd06a", "ink": "#12303a",
     "milk": "#ffffff", "chalk": "#e9f1f3", "stone": "#c3d0d6", "stone2": "#93a5ae", "road": "#56707c", "steel": "#a9bac2", "steel2": "#6f838d",
     "wood": "#c98d56", "wood2": "#9c6237", "crust": "#d98a3d", "crust2": "#a85a21", "crumb": "#f8dca4", "seed": "#fff3cf", "icing": "#ff9fbe",
-    "butter": "#ffefc9", "berry": "#7b4bd1", "blue": "#2f7de1", "glow": "#ffb347", "skinA": "#8a5a3c", "skinB": "#c98f66", "skinC": "#f0c8a4", "hair": "#3a2a26",
+    "butter": "#ffefc9", "paper": "#fff8e8", "berry": "#7b4bd1", "blue": "#2f7de1", "glow": "#ffb347", "skinA": "#8a5a3c", "skinB": "#c98f66", "skinC": "#f0c8a4", "hair": "#3a2a26",
 }
 # How much a paint shines. It travels in the fourth number of each colour.
 GLOSS = {"steel": 0.55, "steel2": 0.4, "sky": 1.0, "pool": 0.3, "pool2": 0.35, "mint": 0.25, "guava": 0.22, "guava2": 0.2, "mango": 0.2, "ink": 0.25, "blue": 0.2, "berry": 0.2, "chalk": 0.18, "milk": 0.1, "icing": 0.35}
@@ -112,8 +112,17 @@ def pill(r, h, soft=0.25, n=5):
 
 def tube(points, r, paint, group, seg=10, closed=False, at=(0, 0, 0), rot=(0, 0, 0), **more):
     """A pipe along points. `r` is one radius, or one for each point."""
-    pts, n = [Vector(p) for p in points], len(points)
-    radii = r if isinstance(r, (list, tuple)) else [r] * n
+    pts, radii = [Vector(p) for p in points], list(r) if isinstance(r, (list, tuple)) else [r] * len(points)
+    if not closed:  # the ends are often stuck in something, where it is dark: a ring just outside keeps the rest light
+        for i, j, back in ((0, 1, 0), (len(pts) - 1, len(pts) - 2, 1)) if len(pts) > 2 else ((0, 1, 0), (2, 1, 1)):
+            j = min(j, len(pts) - 1)
+            i = min(i, len(pts) - 1)
+            long, reach = (pts[j] - pts[i]).length, radii[i] * 2.5
+            if long > reach * 2:
+                part = reach / long
+                pts.insert(max(i, j), pts[i].lerp(pts[j], part))
+                radii.insert(max(i, j), radii[i] + (radii[j] - radii[i]) * part)
+    n = len(pts)
     bm, rings, side = bmesh.new(), [], None
     for i, p in enumerate(pts):
         before, after = pts[i - 1] if i or closed else p, pts[(i + 1) % n] if i < n - 1 or closed else p

@@ -6,6 +6,8 @@
 <title>Crumb to Cloud: learn the web by growing a bakery</title>
 <meta name="description" content="Learn to build web pages, see the machines behind them, and grow one small bakery into a busy town, in 3D.">
 <meta name="theme-color" content="#8fd3ff">
+<link rel="preload" href="/look/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/look/fonts.css">
 <script type="module" src="/src/main.js"></script>
 </head>
 <body>
@@ -17,13 +19,34 @@
       <button type="button" data-place="shop">Shop</button>
       <button type="button" data-place="kitchen">Kitchen</button>
       <button type="button" data-place="town">Town</button>
+      <button type="button" data-place="book">Book<i hidden></i></button>
     </nav>
-    <section id="ticket" aria-live="polite">
+    <section id="ticket">
       <div class="paper">
-        <h2></h2>
-        <p class="say"></p>
-        <a class="go" href="./shop/"><b></b><span></span></a>
-        <p class="count"></p>
+        <div id="order" aria-live="polite">
+          <h2></h2>
+          <p class="say"></p>
+          <a class="act go" href="./shop/"><b></b><span></span></a>
+          <p class="count"></p>
+        </div>
+        <div id="chapter" hidden>
+          <div class="pager">
+            <button type="button" class="round" data-turn="-1" aria-label="Chapter before"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2 2 9l7 7"/></svg></button>
+            <p></p>
+            <button type="button" class="round" data-turn="1" aria-label="Next chapter"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="m2 2 7 7-7 7"/></svg></button>
+          </div>
+          <div aria-live="polite">
+            <h2 tabindex="-1"></h2>
+            <p class="say"></p>
+          </div>
+          <a class="act" data-do="learn" href="./shop/"><b>Learn</b><span></span></a>
+          <div class="two">
+            <a class="act" data-do="play" href="./shop/"><b>Play</b><span></span></a>
+            <button type="button" class="act" data-do="review"><b>Review</b><span></span></button>
+          </div>
+          <p class="count"><span></span><button type="button" class="text" data-do="backup">Backup</button></p>
+        </div>
+        <div id="desk" hidden></div>
       </div>
     </section>
   </div>

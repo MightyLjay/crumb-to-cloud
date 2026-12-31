@@ -535,16 +535,23 @@ def park(g="town"):
     for s in (-1, 1):
         for k in range(3):
             x = s * (2.9 + k * 1.35)
+            if s < 0 and k < 2:
+                continue  # the picnic table stands here
+            if s < 0:
+                x -= 0.75
             box((1.1, 0.5, 0.12), (x, -5.3, 0), "wood2", g, r=0.04)
             for i in range(16):
                 with place(x + r.uniform(-0.45, 0.45), -5.3 + r.uniform(-0.17, 0.17), 0.1):
                     h = r.uniform(0.12, 0.24)
                     tube([(0, 0, 0), (0.01, 0, h)], 0.01, "leaf3", g, seg=5)
                     lathe([(0, 0), (0.05, 0.02), (0.062, 0.05), (0.03, 0.06), (0, 0.045)], (0.01, 0, h - 0.01), ("guava", "mango", "milk", "berry")[(k * 2 + i // 5) % 4], g, seg=9)
-        for i in range(17):  # a low fence
+        for i in range(17):  # a low fence, open where the table is
             x = s * (1.95 + i * 0.32)
+            if -5.4 < x < -2.6:
+                continue
             box((0.09, 0.04, 0.34), (x, -6.25, 0), "milk", g, r=0.015, seg=1)
-        box((5.3, 0.03, 0.06), (s * 4.5, -6.22, 0.17), "milk", g, r=0.01, seg=1)
+        for x, long in ([(4.5, 5.3)] if s > 0 else [(-2.27, 0.8), (-6.28, 1.74)]):
+            box((long, 0.03, 0.06), (x, -6.22, 0.17), "milk", g, r=0.01, seg=1)
 
 
 def moving():
@@ -557,8 +564,10 @@ def moving():
 
 
 def build():
+    import book  # it borrows breads and people from here
     town()
     park()
+    book.picnic()
     shop()
     kitchen()
     lamps()
