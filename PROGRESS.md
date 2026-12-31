@@ -1,10 +1,7 @@
 # Progress
 
 ## Doing
-Phases 3 to 7, on the branch `front-door`. The three originals are never changed; `parts/` holds copies with their history.
-
-- [ ] Phase 7a: the test suites of all parts run on the finished site (with the shared look and story)
-- [ ] Review everything once more, and improve it
+Nothing. All seven phases are built, on the branch `front-door`; what is left waits for the questions below. The three originals are never changed; `parts/` holds copies with their history.
 
 ## Done
 - [x] New project with all three parts and their full history
@@ -23,11 +20,12 @@ Phases 3 to 7, on the branch `front-door`. The three originals are never changed
 - [x] Phase 6c: a finished lesson shows a card with the next step of the story
 - [x] Phase 4a: the same fonts, colours, corners and buttons in all three parts, and one switch for day and night
 - [x] Phase 4b: the leftover hooks for a host page are gone; fonts and libraries come from this site itself; the three parts share one older version of three.js
+- [x] Phase 7a: the test suites of all parts pass on the finished site: 104 for the shop, 201 for the kitchen's pages, 185 for its 3D, and 21 files for the town. Eight are skipped, because they are about things this site does differently on purpose. After the last small fixes only the suites those fixes touch ran again
 - [x] Brought in the lab's newest saved work: a bigger model on very small phones (6e86982)
 - [x] Phase 7b: looked at everything from 320 to 1920 wide. No accessibility problems found on 24 screens; the whole site works with the keyboard alone, and says what is missing when 3D is off. 60 frames a second on a laptop's built-in graphics, and with the processor slowed 4 times
 - [x] Phase 7c: ready for a public link: README, icon, a picture for shared links, and a workflow that publishes. A fresh copy builds by itself and works in a subfolder, with no missing files and nothing loaded from other sites
 - [x] Found and fixed on the way: black houses and signs in the book (shapes that were inside out), a sign that hid headings without 3D, crowded top bars in the town on tablets and narrow phones, a label that vanished in a kitchen review on small phones, and a fade between pages that was often skipped
-- [x] A second look at all of our own code found eleven faults, mostly around saved progress. All are fixed: the backup now counts half-finished work and asks before it replaces it, "I had it right" changes one card only, a wrong clock no longer hides questions, the next-step card skips what you already did, and a swipe no longer ends a round of questions
+- [x] Reviewed everything once more. A second look at all of our own code found eleven faults, mostly around saved progress. All are fixed: the backup now counts half-finished work and asks before it replaces it, "I had it right" changes one card only, a wrong clock no longer hides questions, the next-step card skips what you already did, and a swipe no longer ends a round of questions
 
 ## To improve
 - [ ] Try it on a real phone
