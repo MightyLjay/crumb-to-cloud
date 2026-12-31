@@ -65,13 +65,13 @@ function placeLabels(){
    v.hold=free?free[2]??v.hold:-1;hid=!free&&!l.must&&!bd;
    if(free){l.set=true;l.cx=free[0];l.yy=free[1];if(free[1]!==l.y&&!(v.hold>11))side=0}
   }
-  if(hid!==!!v.hid){v.hid=hid;v.el.style.opacity=hid?0:'';v.el.style.pointerEvents=hid?'none':''}
-  if(hid){v.ox=v.oy=null;v.el.style.transform=`translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`;continue}
-  if(!near&&!l.set){
+  if(!near&&!l.set&&!hid){
    if(l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
    for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
-   if(easy&&l.y>0&&l.yy-l.h<2||l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}} // pushed up behind the stats box or a button, or in the simple view out of the picture
+   if(easy&&l.y>0&&l.yy-l.h<2||l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}else if(easy&&many&&!l.must)hid=true} // pushed up behind the stats box or a button, or in the simple view out of the picture
   }
+  if(hid!==!!v.hid){v.hid=hid;v.el.style.opacity=hid?0:'';v.el.style.pointerEvents=hid?'none':''}
+  if(hid){v.ox=v.oy=null;v.el.style.transform=`translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`;continue}
   done.push(l);v.side=side;
   const tx=l.cx-l.x,ty=l.yy-l.y,ease=(a,t)=>a==null||Math.abs(t-a)<.6?t:a+(t-a)*.25;v.ox=ease(v.ox,tx);v.oy=ease(v.oy,ty);if(inX)v.ox=fit(l.x+v.ox)-l.x;
   v.box=[l.x+v.ox-l.w/2,l.y+v.oy-l.h,l.w,l.h];

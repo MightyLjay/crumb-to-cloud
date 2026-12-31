@@ -163,6 +163,19 @@ async function upright(w, h) {
   await ctx.close(); step(`${tag}: the model fills at least ${Math.round(least * 100)}% of the height`);
 }
 
+// A small laptop, or one that’s zoomed in: wide, but low. The card is one row there, so the model gets the height, and no name is cut off or behind something.
+async function zoomed(w, h) {
+  const { ctx, pg } = await open({ viewport: { width: w, height: h }, simple: true }, '#lesson-1', `zoomed${w}`, null, url), tag = `zoomed ${w}×${h}`, go = async k => { await pg.evaluate(k => { location.hash = k; }, k); await pg.waitForTimeout(300); await pg.waitForFunction(() => !window.lab.fly, null, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400); }; let n = 0;
+  const look = async (k, most) => { n++; const wrong = () => pg.evaluate(most => { const o = [], box = e => e.getBoundingClientRect(), t = e => (e.innerText || e.getAttribute('aria-label') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 30), shown = e => box(e).width > 2 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > .3, over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3, p = box(document.getElementById('panel'));
+      const lie = ['#here', '#more', '#meter', '#panel'].map(q => document.querySelector(q)).filter(e => e && shown(e)).map(box); for (const e of [...document.querySelectorAll('.nl')].filter(shown)) { const r = box(e); if (r.top < 0 || r.left < 0 || r.right > innerWidth) o.push(`“${t(e)}” is cut off`); if (lie.some(b => over(b, r))) o.push(`“${t(e)}” is behind something`); }
+      const c = [...document.querySelectorAll('#pbody :is(button,input,textarea,.ln,.coins)')].filter(e => shown(e) && !e.closest('.vh')); c.forEach((e, i) => { const r = box(e); if (r.right > p.right + 1 || r.left < p.left - 1 || r.bottom > p.bottom + 1) o.push(`“${t(e)}” sticks out of the card`); for (const f of c.slice(i + 1)) if (!e.contains(f) && !f.contains(e) && over(r, box(f))) o.push(`“${t(e)}” lies on “${t(f)}”`); });
+      if (p.height > innerHeight * most) o.push(`the card takes ${Math.round(100 * p.height / innerHeight)}% of the height`); return o; }, most);
+    let m = await wrong(); if (m.length) { await pg.waitForTimeout(1200); m = await wrong(); } for (const x of m) no(tag, `${k}: ${x}`); };
+  for (const k of ['lesson-1', 'lesson-5', 'lesson-7-code', 'lesson-2-change', 'lesson-8-change', 'lesson-9-write', 'lesson-11-write', 'build', 'build-5', ...SYSTEMS, 'web/db', 'k8s/bus']) { await go(k); await look(k, .28); } await go('lesson-12-recap'); await look('lesson-12-recap', .38);
+  for (const k of ['build', 'build-5']) { await go(k); await pg.click('[data-b="tray"]'); await pg.waitForTimeout(500); await look(`${k}, the parts`, .28); } await pg.click('[data-add="queue"]'); await pg.waitForTimeout(900); await look('a new part', .28);
+  await ctx.close(); step(`${tag}: ${n} screens with a low card and whole names`);
+}
+
 // A challenge with a budget says what every part and the whole shop cost. And the buttons under the sentence hold their own words, also with four in a row on the smallest phone.
 async function coins(name) {
   const { ctx, pg } = await open({ ...VIEWS[name], simple: true }, '#build-3', name, null, url), tag = `${name} coins`, press = async s => { await pg.locator(s).first().click(); await pg.waitForTimeout(400); };
@@ -249,13 +262,13 @@ async function mouse(name, view) {
   for (let l = 1; l <= 12; l++) { await pg.evaluate(h => { location.hash = h; }, `#lesson-${l}-recap`); await row(`the words of lesson ${l}`); } await ctx.close(); step(`${name}: ${n} rows of buttons tried with a mouse`);
 }
 
-// ONLY=deep,looks,rest,explore,phones,free,beside,mouse,slow,coins,upright picks parts of it.
+// ONLY=deep,looks,rest,explore,phones,free,beside,mouse,slow,coins,upright,zoomed picks parts of it.
 const only = process.env.ONLY, go = (name, f) => only && !only.split(',').includes(name) ? null : f(), lane = async fs => { for (const f of fs) await f(); };
 // Three at a time: every page draws a model.
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => go('deep', () => deep(l))));
 await Promise.all([[['phone', [1, 2, 3, 4, 5, 6]], ['laptop', [2, 9, 10]], ['mini', [1, 7, 9, 11]]], [['phone', [7, 8, 9, 10, 11, 12]], ['tablet', [3, 9, 12]], ['bars', [2, 5, 10, 12]]], [['small', [2, 9, 10, 12]], ['side', [2, 6, 9, 10]], ['low', [2, 5, 9, 12]]]].map(l => go('looks', () => lane(l.map(x => () => looks(...x))))));
 await Promise.all([go('rest', () => lane([menu, ways, () => build('phone'), () => build('desk')])), go('explore', () => explore('desk')), go('explore', () => lane([() => explore('phone'), () => build('small'), () => build('side'), () => explore('low')])), go('phones', () => lane([() => explore('mini'), () => build('bars')]))]);
-await Promise.all([go('upright', () => lane([() => upright(768, 1024), () => upright(834, 1112), () => upright(1024, 1366)])), go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')])), go('slow', () => lane([() => slow('phone'), () => slow('low'), () => slow('desk')])), go('coins', () => lane([() => coins('tiny'), () => coins('small'), () => coins('mini')])), go('coins', () => lane([() => coins('bars'), () => coins('low'), () => coins('desk')]))]);
+await Promise.all([go('upright', () => lane([() => upright(768, 1024), () => upright(834, 1112), () => upright(1024, 1366)])), go('zoomed', () => lane([() => zoomed(900, 500), () => zoomed(1093, 510), () => zoomed(1280, 590)])), go('mouse', () => mouse('laptop', { width: 1280, height: 640 })), go('mouse', () => mouse('window', { width: 560, height: 600 })), go('beside', () => beside('side', .15)), go('beside', () => beside('low', .28)), go('free', () => lane([() => free('desk'), () => free('low')])), go('free', () => lane([() => free('bars'), () => free('mini')])), go('slow', () => lane([() => slow('phone'), () => slow('low'), () => slow('desk')])), go('coins', () => lane([() => coins('tiny'), () => coins('small'), () => coins('mini')])), go('coins', () => lane([() => coins('bars'), () => coins('low'), () => coins('desk')]))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('story', `only ${said} of ${all} sentences were checked`); }
 step(`${beats} pictures of the stories, and ${said} sentences that are true in the model`);
 await finish();

@@ -27,8 +27,8 @@ function fitView(){
  };
  if(easy){
   updMeter();
-  // On a phone the faces hang lower. If a part ends up behind them, everything moves down. On its side there’s no height to spare: the biggest of several places wins.
-  const low=H<360,over=(port||low)&&covers(),v=solve(low?36:port?64:88);if(!over)return v;
+  // On a phone the faces hang lower. If a part ends up behind them, everything moves down. On its side there’s no height to spare: the biggest of several places wins. Outside the lessons that starts where the names find their own spots (`tight` in placeLabels), or one could be pushed out at the top.
+  const low=H<(ls?360:330),over=(port||low)&&covers(),v=solve(low?36:port?64:88);if(!over)return v;
   const behind=v=>{fc.position.copy(v.pos);fc.lookAt(v.tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();return cur.nodes.some(n=>{const p=[];for(const y of [0,n.v?n.v.top:2.5])for(const d of [-1.2,1.2]){fv.set(n.d.x,y,n.d.z+d).project(fc);p.push([(fv.x+1)/2*W,(1-fv.y)/2*H])}
    const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),m=(x0+x1)/2,r=low&&ls&&n.v?(n.v.w||90)/2:0; // r: its name needs room as well
    return over.some(([x,y,w,h])=>x1>x&&x0<x+w&&Math.max(...ys)>y&&y0<y+h||r&&m+r>x&&m-r<x+w&&y0-32<y+h)})};
