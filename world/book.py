@@ -94,6 +94,8 @@ def heart(r, n=30):
     out = []
     for i in range(n):
         t = 2 * math.pi * i / n
+        if 0.02 < abs(math.sin(t)) < 0.45:
+            continue  # next to the tip and the dip the points lie so close together that a soft edge would fold over
         out.append((r * 16 * math.sin(t) ** 3 / 17, r * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 17))
     return out
 
@@ -145,8 +147,8 @@ def little_shop(w, h, wall, trim, sign=None):
 
 
 def little_house(w, d, h, wall, roof):
-    box((w, d, h), (0, 0, 0), wall, "pop", r=0.006, fine=True)
-    slab([(-w / 2 - 0.014, 0), (w / 2 + 0.014, 0), (0.004, w * 0.55), (-0.004, w * 0.55)], d + 0.03, (0, 0, h - 0.004), roof, "pop", r=0.005, fine=True)
+    box((w, d, h), (0, 0, 0), wall, "pop", r=0.006, cuts=[("z", h * 0.12), ("z", h * 0.5), ("z", h * 0.86)], fine=True)
+    slab([(-w / 2 - 0.014, 0), (w / 2 + 0.014, 0), (0.012, w * 0.55), (-0.012, w * 0.55)], d + 0.03, (0, 0, h - 0.004), roof, "pop", r=0.005, cuts=[("z", w * 0.12), ("z", w * 0.4), ("y", 0)], fine=True)
     for x in (-w * 0.22, w * 0.22):
         for z in (h * 0.24, h * 0.62):
             box((w * 0.2, 0.01, h * 0.2), (x, -d / 2 - 0.002, z), "mango2", "pop", r=0.003, fine=True)
@@ -258,7 +260,7 @@ def right_tin():
         for x, outline in shapes:
             slab([(a * 1.1, b * 1.1) for a, b in outline], 0.02, (x, -0.024, 0.205), "ink", "pop", r=0.003, fine=True)
             tube([(a * 1.13, 0, b * 1.13) for a, b in outline], 0.0085, "steel", "pop", seg=6, closed=True, at=(x, -0.034, 0.205))
-    slab(heart(0.105), 0.045, (0, 0.165, 0.205), "guava", "pop", r=0.012, seg=3, fine=True)
+    slab(heart(0.105), 0.045, (0, 0.165, 0.205), "guava", "pop", r=0.012, seg=3, cuts=[("z", -0.05), ("z", 0), ("z", 0.03), ("x", 0.045), ("x", -0.045)], fine=True)
     slab(star(0.11), 0.05, (-0.27, 0.03, 0.225), "mango", "pop", r=0.012, seg=3, rot=(0, 10, 12), fine=True)
     tube([(-0.28, 0.06, 0.22), (-0.29, 0.14, 0.21)], 0.004, "steel2", "pop", seg=6)
     with place(0.34, -0.04):  # a square does not fit in a round hole
@@ -416,8 +418,7 @@ def the_queue():
             person("pop", *looks[i][1:])
     with place(0, 0.16, 0.42):  # the one who shows the way: three arrows
         for x, lean in ((-0.2, 34), (0, 0), (0.2, -34)):
-            slab([(-0.014, 0.05), (0.014, 0.05), (0.014, 0.11), (-0.014, 0.11)], 0.016, (x, 0, 0.03), "guava", "pop", r=0.004, rot=(0, lean, 0), fine=True)
-            slab([(-0.045, 0.06), (0.045, 0.06), (0, 0.0)], 0.016, (x, 0, 0.03), "guava", "pop", r=0.004, rot=(0, lean, 0), fine=True)
+            slab([(0, 0), (0.045, 0.06), (0.014, 0.06), (0.014, 0.11), (-0.014, 0.11), (-0.014, 0.06), (-0.045, 0.06)], 0.016, (x, 0, 0.03), "guava", "pop", r=0.004, rot=(0, lean, 0), cuts=[("z", 0.03), ("z", 0.058), ("z", 0.085)], fine=True)
 
 
 def whole_town():

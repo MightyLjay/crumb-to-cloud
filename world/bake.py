@@ -37,7 +37,9 @@ def same(thing, kind):
     mesh = thing.data
     data = np.empty(len(mesh.vertices) * 3, np.float32)
     mesh.vertices.foreach_get("co", data)
-    look = [np.round(data, 4)]
+    faces = np.empty(len(mesh.loops), np.int32)
+    mesh.loops.foreach_get("vertex_index", faces)  # which points make a face, and which way it looks
+    look = [np.round(data, 4), faces]
     if mesh.uv_layers.get("light"):
         data = np.empty(len(mesh.loops) * 2, np.float32)
         mesh.uv_layers["light"].data.foreach_get("uv", data)

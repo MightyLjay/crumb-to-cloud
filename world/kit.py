@@ -25,6 +25,7 @@ PAINT = {
 GLOSS = {"steel": 0.55, "steel2": 0.4, "sky": 1.0, "pool": 0.3, "pool2": 0.35, "mint": 0.25, "guava": 0.22, "guava2": 0.2, "mango": 0.2, "ink": 0.25, "blue": 0.2, "berry": 0.2, "chalk": 0.18, "milk": 0.1, "icing": 0.35}
 MAPPED = ("town", "shop", "kitchen", "front")  # these keep their light in a picture; everything else keeps it on its points
 GROUPS = {}
+TURNED = []  # which shapes had to be turned right side out
 PIVOTS = {}  # the point a moving group turns and grows around
 _here = [Matrix.Identity(4)]
 
@@ -55,6 +56,9 @@ def put(bm, paint, group, at=(0, 0, 0), rot=(0, 0, 0), sharp=38, shade=None, fin
     bm.transform(_here[-1] @ Matrix.Translation(at) @ turned(rot))
     bm.normal_update()  # turning a shape does not turn its stored directions, and the next line trusts them
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if all(e.is_manifold for e in bm.edges) and bm.calc_volume(signed=True) < 0:  # that step sometimes picks the wrong side, and the shape is inside out
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        TURNED.append((group, paint))
     mesh = bpy.data.meshes.new(group)
     local = [v.co.copy() for v in bm.verts]
     bm.to_mesh(mesh)
@@ -76,13 +80,21 @@ def put(bm, paint, group, at=(0, 0, 0), rot=(0, 0, 0), sharp=38, shade=None, fin
     return item
 
 
-def box(size, at, paint, group, r=0.03, seg=2, rot=(0, 0, 0), **more):
+def cut(bm, cuts):
+    """Extra rings of points, at (axis, place). Light is kept on points: a wall with points only under its roof and in the ground would be black."""
+    for axis, at in cuts:
+        side = Vector([float(axis == "xyz"[k]) for k in range(3)])
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=side * at, plane_no=side)
+
+
+def box(size, at, paint, group, r=0.03, seg=2, rot=(0, 0, 0), cuts=(), **more):
     """A box with softened edges. `at` is the middle of its underside."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((0, 0, size[2] / 2)) @ Matrix.Diagonal((*size, 1)))
     r = min(r, min(size) * 0.48)
     if r > 0:
         bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=seg, profile=0.5, affect="EDGES")
+    cut(bm, cuts)
     return put(bm, paint, group, at, rot, **more)
 
 
@@ -147,7 +159,7 @@ def tube(points, r, paint, group, seg=10, closed=False, at=(0, 0, 0), rot=(0, 0,
     return put(bm, paint, group, at, rot, fine=True, **more)
 
 
-def slab(outline, depth, at, paint, group, r=0.02, seg=2, rot=(0, 0, 0), **more):
+def slab(outline, depth, at, paint, group, r=0.02, seg=2, rot=(0, 0, 0), cuts=(), **more):
     """A flat outline (x, z) given a thickness along y, with softened edges."""
     bm = bmesh.new()
     face = bm.faces.new([bm.verts.new((x, -depth / 2, z)) for x, z in outline])
@@ -156,6 +168,7 @@ def slab(outline, depth, at, paint, group, r=0.02, seg=2, rot=(0, 0, 0), **more)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     if r > 0:
         bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > 0.5], offset=r, segments=seg, profile=0.5, affect="EDGES")
+    cut(bm, cuts)
     return put(bm, paint, group, at, rot, **more)
 
 
