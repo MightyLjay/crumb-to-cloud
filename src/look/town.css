@@ -9,8 +9,20 @@ h1, h2, h3, .btn, .nl, #menu, #more, .chip, body.calm #panel .ln { font-family: 
 .task:not(.ok) [data-do]:not([data-do=run]) { box-shadow: none; }
 .btn.rd { border-radius: 50%; }
 #tag { background: var(--ink); color: var(--panel); }
-#menu, #more { border-radius: 12px; } #meter { border-radius: 14px; }
+#menu, #more, body.calm.coded #top #lg { border-radius: 12px; } #meter { border-radius: 14px; }
 .chip[aria-pressed=true], .chip[aria-expanded=true], .chip.tell, #nf [aria-pressed=true] { background: var(--ink); color: var(--panel); }
 #top { padding-left: calc(max(10px, env(safe-area-inset-left, 0px)) + var(--sign) + 8px); }
 body.calm #menu { left: calc(max(10px, env(safe-area-inset-left, 0px)) + var(--sign) + 8px); }
+/* The list of languages stands between the menu and Details, so it gives up the room that the sign takes. On a phone the menu shows only its lines then. */
+body.calm.coded #top #lg { max-width: calc(100% - var(--ml, 110px) - var(--mr, 80px) - var(--sign) - 36px); }
+@media (max-width: 480px) { body.calm.coded #menu { padding: 0 12px; gap: 0; } body.calm.coded #here { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } body.calm.coded #top #lg { right: calc(var(--mr, 80px) + 16px); } }
+/* On a tablet the menu and the ten faces share one row with the sign, so the menu says "Lesson 2" without the name of the part. Narrower than that, the faces get their own row, like on a phone. */
+@media (min-width: 601px) and (max-width: 815px) and (min-height: 481px) { body.calm #here .pt { display: none; } }
+@media (min-width: 601px) and (max-width: 720px) and (min-height: 481px) { body.calm #meter { top: 62px; right: 10px; left: auto; } body.calm.learn.part #meter { top: 62px; right: auto; left: 10px; } }
+/* With Details open on a phone, the whole name and "Simple" have to fit beside the sign, so everything there gets a little narrower. The second row starts below the sign. */
+@media (max-width: 480px) {
+  body:not(.calm, .loading) { --sign: 44px; } body:not(.calm, .loading) #way-back { width: 44px; padding: 0; } body:not(.calm, .loading) #way-back svg:first-child { display: none; }
+  body:not(.calm) #top { gap: 6px; padding-right: 8px; } body:not(.calm) :is(#menu, #more) { padding: 0 10px; } body:not(.calm) #menu { gap: 6px; } body:not(.calm) #here { max-width: calc(100vw - 194px); }
+  body:not(.calm) #crumbs, body:not(.calm):is(.learn, .build) #lg, body:not(.calm) #crumbs:empty ~ #lg { margin-left: calc(-8px - var(--sign)); }
+}
 @media (forced-colors: active) { .btn.go, .chip:is([aria-pressed=true], [aria-expanded=true]) { background: Highlight; color: HighlightText; } }

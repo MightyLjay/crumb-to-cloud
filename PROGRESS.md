@@ -4,10 +4,7 @@
 Phases 3 to 7, on the branch `front-door`. The three originals are never changed; `parts/` holds copies with their history.
 
 - [ ] Phase 7a: the test suites of all parts run on the finished site (with the shared look and story)
-- [ ] Phase 7b: all sizes, speed, keyboard, screen reader names, and no 3D
-- [ ] Phase 7c: ready for a public link: README, picture for sharing, icon, and the steps to publish
 - [ ] Review everything once more, and improve it
-- [ ] Bring in the lab's newer work
 
 ## Done
 - [x] New project with all three parts and their full history
@@ -26,6 +23,10 @@ Phases 3 to 7, on the branch `front-door`. The three originals are never changed
 - [x] Phase 6c: a finished lesson shows a card with the next step of the story
 - [x] Phase 4a: the same fonts, colours, corners and buttons in all three parts, and one switch for day and night
 - [x] Phase 4b: the leftover hooks for a host page are gone; fonts and libraries come from this site itself; the three parts share one older version of three.js
+- [x] Brought in the lab's newest saved work: a bigger model on very small phones (6e86982)
+- [x] Phase 7b: looked at everything from 320 to 1920 wide. No accessibility problems found on 24 screens; the whole site works with the keyboard alone, and says what is missing when 3D is off. 60 frames a second on a laptop's built-in graphics, and with the processor slowed 4 times
+- [x] Phase 7c: ready for a public link: README, icon, a picture for shared links, and a workflow that publishes. A fresh copy builds by itself and works in a subfolder, with no missing files and nothing loaded from other sites
+- [x] Found and fixed on the way: black houses and signs in the book (shapes that were inside out), a sign that hid headings without 3D, crowded top bars in the town on tablets and narrow phones, a label that vanished in a kitchen review on small phones, and a fade between pages that was often skipped
 
 ## To improve
 - [ ] Try it on a real phone
@@ -35,11 +36,13 @@ Phases 3 to 7, on the branch `front-door`. The three originals are never changed
 |---|---|---|
 | build | 4f487fe | none known |
 | inside | c6c12f4 | none known |
-| rush | 08b2c14 | still being improved; also the `build/` folder with the two real servers, not committed there yet |
+| rush | 6e86982 | still being improved; also the `build/` folder with the two real servers, not committed there yet |
 
 To bring in newer work: `git subtree pull --prefix=parts/rush <path to the lab> improvements`
 
 ## Questions for you
-- [ ] Is the name Crumb to Cloud right?
+- [ ] May it go online? It needs a new public repository `crumb-to-cloud` on GitHub, a push, and Pages switched on. Nothing has been pushed yet
+- [ ] Is the name Crumb to Cloud right? I have not checked if somebody else uses it
+- [ ] The lab has two real servers in `build/` that are not saved there yet. They come in after that session saves them
 - [ ] Prices in the kitchen are now in coins, like in the town (they were in euro and dollars). Real money instead?
 - [ ] The shop starts bright for everybody, with a button for night. Before, it followed the setting of the computer

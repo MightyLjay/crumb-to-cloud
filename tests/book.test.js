@@ -48,7 +48,7 @@ test('the book opens at your chapter, and every page has its own scene', async (
   await page.getByRole('button', { name: 'Chapter before' }).click();
   await chapterIs(page, 1);
   assert.equal(await words(page, '.pager p'), '1 of 13: How the web works');
-  assert.equal(await words(page, '#chapter .count span'), '2 of 2 lessons done');
+  assert.equal(await words(page, '#chapter .count span'), 'Chapter finished!');
   assert.ok(await page.getByRole('button', { name: 'Chapter before' }).isDisabled());
   const seen = new Set();
   for (let n = 1; n <= 13; n++) {
@@ -152,5 +152,33 @@ test('without 3D the book still works', async () => {
   assert.equal(await words(page, '#chapter h2'), 'A menu in the window');
   await page.locator('[data-do=review]').click();
   await answer(page, true);
+  await page.context().close();
+});
+
+test('a chapter you just finished says so, and its main button turns the page', async () => {
+  const done = { 'webdev-course': '{"done":["web"],"won":["web"],"code":{}}', 'sal-done': '0' }, page = await open('#book-1', done);
+  assert.equal(await words(page, '#chapter .count span'), 'Chapter finished!');
+  assert.equal(await words(page, '[data-do=learn]'), 'Next chapter A menu in the window');
+  await page.locator('[data-do=learn]').click();
+  await chapterIs(page, 2);
+  assert.match(await words(page, '[data-do=learn]'), /^Learn /);
+  await page.getByRole('button', { name: 'Chapter before' }).click();
+  await chapterIs(page, 1);
+  assert.equal(await words(page, '[data-do=learn]'), 'Learn Once more, from the start', 'only the first time');
+  await page.reload();
+  await page.waitForSelector('html.ready', { timeout: 60000 });
+  assert.match(await words(page, '[data-do=learn]'), /^Learn /);
+  assert.deepEqual(page.problems, []);
+  await page.context().close();
+});
+
+test('the whole story: every lesson, every game', async () => {
+  const kitchen = ['html', 'css', 'js', 'git', 'http', 'ts', 'react', 'node', 'sql', 'deploy', 'auth', 'sec', 'test', 'perf', 'hero'], shop = ['web', 'html', 'css', 'js', 'ts', 'server', 'sql', 'ship'];
+  const page = await open('#book', { 'webdev-course': JSON.stringify({ done: shop, won: shop, code: {} }), 'webstack-v1': JSON.stringify({ v: 2, dive: Object.fromEntries(kitchen.map((k) => [k, { les: [0, 1, 2, 3] }])) }), 'sal-done': [...Array(12).keys()].join(), 'sal-build': '{"ok":[1,2,3,4,5]}', 'crumb-played-cards': '1', 'crumb-played-robot': '1' });
+  await chapterIs(page, 13);
+  assert.equal(await words(page, '#chapter .count span'), 'You finished the whole story!');
+  await page.getByRole('button', { name: 'Town' }).click();
+  assert.equal(await words(page, '#order .go'), 'Visit again One server');
+  assert.deepEqual(page.problems, []);
   await page.context().close();
 });

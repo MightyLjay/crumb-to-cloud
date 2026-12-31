@@ -1,7 +1,7 @@
 // One file with everything you did in all three places. It can be loaded again on another phone or computer.
 import { object, readProgress } from './progress.js';
 
-const OURS = /^(webdev-course(-hung)?|webstack-v1|sal-[a-z-]{1,20}|crumb-(last|srs|been-[a-z]+|played-[a-z]+))$/, LIMIT = 5e6;
+const OURS = /^(webdev-course(-hung)?|webstack-v1|sal-[a-z-]{1,20}|crumb-(last|srs|night|stamped|been-[a-z]+|played-[a-z]+))$/, LIMIT = 5e6;
 
 const keysOf = (storage) => Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((k) => OURS.test(k));
 export const collect = (storage) => Object.fromEntries(keysOf(storage).sort().map((k) => [k, storage.getItem(k)]));

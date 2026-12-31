@@ -1,7 +1,7 @@
 /* The kitchen: rounder, with the same inks and the same main button. The pictures keep their own orange. */
 :root {
-  --bg: light-dark(#dff3ff, #0e222b); --ink: var(--c-ink); --mute: light-dark(#3f5b65, #b3cad2); --line: var(--c-line); --card: var(--c-card); --soft: light-dark(#eef8fb, #1c3b47);
-  --acc: var(--c-go); --ring: light-dark(#0e7c86, #ffb81c); --field: var(--c-edge); --code: var(--c-code); --cink: #eaf6f8; --night: light-dark(#17404d, #0c1f27); --nink: #f0f9fb; --nmute: #b3cdd6; --nline: #3b6472;
+  --bg: light-dark(#e2f4ff, #0e222b); --far: light-dark(#fff, #0f1533); --ink: var(--c-ink); --mute: light-dark(#3f5b65, #b3cad2); --line: var(--c-line); --card: var(--c-card); --soft: light-dark(#eef8fb, #1c3b47);
+  --acc: var(--c-go); --ring: light-dark(#128d98, #ffb81c); --sign-ring: var(--ring); --field: var(--c-edge); --code: var(--c-code); --cink: #eaf6f8; --night: light-dark(#12303a, #0c1f27); --nink: #f0f9fb; --nmute: #b3cdd6; --nline: #3b6472;
 }
 :is(.viz, .life) svg { --acc: #ff6a2b; }
 h1, h2, h3, .btn, .rail button, .lab, .crumbs, .wmenu button, .wseg button { font-family: var(--c-title); }
@@ -14,8 +14,10 @@ h1, h2 { font-weight: 800; letter-spacing: -.02em; } h3 { font-weight: 700; }
 .lab { border-color: transparent; border-radius: 10px; box-shadow: var(--c-lift); font-weight: 600; }
 .wles button { border-color: transparent; border-radius: var(--c-round); box-shadow: 0 1px 4px rgb(18 48 58 / .14); }
 .world .wtop { left: calc(max(10px, env(safe-area-inset-left, 0px)) + var(--sign) + 8px); top: max(10px, env(safe-area-inset-top, 0px)); }
-.world .top { padding-top: 70px; }
+body .top, .world .top { padding-top: 70px; } /* the sign stands above it, also without 3D */
+.ticks .on .nm { color: #ffc94d; }
+.hx pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .wpc b { font-family: var(--c-title); font-weight: 800; }
 .crumbs button, .crumbs span { white-space: nowrap; }
 @media (max-width: 600px) { .wmenu { gap: 6px; } .wmenu .btn { padding-inline: 10px; } .world .wtop { gap: 6px; } .crumbs:not(:empty) { padding: 0 2px; } }
-@media print { :root { --c-ink: #12303a; } }
+@media print { body .top { padding-top: 0; } :root, :root[data-sky=night] { --ink: #12303a; --mute: #43606a; --bg: #fff; --code: #fff; --cink: #12303a; --line: #c5d8de; } }

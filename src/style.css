@@ -21,7 +21,7 @@ main { position: relative; height: 100%; pointer-events: none; }
 main a, main button { pointer-events: auto; }
 
 h1 { /* a small copy of the sign over the shop */
-  position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; padding: 7px 14px 8px; border-radius: 12px; background: var(--pool); color: var(--milk);
+  view-transition-name: sign; position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; padding: 7px 14px 8px; border-radius: 12px; background: var(--pool); color: var(--milk);
   font-size: 20px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em;
 }
 

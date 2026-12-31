@@ -60,7 +60,7 @@
     const show = () => night.setAttribute('aria-pressed', page.dataset.theme === 'dark');
     night.onclick = () => { page.dataset.theme = page.dataset.theme === 'dark' ? 'light' : 'dark'; show(); };
     show();
-    sign.after(night);
+    sign.parentElement.after(night);
   }
   new MutationObserver(() => keep('crumb-night', (place === 'kitchen' ? page.dataset.sky === 'night' : page.dataset.theme === 'dark') ? '1' : '0'))
     .observe(page, { attributes: true, attributeFilter: ['data-sky', 'data-theme'] });

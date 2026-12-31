@@ -1,6 +1,7 @@
 // The three places. Each one is a finished project in parts/, dressed in the shared look (dress.js), under its own address.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { sharing } from './address.js';
 import { LIBRARIES, dress, look } from './dress.js';
 
 export const PLACES = {
@@ -24,6 +25,7 @@ export function parts(root) {
   };
   return {
     name: 'parts',
+    transformIndexHtml: (html) => html.replace('<!-- sharing -->', sharing('', /<title>([^<]*)/.exec(html)[1], /name="description" content="([^"]*)/.exec(html)[1])),
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const path = request.url.replace(/[?#].*/, '');

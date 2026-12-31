@@ -94,3 +94,50 @@ test('the shared libraries are the ones the parts were made for', () => {
   assert.match(readFileSync(join(root, 'dist/lib/three-0147.js'), 'utf8').slice(0, 2000), /three/i);
   assert.match(readFileSync(join(root, 'dist/lib/sql-asm.js'), 'utf8').slice(0, 3000), /initSqlJs/);
 });
+
+test('a shared link has a picture, a title and a description, and every page has the icon', async () => {
+  await Promise.all(['', 'shop/', 'kitchen/', 'town/'].map(async (at) => {
+    const html = await (await fetch(s.url + at)).text(), content = (name) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`, 'g')) ?? [];
+    for (const name of ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card', 'description']) assert.equal(content(name).length, 1, `${at} has one ${name}`);
+    assert.match(content('og:url')[0], new RegExp(`https://[^"]+/${at}"`));
+    assert.ok(/content="([^"]*)"/.exec(content('description')[0])[1].length < 160, 'search results cut off what is longer');
+    assert.match(html, at ? /rel="icon" href="\.\.\/icon\.svg"/ : /rel="icon" href="\.\/icon\.svg"/);
+  }));
+  for (const file of ['share.jpg', 'icon.svg', 'icon.png']) assert.equal((await fetch(s.url + file)).status, 200, file);
+});
+
+test('phones from before 2024 get all colours too', async () => {
+  await Promise.all(PLACES.flatMap((place) => ['0', '1'].map(async (night) => {
+    const context = await s.browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
+    // They do not know light-dark(), so pretend it has another name
+    await context.route(/\.css$|\/$/, async (route) => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replaceAll('light-dark(', 'unknown-function(') }); });
+    await page.addInitScript((n) => localStorage.setItem('crumb-night', n), night);
+    await page.goto(`${s.url}${place}/`);
+    await page.waitForTimeout(800);
+    const lost = await page.evaluate(() => { const css = getComputedStyle(document.documentElement); return ['--c-ink', '--c-card', '--c-yes', '--bg', '--ink', '--mute', '--line'].filter((name) => !/^#|^rgb/.test(css.getPropertyValue(name).trim())); });
+    assert.deepEqual(lost, [], `${place}, night ${night}`);
+    await context.close();
+  })));
+});
+
+test('the 3D of every place fills its stage', async () => {
+  for (const [at, canvas, least] of [['town/#lesson-1', '#gl canvas', 300], ['kitchen/#css', 'canvas#gl', 300], ['shop/#web', '#web canvas', 200]]) {
+    const page = await open(at), box = async () => page.locator(canvas).first().evaluate((e) => { const b = e.getBoundingClientRect(); return Math.min(b.width, b.height); });
+    await page.waitForFunction(([s, n]) => { const b = document.querySelector(s)?.getBoundingClientRect(); return b && Math.min(b.width, b.height) >= n; }, [canvas, least], { timeout: 15000 }).catch(async () => assert.fail(`${at}: the 3D is only ${await box()} pixels`));
+    await page.context().close();
+  }
+});
+
+test('without 3D every place still says what it is, and the sign covers none of it', async () => {
+  const { chromium } = await import('playwright'), plain = await chromium.launch({ args: ['--disable-gpu', '--disable-webgl', '--disable-3d-apis'] });
+  try {
+    await Promise.all(['shop/', 'kitchen/#css', 'town/#lesson-1'].flatMap((at) => [[1000, 640], [390, 844]].map(async ([width, height]) => {
+      const page = await plain.newPage({ viewport: { width, height } });
+      await page.goto(s.url + at);
+      const words = page.getByText(/WebGL/).filter({ visible: true }).first();
+      await words.waitFor({ timeout: 15000 });
+      const hit = await page.evaluate(() => { const a = document.getElementById('way-back').getBoundingClientRect(); return [...document.querySelectorAll('h1, h2')].filter((h) => { const r = document.createRange(); r.selectNodeContents(h); return [...r.getClientRects()].some((b) => b.width && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top); }).map((h) => h.textContent); });
+      assert.deepEqual(hit, [], `${at} at ${width}: the sign lies on a heading`);
+    })));
+  } finally { await plain.close(); }
+});

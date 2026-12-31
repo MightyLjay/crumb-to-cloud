@@ -33,7 +33,7 @@ function drawPages(number, done) {
     line(title, W / 2 + 122, 630, 50, '#12303a', 700, 338);
     if (done) { // the stamp of a finished chapter
       g.save();
-      g.translate(W - 92, 118);
+      g.translate(W - 86, 462);
       g.scale(1, tall * 0.85);
       g.rotate(-0.22);
       g.strokeStyle = g.fillStyle = '#d93f58';
