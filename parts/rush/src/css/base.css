@@ -1,0 +1,14 @@
+:root{color-scheme:light;--bg:#cdeafb;--ink:#14303d;--mute:#475c68;--line:#cfe2ed;--panel:#fff;--soft:#e8f4fb;--todo:#fff0b5;--done:#d5f6e4;--em:#00b374;--go:#00764b;--bad:#c02c34;--pink:#ffc9e0;--red:#e5484d;--amber:#f5a524;--dk:#04140d;--code:#14293f;--type:#0c1b2b;--edge:#2f4a66;--lift:0 2px 8px #0b3a5826}
+/* Bright for everyone. The button on the model switches to dark, whatever the computer is set to. */
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b3260;--ink:#edf4ff;--mute:#b3c4e2;--line:#33508a;--panel:#142548;--soft:#22396b;--todo:#3a4a86;--done:#1c5554;--go:#63e6b5;--bad:#ff8f94;--code:#0d1a33;--type:#081226;--lift:0 2px 8px #0005}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation} /* two fast taps are two taps, not a zoom; Safari asks every box that scrolls */
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,select,input,output{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+h2,h3,p,ol{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Until the script runs, nothing shows that wouldn’t work yet. */
+body.loading :is(#hud,#dock,#pclose,#menu,#more,#top select){visibility:hidden}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* only for screen readers */

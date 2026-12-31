@@ -1,0 +1,9 @@
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px 16px 7px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:18px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
+#lg{min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600;max-width:100%;text-overflow:ellipsis}
+#crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px;color:var(--mute)}
+body:is(.learn,.build) #crumbs,body:not(.srv) #lg,#crumbs:empty{display:none}
+/* A phone: where you are and the way to the simple view in one row, a way back and the language in the next. A short “Simple” leaves room for the name. */
+@media(max-width:600px){#top{gap:6px 8px;padding-left:12px;padding-right:12px}body:not(.calm) #here{max-width:calc(100vw - 180px)}#more .wd{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#crumbs,#lg{order:1}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(min-width:501px) and (max-width:899px) and (max-height:480px){#top{flex-wrap:nowrap;padding-top:4px;padding-bottom:4px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* a phone on its side */
+#crumbs button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}

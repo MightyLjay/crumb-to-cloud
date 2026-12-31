@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System architecture lab</title>
+<meta name="description" content="Learn system architecture by playing with a 3D model: twelve beginner lessons, real code in ten languages, and a floor to build and break your own system.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="System architecture lab">
+<meta property="og:description" content="Learn how big websites work by breaking a 3D model. Twelve beginner lessons, code in ten languages, and your own system to build.">
+<meta property="og:url" content="https://mightyljay.github.io/system-architecture-lab/">
+<meta property="og:image" content="https://mightyljay.github.io/system-architecture-lab/docs/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A 3D model of an online shop, with a server that is failing">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('sal-theme')==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300a86b'/%3E%3Crect x='5' y='8.5' width='22' height='15' rx='2.5' fill='%23fff'/%3E%3Cpath d='M6.5 10.5 16 18l9.5-7.5' fill='none' stroke='%231d2622' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* css */
+</style>
+</head>
+<body class="loading">
+<header id="top">
+ <button id="menu" type="button" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg><span class="vh">Menu:</span> <span id="here"></span></button>
+ <h1>System architecture lab</h1>
+ <nav id="crumbs" aria-label="Way back"></nav>
+ <select id="lg" data-lang aria-label="Programming language"></select>
+ <button id="more" type="button" hidden>Details</button>
+</header>
+
+<p id="live" aria-live="polite"></p>
+
+<main id="app">
+ <section id="left">
+  <div id="stage">
+   <div id="gl"></div>
+   <div id="labels"></div>
+   <div id="hud" data-all="0" aria-live="off">
+    <div id="h-r">
+     <div id="h-a"><span>Answered</span><b id="h-ok">–</b></div>
+     <div id="h-b"><span>Avg latency</span><b id="h-lat">–</b></div>
+     <div id="h-d" hidden><span>Coins</span><b id="h-coin">–</b></div>
+     <div class="x"><span>Traffic</span><b id="h-rps">–</b></div>
+     <div class="x"><span id="h-hl">Busiest</span><b id="h-hot">–</b></div>
+     <button id="hx" type="button" aria-label="All stats" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    </div>
+    <button id="h-w" type="button" aria-expanded="false" title="What do these mean?"><i><span>p50</span><b id="h-50">–</b></i><i><span>p95</span><b id="h-95">–</b></i><i><span>p99</span><b id="h-99">–</b></i></button>
+    <canvas id="spark" class="x" aria-hidden="true"></canvas>
+    <p id="hsub"></p>
+   </div>
+   <div id="meter" role="img" hidden></div>
+   <div id="tag" hidden></div>
+   <div id="strip" role="region" aria-label="The code" hidden></div>
+   <svg id="rub" hidden aria-hidden="true"><path d=""/></svg>
+   <button id="hd" type="button" hidden>Connect</button>
+   <div id="log" aria-live="polite"></div>
+   <p id="msg">Loading the 3D model…</p>
+  </div>
+
+  <div id="dock">
+   <div class="r1">
+    <button id="play" class="ib" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+    <label for="traffic">Traffic</label>
+    <input id="traffic" type="range" min="0" max="1000" step="1" value="500">
+    <output id="tv" for="traffic">–</output>
+    <button id="ctl" class="chip" aria-expanded="false" aria-controls="chips">Controls</button>
+    <button id="guide" class="chip" aria-expanded="false" aria-controls="panel">Guide</button>
+   </div>
+   <div class="r2" id="chips">
+    <button id="spd" class="chip">Speed 1×</button>
+    <button id="spike" class="chip">Spike 5× · 15 s</button>
+    <button id="daily" class="chip" aria-pressed="false">Daily cycle</button>
+    <button id="auto" class="chip" aria-pressed="false">Autoscaling</button>
+    <span id="evs"></span>
+    <button id="reset" class="chip">Reset</button>
+   </div>
+  </div>
+ </section>
+
+ <aside id="panel" aria-label="Guide">
+  <button id="pclose" class="btn">Close</button>
+  <div id="pbody"><h2>Learn how big websites work</h2><p>Break them, fix them and build your own, in 3D.</p></div>
+ </aside>
+</main>
+
+<dialog id="nav" aria-labelledby="nt">
+ <div id="nh"><h2 id="nt">System architecture lab</h2><button id="nx" type="button" class="btn rd" aria-label="Close the menu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
+ <div id="nb"></div>
+ <div id="nf"><button id="sky" type="button" class="btn" aria-pressed="false">Dark colours</button><button id="calmer" type="button" class="btn">Pause the model</button></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* js */
+</script>
+</body>
+</html>

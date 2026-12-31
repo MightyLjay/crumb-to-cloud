@@ -1,0 +1,24 @@
+#dock{background:var(--panel);padding:6px 12px max(6px,env(safe-area-inset-bottom,0px)) 12px;border-top:1px solid var(--line)}
+.r1{display:flex;align-items:center;gap:6px 12px}
+.r1 label{font-weight:700;font-size:15px}
+#traffic{flex:1;height:44px;min-width:70px;margin:0;appearance:none;background:transparent;cursor:pointer;--t:linear-gradient(to right,var(--em) var(--p,50%),var(--line) var(--p,50%))}
+#traffic::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:var(--t)}
+#traffic::-moz-range-track{height:6px;border-radius:99px;background:var(--t)}
+#traffic::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-8px;border:3px solid var(--panel);border-radius:50%;background:var(--em);box-shadow:0 0 0 1.5px var(--em)}
+#traffic::-moz-range-thumb{width:16px;height:16px;border:3px solid var(--panel);border-radius:50%;background:var(--em);box-shadow:0 0 0 1.5px var(--em)}
+#tv{font-weight:800;min-width:64px;text-align:right;white-space:nowrap}
+.ib{width:44px;height:44px;border-radius:10px;border:0;background:var(--soft);display:grid;place-items:center;flex:none;padding:0}
+.ib svg{width:18px;height:18px;fill:currentColor}
+.r2{display:none;flex-wrap:wrap;gap:8px;padding:8px 0 4px}
+body.ctrls:not(.learn,.build) .r2{display:flex}
+#evs{display:contents}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);font-weight:600;white-space:nowrap}
+.chip[aria-pressed=true],.chip[aria-expanded=true]{background:var(--em);color:var(--dk)}
+.chip.tell{background:var(--em);color:var(--dk)}
+.chip.on{background:var(--pink);color:var(--dk)}
+#guide,body:is(.learn,.build) #ctl,body.recap #dock{display:none}
+@media(max-width:600px){body:not(.learn,.build) .r1{flex-wrap:wrap}#guide,#ctl{flex:1 1 40%}}
+/* The open sheet lies over the bar, or over a part of it. */
+@media(max-width:899px) and (orientation:portrait),(max-width:500px){body.sheet:not(.learn,.build) #dock{visibility:hidden}}
+@media(min-width:501px) and (max-width:899px) and (orientation:landscape){body.sheet:not(.learn,.build) #dock{padding-right:calc(48% + 12px)}body.sheet:not(.learn,.build) :is(#ctl,#guide,.r2){display:none!important}}
+@media(max-width:899px){body:not(.learn,.build) #guide{display:block}.r2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px 2px}.r2::-webkit-scrollbar{display:none}}
