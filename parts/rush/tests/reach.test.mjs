@@ -309,6 +309,11 @@ async function calm() {
     const l = await pg.evaluate(() => new Promise(done => { const seen = {}; let k = 0; const f = () => { for (const { id, name, v } of window.lab.cur.nodes) { const a = seen[id] ??= [name, 0], at = JSON.stringify(v.hold) + v.hid; if (a[2] && a[2] !== at) a[1]++; a[2] = at; } if (++k < 40) requestAnimationFrame(f); else done(Object.values(seen).filter(a => a[1] > 3).map(a => `${a[0]} (${a[1]} times)`)); }; f(); }));
     if (l.length) no(`calm ${w}×${h}`, `${at}: in 40 pictures these names jump from place to place: ${l.join(', ')}`);
   }
+  // On an ordinary phone there's room for all of them, also in the biggest systems.
+  for (const [w, h] of [[360, 640], [375, 667], [390, 760], [390, 844]]) for (const at of ['k8s', 'chat', 'rides', 'scale', 'streaming']) {
+    await pg.setViewportSize({ width: w, height: h }); await pg.evaluate(k => { location.hash = '#' + k; }, at); await pg.waitForTimeout(300); await still(pg, 'calm'); await pg.waitForTimeout(600);
+    const gone = await pg.evaluate(() => window.lab.cur.nodes.filter(n => n.v.hid).map(n => n.name)); if (gone.length) no(`calm ${w}×${h}`, `${at}: no name for ${gone.join(', ')}`);
+  }
   await ctx.close(); step(`the names stand still when nothing moves, on ${n} screens`);
 }
 

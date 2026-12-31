@@ -18,7 +18,7 @@ function fitView(){
   for(let i=0;i<40;i++){ // smaller steps at the end, or it swings past a low strip again and again
    const ease=i<14?1:.5;fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
-   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0],...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
+   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0],...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+(H<330?(n.v&&n.v.w||90)/2+8:75)&&Y<hb+(H<330?34:48))hit=true}
    const g=cur.def.yard;if(g)for(const [x,z] of [[g.x0,g.z0],[g.x1,g.z0],[g.x0,g.z1],[g.x1,g.z1]]){fv.set(x,0,z).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
    fits=x0>L-8&&x1<Rr+8&&y0>T-8&&y1<B+8;const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
    tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u*ease).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u*ease/Math.sin(el));dist=Math.max(easy?13:0,dist*(1+(k-1)*.8*ease));
@@ -37,7 +37,8 @@ function fitView(){
   if(low&&!port)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.fits&&u.dist<(best===v?v.dist*2:best.dist)&&!behind(u))best=u}
   return best;
  }
- let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
+ let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}
+  else if(H<330)for(const top of [30,40,50,60])for(const left of [0,hr*.4,hr*.6,hr*.8,hr,hr*1.2]){const u=solve(top,left);if(u.fits&&!u.hit&&u.dist<v.dist)v=u}} // below the stats box, or in a low picture next to it, or a little to the right of it
  return v;
 }
 function flyTo(pos,tgt,ms,cb){if(RM||!ms){cam.position.copy(pos);ctl.target.copy(tgt);ctl.update();tw=null;if(cb)cb();return}tw={t:0,ms,p0:cam.position.clone(),p1:pos.clone(),q0:ctl.target.clone(),q1:tgt.clone(),cb}}

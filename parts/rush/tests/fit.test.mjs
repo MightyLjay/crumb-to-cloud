@@ -2,7 +2,8 @@
 import { join } from 'node:path';
 import { open, inside, labelsOk, errors, step, finish, out } from './helpers.mjs';
 
-const VIEWS = [['phone', { viewport: { width: 390, height: 760 }, hasTouch: true }], ['small phone', { viewport: { width: 360, height: 640 }, hasTouch: true }], ['phone in a browser', { viewport: { width: 390, height: 664 }, hasTouch: true }], ['phone sideways', { viewport: { width: 780, height: 390 }, hasTouch: true }], ['dark', { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }]];
+const VIEWS = [['phone', { viewport: { width: 390, height: 760 }, hasTouch: true }], ['small phone', { viewport: { width: 360, height: 640 }, hasTouch: true }], ['phone in a browser', { viewport: { width: 390, height: 664 }, hasTouch: true }], ['very small phone', { viewport: { width: 375, height: 553 }, hasTouch: true }], ['phone sideways', { viewport: { width: 780, height: 390 }, hasTouch: true }], ['dark', { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }]];
+const only = process.env.ONLY; // ONLY='very small phone'
 const url = inside('fit');
 // A name without a line down to its object has to sit next to that object, and not closer to another one. And no name hides another object.
 const strays = () => {
@@ -19,7 +20,7 @@ const strays = () => {
     return own > 14 && gap(L, other) < own - 6 ? [...under, `"${o.n.name}" sits by ${other.n.name}`] : under;
   });
 };
-await Promise.all(VIEWS.map(async ([name, opts]) => {
+await Promise.all(VIEWS.filter(([name]) => !only || only === name).map(async ([name, opts]) => {
   const { ctx, pg } = await open(opts, '#lesson-1', name, null, url), count = 12; // the stories have their own test
   for (let n = 1; n <= count; n++) {
     await pg.selectOption('#ls', String(n - 1));

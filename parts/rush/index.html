@@ -143,7 +143,7 @@ body:is(.learn,.build) #hx,body.tracing #dock,body.tracing #hud,body.tracing .nl
 body:is(.learn,.build) #panel{padding-bottom:0}
 @media(min-width:900px){body:is(.learn,.build) #app{grid-template-columns:minmax(0,1fr) 460px}}
 @media(max-width:899px){body:is(.learn,.build) #app{grid-template-rows:minmax(0,46fr) minmax(0,54fr)}body:is(.learn,.build) #panel{position:static;transform:none;visibility:visible;max-height:none;border-radius:0;box-shadow:none;transition:none;padding-top:6px}body:is(.learn,.build) #pclose{display:none}}
-@media(max-width:899px) and (orientation:portrait) and (max-height:700px),(max-width:500px) and (max-height:700px){body.learn #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body.learn.writing #h-w{display:none}} /* a short phone: the model needs its share */
+@media(max-width:899px) and (orientation:portrait) and (max-height:700px),(max-width:500px) and (max-height:700px){body.learn #app{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body.learn.writing #h-w{display:none}}@media(max-width:600px) and (max-height:600px){body.learn #h-w{display:none}} /* a short phone: the model needs its share */
 @media(max-width:899px) and (orientation:portrait),(max-width:500px){body.learn.writing:not(.calm) #app{grid-template-rows:minmax(0,35fr) minmax(0,65fr)}} /* typing needs more room than looking */
 @media(min-width:501px) and (max-width:899px) and (orientation:landscape){body:is(.learn,.build) #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 48%}body:is(.learn,.build) #panel{border-top:0;border-left:1px solid var(--line)}}
 /* An upright phone beside its keyboard: the words and the code get most of the little that’s left. */
@@ -4519,7 +4519,7 @@ function fitView(){
   for(let i=0;i<40;i++){ // smaller steps at the end, or it swings past a low strip again and again
    const ease=i<14?1:.5;fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
-   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0],...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
+   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0],...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+(H<330?(n.v&&n.v.w||90)/2+8:75)&&Y<hb+(H<330?34:48))hit=true}
    const g=cur.def.yard;if(g)for(const [x,z] of [[g.x0,g.z0],[g.x1,g.z0],[g.x0,g.z1],[g.x1,g.z1]]){fv.set(x,0,z).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
    fits=x0>L-8&&x1<Rr+8&&y0>T-8&&y1<B+8;const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
    tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u*ease).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u*ease/Math.sin(el));dist=Math.max(easy?13:0,dist*(1+(k-1)*.8*ease));
@@ -4538,7 +4538,8 @@ function fitView(){
   if(low&&!port)for(const top of [36,46,56])for(const left of [0,end*.3,end*.55,end*.8,end]){const u=solve(top,left);if(u.fits&&u.dist<(best===v?v.dist*2:best.dist)&&!behind(u))best=u}
   return best;
  }
- let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}} // below the stats box, or on a phone on its side, next to it
+ let v=solve(port?hb+22:ls||bd?40:54);if(!port&&v.hit){v=solve(hb+(ls||bd?34:40));if(H<330&&W-hr>300){const beside=solve(30,hr+40);if(beside.dist<v.dist)v=beside}
+  else if(H<330)for(const top of [30,40,50,60])for(const left of [0,hr*.4,hr*.6,hr*.8,hr,hr*1.2]){const u=solve(top,left);if(u.fits&&!u.hit&&u.dist<v.dist)v=u}} // below the stats box, or in a low picture next to it, or a little to the right of it
  return v;
 }
 function flyTo(pos,tgt,ms,cb){if(RM||!ms){cam.position.copy(pos);ctl.target.copy(tgt);ctl.update();tw=null;if(cb)cb();return}tw={t:0,ms,p0:cam.position.clone(),p1:pos.clone(),q0:ctl.target.clone(),q1:tgt.clone(),cb}}
@@ -5792,7 +5793,7 @@ function stepPackets(dt){
 // Two names can each want the place that the other one just left, and swap for ever. So after a few swaps in a still picture (`swaps`) they stay, until something changes.
 let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const easy=calm(),tight=!port&&H<330&&!ls,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked||H<120,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
+ const easy=calm(),tight=!port&&H<330&&!ls,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked||H<120,care=near&&!many,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
  // How much lies under the stats box, or under the buttons and faces at the top.
  const corner=(x,y,w,h)=>top.reduce((a,[bx,by,bw,bh])=>a+over(x,y,w,h,bx-4,by-4,bw+8,bh+8),0);
@@ -5814,14 +5815,14 @@ function placeLabels(){
  const clear=(l,x,y)=>x-l.w/2>=4&&x+l.w/2<=W-4&&y-l.h>=4&&y<=H-4&&!corner(x-l.w/2,y-l.h,l.w,l.h)&&!done.some(o=>hits(x,y,l,o));
  // The free place it had, as long as that's still free and near.
  const stay=(l,far)=>{const f=moving&&l.v.free;return f&&Math.hypot(...f)<far+30&&clear(l,l.x+f[0],l.y+f[1])?[l.x+f[0],l.y+f[1]]:null};
- // The closest free place around (x, y); of the places that are equally close, the one that covers the least.
- const roam=(l,x,y,far)=>{for(let r=6;r<far;r+=6){let best=1e12,at=null;for(let i=0;i<16;i++){const a=i*Math.PI/8,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,x0=cx-l.w/2,y0=cy-l.h;if(!clear(l,cx,cy))continue;let c=0;for(const o of L)if(o!==l)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(c<best){best=c;at=[cx,cy]}}
-  if(at)return at}return null};
+ // The closest free place around (x, y); of the places that are equally close, the one that covers the least. With few parts (care), hiding all of another object is as bad as being 90 px further away; a big system has no room for that.
+ const roam=(l,x,y,far)=>{let least=1e12,to=null;for(let r=6;r<Math.min(far,least);r+=6){let best=1e12,at=null;for(let i=0;i<16;i++){const a=i*Math.PI/8,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,x0=cx-l.w/2,y0=cy-l.h;if(!clear(l,cx,cy))continue;let c=0;for(const o of L)if(o!==l)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6)/(care?o.r*2*Math.max(1,o.b-o.y-6):1);if(c<best){best=c;at=[cx,cy]}}
+  if(at&&r+best*90<least){least=care?r+best*90:0;to=at}}return to};
  if(near){
   const price=port?[0,1,20,60,40,41,40,41,50,51,90,91]:[40,40,0,80,60,60,60,60,40,40,110,110];
-  // What it costs to put a label at its spot k: what it covers, and whether that is outside the picture.
+  // What it costs to put a label at its spot k: what it covers (with few parts, a small object counts as one of 4000 px, or hiding all of it would cost nothing), and whether that is outside the picture.
   const cost=(l,k)=>{const [x,y]=l.opt[k],cx=clamp(x,l.w/2+5,W-l.w/2-5),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===l.v.side?moving?-900:-60:0)+price[k]+9*l.w*(Math.max(0,4-y0)+Math.max(0,y-H+4))+9*corner(x0,y0,l.w,l.h);
-   for(const o of L){if(o!==l||k!==2&&k!==3)c+=(o===l?1:3)*over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(o!==l&&o.at)c+=6*clash(cx,y,l,o)}return c};
+   for(const o of L){if(o!==l||k!==2&&k!==3)c+=(o===l?1:care?3*Math.max(1,Math.min(8,4000/(o.r*2*Math.max(1,o.b-o.y-6)))):3)*over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(o!==l&&o.at)c+=6*clash(cx,y,l,o)}return c};
   const clash=(cx,y,l,o)=>over(cx-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.at[0]-o.w/2,o.at[1]-o.h,o.w,o.h),put=(l,k)=>{l.at=[clamp(l.opt[k][0],l.w/2+5,W-l.w/2-5),l.opt[k][1],k]};
   const best=l=>{l.c=1e12;let at=0;l.opt.forEach((_,k)=>{const c=cost(l,k);if(c<l.c){l.c=c;at=k}});put(l,at)};
   for(const l of L){const mid=(l.y+l.b)/2+l.h/2+3,R=l.x+l.r+l.w/2+3,Q=l.x-l.r-l.w/2-3,low=l.b+l.h+4,s=Math.max(12,l.w*.36);l.opt=[[R,mid],[Q,mid],[l.x,l.y],[l.x,low],[R,l.y+l.h*.8],[Q,l.y+l.h*.8],[R,l.b],[Q,l.b],[l.x+s,l.y],[l.x-s,l.y],[l.x+s,low],[l.x-s,low]]}
@@ -5837,7 +5838,7 @@ function placeLabels(){
  }
  for(const l of L){
   const v=l.v,inX=near?!l.out:l.x>-20&&l.x<W+20,fit=x=>inX?clamp(x,l.w/2+5,W-l.w/2-5):x;l.cx=fit(l.x);l.yy=l.y;let side=2,hid=false;if(near)[l.cx,l.yy,side]=l.at;
-  if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}else if(!held)v.free=null;
+  if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true;else l.yy=clamp(l.yy,l.h+3,Math.max(l.h+3,H-3))}else if(!held)v.free=null;
   if(near&&!held)v.hold={k:v.free?-1:l.at[2],dx:l.cx-l.x,dy:l.yy-l.y,s:side,hid};
   if(tight){
    // A phone on its side: of twelve spots around the object, the one that hides the least of another object. A name that lies on the wrong thing teaches the wrong thing, so rather none than that. A part in trouble gets its spot before the others, and has two more: higher up, with a line down to its object.
