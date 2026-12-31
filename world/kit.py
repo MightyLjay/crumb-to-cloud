@@ -1,0 +1,180 @@
+"""Tools for building the world in Blender from code.
+
+Blender's axes: x goes right, y goes away from you, z goes up. Fronts face -y.
+Every shape carries its paint as a colour on its points, so a whole street is drawn in one go.
+Shapes go into groups. A group becomes one mesh in the browser.
+"""
+
+import math
+import random
+from contextlib import contextmanager
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector, noise
+
+PAINT = {
+    "sky": "#8fd3ff", "haze": "#dff3ff", "pool": "#0e7c86", "pool2": "#17a2a8", "mint": "#9fe0d0", "guava": "#ff5d73", "guava2": "#d93f58",
+    "mango": "#ffb81c", "mango2": "#ffd666", "leaf": "#3fae5a", "leaf2": "#66c56b", "leaf3": "#2c8a4b", "grass": "#7fd06a", "ink": "#12303a",
+    "milk": "#ffffff", "chalk": "#e9f1f3", "stone": "#c3d0d6", "stone2": "#93a5ae", "road": "#56707c", "steel": "#a9bac2", "steel2": "#6f838d",
+    "wood": "#c98d56", "wood2": "#9c6237", "crust": "#d98a3d", "crust2": "#a85a21", "crumb": "#f8dca4", "seed": "#fff3cf", "icing": "#ff9fbe",
+    "berry": "#7b4bd1", "blue": "#2f7de1", "glow": "#ffb347", "skinA": "#8a5a3c", "skinB": "#c98f66", "skinC": "#f0c8a4", "hair": "#3a2a26",
+}
+GROUPS = {}
+_here = [Matrix.Identity(4)]
+
+
+def lin(code):
+    c = [int(code[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c] + [1.0]
+
+
+@contextmanager
+def place(x=0, y=0, z=0, turn=0, size=1):
+    """Everything made inside is moved, turned (degrees, seen from above) and scaled together."""
+    _here.append(_here[-1] @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(size, 4))
+    try:
+        yield
+    finally:
+        _here.pop()
+
+
+def turned(rot):
+    return Matrix.Rotation(math.radians(rot[2]), 4, "Z") @ Matrix.Rotation(math.radians(rot[1]), 4, "Y") @ Matrix.Rotation(math.radians(rot[0]), 4, "X")
+
+
+def put(bm, paint, group, at=(0, 0, 0), rot=(0, 0, 0), sharp=38, shade=None):
+    """Turns a finished shape into an object of a group. `shade(point)` can return a second paint and how much of it."""
+    bm.transform(_here[-1] @ Matrix.Translation(at) @ turned(rot))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new(group)
+    local = [v.co.copy() for v in bm.verts]
+    bm.to_mesh(mesh)
+    bm.free()
+    base, colours = lin(PAINT[paint]), []
+    for p in local:
+        c = base
+        if shade:
+            other, much = shade(p)
+            c = [a + (b - a) * max(0, min(1, much)) for a, b in zip(base, lin(PAINT[other]))]
+        colours.extend(c)
+    layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+    layer.data.foreach_set("color", colours)
+    mesh.shade_smooth()
+    mesh.set_sharp_from_angle(angle=math.radians(sharp))
+    item = bpy.data.objects.new(group, mesh)
+    bpy.context.collection.objects.link(item)
+    GROUPS.setdefault(group, []).append(item)
+    return item
+
+
+def box(size, at, paint, group, r=0.03, seg=2, rot=(0, 0, 0), **more):
+    """A box with softened edges. `at` is the middle of its underside."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((0, 0, size[2] / 2)) @ Matrix.Diagonal((*size, 1)))
+    r = min(r, min(size) * 0.48)
+    if r > 0:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=seg, profile=0.5, affect="EDGES")
+    return put(bm, paint, group, at, rot, **more)
+
+
+def lathe(profile, at, paint, group, seg=28, rot=(0, 0, 0), **more):
+    """A shape turned around its middle, from (radius, height) pairs."""
+    bm, rings = bmesh.new(), []
+    for r, z in profile:
+        rings.append([bm.verts.new((0, 0, z))] if r <= 1e-5 else [bm.verts.new((r * math.cos(a), r * math.sin(a), z)) for a in (2 * math.pi * i / seg for i in range(seg))])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg
+            if len(a) == 1 and len(b) == 1:
+                break
+            bm.faces.new([a[0], b[j], b[i]] if len(a) == 1 else [a[i], a[j], b[0]] if len(b) == 1 else [a[i], a[j], b[j], b[i]])
+    for ring in (rings[0], rings[-1]):
+        if len(ring) > 1:
+            bm.faces.new(ring)
+    return put(bm, paint, group, at, rot, **more)
+
+
+def pill(r, h, soft=0.25, n=5):
+    """The outline of a cylinder with round edges, for lathe()."""
+    s = min(soft, 1) * min(r, h / 2)
+    low = [(r - s + s * math.sin(a), s - s * math.cos(a)) for a in (math.pi / 2 * i / n for i in range(n + 1))]
+    return [(0, 0)] + low + [(x, h - z) for x, z in reversed(low)] + [(0, h)]
+
+
+def tube(points, r, paint, group, seg=10, closed=False, at=(0, 0, 0), rot=(0, 0, 0), **more):
+    """A pipe along points. `r` is one radius, or one for each point."""
+    pts, n = [Vector(p) for p in points], len(points)
+    radii = r if isinstance(r, (list, tuple)) else [r] * n
+    bm, rings, side = bmesh.new(), [], None
+    for i, p in enumerate(pts):
+        before, after = pts[i - 1] if i or closed else p, pts[(i + 1) % n] if i < n - 1 or closed else p
+        way = (after - before).normalized()
+        if side is None:
+            side = way.orthogonal().normalized()
+        side = (side - way * side.dot(way)).normalized()
+        up = way.cross(side)
+        rings.append([bm.verts.new(p + radii[i] * (side * math.cos(a) + up * math.sin(a))) for a in (2 * math.pi * k / seg for k in range(seg))])
+    if closed:  # turn the last ring so its points meet the first ones
+        first, last = rings[0], rings[-1]
+        off = min(range(seg), key=lambda k: (last[k].co - first[0].co).length)
+        pairs = list(zip(rings, rings[1:])) + [(last[off:] + last[:off], first)]
+    else:
+        pairs = list(zip(rings, rings[1:]))
+    for a, b in pairs:
+        for k in range(seg):
+            bm.faces.new([a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]])
+    if not closed:
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
+    return put(bm, paint, group, at, rot, **more)
+
+
+def slab(outline, depth, at, paint, group, r=0.02, seg=2, rot=(0, 0, 0), **more):
+    """A flat outline (x, z) given a thickness along y, with softened edges."""
+    bm = bmesh.new()
+    face = bm.faces.new([bm.verts.new((x, -depth / 2, z)) for x, z in outline])
+    moved = [v for v in bmesh.ops.extrude_face_region(bm, geom=[face])["geom"] if isinstance(v, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=moved, vec=(0, depth, 0))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if r > 0:
+        bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > 0.5], offset=r, segments=seg, profile=0.5, affect="EDGES")
+    return put(bm, paint, group, at, rot, **more)
+
+
+def arch(w, h, n=14):
+    """The outline of a doorway with a round top."""
+    r = w / 2
+    return [(-r, 0), (r, 0)] + [(r * math.cos(a), h - r + r * math.sin(a)) for a in (math.pi * i / n for i in range(n + 1))]
+
+
+def blob(r, at, paint, group, squash=(1, 1, 1), rough=0.12, seed=0, detail=3, rot=(0, 0, 0), **more):
+    """A soft lump: leaves, dough, clouds."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=r)
+    for v in bm.verts:
+        v.co *= 1 + rough * noise.noise(v.co * (1.7 / r) + Vector((seed * 7.3, seed * 3.1, 0)))
+        v.co = Vector(a * b for a, b in zip(v.co, squash))
+    return put(bm, paint, group, at, rot, sharp=80, **more)
+
+
+def words(text, at, size, paint, group, deep=0.04, fat=0.0, rot=(0, 0, 0), font=None):
+    curve = bpy.data.curves.new("words", "FONT")
+    curve.body, curve.size, curve.extrude, curve.offset = text, size, deep, fat
+    curve.align_x, curve.align_y, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = "CENTER", "CENTER", 0.008, 1, 5
+    if font:
+        curve.font = bpy.data.fonts.load(font, check_existing=True)
+    item = bpy.data.objects.new("words", curve)
+    bpy.context.collection.objects.link(item)
+    bpy.context.view_layer.update()
+    mesh = bpy.data.meshes.new_from_object(item.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(item)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0004)
+    bm.transform(Matrix.Rotation(math.pi / 2, 4, "X"))  # stands up and faces -y
+    return put(bm, paint, group, at, rot)
+
+
+def rand(seed):
+    return random.Random(seed)

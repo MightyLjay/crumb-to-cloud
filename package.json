@@ -1,0 +1,27 @@
+{
+  "name": "crumb-to-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Learn the whole web by growing one small bakery, in 3D",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "world": "node scripts/world.js",
+    "test": "vite build --logLevel warn && node --test --test-concurrency=2 \"tests/*.test.js\"",
+    "test:parts": "node scripts/test-parts.js"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/gabarito": "^6.0.1",
+    "@gltf-transform/cli": "^4.5.1",
+    "playwright": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}
