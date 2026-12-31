@@ -14,7 +14,7 @@ before(async () => {
     const page = await s.browser.newPage(); pages[place] = page;
     // The kitchen keeps its lists inside a block, so the test's copy of the page hands them out.
     if (place === 'kitchen') await page.route('**/kitchen/', async (route) => {
-      const answer = await route.fetch(), html = await answer.text(), end = html.lastIndexOf('const H=window.');
+      const answer = await route.fetch(), html = await answer.text(), end = html.lastIndexOf('\nstart({});');
       await route.fulfill({ response: answer, body: `${html.slice(0, end)}Object.assign(window,{STOPS,ROOMS,DEEP,LIFE,VIS,QX,QE:typeof QE==='undefined'?null:QE});\n${html.slice(end)}` });
     });
     await page.goto(`${s.url}${place}/`, { waitUntil: 'load' });

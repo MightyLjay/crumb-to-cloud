@@ -1,0 +1,5 @@
+/* The three typefaces of the whole site: Gabarito for titles and buttons, Atkinson Hyperlegible for reading, JetBrains Mono for code. */
+@font-face { font-family: 'Gabarito'; font-weight: 400 900; font-display: swap; src: url('gabarito.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 200 800; font-display: swap; src: url('atkinson.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson'; font-weight: 200 800; font-display: swap; src: url('atkinson.woff2') format('woff2'); } /* the same one, under a name without spaces for the kitchen's code */
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-display: swap; src: url('jetbrains.woff2') format('woff2'); }
