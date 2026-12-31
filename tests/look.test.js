@@ -141,3 +141,14 @@ test('without 3D every place still says what it is, and the sign covers none of 
     })));
   } finally { await plain.close(); }
 });
+
+test('the bar of the shop shows the whole name of the level you are at', async () => {
+  for (const level of ['web', 'sql']) {
+    const page = await open(`shop/#${level}`, {}, {}, { width: 390, height: 844 });
+    await page.waitForFunction(() => document.querySelector('#toc [aria-current]'));
+    await page.waitForTimeout(700);
+    const [bar, name] = await page.evaluate(() => ['#toc', '#toc [aria-current]'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.right]; }));
+    assert.ok(name[0] >= bar[0] - 1 && name[1] <= bar[1] + 1, `${level}: the name is at ${name}, the bar at ${bar}`);
+    await page.context().close();
+  }
+});

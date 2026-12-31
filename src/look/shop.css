@@ -30,6 +30,7 @@ select { border-radius: 12px; }
 .qs button.yes { border-color: var(--c-yes); } .qs button.no { border-color: var(--c-no); }
 .shelf b { border-top-color: #b8793f; }
 #way-back { top: 4px; }
+#toc { position: relative; } /* the bar scrolls to the level you are at, counted from its own edge and not from behind the sign */
 #night { position: absolute; z-index: 4; top: 4px; right: 12px; display: grid; place-content: center; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--c-mist); color: var(--ink); }
 #night svg { width: 20px; height: 20px; fill: currentColor; }
 :root[data-theme=dark] #night .mn, :root:not([data-theme=dark]) #night .sn { display: none; }
