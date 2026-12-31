@@ -573,6 +573,45 @@ test('on a phone the first screen shows the whole model, up to the cloud on the 
   }
 });
 
+for (const [width, height, where] of [[320, 568, 'a small phone'], [375, 780, 'a phone'], [667, 375, 'a phone held sideways'], [784, 588, 'a small wide window'], [820, 700, 'a small wide window'], [1366, 768, 'a laptop'], [1920, 1080, 'a large screen']]) {
+  test(`the island and the cloud are not cut off at the sides: ${where}, ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await enter(page, { hooks: true });
+    // where the outermost points of the model land: -1 is the left side of the picture, 1 the right side
+    const sides = await page.evaluate(async () => {
+      const { THREE } = window, { Object3D, Camera, Vector3 } = THREE;
+      let scene, camera;
+      const [any, cam] = [Object3D, Camera].map(c => c.prototype.updateMatrixWorld);
+      Object3D.prototype.updateMatrixWorld = function (f) { if (this.type === 'Scene') scene = this; return any.call(this, f); };
+      Camera.prototype.updateMatrixWorld = function (f) { if (this.isPerspectiveCamera) camera = this; return cam.call(this, f); };
+      window.__app.getSc().focus('html');
+      while (!scene || !camera) await new Promise(requestAnimationFrame);
+      const v = new Vector3(), x = [];
+      for (const part of scene.children) {
+        if (!part.userData.id && !(part.geometry && part.geometry.type === 'BoxGeometry')) continue; // the sky may go on
+        part.traverse(o => {
+          const at = o.isMesh && o.geometry.attributes.position;
+          for (let i = 0; at && i < at.count; i++) x.push(v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).project(camera).x);
+        });
+      }
+      return { points: x.length, left: x.reduce((a, b) => Math.min(a, b)), right: x.reduce((a, b) => Math.max(a, b)) };
+    });
+    expect(sides.points).toBeGreaterThan(1000);
+    expect(sides.left).toBeGreaterThan(-1);
+    expect(sides.right).toBeLessThan(1);
+  });
+}
+
+for (const [width, height] of [[784, 588], [850, 600], [900, 650]]) test(`in a small wide window every layer but one keeps its label: ${width} by ${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await enter(page);
+  for (const name of ['React', 'TypeScript', 'JavaScript', 'HTML', 'Deploy']) {
+    const label = page.locator('#labs .lab').filter({ hasText: name });
+    await expect(label).not.toHaveClass(/out/);
+    await expect(label).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('on a phone a link to a room shows that room in the row of rooms', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });
   await enter(page, { hash: 'sec' });

@@ -578,7 +578,6 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .world .wsay{left:8px;right:8px;bottom:8px;padding:8px 12px}
 .world h1{font-size:24px}.world .top{padding:16px}
 .world .wtop{left:8px;right:8px;top:8px}
-.world .labs .lab{padding:2px 6px}
 .wctl{display:flex;flex-wrap:wrap}.wctl>*{flex:1 1 150px}.wctl .wseg{flex-basis:100%}.wseg span{flex:0 0 auto;align-self:center}
 .wbt{display:flex;flex-wrap:wrap}.wbt .btn{flex:1 1 140px;padding-inline:10px}
 .wmean{min-height:0}
@@ -586,6 +585,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px}
 .world .zoom{inset:auto auto 8px 8px}.world .zoom :is(#zIn,#zOut,#tL,#tR),.world:not([data-lv="0"]) .zoom{display:none}.world .zoom #mPause{position:static}
 }
 /* the title and the menu share one row */
+@media(max-width:1000px){.world .labs .lab{padding:2px 6px}}
 @media(max-width:480px){.wmenu .lg{display:none}}@media(max-width:400px){.world h1{font-size:20px}}
 @media(max-width:350px){.world h1{font-size:17px}.world .top{padding:12px 10px}.wmenu{gap:4px}.wmenu .btn{padding-inline:9px}.world .wtop{left:4px;right:4px;gap:4px}.crumbs button{font-size:15px;white-space:nowrap}}
 /* a small screen has room for one step of the path: the way back */
@@ -3448,7 +3448,7 @@ function initScene(){
  // sizing
  let FITD=30;
  function fit(){dirty=true;const w=stage.clientWidth||600,h=stage.clientHeight||400;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
-  const vf=THREE.MathUtils.degToRad(cam.fov/2),hf=Math.atan(Math.tan(vf)*cam.aspect);const nar=w<560;CENTER.x=-1;FITD=Math.max((nar?12.8:16)/Math.tan(hf),(nar?cam.aspect<1.2?7:10.5:8.6)/Math.tan(vf));limits();remeasure();if(room){layPlates();lift(bit)}}
+  const vf=THREE.MathUtils.degToRad(cam.fov/2),hf=Math.atan(Math.tan(vf)*cam.aspect);const nar=w<560;CENTER.x=nar?.3:-1;FITD=Math.max((nar?13.7:16)/Math.tan(hf),(nar?cam.aspect<1.2?7:10.5:8.6)/Math.tan(vf));limits();remeasure();if(room){layPlates();lift(bit)}}
  const want=CENTER.clone(),dv=new THREE.Vector3();
  function resetView(){if(room){flyTo(pose(goalPart),0);return}fly=null;cam.position.copy(CENTER).addScaledVector(DIR,FITD);ctl.target.copy(CENTER);want.copy(CENTER);moved=false;turn=0}
  fit();resetView();
@@ -3495,8 +3495,8 @@ function initScene(){
 
  return{
   mastery(m){MAS=m||{};paintHL();for(const L of LB){if(!L.id)continue;const i=L.el.querySelector('.lm i');if(i)i.style.width=Math.round((MAS[L.id]||0)*100)+'%'}},
-  /* a narrow screen has no room to lean over to one side */
-  focus(id){HL=new Set([id]);paintHL();const f=FOC[id];want.copy(CENTER).lerp(new THREE.Vector3(f[0],f[1],f[2]),stage.clientWidth<560?.12:.4)},
+  /* lean over to the part, but never so far that the cloud falls off the side. A narrow screen has no room to lean. */
+  focus(id){HL=new Set([id]);paintHL();const f=FOC[id];want.copy(CENTER).lerp(new THREE.Vector3(f[0],f[1],f[2]),stage.clientWidth<560?0:.15)},
   highlight(ids){HL=new Set(ids);paintHL();want.copy(CENTER)},
   journey(on){jon=on;if(!on)jpk=null},
   packet(pk){jpk=pk;jp=pk&&pk[1]!==pk[2]?0:1},

@@ -25,8 +25,9 @@ One line per round: what changed, and how it was tested. Every fix started with 
 19. **The right answer in a review can be read.** It was white text on a nearly white box, by day and at night, since the first version. Right answers are now green with a check mark and wrong ones red with a cross, the same as in the lessons. A new test measures every answer, because the automatic checker skips buttons that are switched off. All 383 tests pass.
 20. Nothing worth fixing. Measured the contrast of every text at all 15 stops and in all 15 rooms, by day and at night, before and after an answer.
 21. Nothing worth fixing. Walked through all rooms four times: the memory in use stays the same after the first time.
+22. **The cloud is no longer cut off.** On phones and in small wide windows its right edge fell off the picture, and on a laptop too after a visit to a room on the left. Small wide windows also show the TypeScript label again. Tested at seven window sizes, from 320 to 1920 pixels, and the labels at three. All 393 tests pass.
 
-The shared copy of the page got all of this on 2026-12-31.
+The shared copy of the page got rounds 1 to 21 on 2026-12-31. Round 22 is not in it yet.
 
 ## Ideas for you to decide
 
@@ -40,4 +41,3 @@ Nothing here has been started.
 ## Seen, not fixed
 
 - In the test browser the page crashed four times, only when the 3D download was held up on purpose, and only on leaving the page and coming back after hundreds of random clicks. Under normal conditions, and in 120 tries at exactly that step, it never happened.
-- In a small wide window (about 780 pixels, with the panel beside the model) the edge of the cloud on the right is cut off and the TypeScript label has no room. The room can still be opened from the row at the bottom.
