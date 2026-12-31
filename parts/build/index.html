@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Web development course</title>
+<meta name="claude:search" content="An interactive beginner course on web development languages: HTML, CSS, JavaScript, TypeScript, server languages, SQL and Git. Each level has a game that wins a bread: program a 3D robot with JavaScript, solve a mystery with SQL, answer requests as the server, sort flexbox trays. Also 3D models, a globe of request times, live code editors and quizzes around one bakery website. Bold orange, purple, yellow and pink colour fields. Also known as a coding tutorial or learn to code roadmap.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+// The fonts come from another site. If that takes more than a second, show the page without them and add them when they arrive.
+setTimeout(() => { const l = document.getElementById('fonts'); if (l && !l.sheet) { l.onload = () => { l.media = 'all'; }; l.media = 'print'; } }, 1000);
+</script>
+<link id="fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Gabarito:wght@600;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true"><symbol id="b-pretzel" viewBox="0 0 80 64"><g transform="translate(4 1) scale(.9)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M27 55L49 29C58 13 76 15 74 32C72 48 56 55 40 55C24 55 8 48 6 32C4 15 22 13 31 29L53 55" stroke="var(--l,#17141c)" stroke-width="14"/><path d="M27 55L49 29C58 13 76 15 74 32C72 48 56 55 40 55C24 55 8 48 6 32C4 15 22 13 31 29L53 55" stroke="var(--x,#b8621b)" stroke-width="8"/></g><g fill="var(--x,#fff)"><circle cx="13" cy="28" r="1.8"/><circle cx="67" cy="29" r="1.8"/><circle cx="24" cy="48" r="1.8"/><circle cx="57" cy="48" r="1.8"/><circle cx="21" cy="19" r="1.8"/><circle cx="60" cy="19" r="1.8"/></g></symbol>
+<symbol id="b-toast" viewBox="0 0 80 64"><path d="M16 24C4 10 24 4 40 4C56 4 76 10 64 24V55Q64 60 59 60H21Q16 60 16 55Z" fill="var(--x,#c8742a)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><path d="M22 23C13 13 28 10 40 10C52 10 67 13 58 23V54H22Z" fill="var(--x,#ffe3b5)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/><path d="M33 28L43 24L50 32L41 38Z" fill="var(--x,#f7df1e)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5"/></symbol>
+<symbol id="b-bun" viewBox="0 0 80 64"><path d="M6 40C6 24 20 16 40 16C60 16 74 24 74 40C74 52 64 56 40 56C16 56 6 52 6 40Z" fill="var(--x,#e09a45)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><path d="M10 34C12 20 26 14 40 14C54 14 68 20 70 34C67 42 62 33 57 38C52 45 47 34 41 39C35 46 30 34 25 39C19 45 13 40 10 34Z" fill="var(--x,#ff9fbe)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><circle cx="40" cy="11" r="6" fill="var(--x,#e44d26)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/></symbol>
+<symbol id="b-croissant" viewBox="0 0 80 64"><path d="M5 47C2 22 20 8 40 8C60 8 78 22 75 47C74 55 66 54 63 47C59 37 51 33 40 33C29 33 21 37 17 47C14 54 6 55 5 47Z" fill="var(--x,#e09a45)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><path d="M29 10L31 34M51 10L49 34M13 21L22 38M67 21L58 38" fill="none" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/></symbol>
+<symbol id="b-tin" viewBox="0 0 80 64"><path d="M9 28C1 14 14 8 24 8H56C66 8 79 14 71 28V55Q71 58 68 58H12Q9 58 9 55Z" fill="var(--x,#d9822b)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><path d="M9 28C20 34 60 34 71 28" fill="none" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><path d="M26 14L31 24M40 13V24M54 14L49 24" fill="none" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/></symbol>
+<symbol id="b-bagel" viewBox="0 0 80 64"><ellipse cx="40" cy="34" rx="35" ry="24" fill="var(--x,#d9822b)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><ellipse cx="40" cy="32" rx="11" ry="6.5" fill="var(--x,#fff)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><path d="M15 30l3-2M24 20l3 1M40 17h3M56 21l3 2M64 32l1 3M56 45l3-2M40 49h3M24 45l-3-2" fill="none" stroke="var(--x,#ffe3b5)" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="b-rye" viewBox="0 0 80 64"><path d="M5 42C5 22 20 12 40 12C60 12 75 22 75 42C75 53 66 56 40 56C14 56 5 53 5 42Z" fill="var(--x,#7a4420)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><path d="M20 38L30 20M34 40L43 19M49 40L56 22" fill="none" stroke="var(--l,#ffe3b5)" stroke-width="5" stroke-linecap="round"/></symbol>
+<symbol id="b-baguette" viewBox="0 0 80 64"><g transform="rotate(-27 40 32)"><rect x="-2" y="21" width="84" height="22" rx="11" fill="var(--x,#e09a45)" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/><path d="M12 37L20 27M28 37L36 27M44 37L52 27M60 37L68 27" fill="none" stroke="var(--l,#17141c)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"/></g></symbol></svg>
+
+<header class="hero">
+  <div class="wrap intro">
+    <h1>Web development, from zero to hero</h1>
+    <p>Every web page is made of three languages stacked on top of each other. Pull this page apart to see what each one does, then play through them in order. Every level has a game, and every game wins you a bread.</p>
+  </div>
+  <div class="bands">
+    <div style="--c:var(--html);--on:#17141c"><b>HTML</b><span>what is on the page</span></div>
+    <div style="--c:var(--css);--on:#fff"><b>CSS</b><span>how it looks</span></div>
+    <div style="--c:var(--js);--on:#17141c"><b>JavaScript</b><span>what it does</span></div>
+    <canvas id="m-hero" class="m" tabindex="0" role="img" aria-label="3D model of a bakery web page pulled apart into an HTML layer of plain blocks, a CSS layer of colour, and a JavaScript layer of wiring from the button to the basket counter"></canvas>
+  </div>
+  <div class="wrap ctl">
+    <label class="rng">Pull apart <input type="range" id="hero-pull" min="0" max="100" value="100"></label>
+    <button id="hero-buy" type="button">Press the page's button</button>
+    <span class="hint">Drag any 3D model to turn it. Arrow keys work too.</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Levels"><div class="in"><div class="scroll" id="toc"></div><a class="nb" href="#shelf-h"><svg class="br" viewBox="0 0 80 64" aria-hidden="true"><use href="#b-croissant"/></svg><span id="nav-breads">Breads 0/8</span></a></div></nav>
+
+<main>
+
+<!-- ============ LEVEL 0 ============ -->
+<section class="lv" id="web" style="--c:var(--web);--on:var(--web-on)">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Level 0: how the web works</h2>
+      <p class="lead">Before any code, know who is talking to whom. A <dfn>browser</dfn> (the app that shows web pages, such as Chrome) asks for files. A <dfn>server</dfn> (a computer that is always on, waiting for requests) sends them back. The distance between the two costs time.</p>
+      <div class="opts gl"><label>You are in <select id="gl-you"></select></label><label>The server is in <select id="gl-srv"></select></label></div>
+      <label class="chk"><input type="checkbox" id="gl-cdn"> <span>Keep copies of the files in four more places</span></label>
+      <div class="btns"><button id="gl-go" type="button">Send a request</button></div>
+      <p class="path" id="gl-say" role="status"></p>
+    </div>
+    <canvas id="m-globe" class="m" tabindex="0" role="img" aria-label="3D globe with your city, the server's city and the path a request takes between them"></canvas>
+  </div></div>
+  <div class="body wrap">
+    <p class="cap">Copies kept near visitors are called a <dfn>CDN</dfn>, short for content delivery network. Most big sites use one, and many hosts give you one for free.</p>
+    <h3>What happens when you open a page</h3>
+    <figure>
+      <ol class="flow" style="--n:4">
+        <li><b>Your browser</b><span>You type crumb.example</span></li>
+        <li data-via="asks where it is"><b>DNS</b><span>The web's address book. It turns a name into a number called an IP address.</span></li>
+        <li data-via="gives the address"><b>Server</b><span>Finds the files for the bakery site.</span></li>
+        <li data-via="sends HTML, CSS, JS"><b>Your browser</b><span>Reads the files and draws the page.</span></li>
+      </ol>
+      <figcaption>Loading any page is this one trip. Most pages repeat it many times, once per file.</figcaption>
+    </figure>
+
+    <div class="row">
+      <div>
+        <h3>Switch a language off</h3>
+        <p>This is a real page made of three real files. Turn one off and look at what goes missing.</p>
+        <div class="tog" id="layers">
+          <label><input type="checkbox" id="ly-html" checked> HTML</label>
+          <label><input type="checkbox" id="ly-css" checked> CSS</label>
+          <label><input type="checkbox" id="ly-js" checked> JavaScript</label>
+        </div>
+        <p id="ly-say" class="say" role="status"></p>
+      </div>
+      <figure class="screen"><div class="bar"><i></i><i></i><i></i><span>crumb.example</span></div><iframe id="ly-out" title="Bakery page with the chosen languages switched on" sandbox="allow-scripts"></iframe></figure>
+    </div>
+
+    <h3>Read a web address</h3>
+    <figure>
+      <div class="anat">
+        <span><code>https://</code><i>Protocol: the rules for talking. The s means secure: nobody can read along.</i></span>
+        <span><code>crumb.example</code><i>Domain: the site's name</i></span>
+        <span><code>/breads</code><i>Path: which page</i></span>
+        <span><code>?sort=price</code><i>Query: extra options</i></span>
+        <span><code>#rye</code><i>Fragment: a spot on the page</i></span>
+      </div>
+    </figure>
+
+    <h3>Front end and back end</h3>
+    <figure>
+      <div class="split">
+        <div style="--k:var(--html)"><b>Front end</b><p>Code that runs in the visitor's browser. They can see it and change it.</p><ul class="chips"><li style="--k:var(--html)">HTML</li><li style="--k:var(--css);--kon:#fff">CSS</li><li style="--k:var(--js)">JavaScript</li><li style="--k:var(--ts);--kon:#fff">TypeScript</li></ul></div>
+        <div class="mid"><span>request</span><span>response</span></div>
+        <div style="--k:var(--server)"><b>Back end</b><p>Code that runs on your server. It guards the data and the secrets.</p><ul class="chips"><li style="--k:var(--js)">JavaScript</li><li style="--k:var(--ts);--kon:#fff">TypeScript</li><li>Python</li><li>PHP</li><li>Go</li><li style="--k:var(--sql);--kon:#fff">SQL</li></ul></div>
+      </div>
+      <figcaption>JavaScript and TypeScript are on both sides. That is why most beginners learn JavaScript first.</figcaption>
+    </figure>
+
+    <h3>Set up your computer once</h3>
+    <ol class="steps">
+      <li><b>Get a code editor.</b> A code editor is a text app made for programming. Download <a href="https://code.visualstudio.com/download">Visual Studio Code</a>; it is free.</li>
+      <li><b>Make a folder</b> named <code>crumb</code>. In VS Code choose File, then Open Folder, and pick it.</li>
+      <li><b>Make a file</b> named <code>index.html</code>. Browsers look for that name first.</li>
+      <li><b>Double-click the file</b> in your folder. It opens in your browser. That is your first web page.</li>
+      <li><b>Press F12</b> in the browser. This opens the developer tools, a panel that shows any page's code and errors.</li>
+    </ol>
+  </div>
+  <div class="game field" id="game-web" data-g="web"><div class="wrap">
+    <div class="gh"><div><h3>Put the trip in order</h3><p>You press Enter, and a page appears. Seven things happen in between, always in the same order.</p></div></div>
+    <div id="g-web"></div>
+  </div></div>
+  <div class="body wrap">
+    <div class="quiz" data-q="web"></div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 1 HTML ============ -->
+<section class="lv" id="html" style="--c:var(--html);--on:#17141c">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Level 1: HTML</h2>
+      <p class="lead">HTML says what is on the page: this is a heading, this is a picture, this is a button. You put things inside other things, like boxes in boxes.</p>
+      <label class="rng">Lift by depth <input type="range" id="dom-lift" min="5" max="100" value="62"></label>
+      <p class="path" id="dom-path" role="status"></p>
+      <div class="tree" id="dom-tree" aria-label="Page tree. Choose an element to light it up in the model."></div>
+    </div>
+    <canvas id="m-dom" class="m" tabindex="0" role="img" aria-label="3D model of a web page where every nested element is raised higher than its parent"></canvas>
+  </div></div>
+  <div class="body wrap">
+    <p class="cap">The tree and the model show the same page. The browser builds this tree from your HTML and calls it the <dfn>DOM</dfn> (Document Object Model), the live version of the page that CSS and JavaScript work on.</p>
+
+    <h3>One element, taken apart</h3>
+    <figure>
+      <div class="anat big">
+        <span><code>&lt;a</code><i>Opening tag: what kind of thing it is. <b>a</b> is a link.</i></span>
+        <span><code>href="/breads"</code><i>Attribute: a setting, as name="value"</i></span>
+        <span><code>&gt;</code><i>End of the opening tag</i></span>
+        <span><code>See our bread</code><i>Content: what people read</i></span>
+        <span><code>&lt;/a&gt;</code><i>Closing tag: note the slash</i></span>
+      </div>
+      <figcaption>All of it together is one <b>element</b>. A few, such as <code>&lt;img&gt;</code> and <code>&lt;input&gt;</code>, have no content and no closing tag.</figcaption>
+    </figure>
+
+    <div class="row">
+      <div>
+        <h3>The skeleton of every page</h3>
+        <pre data-l="html">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+  &lt;head&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;meta name="viewport" content="width=device-width"&gt;
+    &lt;title&gt;Crumb bakery&lt;/title&gt;
+    &lt;link rel="stylesheet" href="style.css"&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Fresh bread&lt;/h1&gt;
+    &lt;script src="app.js"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</pre>
+        <p><code>head</code> holds information about the page. <code>body</code> holds what people see. The <code>viewport</code> line makes the page fit phones.</p>
+      </div>
+      <div>
+        <h3>Name the parts by meaning</h3>
+        <figure>
+          <div class="sem">
+            <div class="s1"><span>&lt;header&gt;</span><small>logo, title</small></div>
+            <div class="s2"><span>&lt;nav&gt;</span><small>main links</small></div>
+            <div class="s3"><span>&lt;main&gt;</span><small>the point of this page</small><div><span>&lt;article&gt;</span><small>a piece that stands alone</small></div><div><span>&lt;section&gt;</span><small>a themed group</small></div></div>
+            <div class="s4"><span>&lt;aside&gt;</span><small>related extras</small></div>
+            <div class="s5"><span>&lt;footer&gt;</span><small>contact, legal</small></div>
+          </div>
+          <figcaption>These are <b>semantic</b> tags: tags whose names say what the content means. Screen readers (apps that read pages aloud) and search engines depend on them. A plain <code>&lt;div&gt;</code> tells them nothing.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <h3>The 20 tags you will use most</h3>
+    <div class="tags">
+      <div><b>Text</b><code>h1</code>–<code>h6</code> headings, <code>p</code> paragraph, <code>strong</code> important, <code>em</code> stressed</div>
+      <div><b>Lists</b><code>ul</code> bullets, <code>ol</code> numbered, <code>li</code> one item</div>
+      <div><b>Links and media</b><code>a</code> link, <code>img</code> picture, <code>video</code> video</div>
+      <div><b>Forms</b><code>form</code>, <code>label</code>, <code>input</code>, <code>button</code>, <code>select</code> drop-down</div>
+    </div>
+
+    <h3>How a form collects an answer</h3>
+    <figure>
+      <ol class="flow" style="--n:3">
+        <li><b>&lt;label&gt; + &lt;input name="email"&gt;</b><span>The label tells people what to type. The name is how the server will find it.</span></li>
+        <li data-via="press the button"><b>&lt;form&gt;</b><span>Gathers every named input inside it into pairs, such as email=ana@mail.example</span></li>
+        <li data-via="sends the pairs"><b>Server</b><span>Receives the pairs and does something with them.</span></li>
+      </ol>
+    </figure>
+
+    <h3>Your turn</h3>
+    <p>Edit the code and the page changes as you type. <b>Challenge:</b> add a third bread to the list.</p>
+    <div class="try" data-mode="html" data-check="html"><div><textarea id="t-html" spellcheck="false" aria-label="HTML code">&lt;h1&gt;Crumb bakery&lt;/h1&gt;
+&lt;p&gt;Baked &lt;strong&gt;this morning&lt;/strong&gt;.&lt;/p&gt;
+
+&lt;h2&gt;Today's bread&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;Sourdough&lt;/li&gt;
+  &lt;li&gt;Bagel&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;label for="email"&gt;Email me when it is ready&lt;/label&gt;
+&lt;input id="email" type="email"&gt;
+&lt;button&gt;Sign up&lt;/button&gt;</textarea></div></div>
+  </div>
+  <div class="game field" id="game-html" data-g="html"><div class="wrap">
+    <div class="gh"><div><h3>Unscramble the page</h3><p>Somebody dropped the code on the floor. Put the lines back in order, and leave the fake one out.</p></div></div>
+    <div id="g-html"></div>
+  </div></div>
+  <div class="body wrap">
+    <div class="quiz" data-q="html"></div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 2 CSS ============ -->
+<section class="lv" id="css" style="--c:var(--css);--on:#fff">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Level 2: CSS</h2>
+      <p class="lead">CSS says how each element looks and where it sits. Start with the most important idea: to CSS, everything is a box with four layers.</p>
+      <label class="rng">Padding <input type="range" id="bx-pad" min="0" max="60" value="32"><output id="bx-pad-o"></output></label>
+      <label class="rng">Border <input type="range" id="bx-bor" min="0" max="30" value="14"><output id="bx-bor-o"></output></label>
+      <label class="rng">Margin <input type="range" id="bx-mar" min="0" max="60" value="36"><output id="bx-mar-o"></output></label>
+      <label class="chk"><input type="checkbox" id="bx-bb"> <span><code>box-sizing: border-box</code></span></label>
+      <p class="path" id="bx-say" role="status"></p>
+    </div>
+    <canvas id="m-box" class="m" tabindex="0" role="img" aria-label="3D model of the CSS box model: content in the middle, then padding, border and margin as stepped layers"></canvas>
+  </div></div>
+  <div class="body wrap">
+    <p class="cap"><b>Padding</b> is space inside the border. <b>Margin</b> is space outside it. Most sites set <code>box-sizing: border-box</code> on everything, so the width you write is the width you get.</p>
+
+    <h3>One rule, taken apart</h3>
+    <figure>
+      <div class="anat big">
+        <span><code>.card</code><i>Selector: which elements to style</i></span>
+        <span><code>{</code><i>Start</i></span>
+        <span><code>background:</code><i>Property: what to change</i></span>
+        <span><code>gold;</code><i>Value: what to change it to</i></span>
+        <span><code>}</code><i>End</i></span>
+      </div>
+    </figure>
+
+    <div class="row">
+      <div>
+        <h3>Point at the right elements</h3>
+        <table class="stack">
+          <thead><tr><th>Selector</th><th>Picks</th></tr></thead>
+          <tbody>
+            <tr><td><code>button</code></td><td>every button</td></tr>
+            <tr><td><code>.order</code></td><td>everything with class="order"</td></tr>
+            <tr><td><code>#buy</code></td><td>the one element with id="buy"</td></tr>
+            <tr><td><code>nav a</code></td><td>links anywhere inside nav</td></tr>
+            <tr><td><code>a:hover</code></td><td>a link while the mouse is over it</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>When rules disagree</h3>
+        <p>The more exact selector wins. This score is called <dfn>specificity</dfn>. Turn rules off and see which colour the button takes.</p>
+        <div class="spec" id="spec">
+          <label><input type="checkbox" id="sp-a" checked><code>button { background: orange }</code><span class="sc"><i>0</i><i>0</i><i class="on">1</i></span></label>
+          <label><input type="checkbox" id="sp-b" checked><code>.order { background: gold }</code><span class="sc"><i>0</i><i class="on">1</i><i>0</i></span></label>
+          <label><input type="checkbox" id="sp-c" checked><code>#buy { background: orchid }</code><span class="sc"><i class="on">1</i><i>0</i><i>0</i></span></label>
+          <p class="key">Score columns: ids, classes, element names</p>
+          <div class="res"><span id="sp-btn">Order</span><span id="sp-say" role="status"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Flexbox: line things up in one direction</h3>
+    <p>Set <code>display: flex</code> on a parent and its children line up. You then choose how they share the space.</p>
+    <div class="row">
+      <div class="opts">
+        <label>flex-direction <select id="fx-dir"><option>row</option><option>column</option></select></label>
+        <label>justify-content <select id="fx-jus"><option>flex-start</option><option>center</option><option selected>space-between</option><option>space-evenly</option><option>flex-end</option></select></label>
+        <label>align-items <select id="fx-ali"><option>stretch</option><option>flex-start</option><option selected>center</option><option>flex-end</option></select></label>
+        <label>gap <select id="fx-gap"><option>0</option><option selected>12px</option><option>32px</option></select></label>
+      </div>
+      <figure>
+        <div class="fx" id="fx"><div>Sourdough</div><div class="t">Bagel</div><div>Rye</div></div>
+        <figcaption id="fx-say"></figcaption>
+      </figure>
+    </div>
+
+    <div class="row">
+      <div>
+        <h3>Grid: rows and columns together</h3>
+        <figure>
+          <div class="gridx"><div class="a">span 2</div><div>1fr</div><div>1fr</div><div class="b">span 2</div></div>
+          <figcaption><code>grid-template-columns: 1fr 1fr 1fr</code> makes three equal columns. <b>1fr</b> means one share of the free space. An item takes two columns with <code>grid-column: span 2</code>.</figcaption>
+        </figure>
+      </div>
+      <div>
+        <h3>Responsive: one page, every screen</h3>
+        <figure>
+          <label class="rng">Screen width <input type="range" id="rs" min="320" max="1200" value="760"><output id="rs-o"></output></label>
+          <div class="rsw"><div class="rs" id="rs-f"></div></div>
+          <figcaption>A <b>media query</b> is a rule that only applies at some screen sizes: <code>@media (min-width: 600px) { … }</code></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <h3>Your turn</h3>
+    <p><b>Challenge:</b> give the button rounded corners with <code>border-radius: 12px</code>.</p>
+    <div class="try" data-mode="css" data-check="css"><div><textarea id="t-css" spellcheck="false" aria-label="CSS code">body {
+  font-family: system-ui, sans-serif;
+  background: #fff4dc;
+  padding: 24px;
+}
+
+h1 {
+  color: #663399;
+}
+
+.breads {
+  display: flex;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.breads li {
+  background: white;
+  padding: 16px;
+}
+
+button {
+  background: #e44d26;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  font-size: 16px;
+}</textarea></div></div>
+  </div>
+  <div class="game field" id="game-css" data-g="css"><div class="wrap">
+    <div class="gh"><div><h3>Loaves on plates</h3><p>Each bread has its own plate. Change the flexbox rule, and the breads slide to a new spot.</p></div></div>
+    <div id="g-css"></div>
+  </div></div>
+  <div class="body wrap">
+    <div class="quiz" data-q="css"></div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 3 JS ============ -->
+<section class="lv" id="js" style="--c:var(--js);--on:#17141c">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Level 3: JavaScript</h2>
+      <p class="lead">JavaScript makes the page do things. It does one job at a time, and slow jobs wait in a line. Step through this program to see why it prints 1, 2, 3 and not 1, 3, 2.</p>
+      <ol class="prog" id="lp-code">
+        <li><code>console.log("1 open")</code></li>
+        <li><code>setTimeout(bake, 0)</code></li>
+        <li><code>console.log("2 greet")</code></li>
+      </ol>
+      <p class="path" id="lp-say" role="status"></p>
+      <div class="btns"><button id="lp-next" type="button">Next step</button><button id="lp-reset" type="button" class="ghost">Start again</button></div>
+      <p class="out">Printed: <output id="lp-out">nothing yet</output></p>
+    </div>
+    <canvas id="m-loop" class="m" tabindex="0" role="img" aria-label="3D model of the JavaScript event loop: a call stack, the browser's timers, and a waiting queue"></canvas>
+  </div></div>
+  <div class="body wrap">
+    <p class="cap">This cycle is the <dfn>event loop</dfn>: finish what is on the stack, then take the next job from the queue. It is how one page can wait for a download and still react to your clicks. <code>bake</code> is a function that prints "3 bread ready".</p>
+
+    <h3>Values have names and types</h3>
+    <figure>
+      <div class="vars">
+        <div><code>const name</code><b>"Rye"</b><span>string: text in quotes</span></div>
+        <div><code>let stock</code><b>12</b><span>number</span></div>
+        <div><code>const fresh</code><b>true</b><span>boolean: true or false</span></div>
+        <div class="w"><code>const breads</code><b class="arr"><i>"Rye"<small>0</small></i><i>"Bagel"<small>1</small></i><i>"Pita"<small>2</small></i></b><span>array: a list, counted from 0</span></div>
+        <div class="w"><code>const loaf</code><b class="obj"><i><small>name</small>"Rye"</i><i><small>price</small>4.8</i></b><span>object: values with labels</span></div>
+      </div>
+      <figcaption>A <b>variable</b> is a named box for a value. <code>const</code> can't be pointed at a new value later; <code>let</code> can. Use <code>const</code> unless you need to change it.</figcaption>
+    </figure>
+
+    <div class="row">
+      <div>
+        <h3>A function is a small machine</h3>
+        <label class="rng">price <input type="range" id="fm" min="0" max="20" step="0.1" value="4.8"><output id="fm-o">4.80</output></label>
+        <figure>
+          <ol class="flow col" style="--n:3">
+            <li><b id="fm-in">4.80</b><span>input, called an argument</span></li>
+            <li data-via="goes in as price" class="mach"><b>addTip(price)</b><span>return price + 1</span></li>
+            <li data-via="comes out"><b id="fm-out">5.80</b><span>output, the return value</span></li>
+          </ol>
+          <figcaption>Write it once, use it a hundred times with different inputs.</figcaption>
+        </figure>
+      </div>
+      <div>
+        <h3>An if picks a path</h3>
+        <label class="rng">stock <input type="range" id="if-n" min="0" max="5" value="2"><output id="if-o">2</output></label>
+        <figure>
+          <svg id="if-svg" data-on="true" viewBox="0 0 400 300" role="img" aria-label="Flowchart: if stock is more than zero, show the add to basket button, otherwise show sold out">
+            <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+            <g fill="none" stroke="currentColor" stroke-width="3"><path d="M200 44V76" marker-end="url(#ar)"/><path class="t" d="M110 134H70V204" marker-end="url(#ar)"/><path class="f" d="M290 134H330V204" marker-end="url(#ar)"/></g>
+            <rect x="130" y="6" width="140" height="38" rx="19" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M200 78L292 134L200 190L108 134Z" fill="var(--js)" stroke="#17141c" stroke-width="2"/>
+            <g fill="none" stroke="currentColor" stroke-width="2"><rect class="t" x="4" y="208" width="150" height="66"/><rect class="f" x="246" y="208" width="150" height="66"/></g>
+            <g text-anchor="middle" font-size="16" fill="currentColor"><text x="200" y="31">page loads</text><text id="if-q" x="200" y="140" fill="#17141c" font-weight="700">2 &gt; 0 ?</text><text class="t" x="86" y="122">true</text><text class="f" x="314" y="122">false</text><g class="t in"><text x="79" y="237">show button</text><text x="79" y="258">Add to basket</text></g><g class="f in"><text x="321" y="237">show text</text><text x="321" y="258">Sold out</text></g></g>
+          </svg>
+          <figcaption><code>if (stock &gt; 0) { … } else { … }</code> Compare with <code>===</code>, which checks both value and type.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <h3>Work through a whole list</h3>
+    <figure>
+      <div class="twos"><label class="rng">keep below <input type="range" id="pp-k" min="3" max="10" value="8"><output id="pp-ko">8</output></label><label class="rng">multiply by <input type="range" id="pp-m" min="1" max="5" value="2"><output id="pp-mo">2</output></label></div>
+      <div class="pipe">
+        <div><code>prices</code><p><i>4</i><i>9</i><i>2</i><i>7</i></p><span>the array you start with</span></div>
+        <div><code id="pp-f"></code><p id="pp-1"></p><span>keep only some</span></div>
+        <div><code id="pp-t"></code><p id="pp-2"></p><span>change every one</span></div>
+        <div><code>.reduce((a, b) =&gt; a + b)</code><p id="pp-3"></p><span>combine into one</span></div>
+      </div>
+      <figcaption><code>p =&gt; p * 2</code> is an <b>arrow function</b>, a short way to write a function that takes p and returns p * 2.</figcaption>
+    </figure>
+
+    <h3>How a click changes the page</h3>
+    <figure>
+      <ol class="flow" style="--n:4">
+        <li><b>Click</b><span>An <i>event</i>: something that happened</span></li>
+        <li data-via="wakes up"><b>Event listener</b><span>A function you told to wait for that event</span></li>
+        <li data-via="changes"><b>Your data</b><span>count = count + 1</span></li>
+        <li data-via="is written to"><b>The DOM</b><span>The page shows the new number</span></li>
+      </ol>
+    </figure>
+    <pre data-l="js">let count = 0;
+const button = document.querySelector("#buy");     // find it with a CSS selector
+const label  = document.querySelector("#count");
+
+button.addEventListener("click", () =&gt; {           // wait for a click
+  count = count + 1;                               // change the data
+  label.textContent = count;                       // show it on the page
+});</pre>
+
+    <div class="row">
+      <div>
+        <h3>Waiting for the server</h3>
+        <figure>
+          <svg viewBox="0 0 400 210" role="img" aria-label="A promise starts pending, then becomes either fulfilled or rejected">
+            <g fill="none" stroke="currentColor" stroke-width="2"><path d="M140 105H180V45H238" marker-end="url(#ar)"/><path d="M140 105H180V165H238" marker-end="url(#ar)"/></g>
+            <rect x="4" y="76" width="136" height="58" fill="var(--js)" stroke="#17141c" stroke-width="2"/>
+            <rect x="242" y="16" width="154" height="58" fill="none" stroke="currentColor" stroke-width="2"/><rect x="242" y="136" width="154" height="58" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/>
+            <g text-anchor="middle" font-size="15" fill="currentColor"><text x="72" y="101" fill="#17141c" font-weight="700">pending</text><text x="72" y="121" fill="#17141c">still waiting</text><text x="319" y="41" font-weight="700">fulfilled</text><text x="319" y="61">await gives data</text><text x="319" y="161" font-weight="700">rejected</text><text x="319" y="181">catch runs</text></g>
+          </svg>
+          <figcaption>A <b>promise</b> is a receipt for a value that will arrive later. <code>await</code> pauses the function until it does.</figcaption>
+        </figure>
+      </div>
+      <div>
+        <h3>Fetch data, and catch errors</h3>
+        <pre data-l="js">async function loadBreads() {
+  try {
+    const res = await fetch("/api/breads");
+    if (!res.ok) throw new Error(res.status);
+    const breads = await res.json();
+    console.log(breads);
+  } catch (err) {
+    console.log("Could not load bread:", err);
+  }
+}</pre>
+        <p><code>fetch</code> sends a request to a server. <code>res.ok</code> is false when the server answers with an error, so check it.</p>
+      </div>
+    </div>
+
+    <h3>Your turn</h3>
+    <p>Press Run to see what it prints. <b>Challenge:</b> add one more item so the total is 10 or more.</p>
+    <div class="try" data-mode="js" data-check="js"><div><textarea id="t-js" spellcheck="false" aria-label="JavaScript code">const basket = [];
+
+function add(name, price) {
+  basket.push({ name, price });
+}
+
+add("Sourdough", 5.5);
+add("Bagel", 2);
+
+let total = 0;
+for (const item of basket) {
+  total = total + item.price;
+}
+
+console.log("Items: " + basket.length);
+console.log("Total: " + total);</textarea></div></div>
+  </div>
+  <div class="game field" id="game-js" data-g="js"><div class="wrap">
+    <div class="gh"><div><h3>Program the baker robot</h3><p>This robot runs the JavaScript you type. The buttons write the commands for you if you prefer.</p></div></div>
+    <div id="g-js"></div>
+  </div></div>
+  <div class="body wrap">
+    <div class="quiz" data-q="js"></div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 4 TS ============ -->
+<section class="lv" id="ts" style="--c:var(--ts);--on:#fff">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Level 4: TypeScript</h2>
+      <p class="lead">TypeScript is JavaScript plus labels that say what kind of value goes where. It works like a shape sorter: the wrong shape is stopped before your code ever runs.</p>
+      <label class="chk"><input type="checkbox" id="ts-on" checked> <span>Types on</span></label>
+      <p class="sig"><code id="ts-sig"></code></p>
+      <p>Drop a value into the function:</p>
+      <div class="btns" id="ts-btns"></div>
+      <p class="path" id="ts-say" role="status"></p>
+    </div>
+    <canvas id="m-types" class="m" tabindex="0" role="img" aria-label="3D model of a shape sorter: only the number cube fits the square hole when types are on"></canvas>
+  </div></div>
+  <div class="body wrap">
+    <h3>Where the check happens</h3>
+    <figure>
+      <ol class="flow" style="--n:4">
+        <li><b>bread.ts</b><span>You write code with types</span></li>
+        <li data-via="is read by"><b>Type checker</b><span>Underlines mistakes while you type</span></li>
+        <li data-via="removes the types"><b>bread.js</b><span>Plain JavaScript</span></li>
+        <li data-via="runs in"><b>Browser</b><span>Never sees a type</span></li>
+      </ol>
+      <figcaption>Types exist only while you write. They can't check data that arrives later from a server or a form, so check that yourself.</figcaption>
+    </figure>
+
+    <div class="row">
+      <div>
+        <h3>Describe a shape once</h3>
+        <pre data-l="ts">interface Bread {
+  name: string;
+  price: number;
+  status: "fresh" | "sold out";
+  tags?: string[];
+}
+
+function label(bread: Bread): string {
+  return bread.name + " $" + bread.price;
+}</pre>
+        <p>An <dfn>interface</dfn> is a named shape for an object. Your editor now suggests <code>name</code> and <code>price</code> as you type, and warns you about typos.</p>
+      </div>
+      <figure>
+        <div class="shape">
+          <p>Bread</p>
+          <div><code>name</code><span>string</span><em>"Rye"</em></div>
+          <div><code>price</code><span>number</span><em>4.8</em></div>
+          <div><code>status</code><span>one of two words</span><em>"fresh"</em></div>
+          <div class="opt"><code>tags?</code><span>list of strings, may be missing</span><em></em></div>
+        </div>
+        <figcaption>The bar <code>|</code> means "or" and makes a <b>union type</b>. The question mark means the value is optional.</figcaption>
+      </figure>
+    </div>
+    <h3>Start using it</h3>
+    <p>In a new project, run these in a <dfn>terminal</dfn> (a window where you type commands). You need <a href="https://nodejs.org/en/download">Node.js</a>, the program that runs JavaScript outside a browser.</p>
+    <pre data-l="sh">npm create vite@latest crumb -- --template vanilla-ts
+cd crumb
+npm install
+npm run dev</pre>
+  </div>
+  <div class="game field" id="game-ts" data-g="ts"><div class="wrap">
+    <div class="gh"><div><h3>Catch the bug</h3><p>JavaScript would run all five of these. TypeScript stops each one at a single line. Which line?</p></div></div>
+    <div id="g-ts"></div>
+  </div></div>
+  <div class="body wrap">
+    <div class="quiz" data-q="ts"></div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 5 SERVER ============ -->
+<section class="lv" id="server" style="--c:var(--server);--on:#fff">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Level 5: the server</h2>
+      <p class="lead">A server listens for requests, checks them, asks the database and answers. The agreed list of requests it accepts is called an <dfn>API</dfn>. Send one and follow the parcel.</p>
+      <div class="btns" id="tr-btns"></div>
+      <pre class="wire" id="tr-log" role="status"></pre>
+    </div>
+    <canvas id="m-trip" class="m" tabindex="0" role="img" aria-label="3D model of a laptop, a server and a database, with a parcel travelling between them"></canvas>
+  </div></div>
+  <div class="body wrap">
+    <h3>What is inside a request</h3>
+    <figure>
+      <div class="anat">
+        <span><code>POST</code><i>Method: what you want to do</i></span>
+        <span><code>/api/orders</code><i>Path: what you want to do it to</i></span>
+        <span><code>Content-Type: application/json</code><i>Header: a note about the request</i></span>
+        <span><code>{"bread_id": 1, "qty": 2}</code><i>Body: the data, written as JSON</i></span>
+      </div>
+      <figcaption><b>JSON</b> is a text format for data. It looks like a JavaScript object with every name in double quotes. The rules for these messages are called <b>HTTP</b>.</figcaption>
+    </figure>
+
+    <div class="row">
+      <div>
+        <h3>Four methods cover most work</h3>
+        <table>
+          <thead><tr><th>Method</th><th>Means</th><th>In SQL</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET</code></td><td>read</td><td><code>SELECT</code></td></tr>
+            <tr><td><code>POST</code></td><td>create</td><td><code>INSERT</code></td></tr>
+            <tr><td><code>PATCH</code></td><td>change</td><td><code>UPDATE</code></td></tr>
+            <tr><td><code>DELETE</code></td><td>remove</td><td><code>DELETE</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>The answer starts with a number</h3>
+        <figure class="codes">
+          <div style="--k:#7fd6a4"><b>2xx</b><span>It worked. 200 OK, 201 created.</span></div>
+          <div style="--k:#8fc4f5"><b>3xx</b><span>Look somewhere else. 301 moved for good.</span></div>
+          <div style="--k:var(--js)"><b>4xx</b><span>You made a mistake. 401 sign in first, 403 not allowed, 404 not found.</span></div>
+          <div style="--k:#ff8a66"><b>5xx</b><span>The server broke. 500 error in its code.</span></div>
+        </figure>
+      </div>
+    </div>
+
+    <h3>Same job, four languages</h3>
+    <p>Each of these answers <code>GET /api/breads</code> with the same list. You need only one, and the ideas carry over to the rest. Start one in a terminal, then open <code>localhost:3000/api/breads</code> in your browser. <b>localhost</b> means your own computer.</p>
+    <div class="tabs" id="langs">
+      <div role="tablist" aria-label="Server language"></div>
+      <div role="tabpanel" data-n="JavaScript" data-run="server.mjs|npm install express|node server.mjs" data-w="Runs on Node.js. The easiest next step, since you already know the language. Express is a small framework, meaning ready-made code you build on."><pre data-l="js">import express from "express";
+
+const app = express();
+const breads = [{ id: 1, name: "Sourdough", price: 5.5 }];
+
+app.get("/api/breads", (req, res) =&gt; {
+  res.json(breads);
+});
+
+app.listen(3000);</pre></div>
+      <div role="tabpanel" data-n="Python" data-run="app.py|pip install flask|flask run --port 3000" data-w="Clear to read, and the main language for data and machine learning. Flask is small; Django comes with sign-in and an admin page."><pre data-l="py">from flask import Flask, jsonify
+
+app = Flask(__name__)
+breads = [{"id": 1, "name": "Sourdough", "price": 5.5}]
+
+@app.get("/api/breads")
+def list_breads():
+    return jsonify(breads)</pre></div>
+      <div role="tabpanel" data-n="PHP" data-run="server.php|php -S localhost:3000 server.php" data-w="Made for the web and runs on almost any cheap host. WordPress is written in it. Laravel is its best-known framework."><pre data-l="php">&lt;?php
+$breads = [["id" =&gt; 1, "name" =&gt; "Sourdough", "price" =&gt; 5.5]];
+$path = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH);
+
+if ($_SERVER["REQUEST_METHOD"] === "GET" &amp;&amp; $path === "/api/breads") {
+  header("Content-Type: application/json");
+  echo json_encode($breads);
+}</pre></div>
+      <div role="tabpanel" data-n="Go" data-run="main.go|go run main.go" data-w="Fast, and builds into one file that is easy to run. Common in cloud tools and busy services. It uses types, like TypeScript."><pre data-l="go">package main
+
+import (
+  "encoding/json"
+  "net/http"
+)
+
+type Bread struct {
+  ID    int     `json:"id"`
+  Name  string  `json:"name"`
+  Price float64 `json:"price"`
+}
+
+func main() {
+  breads := []Bread{{1, "Sourdough", 5.5}}
+  http.HandleFunc("GET /api/breads", func(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(breads)
+  })
+  http.ListenAndServe(":3000", nil)
+}</pre></div>
+    </div>
+    <p>Java with Spring and C# with ASP.NET Core do this job in many large companies. Ruby on Rails is popular with small teams.</p>
+
+    <h3>Three safety rules for every server</h3>
+    <ol class="steps">
+      <li><b>Check everything that comes in.</b> Visitors can change any front-end code, so a check in the browser is only a convenience.</li>
+      <li><b>Never store a plain password.</b> Store a <dfn>hash</dfn>, a scrambled version that can't be turned back. Use a tested library such as bcrypt or argon2.</li>
+      <li><b>Keep secrets out of your code.</b> Put keys in environment variables, settings that live on the server and never on GitHub.</li>
+    </ol>
+  </div>
+  <div class="game field" id="game-server" data-g="server"><div class="wrap">
+    <div class="gh"><div><h3>You are the server</h3><p>Requests come in, and you decide what goes back. Read the rules first.</p></div></div>
+    <div id="g-server"></div>
+  </div></div>
+  <div class="body wrap">
+    <div class="quiz" data-q="server"></div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 6 SQL ============ -->
+<section class="lv" id="sql" style="--c:var(--sql);--on:#fff">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Level 6: SQL</h2>
+      <p class="lead">A <dfn>database</dfn> keeps your data safe when the server restarts. SQL is the language for asking it questions. You say what you want, and the database works out how to get it.</p>
+      <p>Pick a question and watch the rows move:</p>
+      <div class="btns col" id="sq-btns"></div>
+      <p class="path" id="sq-say" role="status"></p>
+    </div>
+    <canvas id="m-sql" class="m" tabindex="0" role="img" aria-label="3D model of two database tables, breads and orders, whose rows move to answer the chosen query"></canvas>
+  </div></div>
+  <div class="body wrap">
+    <h3>Tables point at each other</h3>
+    <div class="row">
+      <figure>
+        <svg viewBox="0 0 420 210" role="img" aria-label="The orders table has a bread_id column that points to the id column in breads">
+          <g stroke="currentColor" stroke-width="2" fill="none"><rect x="4" y="10" width="150" height="180"/><rect x="266" y="10" width="150" height="180"/><path d="M266 104H210V70H158" marker-end="url(#ar)" stroke="var(--sql-t)"/></g>
+          <rect x="4" y="10" width="150" height="38" fill="var(--sql)"/><rect x="266" y="10" width="150" height="38" fill="var(--sql)"/>
+          <g font-size="16" fill="currentColor"><g fill="#fff" font-weight="700"><text x="18" y="35">breads</text><text x="280" y="35">orders</text></g>
+          <text x="18" y="75" font-weight="700">id</text><text x="18" y="109">name</text><text x="18" y="143">price</text><text x="18" y="177">stock</text>
+          <text x="280" y="75" font-weight="700">id</text><text x="280" y="109" fill="var(--sql-t)" font-weight="700">bread_id</text><text x="280" y="143">customer</text><text x="280" y="177">qty</text>
+          <g font-size="14"><text x="60" y="75">primary key</text><text x="212" y="128" text-anchor="middle">foreign key</text></g></g>
+        </svg>
+        <figcaption>A <b>primary key</b> is a unique number for each row. A <b>foreign key</b> holds the primary key of a row in another table. The bread's name is saved once, and orders point to it.</figcaption>
+      </figure>
+      <div>
+        <h3 class="in">One query, taken apart</h3>
+        <div class="anat">
+          <span><code>SELECT name, price</code><i>which columns</i></span>
+          <span><code>FROM breads</code><i>which table</i></span>
+          <span><code>WHERE price &lt; 5</code><i>which rows</i></span>
+          <span><code>ORDER BY price</code><i>in what order</i></span>
+          <span><code>LIMIT 10;</code><i>how many</i></span>
+        </div>
+      </div>
+    </div>
+
+    <h3>Your turn, on a real database</h3>
+    <p>This runs SQLite, a small free database, inside your browser. Change anything you like; reset puts it back. <b>Challenge:</b> show only the breads that are out of stock.</p>
+    <div class="try" id="sql-try"><div><textarea id="t-sql" spellcheck="false" aria-label="SQL code">SELECT name, price, stock
+FROM breads
+ORDER BY price;</textarea></div><div class="res" id="sql-out" role="status"></div></div>
+
+    <h3>The attack every beginner should know</h3>
+    <figure>
+      <div class="inj">
+        <div class="bad"><b>Glued together: unsafe</b><code>"SELECT * FROM users WHERE name = '" + input + "'"</code><p>Someone types <code>' OR '1'='1</code> and the database is asked:</p><code>… WHERE name = '' <mark>OR '1'='1'</mark></code><p>That is true for every row, so it hands over all your users.</p></div>
+        <div class="ok"><b>Sent separately: safe</b><code>db.query("SELECT * FROM users WHERE name = ?", [input])</code><p>The question mark is a slot. Whatever is typed is treated as text:</p><code>name = <mark>"' OR '1'='1"</mark></code><p>No user has that name, so nothing comes back.</p></div>
+      </div>
+      <figcaption>This is <b>SQL injection</b>, input that sneaks in as code. Always use slots, called parameters. Some databases write the slot as <code>$1</code>.</figcaption>
+    </figure>
+  </div>
+  <div class="game field" id="game-sql" data-g="sql"><div class="wrap">
+    <div class="gh"><div><h3>Who took the last rye?</h3><p>A bakery, six members of staff and one missing loaf. Your only witness is a real database.</p></div></div>
+    <div id="g-sql"></div>
+  </div></div>
+  <div class="body wrap">
+    <div class="quiz" data-q="sql"></div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 7 SHIP ============ -->
+<section class="lv" id="ship" style="--c:var(--ship);--on:#17141c">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Level 7: build it and ship it</h2>
+      <p class="lead">You know the languages. Now three tools turn them into a real product: a framework to build big pages from small parts, Git to save every version, and a host to put it online.</p>
+      <p>Each bread card here is a copy of one <dfn>component</dfn>, a reusable piece of page with its own data. Press the buttons: only the parts that changed are drawn again.</p>
+      <p class="path" id="cp-say" role="status"></p>
+    </div>
+    <figure class="comp" id="comp"></figure>
+  </div></div>
+  <div class="body wrap">
+    <div class="row">
+      <div>
+        <h3>That card in React</h3>
+        <pre data-l="js">import { useState } from "react";
+
+function BreadCard({ name, price }) {
+  const [count, setCount] = useState(0);
+
+  return (
+    &lt;article&gt;
+      &lt;h2&gt;{name}&lt;/h2&gt;
+      &lt;p&gt;${price}&lt;/p&gt;
+      &lt;button onClick={() =&gt; setCount(count + 1)}&gt;
+        In basket: {count}
+      &lt;/button&gt;
+    &lt;/article&gt;
+  );
+}</pre>
+      </div>
+      <div>
+        <h3>The loop behind every framework</h3>
+        <figure>
+          <ol class="flow col" style="--n:3">
+            <li><b>State</b><span>Data that can change, like count</span></li>
+            <li data-via="is turned into"><b>What you see</b><span>The component draws itself from the state</span></li>
+            <li data-via="gets a click, which updates"><b>State again</b><span>And round it goes</span></li>
+          </ol>
+          <figcaption>In plain JavaScript you update the page by hand. Here you change the state and the framework updates the page.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <h3>Pick one framework and stay with it</h3>
+    <table class="stack">
+      <thead><tr><th>Framework</th><th>Known for</th><th>With a server built in</th></tr></thead>
+      <tbody>
+        <tr><td><b>React</b></td><td>Most jobs and the most tutorials</td><td data-h="With a server built in">Next.js</td></tr>
+        <tr><td><b>Vue</b></td><td>Gentle start, close to plain HTML</td><td data-h="With a server built in">Nuxt</td></tr>
+        <tr><td><b>Svelte</b></td><td>Least code to write</td><td data-h="With a server built in">SvelteKit</td></tr>
+        <tr><td><b>Angular</b></td><td>Everything included, used in large companies</td><td data-h="With a server built in">Angular SSR</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Git: save points for your code</h3>
+    <div class="row">
+      <figure>
+        <div class="scroll"><svg viewBox="0 0 460 190" style="min-width:400px" role="img" aria-label="Git history: a branch leaves main, gets two commits, and is merged back">
+          <g fill="none" stroke-width="5"><path d="M30 60H430" stroke="currentColor"/><path d="M120 60C150 60 150 130 185 130H290C325 130 325 60 355 60" stroke="var(--html)"/></g>
+          <g stroke="var(--bg)" stroke-width="3"><g fill="currentColor"><circle cx="40" cy="60" r="12"/><circle cx="120" cy="60" r="12"/><circle cx="235" cy="60" r="12"/><circle cx="355" cy="60" r="12"/></g><g fill="var(--html)"><circle cx="195" cy="130" r="12"/><circle cx="280" cy="130" r="12"/></g></g>
+          <g font-size="14" fill="currentColor"><text x="28" y="34" font-weight="700">main</text><text x="98" y="34">branch off</text><text x="334" y="34">merge back</text><text x="150" y="168" font-weight="700">add-basket</text><text x="250" y="168">two commits</text></g>
+        </svg></div>
+        <figcaption>Each dot is a <b>commit</b>, a saved version with a message. A <b>branch</b> is a side copy where you can try things without breaking main.</figcaption>
+      </figure>
+      <pre data-l="sh">git init -b main              # start tracking this folder
+git add .                     # choose what to save
+git commit -m "Add bread list"
+git switch -c add-basket      # new branch
+# now change a file, then save that too
+git add .
+git commit -m "Add basket"
+git switch main
+git merge add-basket          # bring it back</pre>
+    </div>
+    <p>Git may ask who you are before your first commit. Answer once with <code>git config --global user.name "Your name"</code> and <code>git config --global user.email "you@mail.example"</code>.</p>
+    <p>To upload it, make an empty <b>repository</b> (a home for one project's code) on GitHub and copy its address. Connect the two once. From then on, <code>git push</code> is enough.</p>
+    <pre data-l="sh">git remote add origin https://github.com/YOU/crumb.git
+git push -u origin main       # upload to GitHub</pre>
+
+    <h3>From your computer to everyone</h3>
+    <figure>
+      <ol class="flow" style="--n:4">
+        <li><b>Your computer</b><span>You commit your work</span></li>
+        <li data-via="git push"><b>GitHub</b><span>Stores the code online</span></li>
+        <li data-via="tells the host"><b>Host</b><span>Builds the site and runs your tests, small programs that check your code</span></li>
+        <li data-via="publishes"><b>Live address</b><span>Anyone can open it</span></li>
+      </ol>
+      <figcaption>GitHub Pages, Netlify, Vercel and Cloudflare Pages all have free plans for small sites.</figcaption>
+    </figure>
+
+    <h3>When it breaks, look here first</h3>
+    <div class="tags">
+      <div><b>Looks wrong</b>F12, Elements. Click the element and read which CSS rule won.</div>
+      <div><b>Does nothing</b>F12, Console. Read the first red line and go to the line number it names.</div>
+      <div><b>Data is missing</b>F12, Network. Find the request and check its status number.</div>
+      <div><b>No clue</b>Add <code>console.log()</code> before and after the line you doubt.</div>
+    </div>
+  </div>
+  <div class="game field" id="game-ship" data-g="ship"><div class="wrap">
+    <div class="gh"><div><h3>Ship it from the terminal</h3><p>Type real Git commands and watch your history grow. Nothing on your computer changes.</p></div></div>
+    <div id="g-ship"></div>
+  </div></div>
+  <div class="body wrap">
+    <div class="quiz" data-q="ship"></div>
+  </div>
+</section>
+
+<!-- ============ PLAYGROUND ============ -->
+<section class="lv" id="playground" style="--c:var(--html);--on:#17141c">
+  <div class="body wrap">
+    <h2>The whole page, yours to change</h2>
+    <p class="lead">All three languages working together. This is the page you pulled apart at the top. Rename the bakery, add a bread, or make the button subtract.</p>
+    <div class="pg" id="pg">
+      <label>HTML<textarea id="pg-html" spellcheck="false">&lt;header&gt;
+  Crumb bakery
+  &lt;span&gt;Basket: &lt;b id="count"&gt;0&lt;/b&gt;&lt;/span&gt;
+&lt;/header&gt;
+&lt;main&gt;
+  &lt;h1&gt;Sourdough&lt;/h1&gt;
+  &lt;p&gt;Baked this morning. $5.50 a loaf.&lt;/p&gt;
+  &lt;button id="buy"&gt;Add to basket&lt;/button&gt;
+&lt;/main&gt;</textarea></label>
+      <label>CSS<textarea id="pg-css" spellcheck="false">body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #fff4dc;
+  color: #17141c;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: #663399;
+  color: white;
+}
+main { padding: 20px; }
+h1 { font-size: 40px; margin: 0; }
+button {
+  padding: 14px 22px;
+  font-size: 16px;
+  border: 0;
+  border-radius: 99px;
+  background: #e44d26;
+  color: white;
+  cursor: pointer;
+}</textarea></label>
+      <label>JavaScript<textarea id="pg-js" spellcheck="false">let count = 0;
+const button = document.querySelector("#buy");
+const label = document.querySelector("#count");
+
+button.addEventListener("click", () =&gt; {
+  count = count + 1;
+  label.textContent = count;
+});</textarea></label>
+    </div>
+    <div class="btns"><button id="pg-run" type="button">Run the page</button><button id="pg-reset" type="button" class="ghost">Reset code</button></div>
+    <figure class="screen tall"><div class="bar"><i></i><i></i><i></i><span>crumb.example</span></div><iframe id="pg-out" title="Your page" sandbox="allow-scripts"></iframe></figure>
+  </div>
+</section>
+
+<!-- ============ ROADMAP ============ -->
+<section class="lv" id="roadmap" style="--c:var(--js);--on:#17141c">
+  <div class="field"><div class="wrap duo">
+    <div>
+      <h2>Your roadmap</h2>
+      <p class="lead">Mark levels as done and your tower grows. Reading is not enough on its own: build the small project for a level before you move on.</p>
+      <p class="path" id="tw-say" role="status"></p>
+      <div id="tw-list" class="twl"></div>
+    </div>
+    <canvas id="m-tower" class="m" tabindex="0" role="img" aria-label="3D tower with one floor for every level you have finished"></canvas>
+  </div></div>
+  <div class="body wrap">
+    <h3 id="shelf-h">Your bread shelf</h3>
+    <p id="shelf-say" role="status"></p>
+    <ul class="shelf" id="shelf"></ul>
+    <h3>About 24 weeks at an hour a day</h3>
+    <figure>
+      <div class="gantt" id="gantt"></div>
+      <figcaption>A rough guide; JavaScript takes the longest for almost everyone. Start using Git from your very first project.</figcaption>
+    </figure>
+    <h3>Where to go next</h3>
+    <ul class="links">
+      <li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development">MDN: Learn web development</a> The reference professionals use, with a full beginner course.</li>
+      <li><a href="https://flexboxfroggy.com">Flexbox Froggy</a> A short game that teaches flexbox.</li>
+      <li><a href="https://javascript.info">JavaScript.info</a> The whole language, from basics to advanced.</li>
+      <li><a href="https://www.typescriptlang.org/docs/handbook/intro.html">TypeScript Handbook</a> The official guide.</li>
+      <li><a href="https://sqlbolt.com">SQLBolt</a> Short SQL lessons with exercises.</li>
+      <li><a href="https://learngitbranching.js.org">Learn Git Branching</a> A visual Git game.</li>
+      <li><a href="https://react.dev/learn">React: Learn</a> The official tutorial.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<script src="app.js"></script>
+<script src="games.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="models.js"></script>
+</body>
+</html>

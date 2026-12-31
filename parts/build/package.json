@@ -1,0 +1,15 @@
+{
+  "name": "webdev-course",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive web development course with a game and a 3D model for every level",
+  "scripts": {
+    "start": "python -m http.server 8791 --bind 127.0.0.1",
+    "check": "node --check app.js && node --check games.js && node --check models.js",
+    "test": "npm run check && node tests/run.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.65.2"
+  }
+}
