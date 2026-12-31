@@ -7,7 +7,7 @@
 // Two names can each want the place that the other one just left, and swap for ever. So after a few swaps in a still picture (`swaps`) they stay, until something changes.
 let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const easy=calm(),tight=!port&&H<330&&!ls,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked||H<120,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
+ const easy=calm(),tight=!port&&H<330&&!ls,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked||H<120,care=near&&!many,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
  // How much lies under the stats box, or under the buttons and faces at the top.
  const corner=(x,y,w,h)=>top.reduce((a,[bx,by,bw,bh])=>a+over(x,y,w,h,bx-4,by-4,bw+8,bh+8),0);
@@ -29,14 +29,14 @@ function placeLabels(){
  const clear=(l,x,y)=>x-l.w/2>=4&&x+l.w/2<=W-4&&y-l.h>=4&&y<=H-4&&!corner(x-l.w/2,y-l.h,l.w,l.h)&&!done.some(o=>hits(x,y,l,o));
  // The free place it had, as long as that's still free and near.
  const stay=(l,far)=>{const f=moving&&l.v.free;return f&&Math.hypot(...f)<far+30&&clear(l,l.x+f[0],l.y+f[1])?[l.x+f[0],l.y+f[1]]:null};
- // The closest free place around (x, y); of the places that are equally close, the one that covers the least.
- const roam=(l,x,y,far)=>{for(let r=6;r<far;r+=6){let best=1e12,at=null;for(let i=0;i<16;i++){const a=i*Math.PI/8,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,x0=cx-l.w/2,y0=cy-l.h;if(!clear(l,cx,cy))continue;let c=0;for(const o of L)if(o!==l)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(c<best){best=c;at=[cx,cy]}}
-  if(at)return at}return null};
+ // The closest free place around (x, y); of the places that are equally close, the one that covers the least. With few parts (care), hiding all of another object is as bad as being 90 px further away; a big system has no room for that.
+ const roam=(l,x,y,far)=>{let least=1e12,to=null;for(let r=6;r<Math.min(far,least);r+=6){let best=1e12,at=null;for(let i=0;i<16;i++){const a=i*Math.PI/8,cx=x+Math.cos(a)*r,cy=y+Math.sin(a)*r,x0=cx-l.w/2,y0=cy-l.h;if(!clear(l,cx,cy))continue;let c=0;for(const o of L)if(o!==l)c+=over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6)/(care?o.r*2*Math.max(1,o.b-o.y-6):1);if(c<best){best=c;at=[cx,cy]}}
+  if(at&&r+best*90<least){least=care?r+best*90:0;to=at}}return to};
  if(near){
   const price=port?[0,1,20,60,40,41,40,41,50,51,90,91]:[40,40,0,80,60,60,60,60,40,40,110,110];
-  // What it costs to put a label at its spot k: what it covers, and whether that is outside the picture.
+  // What it costs to put a label at its spot k: what it covers (with few parts, a small object counts as one of 4000 px, or hiding all of it would cost nothing), and whether that is outside the picture.
   const cost=(l,k)=>{const [x,y]=l.opt[k],cx=clamp(x,l.w/2+5,W-l.w/2-5),x0=cx-l.w/2,y0=y-l.h;let c=Math.abs(cx-x)*l.h+(k===l.v.side?moving?-900:-60:0)+price[k]+9*l.w*(Math.max(0,4-y0)+Math.max(0,y-H+4))+9*corner(x0,y0,l.w,l.h);
-   for(const o of L){if(o!==l||k!==2&&k!==3)c+=(o===l?1:3)*over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(o!==l&&o.at)c+=6*clash(cx,y,l,o)}return c};
+   for(const o of L){if(o!==l||k!==2&&k!==3)c+=(o===l?1:care?3*Math.max(1,Math.min(8,4000/(o.r*2*Math.max(1,o.b-o.y-6)))):3)*over(x0,y0,l.w,l.h,o.x-o.r,o.y+6,o.r*2,o.b-o.y-6);if(o!==l&&o.at)c+=6*clash(cx,y,l,o)}return c};
   const clash=(cx,y,l,o)=>over(cx-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.at[0]-o.w/2,o.at[1]-o.h,o.w,o.h),put=(l,k)=>{l.at=[clamp(l.opt[k][0],l.w/2+5,W-l.w/2-5),l.opt[k][1],k]};
   const best=l=>{l.c=1e12;let at=0;l.opt.forEach((_,k)=>{const c=cost(l,k);if(c<l.c){l.c=c;at=k}});put(l,at)};
   for(const l of L){const mid=(l.y+l.b)/2+l.h/2+3,R=l.x+l.r+l.w/2+3,Q=l.x-l.r-l.w/2-3,low=l.b+l.h+4,s=Math.max(12,l.w*.36);l.opt=[[R,mid],[Q,mid],[l.x,l.y],[l.x,low],[R,l.y+l.h*.8],[Q,l.y+l.h*.8],[R,l.b],[Q,l.b],[l.x+s,l.y],[l.x-s,l.y],[l.x+s,low],[l.x-s,low]]}
@@ -52,7 +52,7 @@ function placeLabels(){
  }
  for(const l of L){
   const v=l.v,inX=near?!l.out:l.x>-20&&l.x<W+20,fit=x=>inX?clamp(x,l.w/2+5,W-l.w/2-5):x;l.cx=fit(l.x);l.yy=l.y;let side=2,hid=false;if(near)[l.cx,l.yy,side]=l.at;
-  if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true}else if(!held)v.free=null;
+  if(l.gone)hid=true;else if(held&&near)hid=!!(v.hold&&v.hold.hid)&&!l.first;else if(near&&!l.out&&(l.yy-l.h<4||l.yy>H-4||corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)||done.some(o=>hits(l.cx,l.yy,l,o)))){const far=many&&!l.first?v.hid?42:moving?66:54:170,at=stay(l,far)||roam(l,l.cx,l.yy,far);v.free=at&&[at[0]-l.x,at[1]-l.y];if(at){[l.cx,l.yy]=at;if(side===2)side=0}else if(many&&!l.first)hid=true;else l.yy=clamp(l.yy,l.h+3,Math.max(l.h+3,H-3))}else if(!held)v.free=null;
   if(near&&!held)v.hold={k:v.free?-1:l.at[2],dx:l.cx-l.x,dy:l.yy-l.y,s:side,hid};
   if(tight){
    // A phone on its side: of twelve spots around the object, the one that hides the least of another object. A name that lies on the wrong thing teaches the wrong thing, so rather none than that. A part in trouble gets its spot before the others, and has two more: higher up, with a line down to its object.
