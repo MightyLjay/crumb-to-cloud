@@ -1,7 +1,7 @@
 # Progress
 
 ## Doing
-Nothing. All seven phases are built, on the branch `front-door`; what is left waits for the questions below. The three originals are never changed; `parts/` holds copies with their history.
+Nothing. All seven phases are built and online at https://mightyljay.github.io/crumb-to-cloud/. New work happens on the branch `front-door`; every push to `main` is published. What is left waits for the questions below. The three originals are never changed; `parts/` holds copies with their history.
 
 ## Done
 - [x] New project with all three parts and their full history
@@ -26,6 +26,7 @@ Nothing. All seven phases are built, on the branch `front-door`; what is left wa
 - [x] Phase 7c: ready for a public link: README, icon, a picture for shared links, and a workflow that publishes. A fresh copy builds by itself and works in a subfolder, with no missing files and nothing loaded from other sites
 - [x] Found and fixed on the way: black houses and signs in the book (shapes that were inside out), a sign that hid headings without 3D, crowded top bars in the town on tablets and narrow phones, a label that vanished in a kitchen review on small phones, and a fade between pages that was often skipped
 - [x] Reviewed everything once more. A second look at all of our own code found eleven faults, mostly around saved progress. All are fixed: the backup now counts half-finished work and asks before it replaces it, "I had it right" changes one card only, a wrong clock no longer hides questions, the next-step card skips what you already did, and a swipe no longer ends a round of questions
+- [x] Online since 31 December 2026. Every part was checked there on laptop and phone size: no missing files, no errors, nothing loaded from other sites
 
 ## To improve
 - [ ] Try it on a real phone
@@ -40,7 +41,6 @@ Nothing. All seven phases are built, on the branch `front-door`; what is left wa
 To bring in newer work: `git subtree pull --prefix=parts/rush <path to the lab> improvements`
 
 ## Questions for you
-- [ ] May it go online? It needs a new public repository `crumb-to-cloud` on GitHub, a push, and Pages switched on. Nothing has been pushed yet
 - [ ] Is the name Crumb to Cloud right? I have not checked if somebody else uses it
 - [ ] The lab has two real servers in `build/` that are not saved there yet. They come in after that session saves them
 - [ ] Prices in the kitchen are now in coins, like in the town (they were in euro and dollars). Real money instead?

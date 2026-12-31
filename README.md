@@ -2,6 +2,8 @@
 
 Learn the whole web by growing one small bakery, in 3D.
 
+**[Open Crumb to Cloud](https://mightyljay.github.io/crumb-to-cloud/)**, no account needed.
+
 ![Crumb, a small 3D bakery on a sunny street corner](public/share.jpg)
 
 One building, seen three ways, and one book that ties it together:
@@ -67,9 +69,9 @@ npm run poster           the still picture, the sharing picture and the icon (af
 
 Because the light is worked out beforehand, a phone only has to show it.
 
-## Put it online
+## Publishing
 
-`.github/workflows/pages.yml` publishes the site with GitHub Pages after every push to `main`. Turn it on once in the repository: Settings, Pages, Source: GitHub Actions.
+`.github/workflows/pages.yml` publishes the site with GitHub Pages after every push to `main`. In a copy of this repository, turn that on once: Settings, Pages, Source: GitHub Actions.
 
 ## Thanks to
 
