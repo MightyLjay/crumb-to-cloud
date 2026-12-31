@@ -4,8 +4,8 @@
 Phase 1 and 2, on the branch `front-door`. The three originals are never changed; `parts/` holds copies with their history.
 
 - [x] New project with all three parts and their full history
-- [ ] Checklist of every special feature, checked by tests
-- [ ] The test suites of all three parts pass on the copies
+- [x] Checklist of every special feature, checked by tests (24 found; real servers wait for the lab)
+- [x] The test suites of all three parts pass on the copies: 105 for build, 393 for inside, 21 files for rush. Seven failed at first, because two runs shared a results folder or the computer was full; each passes on its own
 - [ ] The bakery world modelled in Blender, with baked light
 - [ ] Front door: three places, one sentence, one Continue button
 - [ ] Saved progress of all three shown in the model
@@ -13,7 +13,7 @@ Phase 1 and 2, on the branch `front-door`. The three originals are never changed
 
 ## Later
 - [ ] Phase 3: one backup and one review list for all three parts
-- [ ] Phase 4: one look for all three
+- [ ] Phase 4: one look for all three. Also remove the leftover hooks for a host page (`hot`) from `parts/build/app.js` and `parts/inside/index.html`
 - [ ] Phase 5: Learn, Play and Review for each shared topic
 - [ ] Phase 6: one bakery story from the first lesson to the last
 - [ ] Phase 7: final check of the whole list, speed, and a public link

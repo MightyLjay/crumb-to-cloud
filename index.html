@@ -1,1 +1,32 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Crumb to Cloud</title></head><body></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crumb to Cloud: learn the web by growing a bakery</title>
+<meta name="description" content="Learn to build web pages, see the machines behind them, and grow one small bakery into a busy town, in 3D.">
+<meta name="theme-color" content="#8fd3ff">
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<main>
+  <h1>Crumb to Cloud</h1>
+  <div id="orders">
+    <nav aria-label="Places">
+      <button type="button" data-place="shop">Shop</button>
+      <button type="button" data-place="kitchen">Kitchen</button>
+      <button type="button" data-place="town">Town</button>
+    </nav>
+    <section id="ticket" aria-live="polite">
+      <div class="paper">
+        <h2></h2>
+        <p class="say"></p>
+        <a class="go" href="./shop/"><b></b><span></span></a>
+        <p class="count"></p>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

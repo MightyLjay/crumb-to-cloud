@@ -18,9 +18,13 @@ PAINT = {
     "mango": "#ffb81c", "mango2": "#ffd666", "leaf": "#3fae5a", "leaf2": "#66c56b", "leaf3": "#2c8a4b", "grass": "#7fd06a", "ink": "#12303a",
     "milk": "#ffffff", "chalk": "#e9f1f3", "stone": "#c3d0d6", "stone2": "#93a5ae", "road": "#56707c", "steel": "#a9bac2", "steel2": "#6f838d",
     "wood": "#c98d56", "wood2": "#9c6237", "crust": "#d98a3d", "crust2": "#a85a21", "crumb": "#f8dca4", "seed": "#fff3cf", "icing": "#ff9fbe",
-    "berry": "#7b4bd1", "blue": "#2f7de1", "glow": "#ffb347", "skinA": "#8a5a3c", "skinB": "#c98f66", "skinC": "#f0c8a4", "hair": "#3a2a26",
+    "butter": "#ffefc9", "berry": "#7b4bd1", "blue": "#2f7de1", "glow": "#ffb347", "skinA": "#8a5a3c", "skinB": "#c98f66", "skinC": "#f0c8a4", "hair": "#3a2a26",
 }
+# How much a paint shines. It travels in the fourth number of each colour.
+GLOSS = {"steel": 0.55, "steel2": 0.4, "sky": 1.0, "pool": 0.3, "pool2": 0.35, "mint": 0.25, "guava": 0.22, "guava2": 0.2, "mango": 0.2, "ink": 0.25, "blue": 0.2, "berry": 0.2, "chalk": 0.18, "milk": 0.1, "icing": 0.35}
+MAPPED = ("town", "shop", "kitchen", "front")  # these keep their light in a picture; everything else keeps it on its points
 GROUPS = {}
+PIVOTS = {}  # the point a moving group turns and grows around
 _here = [Matrix.Identity(4)]
 
 
@@ -43,21 +47,24 @@ def turned(rot):
     return Matrix.Rotation(math.radians(rot[2]), 4, "Z") @ Matrix.Rotation(math.radians(rot[1]), 4, "Y") @ Matrix.Rotation(math.radians(rot[0]), 4, "X")
 
 
-def put(bm, paint, group, at=(0, 0, 0), rot=(0, 0, 0), sharp=38, shade=None):
+def put(bm, paint, group, at=(0, 0, 0), rot=(0, 0, 0), sharp=38, shade=None, fine=False, gloss=None):
     """Turns a finished shape into an object of a group. `shade(point)` can return a second paint and how much of it."""
+    if fine and group in MAPPED:
+        group += "_fine"  # round shapes have plenty of points, so the light can live there
     bm.transform(_here[-1] @ Matrix.Translation(at) @ turned(rot))
+    bm.normal_update()  # turning a shape does not turn its stored directions, and the next line trusts them
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     mesh = bpy.data.meshes.new(group)
     local = [v.co.copy() for v in bm.verts]
     bm.to_mesh(mesh)
     bm.free()
-    base, colours = lin(PAINT[paint]), []
+    base, colours, shine = lin(PAINT[paint]), [], GLOSS.get(paint, 0.0) if gloss is None else gloss
     for p in local:
         c = base
         if shade:
             other, much = shade(p)
             c = [a + (b - a) * max(0, min(1, much)) for a, b in zip(base, lin(PAINT[other]))]
-        colours.extend(c)
+        colours.extend((*c[:3], shine))
     layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
     layer.data.foreach_set("color", colours)
     mesh.shade_smooth()
@@ -92,7 +99,7 @@ def lathe(profile, at, paint, group, seg=28, rot=(0, 0, 0), **more):
     for ring in (rings[0], rings[-1]):
         if len(ring) > 1:
             bm.faces.new(ring)
-    return put(bm, paint, group, at, rot, **more)
+    return put(bm, paint, group, at, rot, fine=True, **more)
 
 
 def pill(r, h, soft=0.25, n=5):
@@ -127,7 +134,7 @@ def tube(points, r, paint, group, seg=10, closed=False, at=(0, 0, 0), rot=(0, 0,
     if not closed:
         bm.faces.new(rings[0])
         bm.faces.new(rings[-1])
-    return put(bm, paint, group, at, rot, **more)
+    return put(bm, paint, group, at, rot, fine=True, **more)
 
 
 def slab(outline, depth, at, paint, group, r=0.02, seg=2, rot=(0, 0, 0), **more):
@@ -155,13 +162,13 @@ def blob(r, at, paint, group, squash=(1, 1, 1), rough=0.12, seed=0, detail=3, ro
     for v in bm.verts:
         v.co *= 1 + rough * noise.noise(v.co * (1.7 / r) + Vector((seed * 7.3, seed * 3.1, 0)))
         v.co = Vector(a * b for a, b in zip(v.co, squash))
-    return put(bm, paint, group, at, rot, sharp=80, **more)
+    return put(bm, paint, group, at, rot, sharp=80, fine=True, **more)
 
 
-def words(text, at, size, paint, group, deep=0.04, fat=0.0, rot=(0, 0, 0), font=None):
+def words(text, at, size, paint, group, deep=0.04, fat=0.0, edge=0.0, rot=(0, 0, 0), font=None):
     curve = bpy.data.curves.new("words", "FONT")
     curve.body, curve.size, curve.extrude, curve.offset = text, size, deep, fat
-    curve.align_x, curve.align_y, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = "CENTER", "CENTER", 0.008, 1, 5
+    curve.align_x, curve.align_y, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = "CENTER", "CENTER", edge, 1, 5
     if font:
         curve.font = bpy.data.fonts.load(font, check_existing=True)
     item = bpy.data.objects.new("words", curve)
@@ -173,7 +180,7 @@ def words(text, at, size, paint, group, deep=0.04, fat=0.0, rot=(0, 0, 0), font=
     bm.from_mesh(mesh)
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0004)
     bm.transform(Matrix.Rotation(math.pi / 2, 4, "X"))  # stands up and faces -y
-    return put(bm, paint, group, at, rot)
+    return put(bm, paint, group, at, rot, fine=True)
 
 
 def rand(seed):
