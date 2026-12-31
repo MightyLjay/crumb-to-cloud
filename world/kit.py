@@ -12,6 +12,7 @@ from contextlib import contextmanager
 import bmesh
 import bpy
 from mathutils import Matrix, Vector, noise
+from mathutils.geometry import delaunay_2d_cdt
 
 PAINT = {
     "sky": "#8fd3ff", "haze": "#dff3ff", "pool": "#0e7c86", "pool2": "#17a2a8", "mint": "#9fe0d0", "guava": "#ff5d73", "guava2": "#d93f58",
@@ -166,19 +167,59 @@ def blob(r, at, paint, group, squash=(1, 1, 1), rough=0.12, seed=0, detail=3, ro
 
 
 def words(text, at, size, paint, group, deep=0.04, fat=0.0, edge=0.0, rot=(0, 0, 0), font=None):
+    """Letters with depth, facing -y. The font draws a letter as strokes that overlap, so they are merged into one outline first."""
     curve = bpy.data.curves.new("words", "FONT")
-    curve.body, curve.size, curve.extrude, curve.offset = text, size, deep, fat
-    curve.align_x, curve.align_y, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = "CENTER", "CENTER", edge, 1, 5
+    curve.body, curve.size, curve.fill_mode, curve.resolution_u = text, size, "NONE", 6
+    curve.align_x, curve.align_y = "CENTER", "CENTER"
     if font:
         curve.font = bpy.data.fonts.load(font, check_existing=True)
     item = bpy.data.objects.new("words", curve)
     bpy.context.collection.objects.link(item)
     bpy.context.view_layer.update()
-    mesh = bpy.data.meshes.new_from_object(item.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    lines = bpy.data.meshes.new_from_object(item.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(item)
+    # Each outline is a closed line. Its direction says whether it adds ink or cuts a hole.
+    points, loops, after = [v.co.to_2d() for v in lines.vertices], [], {}
+    for e in lines.edges:
+        after.setdefault(e.vertices[0], []).append(e.vertices[1])
+        after.setdefault(e.vertices[1], []).append(e.vertices[0])
+    seen = set()
+    for start in range(len(points)):
+        if start in seen or start not in after:
+            continue
+        loop, here = [], start
+        while here is not None and here not in seen:
+            seen.add(here)
+            loop.append(here)
+            here = next((n for n in sorted(after[here], key=lambda n: n != here + 1) if n not in seen), None)
+        loops.append(loop)
+    ink = [math.copysign(1, sum(points[a].cross(points[b]) for a, b in zip(loop, loop[1:] + loop[:1]))) for loop in loops]
+    loops = [loop if sign > 0 else loop[::-1] for loop, sign in zip(loops, ink)]  # the next step only understands one direction
+    if fat > 0:  # bolder letters: a round pen of this size follows every outline
+        for loop in list(loops):
+            for a, b in zip(loop, loop[1:] + loop[:1]):
+                p, q = points[a], points[b]
+                lean = math.atan2(q.y - p.y, q.x - p.x)
+                pen = [q + fat * Vector((math.cos(lean + math.pi * k / 6 - math.pi / 2), math.sin(lean + math.pi * k / 6 - math.pi / 2))) for k in range(7)]
+                pen += [p + fat * Vector((math.cos(lean + math.pi * k / 6 + math.pi / 2), math.sin(lean + math.pi * k / 6 + math.pi / 2))) for k in range(7)]
+                loops.append(range(len(points), len(points) + len(pen)))
+                points += pen
+                ink.append(100)
+    spots, _, faces, _, _, origin = delaunay_2d_cdt(points, [], [list(loop) for loop in loops], 1, 1e-5)
     bm = bmesh.new()
-    bm.from_mesh(mesh)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0004)
+    verts = [bm.verts.new((p.x, p.y, -deep)) for p in spots]
+    for face, inside in zip(faces, origin):
+        if sum(ink[k] for k in inside):
+            bm.faces.new([verts[i] for i in face])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.06, verts=bm.verts[:], edges=bm.edges[:])
+    top = [v for v in bmesh.ops.extrude_face_region(bm, geom=bm.faces[:], use_keep_orig=True)["geom"] if isinstance(v, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=top, vec=(0, 0, 2 * deep))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if edge > 0:
+        front = {v for v in top}
+        rim = [e for e in bm.edges if e.verts[0] in front and e.verts[1] in front and e.calc_face_angle(0) > 0.8]
+        bmesh.ops.bevel(bm, geom=rim, offset=edge, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
     bm.transform(Matrix.Rotation(math.pi / 2, 4, "X"))  # stands up and faces -y
     return put(bm, paint, group, at, rot, fine=True)
 

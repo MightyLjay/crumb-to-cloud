@@ -1,7 +1,8 @@
 """Works out all light and shadow once, so the browser only has to show it.
 
-blender -b --factory-startup --python world/bake.py -- quick|full
+blender -b --factory-startup --python world/bake.py -- quick|full [piece ...]
 Writes world/out/world.glb (shapes and paint) and one light picture for each big piece.
+With names of pieces, only those are baked again; the others keep their light from last time.
 """
 
 import json
@@ -26,7 +27,17 @@ from denoise import clean  # noqa: E402
 FULL = "full" in sys.argv
 SIZES = {"town": 2048, "shop": 2048, "kitchen": 2048, "front": 1024} if FULL else {"town": 1024, "shop": 1024, "kitchen": 1024, "front": 512}
 SAMPLES, POINT_SAMPLES = (96, 256) if FULL else (24, 48)  # the denoiser does the rest
+ONLY = sys.argv[sys.argv.index("--") + 2:]
 START = time.time()
+
+
+def kept(name, count):
+    """The light of a piece from last time, if it was not asked for and its shape did not change."""
+    file = OUT / f"points-{name}.npy"
+    if not ONLY or name in ONLY or not file.exists():
+        return None
+    light = np.load(file)
+    return light if len(light) == count else None
 
 
 def say(*what):
@@ -144,6 +155,9 @@ def spread(light):
 def light_picture(thing, paint):
     """Bakes into a picture. Half the light is kept, so sunlit white has room above 1."""
     size = SIZES[thing.name]
+    file = OUT / f"{thing.name}.rgb"
+    if ONLY and thing.name not in ONLY and file.exists() and file.stat().st_size == size * size * 3:
+        return size
     image = bpy.data.images.new(thing.name, size, size, float_buffer=True, is_data=True)
     mat = paint.copy()
     node = mat.node_tree.nodes.new("ShaderNodeTexImage")
@@ -156,13 +170,16 @@ def light_picture(thing, paint):
     image.pixels.foreach_get(data)
     light = np.clip(clean(spread(data.reshape(size, size, 4)[::-1, :, :3].copy())) * 0.5, 0, 1)
     srgb = np.where(light <= 0.0031308, light * 12.92, 1.055 * np.power(light, 1 / 2.4) - 0.055)
-    (OUT / f"{thing.name}.rgb").write_bytes((srgb * 255 + 0.5).astype(np.uint8).tobytes())
+    file.write_bytes((srgb * 255 + 0.5).astype(np.uint8).tobytes())
     return size
 
 
 def light_points(thing, buried):
     """Bakes onto the points and mixes it with the paint there."""
     mesh = thing.data
+    light = kept(thing.name, len(mesh.loops))
+    if light is not None:
+        return light
     if mesh.color_attributes.get("light"):
         mesh.color_attributes.remove(mesh.color_attributes["light"])
     layer = mesh.color_attributes.new("light", "FLOAT_COLOR", "CORNER")
@@ -199,7 +216,9 @@ def light_points(thing, buried):
     paint = np.empty(len(mesh.vertices) * 4, np.float32)
     mesh.color_attributes["Color"].data.foreach_get("color", paint)
     paint = paint.reshape(-1, 4)[which]
-    return np.column_stack((np.clip(paint[:, :3] * mean * 0.5, 0, 1), paint[:, 3]))
+    light = np.column_stack((np.clip(paint[:, :3] * mean * 0.5, 0, 1), paint[:, 3]))
+    np.save(OUT / f"points-{thing.name}.npy", light)
+    return light
 
 
 def finish(thing, colours):

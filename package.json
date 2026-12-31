@@ -12,6 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "world": "node scripts/world.js",
+    "poster": "node scripts/poster.js",
     "test": "vite build --logLevel warn && node --test --test-concurrency=2 \"tests/*.test.js\"",
     "test:parts": "node scripts/test-parts.js"
   },

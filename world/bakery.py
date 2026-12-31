@@ -143,7 +143,7 @@ def tree(group, seed):
 
 
 def street_lamp(group):
-    lathe([(0, 0), (0.1, 0), (0.1, 0.05), (0.035, 0.1), (0.028, 1.7), (0, 1.7)], (0, 0, 0), "ink", group, seg=12)
+    lathe([(0, 0), (0.1, 0), (0.1, 0.1), (0.05, 0.15), (0.035, 0.2), (0.033, 0.6), (0.03, 1.1), (0.028, 1.7), (0, 1.7)], (0, 0, 0), "ink", group, seg=12)
     lathe([(0, 0), (0.05, 0), (0.12, 0.1), (0.13, 0.13), (0.03, 0.2), (0, 0.22)], (0, 0, 1.68), "mango", group, seg=16)
 
 
@@ -162,15 +162,15 @@ def van(g):
     slab(side, 0.86, (0, 0, 0), "milk", g, r=0.07, seg=4)
     slab([(-0.99, 0.42), (1.02, 0.42), (1.02, 0.54), (-0.99, 0.54)], 0.885, (0, 0, 0), "guava", g, r=0.01)
     slab([(0.66, 0.7), (0.82, 0.7), (0.64, 1.05), (0.4, 1.05), (0.4, 0.7)], 0.88, (0, 0, 0), "ink", g, r=0.015)
-    box((0.03, 0.68, 0.34), (0.735, 0, 0.71), "ink", g, r=0.012, rot=(0, -29, 0))
+    box((0.03, 0.7, 0.4), (0.853, 0, 0.695), "ink", g, r=0.012, rot=(0, -28.6, 0))
     for y in (-0.3, 0.3):
         lathe(pill(0.07, 0.04, 0.6), (0.985, y, 0.36), "mango2", g, seg=16, rot=(0, 90, 0))
     for x in (-0.58, 0.6):
         for y in (-0.44, 0.34):
             lathe(pill(0.2, 0.11, 0.5), (x, y + 0.11, 0.2), "ink", g, seg=24, rot=(90, 0, 0))
             lathe(pill(0.09, 0.13, 0.4), (x, y + 0.12, 0.2), "steel", g, seg=16, rot=(90, 0, 0))
-    words("Crumb", (-0.28, -0.44, 0.86), 0.3, "pool", g, deep=0.006, fat=0.006, font=FONT)
-    words("Crumb", (-0.28, 0.44, 0.86), 0.3, "pool", g, deep=0.006, fat=0.006, rot=(0, 0, 180), font=FONT)
+    words("Crumb", (-0.28, -0.44, 0.86), 0.3, "pool", g, deep=0.006, fat=0.0075, font=FONT)
+    words("Crumb", (-0.28, 0.44, 0.86), 0.3, "pool", g, deep=0.006, fat=0.0075, rot=(0, 0, 180), font=FONT)
 
 
 def person(g, shirt, skin, hat=None):
@@ -216,6 +216,7 @@ def kitchen(g="kitchen"):
     for x in (-3.397, 3.397):
         box((0.19, 0.185, H - 0.01), (x, 0.0975, 0.1), "milk", g, r=0)
     box((W + 0.23, 0.15, 0.264), (0, -0.06, H + 0.035), "milk", g, r=0)
+    box((W + 0.31, 0.04, 0.076), (0, -0.142, H + 0.297), "pool", g, r=0)
     box((W - 0.38, 0.23, 0.063), (0, 0.085, 0.1), "stone", g, r=0)
     box((W - 0.38, D - 0.4, 0.022), (0, D / 2, 0.126), "stone", g, r=0)  # under the tiles
     for i in range(14):  # a floor of tiles
@@ -274,16 +275,16 @@ def kitchen(g="kitchen"):
         box((0.72, 0.62, 0.035), (-1.05, 0, 0.92), "milk", g, r=0.015)
         lathe([(0, 0), (0.025, 0), (0.03, 0.1), (0.065, 0.13), (0.065, 0.55), (0.03, 0.58), (0.025, 0.68), (0, 0.68)], (-1.38, 0.05, 1.03), "wood", g, seg=18, rot=(0, 90, 20))
     # Orders on a rail: every ticket is a request
-    tube([(-0.9, 1.1, 2.5), (2.2, 1.1, 2.5)], 0.02, "steel2", g)
-    for x in (-0.9, 2.2):
+    tube([(-0.45, 1.1, 2.5), (2.65, 1.1, 2.5)], 0.02, "steel2", g)
+    for x in (-0.45, 2.65):
         tube([(x, 1.1, 2.5), (x, 1.1, 3.2)], 0.012, "steel2", g, seg=6)
     for i in range(7):
-        x = -0.65 + i * 0.44
+        x = -0.2 + i * 0.44
         box((0.22, 0.012, 0.32), (x, 1.095, 2.16), "milk", g, r=0.004, seg=1, rot=(0, (i * 37) % 9 - 4, 0))
         box((0.06, 0.03, 0.05), (x, 1.095, 2.46), "guava" if i % 3 else "mango", g, r=0.008, seg=1)
         for k in range(3):
             box((0.14 - 0.03 * (k == 2), 0.004, 0.014), (x, 1.085, 2.38 - k * 0.06), "steel2", g, r=0, seg=1)
-    with place(0.02, back - 0.12, 2.55):  # a clock
+    with place(-0.93, back - 0.12, 2.74):  # a clock
         lathe(pill(0.3, 0.08, 0.4), (0, 0, 0), "guava", g, seg=36, rot=(90, 0, 0))
         lathe(pill(0.25, 0.09, 0.2), (0, 0, 0), "milk", g, seg=36, rot=(90, 0, 0))
         box((0.022, 0.02, 0.17), (0, -0.1, 0), "ink", g, r=0.004, seg=1)
@@ -353,7 +354,7 @@ def front(g="front"):
     """The street wall. In the browser it sinks into the pavement when you go into the kitchen."""
     wall, t, sill = 0.09, 0.18, 0.95
     box((W, t, 0.85), (0, wall, 0.1), "milk", g, r=0)  # under the window
-    box((W, t, 0.8), (0, wall, H - 0.41), "milk", g, r=0)  # above it
+    box((W, t, 0.512), (0, wall, H - 0.41), "milk", g, r=0)  # above it
     for x, w in ((-3.3, 0.4), (1.28, 0.36), (3.2, 0.6)):
         box((w, t, H - 1.36), (x, wall, 0.95), "milk", g, r=0)
     for i in range(15):  # tiles under the window, one by one
@@ -384,7 +385,7 @@ def front(g="front"):
         box((1.8, 0.7, 0.09), (0, -0.3, -0.08), "stone", "shop", r=0.03)
         with place(-0.3, -0.075, 1.5):  # the open sign
             box((0.4, 0.03, 0.2), (0, 0, 0), "milk", g, r=0.02)
-            words("open", (0, -0.022, 0.108), 0.17, "guava2", g, deep=0.004, fat=0.004, font=FONT)
+            words("open", (0, -0.022, 0.108), 0.17, "guava2", g, deep=0.004, fat=0.0045, font=FONT)
     # The awning: striped cloth that sags a little, with a scalloped edge
     n, w = 14, (W + 0.1) / 14
     for i in range(n):
@@ -401,8 +402,8 @@ def front(g="front"):
         with place(x, y, 0.1, size=1.5):
             plant("props", 40 + i, ("mango", "guava", "pool")[i])
     # The name
-    box((3.7, 0.12, 0.82), (-0.6, -0.08, 3.02), "pool", g, r=0.1, seg=5)
-    words("Crumb", (-0.6, -0.185, 3.42), 0.82, "mango", g, deep=0.045, fat=0.012, edge=0.01, font=FONT)
+    box((3.7, 0.14, 0.82), (-0.6, -0.13, 3.02), "pool", g, r=0.06, seg=5)
+    words("Crumb", (-0.6, -0.24, 3.42), 0.82, "mango", g, deep=0.045, fat=0.021, edge=0.009, font=FONT)
     for x in (-2.0, -0.6, 0.8):  # small lights over it
         tube([(x, -0.05, 3.86), (x, -0.4, 4.02), (x, -0.52, 3.92)], 0.018, "ink", g, seg=8)
         lathe([(0, 0.1), (0.04, 0.1), (0.11, 0), (0, 0.02)], (x, -0.53, 3.82), "ink", g, seg=16)
@@ -474,7 +475,7 @@ def branch(g="town"):
     for i in range(8):
         box((0.34, 0.62, 0.04), (-1.19 + i * 0.34, -1.32, 1.5), "guava" if i % 2 else "milk", g, r=0.01, rot=(16, 0, 0))
     box((1.5, 0.08, 0.36), (0, -1.12, 2.16), "pool", g, r=0.05)
-    words("Crumb", (0, -1.17, 2.33), 0.36, "mango", g, deep=0.02, fat=0.006, font=FONT)
+    words("Crumb", (0, -1.17, 2.33), 0.36, "mango", g, deep=0.02, fat=0.009, font=FONT)
 
 
 # x, y, turn, wide, deep, high, wall, roof, kind. The first stands closest to the shop.

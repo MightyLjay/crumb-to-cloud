@@ -1,15 +1,15 @@
 # Progress
 
 ## Doing
-Phase 1 and 2, on the branch `front-door`. The three originals are never changed; `parts/` holds copies with their history.
+Phases 1 and 2 are done, on the branch `front-door`. Phase 3 is next. The three originals are never changed; `parts/` holds copies with their history.
 
 - [x] New project with all three parts and their full history
 - [x] Checklist of every special feature, checked by tests (24 found; real servers wait for the lab)
 - [x] The test suites of all three parts pass on the copies: 105 for build, 393 for inside, 21 files for rush. Seven failed at first, because two runs shared a results folder or the computer was full; each passes on its own
-- [ ] The bakery world modelled in Blender, with baked light
-- [ ] Front door: three places, one sentence, one Continue button
-- [ ] Saved progress of all three shown in the model
-- [ ] Checked at 1280, 768, 390 and 320 wide
+- [x] The bakery world modelled in Blender, with baked light
+- [x] Front door: three places, one sentence, one Continue button
+- [x] Saved progress of all three shown in the model
+- [x] Checked at 1920, 1280, 844, 768, 390 and 320 wide; 60 frames a second on a laptop's built-in graphics. Not tried on a real phone yet
 
 ## Later
 - [ ] Phase 3: one backup and one review list for all three parts

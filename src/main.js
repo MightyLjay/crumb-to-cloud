@@ -4,7 +4,7 @@ import { LESSONS, PLACES, readProgress, saved } from './progress.js';
 
 const WORDS = {
   shop: { title: 'Build the shop', say: 'Learn to make web pages, and win a bread in every game.', counted: 'breads baked', clip: 'var(--guava)' },
-  kitchen: { title: 'Look behind the wall', say: 'See the machines that work behind every web page.', counted: 'rooms lit', clip: 'var(--mango)' },
+  kitchen: { title: 'Open the kitchen', say: 'See the machines that work behind every web page.', counted: 'rooms lit', clip: 'var(--mango)' },
   town: { title: 'Grow the town', say: 'Find out what breaks when thousands of people come at once.', counted: 'windows lit', clip: 'var(--pool)' },
 };
 const $ = (s) => document.querySelector(s), canvas = $('#world'), ticket = $('#ticket'), tabs = [...document.querySelectorAll('nav button')];

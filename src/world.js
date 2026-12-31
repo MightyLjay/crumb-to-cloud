@@ -93,7 +93,7 @@ export async function openWorld(canvas, { still = false } = {}) {
   for (const [x, z] of [[1.15, 0.62], [3.25, 0.62], [-3.25, 0.75]]) under(pieces.props, 0.85, 0.85, [x, 0.135, z]);
   under(pieces.robot, 0.95, 0.95);
   pieces.robot.scale.setScalar(1.2);
-  const van2 = pieces.van.clone(), vans = [{ piece: pieces.van, d: -3.4 }, { piece: van2, d: 16 }];
+  const van2 = pieces.van.clone(), vans = [{ piece: pieces.van, d: -4.2 }, { piece: van2, d: 16 }];
   const cloud = pieces.cloud, clouds = [[-13, 9.5, -12, 1.5], [9, 11, -15, 1.9], [17, 8, -8, 1.2]].map(([x, y, z, s], i) => {
     const c = i ? cloud.clone() : cloud;
     c.position.set(x, y, z);
@@ -164,7 +164,7 @@ export async function openWorld(canvas, { still = false } = {}) {
       clock += delta;
       // While you look into the kitchen, no van passes in front of it: each one waits round the corner
       for (const v of vans) {
-        const ahead = (((v.d % LAP) + LAP) % LAP), corner = LAP - 3.2;
+        const ahead = (((v.d % LAP) + LAP) % LAP), corner = LAP - 5.2;
         if (place !== 'kitchen' || ahead < corner - 0.2 || ahead > corner) v.d += delta * 1.35;
       }
       t = Math.min(1, t + delta / FLIGHT);
@@ -223,6 +223,14 @@ export async function openWorld(canvas, { still = false } = {}) {
     u.tint.value.set(on ? ON[kind] : OFF[kind]);
     u.glow.value = on ? 1 : kind === 'pane' ? 0.75 : 0.5;
   }
+
+  // Draw everything once, also what is hidden or out of view: then the kitchen opens later without a hitch
+  const pieces3d = [];
+  scene.traverse((o) => o.isMesh && pieces3d.push(o));
+  for (const o of pieces3d) o.frustumCulled = false;
+  aim(0);
+  renderer.render(scene, camera);
+  for (const o of pieces3d) o.frustumCulled = true;
 
   let grab = null;
   canvas.addEventListener('pointerdown', (e) => { grab = e.clientX; canvas.setPointerCapture(e.pointerId); });

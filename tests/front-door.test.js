@@ -23,7 +23,7 @@ test('one order at a time: every place has its own sentence and button', async (
   const page = await open();
   assert.deepEqual(await ticket(page), { title: 'Build the shop', go: './shop/#web', words: 'Start How the web works', count: '', place: 'shop' });
   await page.getByRole('button', { name: 'Kitchen' }).click();
-  assert.deepEqual(await ticket(page), { title: 'Look behind the wall', go: './kitchen/#html', words: 'Start HTML', count: '', place: 'kitchen' });
+  assert.deepEqual(await ticket(page), { title: 'Open the kitchen', go: './kitchen/#html', words: 'Start HTML', count: '', place: 'kitchen' });
   await page.getByRole('button', { name: 'Town' }).click();
   assert.deepEqual(await ticket(page), { title: 'Grow the town', go: './town/#lesson-1', words: 'Start One server', count: '', place: 'town' });
   assert.equal(new URL(page.url()).hash, '#town');
@@ -86,6 +86,7 @@ test('without 3D the ticket still works', async () => {
   await page.goto(s.url);
   await page.waitForSelector('html.flat', { timeout: 60000 });
   assert.equal(await page.locator('.go').getAttribute('href'), './shop/#web');
+  assert.match(await page.evaluate(() => getComputedStyle(document.body).backgroundImage), /poster/, 'a still picture stands in');
   await context.close();
 });
 
