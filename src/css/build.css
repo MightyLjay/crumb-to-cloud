@@ -1,8 +1,8 @@
 #hd{position:absolute;left:0;top:0;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--em);color:var(--dk);font-weight:700;font-size:15px;box-shadow:var(--lift);touch-action:none;cursor:crosshair;z-index:2}
 #hd[hidden]{display:none}
 #rub[hidden]{display:none}#rub{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rub path{fill:none;stroke:var(--em);stroke-width:3;stroke-dasharray:7 6;stroke-linecap:round}
-.kit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-.kit button{display:grid;overflow:hidden;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
+.kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(68px,25% - 6px),1fr));gap:8px;margin-top:10px} /* four in a row, or three where a word like Database wouldn’t fit */
+.kit button{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
 .kit img{width:min(88px,100%);height:auto;aspect-ratio:1;mix-blend-mode:normal}
 .kit b{font-size:14px;font-weight:700;text-align:center}.kit small{font-size:13px;color:var(--mute)}
 @media(hover:hover){.kit button:hover{box-shadow:inset 0 0 0 2px var(--em)}}
@@ -24,7 +24,7 @@
 .bt{justify-content:flex-start;flex-wrap:wrap}.bt span{flex:1}.bt .btn{flex:none;padding:0 12px;white-space:nowrap}.bt .btn.go{padding:0 18px}.bt [aria-disabled=true]{opacity:.45}
 .svd{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}#bsave+.svd{margin-top:12px}.svd span{flex:1;font-weight:600;overflow-wrap:anywhere}.svd small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
 #pbody #bsave{margin-top:2px}
-@media(max-width:600px){.kit b{font-size:13px}.kit button{padding-bottom:7px}.kit img{width:64px}.bt{gap:6px}.bt .btn{padding:0 10px;font-size:15px}.bt .btn.go{padding:0 14px}}
+@media(max-width:600px){.kit b{font-size:13px}.kit button{padding-bottom:7px}.kit img{width:min(64px,100%)}.bt{gap:6px}.bt .btn{padding:0 10px;font-size:15px}.bt .btn.go{padding:0 14px}}
 .ph{display:flex;align-items:center;gap:12px}.ph .btn{font-size:20px}#panel .ph h2{margin:0}#panel .ph+p{margin-top:14px}
 body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build #pbody>*{flex:none}body.build #pbody>.lnav{margin-top:auto}body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:20px}
 @media(max-width:899px){body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:12px}}

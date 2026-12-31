@@ -48,7 +48,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 @media(min-width:501px) and (max-width:899px) and (orientation:landscape){#app{position:relative;overflow:hidden;overflow:clip}body:not(.learn,.build) #panel{position:absolute;top:0;left:auto;width:48%;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;transform:translateX(105%);padding:12px 16px 20px}body:not(.learn,.build) #panel.open{transform:none}}
 @media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #h-r>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
 @media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.tracing,.writing) #pbody>.lt{display:none}body:is(.learn,.build) #panel h2{font-size:20px;margin:0 0 6px}body.learn:not(.calm) #panel .key{font-size:19px;padding:15px 16px}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
-.stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:18px}
+.stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);gap:6px;margin-bottom:18px}
 .stg button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid var(--line);background:transparent;color:var(--mute);font-weight:600;font-size:15px}
 .stg button.dn{border-color:var(--mute)}
 .stg button[aria-current=step]{color:var(--ink);font-weight:700;border-color:var(--em)}
@@ -58,7 +58,9 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .cw{margin-top:14px;border-radius:12px;overflow:hidden}.cw .code{margin:0;border-radius:0}.lb+.code{padding-top:6px}
 .lb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px;background:var(--code);border-bottom:1px solid var(--edge)}
 .lb select,.lb button{min-height:44px;border:0;border-radius:8px;background:var(--code);color:#fff;font-weight:700;font-size:16px;padding:0 6px}
-.lb button{color:#8be8c1;font-size:14px}
+.lb button{color:#8be8c1;font-size:14px}.lb select{flex:none}.lb .it{display:none}
+/* The words are in a narrow column: the language is named right beside it. */
+@media(min-width:501px) and (max-width:899px) and (orientation:landscape){.lb .it{display:inline}.lb .lng{display:none}}
 .cl{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + var(--in));text-indent:calc(-1*var(--in))}
 .tr .cl{cursor:pointer}.tr .cl:not(.on){opacity:.73}
 .cl.on,.cl.mk{background:#146046}
@@ -77,7 +79,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .parts .knob{border:0!important;background:var(--panel);gap:6px;padding:5px 8px 5px 12px}
 .parts .stepper{border-width:0}.parts .stepper output{min-width:24px;padding:0}
 @media(max-width:600px),(min-width:501px) and (max-width:899px) and (orientation:landscape){.parts{grid-template-columns:1fr}} /* a name and two buttons don’t fit in half a phone */
-@media(max-width:389px){.stg{gap:4px}.stg button{font-size:14px}}
+@media(max-width:389px){.stg{gap:4px}.stg button{font-size:14px}}@media(min-width:501px) and (max-width:760px) and (orientation:landscape){.stg{gap:4px}.stg button{font-size:13px;padding:0}}
 .task{margin-top:16px;padding:14px 16px;background:var(--todo);border-radius:12px;scroll-margin:12px 0 8px}
 .task>p:first-child{font-weight:600}
 .task .btn{background:var(--panel)}.task:not(.ok) .btn{background:var(--em);color:var(--dk)}.task:not(.ok) [data-do]:not([data-do=run]){background:var(--panel);color:var(--ink)}

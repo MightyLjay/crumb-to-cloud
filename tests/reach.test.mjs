@@ -301,6 +301,17 @@ async function names() {
   step('names stay by the objects you see, and don’t blink');
 }
 
-const only = process.env.ONLY, all = { unstuck, odd, taps, drags, fingers, keys, spoken, late, steady, side, solid, names }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
+// Nothing moves, so the names have to stand still as well. Two of them can each want the place that the other one just left, and swap in every picture.
+async function calm() {
+  let n = 0; const { ctx, pg } = await open({ viewport: { width: 414, height: 553 }, hasTouch: true, isMobile: true }, '#web', 'calm', null, url);
+  for (const at of ['web', 'rides', 'chat', 'k8s']) for (const [w, h] of [[360, 560], [375, 553], [386, 553], [393, 553], [400, 540], [414, 553], [414, 600], [430, 560]]) {
+    await pg.setViewportSize({ width: w, height: h }); await pg.evaluate(k => { location.hash = '#' + k; }, at); await pg.waitForTimeout(300); await still(pg, 'calm'); await pg.waitForTimeout(500); n++;
+    const l = await pg.evaluate(() => new Promise(done => { const seen = {}; let k = 0; const f = () => { for (const { id, name, v } of window.lab.cur.nodes) { const a = seen[id] ??= [name, 0], at = JSON.stringify(v.hold) + v.hid; if (a[2] && a[2] !== at) a[1]++; a[2] = at; } if (++k < 40) requestAnimationFrame(f); else done(Object.values(seen).filter(a => a[1] > 3).map(a => `${a[0]} (${a[1]} times)`)); }; f(); }));
+    if (l.length) no(`calm ${w}×${h}`, `${at}: in 40 pictures these names jump from place to place: ${l.join(', ')}`);
+  }
+  await ctx.close(); step(`the names stand still when nothing moves, on ${n} screens`);
+}
+
+const only = process.env.ONLY, all = { unstuck, odd, taps, drags, fingers, keys, spoken, late, steady, side, solid, names, calm }, queue = Object.keys(all).filter(k => !only || only.split(',').includes(k));
 await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const k = queue.shift(), t = Date.now(); await all[k](); if (process.env.SHOW) step(`(${k}: ${Math.round((Date.now() - t) / 1000)} s)`); } }));
 await finish();

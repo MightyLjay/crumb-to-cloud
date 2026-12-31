@@ -172,15 +172,17 @@ async function tight(w, h) {
   for (let i = 1; i <= 12; i++) for (const p of ['', '-change', '-write', '-recap']) { await pg.evaluate(h => { location.hash = h; }, `lesson-${i}${p}`); await pg.waitForTimeout(200); await look(i + p); }
   await ctx.close(); step(`${tag}: ${n} cards fit in a narrow, low window`);
 }
-// The view with details in such a window: the model above the words, not beside them, and buttons that hold their words.
-async function tightDetails(w, h) {
+// The view with details in such a window: the model above the words, not beside them, and buttons that hold their words. In wider ones too, no name is cut off and no word sticks out.
+async function tightDetails(w, h, pick) {
   const { ctx, pg } = await open({ viewport: { width: w, height: h }, ...touch }, '#lesson-1-code', 'details' + h, null, url), tag = `${w}×${h} with details`; let n = 0;
-  for (const k of [...Array.from({ length: 12 }, (_, i) => ['code', 'change', 'write', 'recap'].map(p => `lesson-${i + 1}-${p}`)).flat().filter(k => k !== 'lesson-9-code'), 'build', 'build-3', 'web', 'tail']) {
+  for (const k of [...Array.from({ length: 12 }, (_, i) => ['code', 'change', 'write', 'recap'].map(p => `lesson-${i + 1}-${p}`)).flat().filter(k => k !== 'lesson-9-code'), 'build', 'build-3', 'web', 'tail', 'chat', 'web/db'].filter(k => !pick || pick.test(k))) {
     await pg.evaluate(k => { location.hash = k; }, k); await pg.waitForTimeout(200); await still(pg); n++;
-    for (const m of await pg.evaluate(() => { const o = [], box = e => e.getBoundingClientRect(), card = box(document.getElementById('panel')), s = box(document.getElementById('gl')), { cur, cam, THREE } = window.lab; if (document.body.classList.contains('calm')) return ['this is the simple view'];
-      if (!document.body.matches(':is(.learn,.build)')) card.width = innerWidth; if (card.width < innerWidth - 2) o.push(`the words get ${Math.round(card.width)} of ${innerWidth} px`);
-      for (const e of document.querySelectorAll('#pbody button, #dock button')) { const r = box(e), g = document.createRange(); if (!r.width || e.closest('.tray,.kit,.wf,#wf')) continue; g.selectNodeContents(e); const q = box(g); if (q.width && (q.left < r.left - 1 || q.right > r.right + 1) || r.right > innerWidth + 1) o.push(`“${e.innerText.trim().replace(/\s+/g, ' ')}” sticks out`); }
-      const out = cur.nodes.filter(p => { const v = new THREE.Vector3(p.d.x, p.v.top / 2, p.d.z).project(cam), x = s.left + (v.x + 1) / 2 * s.width, y = s.top + (1 - v.y) / 2 * s.height; return x < 0 || x > innerWidth || y < s.top - 4 || y > s.bottom + 4; }); if (out.length) o.push(`out of the picture: ${out.map(p => p.name).join(', ')}`); return o; })) no(tag, `${k}: ${m}`); }
+    const look = () => pg.evaluate(() => { const o = [], box = e => e.getBoundingClientRect(), card = box(document.getElementById('panel')), s = box(document.getElementById('gl')), { cur, cam, THREE } = window.lab; if (document.body.classList.contains('calm')) return ['this is the simple view'];
+      if (!document.body.matches(':is(.learn,.build)')) card.width = innerWidth; if (innerWidth <= 500 && card.width < innerWidth - 2) o.push(`the words get ${Math.round(card.width)} of ${innerWidth} px`);
+      for (const e of document.querySelectorAll('#pbody button, #dock button')) { const r = box(e), g = document.createRange(); if (!r.width || e.closest('.tray,.wf,#wf')) continue; g.selectNodeContents(e); const q = box(g); if (q.width && (q.left < r.left - 1 || q.right > r.right + 1) || r.right > innerWidth + 1) o.push(`“${e.innerText.trim().replace(/\s+/g, ' ')}” sticks out`); }
+      for (const e of document.querySelectorAll('.nl')) { const r = box(e), c = getComputedStyle(e); if (r.width && c.visibility !== 'hidden' && +c.opacity > .3 && (r.top < s.top - 1 || r.left < -1 || r.right > innerWidth + 1)) o.push(`the name “${e.innerText.trim().replace(/\s+/g, ' ')}” is cut off`); }
+      const out = cur.nodes.filter(p => { const v = new THREE.Vector3(p.d.x, p.v.top / 2, p.d.z).project(cam), x = s.left + (v.x + 1) / 2 * s.width, y = s.top + (1 - v.y) / 2 * s.height; return x < 0 || x > innerWidth || y < s.top - 4 || y > s.bottom + 4; }); if (out.length) o.push(`out of the picture: ${out.map(p => p.name).join(', ')}`); return o; });
+    let bad = await look(); if (bad.length) { await pg.waitForTimeout(1000); bad = await look(); } for (const m of bad) no(tag, `${k}: ${m}`); } // a name can be fading out
   await ctx.close(); step(`${tag}: ${n} screens`);
 }
 // The keyboard comes up while you type, and the page gets half as high. The line stays in sight with what you typed, and once it works the faces are back.
@@ -197,7 +199,7 @@ const LOOKS = process.env.LOOKS ? JSON.parse(process.env.LOOKS) : [[['bars', [1,
 await Promise.all([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]].map(l => on('deep', () => visit('model', l, true))));
 await Promise.all(LOOKS.map(l => on('looks', () => lane(l.map(x => () => visit(...x))))));
 await Promise.all([on('langs', () => langs('bars')), on('langs', () => langs('desk')), on('ways', ways)]);
-await Promise.all([on('tight', () => lane([() => tight(390, 330), keyboard])), on('tight', () => tight(320, 460)), on('tight', () => tight(360, 300)), on('tight', () => tight(390, 430)), on('tight', () => lane([() => tightDetails(390, 330), () => tightDetails(360, 300)]))]);
+await Promise.all([on('tight', () => lane([() => tight(390, 330), keyboard])), on('tight', () => tight(320, 460)), on('tight', () => tight(360, 300)), on('tight', () => tight(390, 430)), on('tight', () => lane([() => tightDetails(390, 330), () => tightDetails(360, 300)])), on('tight', () => lane([() => tightDetails(600, 470, /^(lesson-(1|7|8|12)-|build)/), () => tightDetails(680, 620, /^(lesson-(7|8|12)-|build)/), () => tightDetails(320, 620, /^(build|web)/)])), on('tight', () => lane([[1300, 540], [1600, 620], [1600, 720]].map(([w, h]) => () => tightDetails(w, h, /^(lesson-(6|12)-recap|web|tail|chat)/))))]);
 if (!only) { const all = Object.keys(WANT).length; if (said < all) no('simple', `only ${said} of ${all} sentences about the model were checked`); }
 if (process.env.SHEET) for (const name in sheets) {
   const w = { desk: 480, laptop: 480, side: 420, low: 420, tablet: 260 }[name] || 200, cols = Math.floor(1590 / (w + 8)), per = cols * (w > 300 ? 4 : 3);

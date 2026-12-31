@@ -2,11 +2,12 @@
 // Landscape: the nearest label keeps its spot above its object; any label it would cover moves up and gets a stem.
 // Portrait, or a small stage: a label takes the best of twelve spots around its object (beside, above, below, or at a corner), where it covers the least.
 // A label that would still cover another, or the stats box, goes to the closest free place.
-// A big system on a phone, or one you moved: a name that finds no free spot near its object stays away until you tap the part, or until it's in trouble. The name of a part you can't see stays away too.
-// While the picture moves, every name keeps its spot beside its object (v.hold). They're arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
+// A big system on a phone, one you moved, or a very low strip: a name that finds no free spot near its object stays away until you tap the part, or until it's in trouble. The name of a part you can't see stays away too.
+// While the picture moves, every name keeps its spot beside its object (v.hold). They’re arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
+// Two names can each want the place that the other one just left, and swap for ever. So after a few swaps in a still picture (`swaps`) they stay, until something changes.
 let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const easy=calm(),tight=!port&&H<330&&!ls,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
+ const easy=calm(),tight=!port&&H<330&&!ls,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked||H<120,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
  // How much lies under the stats box, or under the buttons and faces at the top.
  const corner=(x,y,w,h)=>top.reduce((a,[bx,by,bw,bh])=>a+over(x,y,w,h,bx-4,by-4,bw+8,bh+8),0);
@@ -19,7 +20,10 @@ function placeLabels(){
   l.out=l.x+l.r<0||l.x-l.r>W||l.b<4||l.y>H-4;l.gone=near&&!l.out&&sel!==n.id&&document.activeElement!==v.el&&see<l.r*2*(l.b-l.y-6)*(v.gone?.45:.3);v.gone=l.gone;
  }
  const at0=L.map(l=>l.x.toFixed(0)+l.y.toFixed(0)).join(),moving=now-(at0===wasAt?movedAt:movedAt=now)<250,key=[sel,near,tight].join();wasAt=at0;
- const held=(near||tight)&&moving&&laid.cur===cur&&laid.key===key&&now-laid.at<900&&!L.some(l=>(near?l.first:l.must)&&!l.gone&&l.v.hid);if(!held)laid={cur,key,at:now};
+ // swaps: how many times in a row the names came out in another way, although nothing moved.
+ const spot=at0+top.map(b=>b.map(Math.round)).join(),big=L.map(l=>Math.round(l.w)).join(),how=L.map(({v:{hold:h,hid}})=>[h==null?'':h.k===undefined?h:[h.k,Math.round(h.dx),Math.round(h.dy)],hid?1:0].join()).join(';'),same=laid.cur===cur&&laid.key===key;
+ let swaps=!same||laid.spot!==spot?0:laid.held?laid.swaps:laid.how===how?0:laid.swaps+1;if(laid.big!==big)swaps=Math.min(swaps,5);
+ const held=(near||tight)&&same&&(moving&&now-laid.at<900||swaps>8)&&!L.some(l=>(near?l.first:l.must)&&!l.gone&&l.v.hid);laid={cur,key,at:held?laid.at:now,spot,big,how,swaps,held};
  L.sort((a,b)=>(b.first||0)-(a.first||0)||b.y-a.y);
  const hits=(x,y,l,o)=>over(x-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.cx-o.w/2,o.yy-o.h,o.w,o.h)>0;
  const clear=(l,x,y)=>x-l.w/2>=4&&x+l.w/2<=W-4&&y-l.h>=4&&y<=H-4&&!corner(x-l.w/2,y-l.h,l.w,l.h)&&!done.some(o=>hits(x,y,l,o));
@@ -68,7 +72,7 @@ function placeLabels(){
   if(!near&&!l.set&&!hid){
    if(l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
    for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
-   if(easy&&l.y>0&&l.yy-l.h<2||l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}else if(easy&&many&&!l.must)hid=true} // pushed up behind the stats box or a button, or in the simple view out of the picture
+   if(l.y>0&&l.yy-l.h<2||l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}else if(easy&&many&&!l.must)hid=true} // pushed up behind the stats box or a button, or out of the picture
   }
   if(hid!==!!v.hid){v.hid=hid;v.el.style.opacity=hid?0:'';v.el.style.pointerEvents=hid?'none':''}
   if(hid){v.ox=v.oy=null;v.el.style.transform=`translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`;continue}

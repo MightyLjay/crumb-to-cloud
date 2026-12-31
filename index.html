@@ -42,7 +42,7 @@ body.loading :is(#hud,#dock,#pclose,#menu,#more,#top select){visibility:hidden}
 body:is(.learn,.build) #crumbs,body:not(.srv) #lg,#crumbs:empty{display:none}
 /* A phone: where you are and the way to the simple view in one row, a way back and the language in the next. A short “Simple” leaves room for the name. */
 @media(max-width:600px){#top{gap:6px 8px;padding-left:12px;padding-right:12px}body:not(.calm) #here{max-width:calc(100vw - 180px)}#more .wd{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#crumbs,#lg{order:1}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(max-width:899px) and (max-height:480px){#top{flex-wrap:nowrap;padding-top:4px;padding-bottom:4px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* a phone on its side */
+@media(min-width:501px) and (max-width:899px) and (max-height:480px){#top{flex-wrap:nowrap;padding-top:4px;padding-bottom:4px}#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}} /* a phone on its side */
 #crumbs button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700}
 #app{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
 #left{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
@@ -152,7 +152,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 @media(min-width:501px) and (max-width:899px) and (orientation:landscape){#app{position:relative;overflow:hidden;overflow:clip}body:not(.learn,.build) #panel{position:absolute;top:0;left:auto;width:48%;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;transform:translateX(105%);padding:12px 16px 20px}body:not(.learn,.build) #panel.open{transform:none}}
 @media(max-width:899px){body:is(.learn,.build) #hud{padding:5px 12px;top:8px;left:8px}body:is(.learn,.build) #h-r>div:not([hidden],.x){display:flex;align-items:baseline;gap:6px}body:is(.learn,.build) #hud b{font-size:15px}}
 @media(max-width:600px){body:is(.learn,.build) #panel .lvl,body:is(.tracing,.writing) #pbody>.lt{display:none}body:is(.learn,.build) #panel h2{font-size:20px;margin:0 0 6px}body.learn:not(.calm) #panel .key{font-size:19px;padding:15px 16px}body:is(.learn,.build) #panel p{font-size:15px}.stg{margin-bottom:10px}#pbody>.more{margin-top:2px;border-top:0}.task{margin-top:6px;padding:12px 14px}.task .acts,.task>.btn{margin-top:10px}}
-.stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:18px}
+.stg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);gap:6px;margin-bottom:18px}
 .stg button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid var(--line);background:transparent;color:var(--mute);font-weight:600;font-size:15px}
 .stg button.dn{border-color:var(--mute)}
 .stg button[aria-current=step]{color:var(--ink);font-weight:700;border-color:var(--em)}
@@ -162,7 +162,9 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .cw{margin-top:14px;border-radius:12px;overflow:hidden}.cw .code{margin:0;border-radius:0}.lb+.code{padding-top:6px}
 .lb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px;background:var(--code);border-bottom:1px solid var(--edge)}
 .lb select,.lb button{min-height:44px;border:0;border-radius:8px;background:var(--code);color:#fff;font-weight:700;font-size:16px;padding:0 6px}
-.lb button{color:#8be8c1;font-size:14px}
+.lb button{color:#8be8c1;font-size:14px}.lb select{flex:none}.lb .it{display:none}
+/* The words are in a narrow column: the language is named right beside it. */
+@media(min-width:501px) and (max-width:899px) and (orientation:landscape){.lb .it{display:inline}.lb .lng{display:none}}
 .cl{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0 12px 0 calc(12px + var(--in));text-indent:calc(-1*var(--in))}
 .tr .cl{cursor:pointer}.tr .cl:not(.on){opacity:.73}
 .cl.on,.cl.mk{background:#146046}
@@ -181,7 +183,7 @@ body:is(.learn,.build) #panel{padding-bottom:0}
 .parts .knob{border:0!important;background:var(--panel);gap:6px;padding:5px 8px 5px 12px}
 .parts .stepper{border-width:0}.parts .stepper output{min-width:24px;padding:0}
 @media(max-width:600px),(min-width:501px) and (max-width:899px) and (orientation:landscape){.parts{grid-template-columns:1fr}} /* a name and two buttons don’t fit in half a phone */
-@media(max-width:389px){.stg{gap:4px}.stg button{font-size:14px}}
+@media(max-width:389px){.stg{gap:4px}.stg button{font-size:14px}}@media(min-width:501px) and (max-width:760px) and (orientation:landscape){.stg{gap:4px}.stg button{font-size:13px;padding:0}}
 .task{margin-top:16px;padding:14px 16px;background:var(--todo);border-radius:12px;scroll-margin:12px 0 8px}
 .task>p:first-child{font-weight:600}
 .task .btn{background:var(--panel)}.task:not(.ok) .btn{background:var(--em);color:var(--dk)}.task:not(.ok) [data-do]:not([data-do=run]){background:var(--panel);color:var(--ink)}
@@ -219,8 +221,8 @@ body.writing .acts{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom
 #hd{position:absolute;left:0;top:0;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--em);color:var(--dk);font-weight:700;font-size:15px;box-shadow:var(--lift);touch-action:none;cursor:crosshair;z-index:2}
 #hd[hidden]{display:none}
 #rub[hidden]{display:none}#rub{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rub path{fill:none;stroke:var(--em);stroke-width:3;stroke-dasharray:7 6;stroke-linecap:round}
-.kit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-.kit button{display:grid;overflow:hidden;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
+.kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(68px,25% - 6px),1fr));gap:8px;margin-top:10px} /* four in a row, or three where a word like Database wouldn’t fit */
+.kit button{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;justify-items:center;align-content:start;min-height:44px;padding:0 2px 9px;border:0;border-radius:12px;background:var(--soft);line-height:1.2}
 .kit img{width:min(88px,100%);height:auto;aspect-ratio:1;mix-blend-mode:normal}
 .kit b{font-size:14px;font-weight:700;text-align:center}.kit small{font-size:13px;color:var(--mute)}
 @media(hover:hover){.kit button:hover{box-shadow:inset 0 0 0 2px var(--em)}}
@@ -242,7 +244,7 @@ body.writing .acts{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom
 .bt{justify-content:flex-start;flex-wrap:wrap}.bt span{flex:1}.bt .btn{flex:none;padding:0 12px;white-space:nowrap}.bt .btn.go{padding:0 18px}.bt [aria-disabled=true]{opacity:.45}
 .svd{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}#bsave+.svd{margin-top:12px}.svd span{flex:1;font-weight:600;overflow-wrap:anywhere}.svd small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
 #pbody #bsave{margin-top:2px}
-@media(max-width:600px){.kit b{font-size:13px}.kit button{padding-bottom:7px}.kit img{width:64px}.bt{gap:6px}.bt .btn{padding:0 10px;font-size:15px}.bt .btn.go{padding:0 14px}}
+@media(max-width:600px){.kit b{font-size:13px}.kit button{padding-bottom:7px}.kit img{width:min(64px,100%)}.bt{gap:6px}.bt .btn{padding:0 10px;font-size:15px}.bt .btn.go{padding:0 14px}}
 .ph{display:flex;align-items:center;gap:12px}.ph .btn{font-size:20px}#panel .ph h2{margin:0}#panel .ph+p{margin-top:14px}
 body.build #pbody{display:flex;flex-direction:column;min-height:100%}body.build #pbody>*{flex:none}body.build #pbody>.lnav{margin-top:auto}body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:20px}
 @media(max-width:899px){body.build #pbody>:nth-last-child(2):not([hidden]){margin-bottom:12px}}
@@ -4517,7 +4519,7 @@ function fitView(){
   for(let i=0;i<40;i++){ // smaller steps at the end, or it swings past a low strip again and again
    const ease=i<14?1:.5;fc.position.copy(tgt).addScaledVector(dir,dist);fc.lookAt(tgt);fc.updateMatrixWorld();fc.matrixWorldInverse.copy(fc.matrixWorld).invert();
    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;hit=false;
-   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],...(ls||bd||easy?[[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0]]:[[-.9,2.5,0],[.9,2.5,0]]),...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
+   for(const n of c)for(const [dx,y,dz] of [[-1.7,0,1.7],[1.7,0,1.7],[-1.7,0,-1.7],[1.7,0,-1.7],[-.9,n.v?n.v.top+.3:3,0],[.9,n.v?n.v.top+.3:3,0],...(n.v&&n.v.crowd&&n.v.crowd.children.length?[[-4.2,0,4.4],[-4.2,0,-5.6],[-6.6,1.6,0]].slice(n.v.crowd.children.length>3?0:3).concat([[-4,1.4,2.6],[-4,1.4,-2.6],[-.3,0,4.4],[-.3,0,-4.4]]):[])]){fv.set(n.d.x+dx,y,n.d.z+dz).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);if(X<hr+75&&Y<hb+48)hit=true}
    const g=cur.def.yard;if(g)for(const [x,z] of [[g.x0,g.z0],[g.x1,g.z0],[g.x0,g.z1],[g.x1,g.z1]]){fv.set(x,0,z).project(fc);const X=(fv.x+1)/2*W,Y=(1-fv.y)/2*H;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
    fits=x0>L-8&&x1<Rr+8&&y0>T-8&&y1<B+8;const k=Math.max((x1-x0)/(Rr-L),(y1-y0)/(B-T)),u=2*dist*Math.tan(cam.fov*Math.PI/360)/H;
    tgt.addScaledVector(right,((x0+x1)/2-(L+Rr)/2)*u*ease).addScaledVector(fwd,-((y0+y1)/2-(T+B)/2)*u*ease/Math.sin(el));dist=Math.max(easy?13:0,dist*(1+(k-1)*.8*ease));
@@ -5018,7 +5020,7 @@ function stepTrace(dt){
 
 const codeBox=(le,step,marks)=>{
  const c=listing(le),on=step?c.on[step]||[]:null,L=le.code?YAML:LANGS[lang];
- return `<div class="cw">${le.code?'':`<div class="lb"><select data-lang data-f="lang" aria-label="Programming language">${langList()}</select><button data-run data-f="run">How ${L.name} runs</button></div>`}<pre class="code${on?' tr':''}" tabindex="0" aria-label="Example code">${c.lines.map((l,i)=>`<span class="cl${on&&on.includes(i+1)?' on':''}${marks&&c.mk.includes(i+1)?' mk':''}" data-ln="${i+1}" style="--in:${l.search(/\S|$/)+2}ch">${hl(l,L)||' '}</span>`).join('')}</pre></div>`};
+ return `<div class="cw">${le.code?'':`<div class="lb"><select data-lang data-f="lang" aria-label="Programming language">${langList()}</select><button data-run data-f="run">How <span class="lng">${L.name}</span><span class="it">it</span> runs</button></div>`}<pre class="code${on?' tr':''}" tabindex="0" aria-label="Example code">${c.lines.map((l,i)=>`<span class="cl${on&&on.includes(i+1)?' on':''}${marks&&c.mk.includes(i+1)?' mk':''}" data-ln="${i+1}" style="--in:${l.search(/\S|$/)+2}ch">${hl(l,L)||' '}</span>`).join('')}</pre></div>`};
 const knobBox=kb=>{
  const v=ls.k[kb.id],onoff=kb.sw||kb.vals.length===2&&kb.vals[1]===1;
  if(onoff)return `<div class="knob"><span id="kb-${kb.id}">${kb.label}</span><button class="sw" role="switch" aria-checked="${!!v}" aria-labelledby="kb-${kb.id}" data-f="k-${kb.id}" data-kb="${kb.id}"><i></i></button></div>`;
@@ -5785,11 +5787,12 @@ function stepPackets(dt){
 // Landscape: the nearest label keeps its spot above its object; any label it would cover moves up and gets a stem.
 // Portrait, or a small stage: a label takes the best of twelve spots around its object (beside, above, below, or at a corner), where it covers the least.
 // A label that would still cover another, or the stats box, goes to the closest free place.
-// A big system on a phone, or one you moved: a name that finds no free spot near its object stays away until you tap the part, or until it's in trouble. The name of a part you can't see stays away too.
-// While the picture moves, every name keeps its spot beside its object (v.hold). They're arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
+// A big system on a phone, one you moved, or a very low strip: a name that finds no free spot near its object stays away until you tap the part, or until it's in trouble. The name of a part you can't see stays away too.
+// While the picture moves, every name keeps its spot beside its object (v.hold). They’re arranged again when it stops, or about once a second when it goes on. So nothing hops or blinks.
+// Two names can each want the place that the other one just left, and swap for ever. So after a few swaps in a still picture (`swaps`) they stay, until something changes.
 let wasAt='',movedAt=0,laid={at:0};
 function placeLabels(){
- const easy=calm(),tight=!port&&H<330&&!ls,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
+ const easy=calm(),tight=!port&&H<330&&!ls,near=port||W<560&&!tight,many=cur.nodes.length>9||moved||peeked||H<120,now=performance.now(),L=[],done=[],top=covers(true),[[hx,hy,hw,hh]]=top,hr=hx+hw+4,hb=hy+hh+4;
  const over=(ax,ay,aw,ah,bx,by,bw,bh)=>Math.max(0,Math.min(ax+aw,bx+bw)-Math.max(ax,bx))*Math.max(0,Math.min(ay+ah,by+bh)-Math.max(ay,by));
  // How much lies under the stats box, or under the buttons and faces at the top.
  const corner=(x,y,w,h)=>top.reduce((a,[bx,by,bw,bh])=>a+over(x,y,w,h,bx-4,by-4,bw+8,bh+8),0);
@@ -5802,7 +5805,10 @@ function placeLabels(){
   l.out=l.x+l.r<0||l.x-l.r>W||l.b<4||l.y>H-4;l.gone=near&&!l.out&&sel!==n.id&&document.activeElement!==v.el&&see<l.r*2*(l.b-l.y-6)*(v.gone?.45:.3);v.gone=l.gone;
  }
  const at0=L.map(l=>l.x.toFixed(0)+l.y.toFixed(0)).join(),moving=now-(at0===wasAt?movedAt:movedAt=now)<250,key=[sel,near,tight].join();wasAt=at0;
- const held=(near||tight)&&moving&&laid.cur===cur&&laid.key===key&&now-laid.at<900&&!L.some(l=>(near?l.first:l.must)&&!l.gone&&l.v.hid);if(!held)laid={cur,key,at:now};
+ // swaps: how many times in a row the names came out in another way, although nothing moved.
+ const spot=at0+top.map(b=>b.map(Math.round)).join(),big=L.map(l=>Math.round(l.w)).join(),how=L.map(({v:{hold:h,hid}})=>[h==null?'':h.k===undefined?h:[h.k,Math.round(h.dx),Math.round(h.dy)],hid?1:0].join()).join(';'),same=laid.cur===cur&&laid.key===key;
+ let swaps=!same||laid.spot!==spot?0:laid.held?laid.swaps:laid.how===how?0:laid.swaps+1;if(laid.big!==big)swaps=Math.min(swaps,5);
+ const held=(near||tight)&&same&&(moving&&now-laid.at<900||swaps>8)&&!L.some(l=>(near?l.first:l.must)&&!l.gone&&l.v.hid);laid={cur,key,at:held?laid.at:now,spot,big,how,swaps,held};
  L.sort((a,b)=>(b.first||0)-(a.first||0)||b.y-a.y);
  const hits=(x,y,l,o)=>over(x-l.w/2-3,y-l.h-3,l.w+6,l.h+6,o.cx-o.w/2,o.yy-o.h,o.w,o.h)>0;
  const clear=(l,x,y)=>x-l.w/2>=4&&x+l.w/2<=W-4&&y-l.h>=4&&y<=H-4&&!corner(x-l.w/2,y-l.h,l.w,l.h)&&!done.some(o=>hits(x,y,l,o));
@@ -5851,7 +5857,7 @@ function placeLabels(){
   if(!near&&!l.set&&!hid){
    if(l.yy-l.h<hb&&l.yy>0&&l.cx-l.w/2<hr&&l.x>hr-60&&hr+l.w<W-4)l.cx=hr+l.w/2;
    for(let hit=true,k=0;hit&&k<14;k++){hit=false;for(const o of done)if(Math.abs(o.cx-l.cx)<(o.w+l.w)/2+4&&l.yy-l.h<o.yy+3&&l.yy>o.yy-o.h-3){l.yy=o.yy-o.h-4;hit=true}}
-   if(easy&&l.y>0&&l.yy-l.h<2||l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}else if(easy&&many&&!l.must)hid=true} // pushed up behind the stats box or a button, or in the simple view out of the picture
+   if(l.y>0&&l.yy-l.h<2||l.yy>0&&corner(l.cx-l.w/2,l.yy-l.h,l.w,l.h)){const at=roam(l,fit(l.x),l.y,170);if(at){[l.cx,l.yy]=at;side=0}else if(easy&&many&&!l.must)hid=true} // pushed up behind the stats box or a button, or out of the picture
   }
   if(hid!==!!v.hid){v.hid=hid;v.el.style.opacity=hid?0:'';v.el.style.pointerEvents=hid?'none':''}
   if(hid){v.ox=v.oy=null;v.el.style.transform=`translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px) translate(-50%,-100%)`;continue}

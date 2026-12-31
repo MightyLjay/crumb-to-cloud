@@ -147,7 +147,7 @@ function stepTrace(dt){
 
 const codeBox=(le,step,marks)=>{
  const c=listing(le),on=step?c.on[step]||[]:null,L=le.code?YAML:LANGS[lang];
- return `<div class="cw">${le.code?'':`<div class="lb"><select data-lang data-f="lang" aria-label="Programming language">${langList()}</select><button data-run data-f="run">How ${L.name} runs</button></div>`}<pre class="code${on?' tr':''}" tabindex="0" aria-label="Example code">${c.lines.map((l,i)=>`<span class="cl${on&&on.includes(i+1)?' on':''}${marks&&c.mk.includes(i+1)?' mk':''}" data-ln="${i+1}" style="--in:${l.search(/\S|$/)+2}ch">${hl(l,L)||' '}</span>`).join('')}</pre></div>`};
+ return `<div class="cw">${le.code?'':`<div class="lb"><select data-lang data-f="lang" aria-label="Programming language">${langList()}</select><button data-run data-f="run">How <span class="lng">${L.name}</span><span class="it">it</span> runs</button></div>`}<pre class="code${on?' tr':''}" tabindex="0" aria-label="Example code">${c.lines.map((l,i)=>`<span class="cl${on&&on.includes(i+1)?' on':''}${marks&&c.mk.includes(i+1)?' mk':''}" data-ln="${i+1}" style="--in:${l.search(/\S|$/)+2}ch">${hl(l,L)||' '}</span>`).join('')}</pre></div>`};
 const knobBox=kb=>{
  const v=ls.k[kb.id],onoff=kb.sw||kb.vals.length===2&&kb.vals[1]===1;
  if(onoff)return `<div class="knob"><span id="kb-${kb.id}">${kb.label}</span><button class="sw" role="switch" aria-checked="${!!v}" aria-labelledby="kb-${kb.id}" data-f="k-${kb.id}" data-kb="${kb.id}"><i></i></button></div>`;
